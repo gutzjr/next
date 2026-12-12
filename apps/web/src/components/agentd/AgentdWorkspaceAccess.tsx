@@ -69,7 +69,8 @@ export function AgentdWorkspaceAccess({
   const [shown, setShown] = useState<DashShown | null>(null);
   const [starting, setStarting] = useState(false);
   const [error, setError] = useState<AgentdWorkspaceError | null>(null);
-  const live = useRef({ terminal: false, dash: false });
+  // `left`: the page is gone, so an answer that comes later ends what it started, unseen.
+  const live = useRef({ terminal: false, dash: false, left: false });
 
   async function session(kind: AgentdWorkspaceSessionInput["kind"], open: boolean) {
     const result = await run({ environmentId, input: { name, kind, open } });
@@ -82,13 +83,21 @@ export function AgentdWorkspaceAccess({
   }
 
   // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- leaving the page ends the server's SSH terminal and dash process for this workspace.
-  useEffect(
-    () => () => {
+  useEffect(() => {
+    live.current.left = false;
+    return () => {
+      live.current.left = true;
       for (const kind of ["terminal", "dash"] as const)
         if (live.current[kind]) void run({ environmentId, input: { name, kind, open: false } });
-    },
-    [run, environmentId, name],
-  );
+    };
+  }, [run, environmentId, name]);
+
+  /** Ends a session whose answer came after its page closed; true when it did. */
+  function endIfLeft(kind: AgentdWorkspaceSessionInput["kind"], started: boolean) {
+    if (!live.current.left) return false;
+    if (started) void run({ environmentId, input: { name, kind, open: false } });
+    return true;
+  }
 
   if (!allowed)
     return (
@@ -111,6 +120,7 @@ export function AgentdWorkspaceAccess({
     }
     setStarting(true);
     const result = await session("terminal", true);
+    if (endIfLeft("terminal", result.kind === "terminal")) return;
     setStarting(false);
     if (result.kind === "terminal") {
       live.current.terminal = true;
@@ -130,6 +140,7 @@ export function AgentdWorkspaceAccess({
     }
     setDash("opening");
     const result = await session("dash", true);
+    if (endIfLeft("dash", result.kind === "dash")) return;
     if (result.kind !== "dash") {
       setDash(null);
       if (result.kind === "error") setError(result.error);

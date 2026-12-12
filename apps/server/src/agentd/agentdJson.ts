@@ -301,6 +301,8 @@ export function failedStart(show: AgentdHandoffShowJson): boolean {
 
 // Core's lease and command parks clear through unpark and command approval, respectively.
 const DISPATCH_PROBLEM = /^(?:error: )?dispatch (?:failed|readiness)\b/i;
+// Engine's wording of a failed run, as the web's isFailedCheck reads it.
+const FAILED_CHECK = /^(?:failed|timed[_ ]out)(?=:|\s|$)/;
 
 function requiredParkAction(reason: string): AgentdTask["parkAction"] {
   if (/^(?:breaker|budget|undelivered|diverged): /.test(reason)) return "unpark";
@@ -381,7 +383,10 @@ export function agentdTask(show: AgentdHandoffShowJson, viewer: string | null): 
     check: nonEmpty(show.check_cmd),
     verdict:
       verdict === null
-        ? null
+        ? // Without Core's verdict a worker's failed check still shows, not as a check never run.
+          workerCheck !== null && FAILED_CHECK.test(workerCheck)
+          ? { verdict: "act", check: workerCheck, delivery: null, next: null }
+          : null
         : {
             verdict: verdict.verdict,
             check: verdict.check ?? workerCheck,

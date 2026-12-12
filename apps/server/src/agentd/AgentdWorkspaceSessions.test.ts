@@ -61,7 +61,7 @@ describe("typeBehindClear", () => {
   const LINE = "exec '/home/person/bin/libraos-engine' workspace ssh dev";
 
   /** A shell that echoes what is typed and, when `clears`, then runs the line's clear. */
-  function fakeTerminal(clears: boolean) {
+  function fakeTerminal(clears: boolean, afterClear = "", later: ReadonlyArray<string> = []) {
     const calls: string[] = [];
     let listener: ((event: TerminalAttachStreamEvent) => Effect.Effect<void>) | null = null;
     const output = (data: string) =>
@@ -84,7 +84,8 @@ describe("typeBehindClear", () => {
         Effect.gen(function* () {
           calls.push("write");
           yield* output(`person@computer ~ % ${data}`);
-          if (clears) yield* output("\u001b[H\u001b[2J\u001b[3J");
+          if (clears) yield* output(`\u001b[H\u001b[2J\u001b[3J${afterClear}`);
+          for (const chunk of later) yield* output(chunk);
         }),
       clear: () => Effect.sync(() => void calls.push("clear")),
     };
@@ -93,9 +94,23 @@ describe("typeBehindClear", () => {
 
   it.effect("drops the echoed line once its clear has run, before handing over", () =>
     Effect.gen(function* () {
-      const { calls, terminals } = fakeTerminal(true);
+      const { calls, terminals } = fakeTerminal(true, "\u001b[?25h\r\n");
       yield* typeBehindClear(terminals, session, LINE);
       expect(calls).toEqual(["observe", "write", "stop", "clear"]);
+    }),
+  );
+
+  it.effect("keeps an error that arrives with the clear, or after it, instead of dropping it", () =>
+    Effect.gen(function* () {
+      const withClear = fakeTerminal(
+        true,
+        "ssh: connect to host dev port 22: Connection refused\r\n",
+      );
+      yield* typeBehindClear(withClear.terminals, session, LINE);
+      expect(withClear.calls).toEqual(["observe", "write", "stop"]);
+      const after = fakeTerminal(true, "", ["\u001b[31mworkspace dev isn’t running\u001b[0m"]);
+      yield* typeBehindClear(after.terminals, session, LINE);
+      expect(after.calls).toEqual(["observe", "write", "stop"]);
     }),
   );
 

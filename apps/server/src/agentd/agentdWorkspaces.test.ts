@@ -301,14 +301,43 @@ describe("makeWorkspaces", () => {
           } as never);
         },
       });
+      yield* workspaces.list();
       yield* workspaces.act({ name: "dev", action: "open" });
       yield* workspaces.act({ name: "dev", action: "stop" });
       yield* workspaces.act({ name: "dev", action: "rm" });
       yield* workspaces.list();
+      yield* workspaces.list();
       expect(calls).toEqual([
+        ["workspace", "list", "--json"],
         ["workspace", "open", "dev", "--json"],
         ["workspace", "stop", "dev", "--json"],
         ["workspace", "rm", "dev", "--json"],
+        // Right after an action Engine's cached list can predate it.
+        ["workspace", "list", "--json", "--refresh"],
+        ["workspace", "list", "--json"],
+      ]);
+    }),
+  );
+
+  it.effect("reads the list without the refresh flag from an Engine that refuses it", () =>
+    Effect.gen(function* () {
+      const calls: Array<ReadonlyArray<string>> = [];
+      const workspaces = makeWorkspaces({
+        binary: Effect.succeed("/opt/engine"),
+        runProcess: (input) => {
+          calls.push(input.args);
+          const refused = input.args.includes("--refresh");
+          return Effect.succeed({
+            stdout: refused ? "" : JSON.stringify({ workspaces: [DEV] }),
+            stderr: refused ? "flag provided but not defined: -refresh" : "",
+            code: refused ? 2 : 0,
+          } as never);
+        },
+      });
+      yield* workspaces.act({ name: "dev", action: "stop" });
+      expect((yield* workspaces.list()).state).toBe("listed");
+      expect(calls.slice(1)).toEqual([
+        ["workspace", "list", "--json", "--refresh"],
         ["workspace", "list", "--json"],
       ]);
     }),

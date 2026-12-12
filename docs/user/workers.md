@@ -16,9 +16,12 @@ Engine set up with no failing check, the default worker signed in, and a Git rep
 the line for the reason and its fix. When the failing check is LibraOS Engine's link to Claude Code,
 Codex, opencode or Pi (its MCP registration, hooks or approval settings), **Fix** writes that link into
 the tool's settings again and checks once more; the command it stands for is under **Fix by
-hand**. After fixing something in a terminal, choose **Refresh** there to check again. **Hand to
-a worker** makes the same check and starts nothing until it passes. Missing LibraOS Engine Skills
-only show a warning.
+hand**. After fixing something in a terminal, choose **Refresh** there to check again. For a worker
+on your machine, **Hand to a worker** makes the same check and starts nothing until it passes. A
+task for Cloud Workers or a workspace runs that place's own worker, so only LibraOS Engine's own
+checks hold it back: this machine's worker sign-in and its link to the tool don't, and a workspace
+task doesn't need the open folder to be a Git repository. Missing LibraOS Engine Skills only show a
+warning.
 
 For a worker on your machine, the working directory must be a Git repository on a named branch.
 From `main` or `master`, the worker runs on a new branch in its own worktree and leaves your

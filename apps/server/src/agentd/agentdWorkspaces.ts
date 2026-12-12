@@ -458,7 +458,16 @@ export const makeWorkspaces = ({
       ...(stdin === undefined ? {} : { stdin }),
     }).pipe(Effect.orElseSucceed((): Output => ({ stdout: "", stderr: "", code: null })));
   });
+  // Set by an action: the list read right after it asks the gateway again instead of answering
+  // from Engine's cache, which can still hold the state from before the action.
+  let listStale = false;
   const list = Effect.fn("AgentdWorkspaces.list")(function* () {
+    if (listStale) {
+      listStale = false;
+      const fresh = yield* engine(["workspace", "list", "--json", "--refresh"], "30 seconds");
+      // An Engine without the flag refuses it; its list has no cache to skip.
+      if (fresh.code === 0) return workspacesOf(fresh);
+    }
     return workspacesOf(yield* engine(["workspace", "list", "--json"], "30 seconds"));
   });
   return {
@@ -572,9 +581,11 @@ export const makeWorkspaces = ({
                   ]),
             ]
           : [];
-      return workspaceActionOf(
+      const answer = workspaceActionOf(
         yield* engine(["workspace", action, name, ...flags, "--json"], ACTION_TIMEOUT[action]),
       );
+      listStale = true;
+      return answer;
     }),
   };
 };

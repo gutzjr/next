@@ -295,3 +295,24 @@ describe("whether a worker took an offered task before", () => {
     expect(task).not.toHaveProperty("workedOn");
   });
 });
+
+describe("a task's check without Core's verdict", () => {
+  const show = (results: ReadonlyArray<{ check_result: string }>) =>
+    agentdTask({ id: "hof-abc123", state: "done", check_cmd: "vp test", results }, null).verdict;
+
+  it("shows the worker's failed run, not a check that never ran", () => {
+    expect(show([{ check_result: "failed: exit 1" }, { check_result: "not run" }])).toEqual({
+      verdict: "act",
+      check: "failed: exit 1",
+      delivery: null,
+      next: null,
+    });
+    expect(show([{ check_result: "timed_out after 10m" }])?.check).toBe("timed_out after 10m");
+  });
+
+  it("leaves a passed or missing run without a verdict, which only Core gives", () => {
+    expect(show([{ check_result: "passed" }])).toBeNull();
+    expect(show([{ check_result: "not run" }])).toBeNull();
+    expect(show([])).toBeNull();
+  });
+});
