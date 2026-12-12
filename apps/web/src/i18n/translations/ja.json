@@ -9023,8 +9023,8 @@
   "c3727a4e60abc199": "LibraOS Engine page",
   "19ccb9ca234d58ce": "Worker settings",
   "b145ba7ffc0d309b": "LibraOS Engine の watchdog タイマーを有効にできませんでした。もう一度修復するか、ターミナルで systemctl --user enable --now agentd-watchdog.timer を実行してください。",
-  "336299000c315952": "LibraOS Engine のバックグラウンドサービスのランチャーを置き換えられませんでした。もう一度「修復」を試すか、ターミナルで libraos-core install を実行してください。",
-  "ce2186e5d4af920d": "LibraOS Engine のバックグラウンドサービスは、見つからない LibraOS Engine か旧 AgentD Desktop の LibraOS Engine で動いており、このアプリの LibraOS Engine への切り替えに失敗しました。ターミナルで libraos-core install を実行してください。",
+  "311684032a3e1ae1": "LibraOS Engine のバックグラウンドサービスのランチャーを置き換えられませんでした。もう一度「修復」を試すか、ターミナルで libraos-engine install を実行してください。",
+  "fba1b13e626fa52e": "LibraOS Engine のバックグラウンドサービスは、見つからない LibraOS Engine か旧 AgentD Desktop の LibraOS Engine で動いており、このアプリの LibraOS Engine への切り替えに失敗しました。ターミナルで libraos-engine install を実行してください。",
   "8b9fa521cecb4f8d": "Uses",
   "803dbf99343f4441": "Installed for the terminal",
   "7aa1b6411666df93": [
@@ -9041,7 +9041,7 @@
     },
     " is not on your PATH"
   ],
-  "554083053b890173": "To run libraos-core in a terminal, add this line to your shell profile:",
+  "18115050c1d0ec2e": "To run libraos-engine in a terminal, add this line to your shell profile:",
   "a28dff6e4d10f8e1": "Got it",
   "8a5c0a890d48bb3d": [
     "LibraOS Engine の watchdog サービスは ",
@@ -9068,38 +9068,38 @@
     " から起動しますが、これは古い LibraOS Engine が書き込んだものです。Windows がブロックする場合があり（Smart App Control）、置き換えるまでバックグラウンドワーカーは起動できません。「修復」でこのアプリの LibraOS Engine が持つランチャーを書き込みます。"
   ],
   "65d1c3a386ae0b34": "LibraOS Engine の watchdog サービスはこのアプリの LibraOS Engine を実行していますが、systemd がそのタイマーを有効にしていないため、このアプリを閉じている間 LibraOS Engine はタスクを追跡しません。修復で有効にします。",
-  "0f140b58c1bbefd9": "LibraOS Engine のウォッチドッグサービスはこのアプリの LibraOS Engine を実行していますが、systemd がそのタイマーを有効にしていないため、このアプリを閉じている間 LibraOS Engine はタスクを追跡しません。そのマシンのターミナルで libraos-core install を実行し、続けて systemctl --user daemon-reload と systemctl --user enable --now agentd-watchdog.timer を実行してください。",
-  "90dd0b6ef9d47da4": "LibraOS Engine はバックグラウンドサービスの 1 つの登録内容を読み取れませんでした。libraos-core install はそれも書き換えるため、修復は提供されません。後でもう一度試すか、使用している LibraOS Engine でターミナルから libraos-core install を実行してください。",
-  "ddcbe003f43af198": "systemd のドロップインがこのサービスで実行するプログラムを設定しており、libraos-core install はドロップインを変更しないため、このサービスには修復を提供しません。~/.config/systemd/user のドロップインから ExecStart 行を削除し、systemctl --user daemon-reload を実行してください。その後、使用している LibraOS Engine のターミナルで、watchdog には libraos-core install、ダッシュボードには libraos-core dash install を実行してください。",
-  "9195bc6035a7d07e": "LibraOS Engine のバックグラウンドサービスの 1 つが、見つからないか旧 AgentD Desktop の LibraOS Engine を実行しており、もう 1 つはご自身の LibraOS Engine を実行しています。このアプリはどちらも変更していません。お使いの LibraOS Engine で libraos-core install を実行してください。実行した環境で設定されている AGENTD_ROOT と AGENTD_DB で両方のサービスが書き換えられます。ダッシュボードが独自の値を使う場合は、その後その値で libraos-core dash install を実行してください。",
-  "818f6b0d2a690d99": "LibraOS Engine のバックグラウンドサービスが、存在しない LibraOS Engine または旧 AgentD Desktop の LibraOS Engine を実行しています。このアプリの LibraOS Engine はアプリを閉じると消えるため、変更していません。ターミナル用に libraos-core をインストールしてから libraos-core install を実行してください。",
-  "9741a6983e9b55d7": "LibraOS Engine のバックグラウンドサービスはまだこのアプリの LibraOS Engine を実行していません。古い LibraOS Engine サービスが有効な間、LibraOS Engine はそれらを起動しません。ターミナルでこれを実行し、続けて libraos-core install を実行してください。",
+  "c0c5d5a806fef304": "LibraOS Engine のウォッチドッグサービスはこのアプリの LibraOS Engine を実行していますが、systemd がそのタイマーを有効にしていないため、このアプリを閉じている間 LibraOS Engine はタスクを追跡しません。そのマシンのターミナルで libraos-engine install を実行し、続けて systemctl --user daemon-reload と systemctl --user enable --now agentd-watchdog.timer を実行してください。",
+  "637e9d7930e06b76": "LibraOS Engine はバックグラウンドサービスの 1 つの登録内容を読み取れませんでした。libraos-engine install はそれも書き換えるため、修復は提供されません。後でもう一度試すか、使用している LibraOS Engine でターミナルから libraos-engine install を実行してください。",
+  "f167351521b8a3cf": "systemd のドロップインがこのサービスで実行するプログラムを設定しており、libraos-engine install はドロップインを変更しないため、このサービスには修復を提供しません。~/.config/systemd/user のドロップインから ExecStart 行を削除し、systemctl --user daemon-reload を実行してください。その後、使用している LibraOS Engine のターミナルで、watchdog には libraos-engine install、ダッシュボードには libraos-engine dash install を実行してください。",
+  "47951d629e812dc1": "LibraOS Engine のバックグラウンドサービスの 1 つが、見つからないか旧 AgentD Desktop の LibraOS Engine を実行しており、もう 1 つはご自身の LibraOS Engine を実行しています。このアプリはどちらも変更していません。お使いの LibraOS Engine で libraos-engine install を実行してください。実行した環境で設定されている AGENTD_ROOT と AGENTD_DB で両方のサービスが書き換えられます。ダッシュボードが独自の値を使う場合は、その後その値で libraos-engine dash install を実行してください。",
+  "e4f4116e4b37ab49": "LibraOS Engine のバックグラウンドサービスが、存在しない LibraOS Engine または旧 AgentD Desktop の LibraOS Engine を実行しています。このアプリの LibraOS Engine はアプリを閉じると消えるため、変更していません。ターミナル用に libraos-engine をインストールしてから libraos-engine install を実行してください。",
+  "315134288a9694ed": "LibraOS Engine のバックグラウンドサービスはまだこのアプリの LibraOS Engine を実行していません。古い LibraOS Engine サービスが有効な間、LibraOS Engine はそれらを起動しません。ターミナルでこれを実行し、続けて libraos-engine install を実行してください。",
   "ef7c30f129576625": "修復中…",
   "afb4c74d1cc655a7": "修復…",
   "c0a8577f50d53061": "LibraOS Engine のバックグラウンドサービスを修復しますか？",
-  "88711b0dcf00eed1": [
+  "46d5dd2c5c9462bd": [
     "このアプリの LibraOS Engine（",
     {
       "i": 1,
       "v": "v"
     },
-    "）から libraos-core install を実行し、Linux では libraos-core dash install も実行します。ダッシュボードと watchdog をこのアプリの LibraOS Engine とこのアプリが使うルートで再登録します。現在設定されている AGENTD_ROOT や AGENTD_DB は保持されません。"
+    "）から libraos-engine install を実行し、Linux では libraos-engine dash install も実行します。ダッシュボードと watchdog をこのアプリの LibraOS Engine とこのアプリが使うルートで再登録します。現在設定されている AGENTD_ROOT や AGENTD_DB は保持されません。"
   ],
-  "ba24b14b9648fe21": [
+  "36faa5fa9cc3f2d8": [
     "このアプリの LibraOS Engine（",
     {
       "i": 1,
       "v": "v"
     },
-    "）で libraos-core dash install を実行します。ダッシュボードを、このアプリの LibraOS Engine とこのアプリが使用するルートで再登録します。現在設定されている AGENTD_ROOT や AGENTD_DB は保持されません。"
+    "）で libraos-engine dash install を実行します。ダッシュボードを、このアプリの LibraOS Engine とこのアプリが使用するルートで再登録します。現在設定されている AGENTD_ROOT や AGENTD_DB は保持されません。"
   ],
-  "db3e7c50741604b4": [
+  "4cdb142e186e3fad": [
     "このアプリの LibraOS Engine（",
     {
       "i": 1,
       "v": "v"
     },
-    "）で libraos-core install を実行します。ウォッチドッグを、このアプリの LibraOS Engine とこのアプリが使用するルートで再登録します。現在設定されている AGENTD_ROOT や AGENTD_DB は保持されません。"
+    "）で libraos-engine install を実行します。ウォッチドッグを、このアプリの LibraOS Engine とこのアプリが使用するルートで再登録します。現在設定されている AGENTD_ROOT や AGENTD_DB は保持されません。"
   ],
   "97848e9a3bfa3bf6": "修復",
   "45a5e2ae8223c477": "LibraOS Engine",
@@ -9189,12 +9189,12 @@
   "7fec02fafc537109": "Checks passed",
   "1c83f2488ecfb7e2": "Checks failed",
   "bb8ff647af64d83a": "LibraOS Engine is not set up",
-  "a52fc03de96f83d9": [
+  "290669943840b23f": [
     "Run ",
     {
       "t": "code",
       "i": 1,
-      "c": "libraos-core init"
+      "c": "libraos-engine init"
     },
     " on this environment."
   ],
@@ -9442,19 +9442,19 @@
   "3c520ccdd87cf160": "LibraOS Next には、これを読み取れる GitHub 接続がありません。GitHub でサインインするか、LibraOS Next が動いているコンピューターで gh auth login を実行してから、もう一度お試しください。これを閉じて読み取り専用トークンを指定することもできます。",
   "5f7eaad413f43eae": "このカタログのプラグインは提供されなくなり、トークンは削除されます。すでにインストール済みのプラグインは、削除するまで残ります。",
   "b7261c4e2983280d": "カタログを削除",
-  "8b1127862906295a": "LibraOS Engine could not start libraos-core init.",
-  "1703120c3985e266": "libraos-core init asked a question this app does not answer, so it was stopped. Run libraos-core init in a terminal to answer it.",
-  "809043f2a9ff994a": "libraos-core init took longer than 10 minutes and was stopped.",
-  "52d1aa86dc5c051c": "libraos-core init could not be started.",
-  "e281a0ea74d560ba": [
-    "libraos-core init did not finish (exit code ",
+  "d0ddfa8d4f8d35f8": "LibraOS Engine could not start libraos-engine init.",
+  "9b296a4f671d1e76": "libraos-engine init asked a question this app does not answer, so it was stopped. Run libraos-engine init in a terminal to answer it.",
+  "ecce8bb9bf4cb0a2": "libraos-engine init took longer than 10 minutes and was stopped.",
+  "aa0c370e5c7af90e": "libraos-engine init could not be started.",
+  "d5cfd169d3847722": [
+    "libraos-engine init did not finish (exit code ",
     ["code"],
     "). What it said is above."
   ],
   "d69f55f53b811fd0": "LibraOS Engine End User Agreement",
   "da538f16f19de0d3": "読み込んでいます…",
-  "657f0e678aa19d93": "libraos-core init output",
-  "9d3c46e89fe78181": "Starting libraos-core init…",
+  "739f40e19180b396": "libraos-engine init output",
+  "2e61edb6f3ee5c88": "Starting libraos-engine init…",
   "e9331ab0d7f58665": "LibraOS Engine is set up",
   "037d1ca06ee913e4": "Link your LibraOS account",
   "fbfe0670ec81534a": "Checking your LibraOS account…",
@@ -9493,19 +9493,19 @@
     },
     "."
   ],
-  "586f4d597054038b": [
+  "a8d72835d7b80ce1": [
     "Accept records that you accept the LibraOS Engine End User Agreement and runs",
     " ",
     {
       "t": "code",
       "i": 1,
-      "c": "libraos-core init"
+      "c": "libraos-engine init"
     },
     " on this environment."
   ],
   "4612e959c2a469cd": "This connection cannot set up LibraOS Engine on this environment.",
   "79021da5292c39c3": "Setting up LibraOS Engine…",
-  "f5490c74c8cd89cd": "libraos-core init stopped",
+  "39c8a94a7990f5be": "libraos-engine init stopped",
   "21d0ab2cb7685f9c": "今はしない",
   "8ea6026d5157e5e2": "Setting up…",
   "86ae486300890787": "Accept and set up",
@@ -9683,6 +9683,14 @@
   ],
   "115c69de3202f664": "開く",
   "6c94321b218051fa": "転送を停止",
+  "923433741e1c10a2": "接続済み",
+  "1a72bbbe42a2aaa1": "サインインが必要",
+  "921e608e5fef7ef6": "エラー",
+  "e120ad69f2c0b31d": "サインインを開始できませんでした。",
+  "3995d48c9cdd9cb4": "サインインを完了できませんでした。",
+  "b88f69793bb36a15": "コネクタからサインアウトできませんでした。",
+  "78a1a02732fc74e8": "サインアウト",
+  "90f46dbf8782cfde": "接続",
   "4b19bb5fa21c743e": [
     "Running ",
     {
@@ -9732,12 +9740,12 @@
     " ",
     "and make sure the binary is on the server's path."
   ],
-  "f4c7da7ec294a379": [
+  "56458133d40e6599": [
     "LibraOS Engine is installed but not set up. Run ",
     {
       "t": "code",
       "i": 1,
-      "c": "libraos-core init"
+      "c": "libraos-engine init"
     },
     " on the server to set it up."
   ],
@@ -9997,6 +10005,7 @@
   "879dffde2a12d46c": "LibraOS Next プラグイン",
   "1676cc32943cf301": "管理対象",
   "851e440ae0652c0e": "Gateway",
+  "469fd09917588ff2": "すべてのエージェント",
   "d71159c60def6e45": "ここではサポートされていません。",
   "a23d55f8987868a3": "コネクタは変更されませんでした。",
   "91f972d5c01cefad": "場所",
@@ -10010,19 +10019,30 @@
   "5b8b193603aca91d": "宣言場所",
   "88ae3ea362770d6e": "コネクタは削除されませんでした。",
   "d08678b59043d2e1": "コネクタは追加されませんでした。",
+  "08fde67fb3cfc3dd": "すべてのエージェント（LibraOS Next がサインイン）",
   "9f6faf82c7b5f534": "コマンド (stdio)",
   "bcbef60c980f040a": "URL (HTTP)",
   "2480401a01e3ad76": "コネクタにはこの環境へのメンテナンスアクセスが必要です。",
+  "4bd8fbbe350da8dd": "LibraOS Next · すべてのエージェント",
+  "4d8c3cc875044ec2": "LibraOS Next がこれらにサインインし、すべてのエージェントのスレッドに渡します。",
+  "d8cb3391c29dc5d8": "ここで接続するには Labs → MCP ゲートウェイをオンにしてください。オフの場合、スレッドが初めて使うときに各エージェントがサインインします。",
   "317312dc7e2028ce": "コネクタはありません。",
   "02fa57512dc205c2": "コネクタを追加",
   "bc38d777da3c4b14": "問題",
   "a56d6e150044ceee": "このコネクタには LibraOS Next プラグインが付属しています。プラグインのオン/オフは「プラグイン」で切り替えてください。",
+  "0f517c7e4811b0ee": "LibraOS Next 独自のサーバーの 1 つで、設定 → ツールにもあります。すべてのエージェントのスレッドが利用できます。LibraOS Next はサインイン情報を保持し、エージェントの設定には書き込みません。",
   "ca896019579d2c71": "このコネクタは接続済みの Gateway に付属しています。オンの間、新しい Claude Code、Codex、OpenCode のスレッドで使えます。プロジェクトを選ばない場合、切り替えはすべてのプロジェクトに適用されます。プロジェクトを選ぶと、そのプロジェクトだけで切り替えられます。削除するには「プロバイダー」で Gateway を削除してください。",
+  "3fe8271dcd57a154": "すべてのエージェントが利用する LibraOS Next 独自のサーバーに追加されます。ここで入力した値は再表示されません。",
   "ea0642e9e2b9f568": "エージェント自身の設定に書き込まれます。ここに入力した値は再表示されません。",
   "ac42f6d8e5aafaff": "場所",
   "e4c938ffecbcc0f9": "トランスポート",
   "4b38d6d240fa28ea": "引数(1 行に 1 つ)",
   "dc634d8a4725cea7": "URL",
+  "fea3690eb9d9e1a2": "サインイン方法を確認しています…",
+  "d9f56613395f1182": "サービスでサインインするため、ヘッダーは不要です。追加した後、「接続」でサインインしてください。",
+  "c47807f9a7185c4f": "サービスでサインインするため、ヘッダーは不要です。スレッドが初めて使うときに、エージェントがサインインを求めます。",
+  "c87a9338c152b150": "このアドレスからはまだ応答がありません。",
+  "c6bfbff8461e8126": "サービスでのサインインはありません。必要なヘッダーを追加してください。",
   "1bfa43f93eb945b6": "環境変数(1 行に NAME=value)",
   "8cf1f18433861d7c": "ヘッダー(1 行に Name: value)",
   "6d4d78654215f9d2": "名前または区切り文字がない行があります。",
@@ -10090,21 +10110,21 @@
   "bc6ffbac780071eb": "Turn off",
   "3448ed5cded9c082": "Turned off. The uploaded copy was deleted.",
   "c93bada53b4e4264": "Turned off. The uploaded copy stays in your workspace.",
-  "a468a9c4fabd1cab": [
+  "689db035f7b43ad4": [
     "LibraOS Engine's End User Agreement is not accepted on this computer. Read and accept it by running ",
     {
       "t": "code",
       "i": 1,
-      "c": "libraos-core init"
+      "c": "libraos-engine init"
     },
     " in a terminal."
   ],
-  "a033f97f83d0fead": [
+  "d9b2f4322996e3f5": [
     "This LibraOS Engine cannot turn it on. Update it with ",
     {
       "t": "code",
       "i": 1,
-      "c": "libraos-core upgrade"
+      "c": "libraos-engine upgrade"
     },
     "."
   ],
@@ -10175,17 +10195,17 @@
   "cc655fbaadd0a330": "Upload and turn on",
   "dca92e7785deff05": "ホスト型ナレッジベースを無効にする",
   "cf5bcf8faf5129b8": "LibraOS Engine stops uploading, and search and ask use this computer's ledger again.",
-  "983bd4be2a54e4f2": [
+  "300e7570653ba9a7": [
     "The copy already uploaded stays in your LibraOS workspace unless you delete it here. To delete it later, run ",
     {
       "t": "code",
       "i": 1,
-      "c": "libraos-core cloud disconnect --delete"
+      "c": "libraos-engine cloud disconnect --delete"
     },
     " ",
     "in a terminal."
   ],
-  "29281b0419041023": [
+  "ee8912b1cc506b77": [
     "The copy already uploaded stays at ",
     {
       "i": 1,
@@ -10195,7 +10215,7 @@
     {
       "t": "code",
       "i": 2,
-      "c": "libraos-core cloud disconnect --delete"
+      "c": "libraos-engine cloud disconnect --delete"
     },
     " in a terminal."
   ],
@@ -10455,7 +10475,6 @@
   "929b10f41a866276": "リレーはこのコンピューターのトークンを受け付けなくなりました。lnext relay connect でもう一度接続してください。",
   "c7e362347013e0ac": "リモートアクセスが有効になっていないため、リレーがこのコンピューターを拒否しました。管理者に、いずれかのプランで有効にするよう依頼してください。サーバーは自動的に再試行します。",
   "cf2d670baa7ff793": "サーバーは現在リレーに接続していません。実行中は自動で再試行します。",
-  "923433741e1c10a2": "接続済み",
   "30744965b7824336": "オフ",
   "fd22687cbd3524a3": "許可されていません",
   "956adcc722552806": "削除済み",
@@ -10676,15 +10695,15 @@
   "8de8789e201f95a9": "この接続ではこの環境のマシン上のファイルを読み取れないため、LibraOS Engine が開始時にキーファイルを確認します。",
   "8590981f396d633b": "このキーファイルを確認しています…",
   "0faf657712a9d10a": "プラン",
-  "898a7f1458bc89be": "Needs a newer LibraOS Engine. Run libraos-core upgrade to use your ChatGPT plan.",
-  "5a4099c4aa86d0ee": "Needs a newer LibraOS Engine. Run libraos-core upgrade to use your Claude plan.",
+  "0dbadade61a0ef52": "Needs a newer LibraOS Engine. Run libraos-engine upgrade to use your ChatGPT plan.",
+  "ef7c37be80fefd83": "Needs a newer LibraOS Engine. Run libraos-engine upgrade to use your Claude plan.",
   "2f0f13a3d4ae6ec1": "Setting up a subscription from this app isn’t available on Windows yet: LibraOS Engine can’t keep the sign-in file private there.",
   "26d7ef6f29db2664": "LibraOS Engine can’t use your ChatGPT sign-in. Sign in again in a terminal:",
   "75191ad4c65ff49d": "Your ChatGPT plan isn’t set up for Cloud Workers. Sign in in a terminal:",
   "6f96d6861970cb51": "Your Claude token is missing, expired or not valid. Make a new one in a terminal:",
   "7921f79830f7d147": "Your Claude plan isn’t set up for Cloud Workers. Make a token in a terminal:",
-  "3d8d370fe93778f6": "Then enter the absolute path of Codex’s auth.json on that machine below (in the .codex folder of its home folder, or in CODEX_HOME), or set it once with libraos-core config set cloud.codex_auth_file PATH. Run libraos-core config set in a terminal, then reopen this dialog.",
-  "f5e9a5f279078deb": "Save the token alone in a private file (chmod 600), then enter its path below, or set it once with libraos-core config set cloud.claude_token_file PATH. Come back to this dialog when it’s saved.",
+  "65bcc2fc51e19cd0": "Then enter the absolute path of Codex’s auth.json on that machine below (in the .codex folder of its home folder, or in CODEX_HOME), or set it once with libraos-engine config set cloud.codex_auth_file PATH. Run libraos-engine config set in a terminal, then reopen this dialog.",
+  "2c3c593823112158": "Save the token alone in a private file (chmod 600), then enter its path below, or set it once with libraos-engine config set cloud.claude_token_file PATH. Come back to this dialog when it’s saved.",
   "4b742852be38a66d": "Using the ChatGPT sign-in LibraOS Engine has set up.",
   "2b045afc9619520f": "Using the Claude token LibraOS Engine has set up.",
   "5759f1c85e48e7e2": [
@@ -10948,7 +10967,7 @@
   "a1581f93bca5c4ec": "ワーカーは専用の worktree でネットワークにアクセスして実行されます。プッシュ、マージ、プルリクエストの作成は禁止されており、その強制方法はワーカーによって異なります。予算とチェックは引き続き適用されます。",
   "4f5f81d330b35a98": "バックグラウンドワーカーに確認なしでどこまで許可しますか？",
   "f42b518bc0c1e6bd": "後で 設定 → ワーカー で変更できます。",
-  "c32588273a53c967": "一部のロールまたはリポジトリは確認なしでワーカーを実行します。libraos-core config set を使って変更してください。",
+  "5bb4806d1f77802a": "一部のロールまたはリポジトリは確認なしでワーカーを実行します。libraos-engine config set を使って変更してください。",
   "155cd8aa821751b8": "LibraOS Engine がワーカーを確認なしで実行させるのは、ターミナルで設定した場合だけです。次を実行してください:",
   "62abc74a37ca04bc": [
     "ワーカーが待機中: ",
@@ -15184,7 +15203,6 @@
     },
     ". Use is billed pay as you go. The key stays on this environment."
   ],
-  "90f46dbf8782cfde": "接続",
   "0decc23255be18b4": "代わりに LibraOS でサインイン",
   "a27d30289b66b5f4": "OpenAI は Codex、opencode、Pi に対応しています。",
   "3db4c2f683ab2fcb": "Anthropic は Claude Code と opencode に対応しています。",
@@ -15357,7 +15375,6 @@
   ],
   "7f07dbeb56cf7789": ["プロジェクトを再確認できませんでした。", ["error"]],
   "3db84e4b31c6c2bb": "準備完了",
-  "1a72bbbe42a2aaa1": "サインインが必要",
   "2b2a670d42a82cb0": "Turned off",
   "cbd74fb932556cd7": "コマンドを確認してから、Enter を押して実行してください。",
   "e0d076c5eb27f9e9": "セットアップ用のターミナルを開けませんでした。",
@@ -19961,7 +19978,6 @@
   "366e370da9d8b04c": "ブラウザーを開く",
   "50c877d9fa8db3ec": "サインインリンクをコピー",
   "663df6ba60de573b": "ドキュメントを開く",
-  "78a1a02732fc74e8": "サインアウト",
   "cc3ba9e67fbfaf2b": [
     "ブラウザーでコード",
     " ",
@@ -22369,7 +22385,6 @@
   "93bcc448d9f131d0": "サイドバーのコントロール",
   "5351d8c32e601f49": "サイドバーの選択",
   "4206a8260db40259": "ターミナルの背景",
-  "921e608e5fef7ef6": "エラー",
   "f9dacebb4b0c056b": [
     "「",
     ["label"],
@@ -24819,20 +24834,5 @@
   "8a7fde7c3ead39fc": "レビューガイドの準備ができました",
   "6d7f7e9d1c304fbf": "レビューガイドの作成に失敗しました",
   "3c0251c48f1b09b1": "ガイドを開く",
-  "f105ebba00bd4f07": "レビューガイドを開始できませんでした",
-  "e120ad69f2c0b31d": "サインインを開始できませんでした。",
-  "3995d48c9cdd9cb4": "サインインを完了できませんでした。",
-  "b88f69793bb36a15": "コネクタからサインアウトできませんでした。",
-  "469fd09917588ff2": "すべてのエージェント",
-  "08fde67fb3cfc3dd": "すべてのエージェント（LibraOS Next がサインイン）",
-  "4bd8fbbe350da8dd": "LibraOS Next · すべてのエージェント",
-  "4d8c3cc875044ec2": "LibraOS Next がこれらにサインインし、すべてのエージェントのスレッドに渡します。",
-  "d8cb3391c29dc5d8": "ここで接続するには Labs → MCP ゲートウェイをオンにしてください。オフの場合、スレッドが初めて使うときに各エージェントがサインインします。",
-  "0f517c7e4811b0ee": "LibraOS Next 独自のサーバーの 1 つで、設定 → ツールにもあります。すべてのエージェントのスレッドが利用できます。LibraOS Next はサインイン情報を保持し、エージェントの設定には書き込みません。",
-  "3fe8271dcd57a154": "すべてのエージェントが利用する LibraOS Next 独自のサーバーに追加されます。ここで入力した値は再表示されません。",
-  "fea3690eb9d9e1a2": "サインイン方法を確認しています…",
-  "d9f56613395f1182": "サービスでサインインするため、ヘッダーは不要です。追加した後、「接続」でサインインしてください。",
-  "c47807f9a7185c4f": "サービスでサインインするため、ヘッダーは不要です。スレッドが初めて使うときに、エージェントがサインインを求めます。",
-  "c87a9338c152b150": "このアドレスからはまだ応答がありません。",
-  "c6bfbff8461e8126": "サービスでのサインインはありません。必要なヘッダーを追加してください。"
+  "f105ebba00bd4f07": "レビューガイドを開始できませんでした"
 }

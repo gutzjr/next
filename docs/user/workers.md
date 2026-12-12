@@ -134,7 +134,7 @@ Set worker policies in Engine configuration. The task form does not override the
 The native connector editor supports Claude Code and Codex. Manage opencode’s connectors in
 opencode’s own configuration. Pi connectors use the **pi-mcp** extension, which the editor does
 not configure. Engine supplies each Pi worker’s MCP configuration for that run, independently
-of your interactive Pi registration. Use `libraos-core connect pi` to connect interactive Pi to
+of your interactive Pi registration. Use `libraos-engine connect pi` to connect interactive Pi to
 Engine.
 
 ## Get a task card from the conversation

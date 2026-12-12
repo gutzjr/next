@@ -1302,10 +1302,12 @@ function SubscriptionPlan({
           <p>
             {plan === "codex" ? (
               <T>
-                Needs a newer LibraOS Engine. Run libraos-core upgrade to use your ChatGPT plan.
+                Needs a newer LibraOS Engine. Run libraos-engine upgrade to use your ChatGPT plan.
               </T>
             ) : (
-              <T>Needs a newer LibraOS Engine. Run libraos-core upgrade to use your Claude plan.</T>
+              <T>
+                Needs a newer LibraOS Engine. Run libraos-engine upgrade to use your Claude plan.
+              </T>
             )}
           </p>
         ) : planProblem === "windows" ? (
@@ -1338,13 +1340,13 @@ function SubscriptionPlan({
                 <T>
                   Then enter the absolute path of Codex’s auth.json on that machine below (in the
                   .codex folder of its home folder, or in CODEX_HOME), or set it once with
-                  libraos-core config set cloud.codex_auth_file PATH. Run libraos-core config set in
-                  a terminal, then reopen this dialog.
+                  libraos-engine config set cloud.codex_auth_file PATH. Run libraos-engine config
+                  set in a terminal, then reopen this dialog.
                 </T>
               ) : (
                 <T>
                   Save the token alone in a private file (chmod 600), then enter its path below, or
-                  set it once with libraos-core config set cloud.claude_token_file PATH. Come back
+                  set it once with libraos-engine config set cloud.claude_token_file PATH. Come back
                   to this dialog when it’s saved.
                 </T>
               )}

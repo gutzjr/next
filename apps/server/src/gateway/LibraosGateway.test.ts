@@ -1135,7 +1135,7 @@ it.effect("turning Cloud Workers on installs the key, or says why not without sh
       const gateway = yield* LibraosGateway.LibraosGateway;
       const codes = unoffered.cloud.filter((r) => r.url === "/v1/device/code").length;
       const exit = yield* Effect.exit(gateway.signInStart("cloud"));
-      assert.include(failureText(exit), "Run libraos-core cloud setup in a terminal instead.");
+      assert.include(failureText(exit), "Run libraos-engine cloud setup in a terminal instead.");
       assert.notInclude(failureText(exit), "Update");
       assert.strictEqual(unoffered.cloud.filter((r) => r.url === "/v1/device/code").length, codes);
     }).pipe(Effect.provide(unoffered.layer));

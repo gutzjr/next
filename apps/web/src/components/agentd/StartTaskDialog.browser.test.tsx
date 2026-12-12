@@ -2679,7 +2679,7 @@ it("offers no Turn on Cloud Workers without a sign-in, for another Job API, or t
   await expect.element(turnOn()).not.toBeInTheDocument();
 });
 
-it("keeps the Console link and asks for libraos-core upgrade when agentd has no cloud setup", async () => {
+it("keeps the Console link and asks for libraos-engine upgrade when agentd has no cloud setup", async () => {
   setup("feature/export");
   state.cloud = cloudReady({
     balanceUsd: null,
@@ -2692,7 +2692,7 @@ it("keeps the Console link and asks for libraos-core upgrade when agentd has no 
   await expect
     .element(page.getByRole("link", { name: "Open Cloud Workers setup in LibraOS Console" }))
     .toBeVisible();
-  await expect.element(page.getByText(/libraos-core upgrade$/)).toBeVisible();
+  await expect.element(page.getByText(/libraos-engine upgrade$/)).toBeVisible();
   await expect.element(page.getByLabelText("Cloud Workers account key")).not.toBeInTheDocument();
 });
 
@@ -2705,17 +2705,17 @@ it("asks to update LibraOS Next, not Engine, when the server can't set up and na
     .element(page.getByRole("link", { name: "Open Cloud Workers setup in LibraOS Console" }))
     .toBeVisible();
   await expect.element(page.getByText(/update LibraOS Next on this environment/)).toBeVisible();
-  await expect.element(page.getByText(/libraos-core/)).not.toBeInTheDocument();
+  await expect.element(page.getByText(/libraos-(engine|core)/)).not.toBeInTheDocument();
   await expect.element(page.getByLabelText("Cloud Workers account key")).not.toBeInTheDocument();
 });
 
-it("asks for libraos-core cloud setup, never an upgrade, when agentd didn't offer setup", async () => {
+it("asks for libraos-engine cloud setup, never an upgrade, when agentd didn't offer setup", async () => {
   setup("feature/export");
   await using _screen = await renderSetup({ canConfigure: undefined });
   await expect
     .element(page.getByRole("link", { name: "Open Cloud Workers setup in LibraOS Console" }))
     .toBeVisible();
-  await expect.element(page.getByText(/libraos-core cloud setup$/)).toBeVisible();
+  await expect.element(page.getByText(/libraos-engine cloud setup$/)).toBeVisible();
   await expect.element(page.getByText(/upgrade/)).not.toBeInTheDocument();
   await expect.element(page.getByLabelText("Cloud Workers account key")).not.toBeInTheDocument();
 });

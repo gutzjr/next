@@ -134,19 +134,19 @@ const setupTarget = Schema.decodeUnknownOption(
 const configJson = Schema.decodeUnknownOption(Schema.fromJsonString(Schema.Unknown));
 const EXPIRY = /^\d{4}-\d{2}-\d{2}$/;
 const UPGRADE_SUBSCRIPTION =
-  "This version of LibraOS Engine can’t run Cloud Workers on your own subscription. Run libraos-core upgrade, then try again.";
+  "This version of LibraOS Engine can’t run Cloud Workers on your own subscription. Run libraos-engine upgrade, then try again.";
 const UPGRADE_CHATGPT =
-  "This version of LibraOS Engine can’t run Codex on your ChatGPT plan. Run libraos-core upgrade, then try again.";
+  "This version of LibraOS Engine can’t run Codex on your ChatGPT plan. Run libraos-engine upgrade, then try again.";
 export const UPGRADE_ROUTING =
-  "This version of LibraOS Engine can’t choose where a task runs. Run libraos-core upgrade, then try again.";
+  "This version of LibraOS Engine can’t choose where a task runs. Run libraos-engine upgrade, then try again.";
 const UPGRADE_SETUP =
-  "This version of LibraOS Engine can’t set up Cloud Workers. Run libraos-core upgrade, then try again.";
+  "This version of LibraOS Engine can’t set up Cloud Workers. Run libraos-engine upgrade, then try again.";
 // The desktop app runs its own Engine or a newer one, so only a newer app brings `cloud setup`.
 const UPDATE_APP_SETUP =
   "This app’s LibraOS Engine can’t set up Cloud Workers. Update LibraOS Next, then try again.";
 // Engine answered without the `cloud setup` form the app drives; nothing says an upgrade adds it.
 const SETUP_NOT_OFFERED =
-  "LibraOS Engine didn’t offer Cloud Workers setup to this app, so the key wasn’t sent. Run libraos-core cloud setup in a terminal instead.";
+  "LibraOS Engine didn’t offer Cloud Workers setup to this app, so the key wasn’t sent. Run libraos-engine cloud setup in a terminal instead.";
 
 interface CloudFeatures {
   readonly cloud: boolean;

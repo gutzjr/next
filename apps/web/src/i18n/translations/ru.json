@@ -10396,8 +10396,8 @@
   "c3727a4e60abc199": "LibraOS Engine page",
   "19ccb9ca234d58ce": "Worker settings",
   "b145ba7ffc0d309b": "Не удалось включить таймер watchdog LibraOS Engine. Попробуйте восстановить ещё раз или выполните systemctl --user enable --now agentd-watchdog.timer в терминале.",
-  "336299000c315952": "Не удалось заменить загрузчик фоновых служб LibraOS Engine. Попробуйте «Исправить» ещё раз или выполните libraos-core install в терминале.",
-  "ce2186e5d4af920d": "Фоновые службы LibraOS Engine запускают отсутствующий LibraOS Engine или LibraOS Engine из старого AgentD Desktop, и перевести их на LibraOS Engine этого приложения не удалось. Выполните libraos-core install в терминале.",
+  "311684032a3e1ae1": "Не удалось заменить загрузчик фоновых служб LibraOS Engine. Попробуйте «Исправить» ещё раз или выполните libraos-engine install в терминале.",
+  "fba1b13e626fa52e": "Фоновые службы LibraOS Engine запускают отсутствующий LibraOS Engine или LibraOS Engine из старого AgentD Desktop, и перевести их на LibraOS Engine этого приложения не удалось. Выполните libraos-engine install в терминале.",
   "8b9fa521cecb4f8d": "Uses",
   "803dbf99343f4441": "Installed for the terminal",
   "7aa1b6411666df93": [
@@ -10414,7 +10414,7 @@
     },
     " is not on your PATH"
   ],
-  "554083053b890173": "To run libraos-core in a terminal, add this line to your shell profile:",
+  "18115050c1d0ec2e": "To run libraos-engine in a terminal, add this line to your shell profile:",
   "a28dff6e4d10f8e1": "Got it",
   "8a5c0a890d48bb3d": [
     "Служба watchdog LibraOS Engine запускает ",
@@ -10441,33 +10441,33 @@
     ", который записала более старая версия LibraOS Engine. Windows может блокировать его (Smart App Control), и фоновые воркеры не запустятся, пока его не заменить. «Исправить» запишет тот, что входит в LibraOS Engine этого приложения."
   ],
   "65d1c3a386ae0b34": "Служба watchdog LibraOS Engine запускает LibraOS Engine этого приложения, но systemd не включил её таймер, поэтому LibraOS Engine не следит за вашими задачами, пока это приложение закрыто. Восстановление включит его.",
-  "0f140b58c1bbefd9": "Служба watchdog LibraOS Engine запускает LibraOS Engine этого приложения, но systemd не включил её таймер, поэтому LibraOS Engine не следит за вашими задачами, пока это приложение закрыто. На этой машине выполните в терминале libraos-core install, затем systemctl --user daemon-reload и systemctl --user enable --now agentd-watchdog.timer.",
-  "90dd0b6ef9d47da4": "LibraOS Engine не смог прочитать, как зарегистрирована одна из его фоновых служб, а libraos-core install перезапишет и её, поэтому восстановление не предлагается. Повторите попытку позже или выполните libraos-core install в терминале с тем LibraOS Engine, который вы используете.",
-  "ddcbe003f43af198": "Drop-in systemd задаёт программу, которую запускает эта служба, а libraos-core install не меняет drop-in, поэтому восстановление для неё не предлагается. Удалите строки ExecStart из drop-in в ~/.config/systemd/user и выполните systemctl --user daemon-reload. Затем в терминале с вашим LibraOS Engine выполните libraos-core install для watchdog или libraos-core dash install для панели.",
-  "9195bc6035a7d07e": "Одна из фоновых служб LibraOS Engine запускает LibraOS Engine, который отсутствует или принадлежит старому AgentD Desktop, а другая запускает ваш собственный LibraOS Engine. Приложение не тронуло ни одну из них: выполните libraos-core install с тем LibraOS Engine, которым пользуетесь. Он перезапишет обе службы с AGENTD_ROOT и AGENTD_DB, заданными там, где вы его запускаете; если панель использует свои, затем выполните libraos-core dash install с ними.",
-  "818f6b0d2a690d99": "Фоновые службы LibraOS Engine запускают LibraOS Engine, который отсутствует или принадлежит старому AgentD Desktop. LibraOS Engine этого приложения исчезает после его закрытия, поэтому службы не тронуты: установите libraos-core для терминала, затем выполните libraos-core install.",
-  "9741a6983e9b55d7": "Фоновые службы LibraOS Engine ещё не запускают LibraOS Engine этого приложения: LibraOS Engine не запустит их, пока включены старые службы LibraOS Engine. Выполните это, а затем libraos-core install в терминале.",
+  "c0c5d5a806fef304": "Служба watchdog LibraOS Engine запускает LibraOS Engine этого приложения, но systemd не включил её таймер, поэтому LibraOS Engine не следит за вашими задачами, пока это приложение закрыто. На этой машине выполните в терминале libraos-engine install, затем systemctl --user daemon-reload и systemctl --user enable --now agentd-watchdog.timer.",
+  "637e9d7930e06b76": "LibraOS Engine не смог прочитать, как зарегистрирована одна из его фоновых служб, а libraos-engine install перезапишет и её, поэтому восстановление не предлагается. Повторите попытку позже или выполните libraos-engine install в терминале с тем LibraOS Engine, который вы используете.",
+  "f167351521b8a3cf": "Drop-in systemd задаёт программу, которую запускает эта служба, а libraos-engine install не меняет drop-in, поэтому восстановление для неё не предлагается. Удалите строки ExecStart из drop-in в ~/.config/systemd/user и выполните systemctl --user daemon-reload. Затем в терминале с вашим LibraOS Engine выполните libraos-engine install для watchdog или libraos-engine dash install для панели.",
+  "47951d629e812dc1": "Одна из фоновых служб LibraOS Engine запускает LibraOS Engine, который отсутствует или принадлежит старому AgentD Desktop, а другая запускает ваш собственный LibraOS Engine. Приложение не тронуло ни одну из них: выполните libraos-engine install с тем LibraOS Engine, которым пользуетесь. Он перезапишет обе службы с AGENTD_ROOT и AGENTD_DB, заданными там, где вы его запускаете; если панель использует свои, затем выполните libraos-engine dash install с ними.",
+  "e4f4116e4b37ab49": "Фоновые службы LibraOS Engine запускают LibraOS Engine, который отсутствует или принадлежит старому AgentD Desktop. LibraOS Engine этого приложения исчезает после его закрытия, поэтому службы не тронуты: установите libraos-engine для терминала, затем выполните libraos-engine install.",
+  "315134288a9694ed": "Фоновые службы LibraOS Engine ещё не запускают LibraOS Engine этого приложения: LibraOS Engine не запустит их, пока включены старые службы LibraOS Engine. Выполните это, а затем libraos-engine install в терминале.",
   "ef7c30f129576625": "Восстановление…",
   "afb4c74d1cc655a7": "Восстановить…",
   "c0a8577f50d53061": "Восстановить фоновые службы LibraOS Engine?",
-  "88711b0dcf00eed1": [
-    "Будет выполнена команда libraos-core install из LibraOS Engine этого приложения (",
+  "46d5dd2c5c9462bd": [
+    "Будет выполнена команда libraos-engine install из LibraOS Engine этого приложения (",
     {
       "i": 1,
       "v": "v"
     },
-    "), а в Linux также libraos-core dash install. Панель и watchdog будут заново зарегистрированы с LibraOS Engine этого приложения и корнем, который использует приложение; заданные сейчас AGENTD_ROOT или AGENTD_DB не сохранятся."
+    "), а в Linux также libraos-engine dash install. Панель и watchdog будут заново зарегистрированы с LibraOS Engine этого приложения и корнем, который использует приложение; заданные сейчас AGENTD_ROOT или AGENTD_DB не сохранятся."
   ],
-  "ba24b14b9648fe21": [
-    "Будет выполнена команда libraos-core dash install из LibraOS Engine этого приложения (",
+  "36faa5fa9cc3f2d8": [
+    "Будет выполнена команда libraos-engine dash install из LibraOS Engine этого приложения (",
     {
       "i": 1,
       "v": "v"
     },
     "). Панель будет заново зарегистрирована с LibraOS Engine этого приложения и корнем, который использует это приложение; заданные сейчас AGENTD_ROOT или AGENTD_DB не сохранятся."
   ],
-  "db3e7c50741604b4": [
-    "Будет выполнена команда libraos-core install из LibraOS Engine этого приложения (",
+  "4cdb142e186e3fad": [
+    "Будет выполнена команда libraos-engine install из LibraOS Engine этого приложения (",
     {
       "i": 1,
       "v": "v"
@@ -10562,12 +10562,12 @@
   "7fec02fafc537109": "Checks passed",
   "1c83f2488ecfb7e2": "Checks failed",
   "bb8ff647af64d83a": "LibraOS Engine is not set up",
-  "a52fc03de96f83d9": [
+  "290669943840b23f": [
     "Run ",
     {
       "t": "code",
       "i": 1,
-      "c": "libraos-core init"
+      "c": "libraos-engine init"
     },
     " on this environment."
   ],
@@ -10818,19 +10818,19 @@
   "3c520ccdd87cf160": "У LibraOS Next нет подключения к GitHub, через которое его можно прочитать. Войдите через GitHub или выполните gh auth login на компьютере, где работает LibraOS Next, и попробуйте снова. Можно также закрыть это окно и указать токен только для чтения.",
   "5f7eaad413f43eae": "Его плагины больше не предлагаются, а токен удаляется. Уже установленные из него плагины остаются, пока вы их не удалите.",
   "b7261c4e2983280d": "Удалить каталог",
-  "8b1127862906295a": "LibraOS Engine could not start libraos-core init.",
-  "1703120c3985e266": "libraos-core init asked a question this app does not answer, so it was stopped. Run libraos-core init in a terminal to answer it.",
-  "809043f2a9ff994a": "libraos-core init took longer than 10 minutes and was stopped.",
-  "52d1aa86dc5c051c": "libraos-core init could not be started.",
-  "e281a0ea74d560ba": [
-    "libraos-core init did not finish (exit code ",
+  "d0ddfa8d4f8d35f8": "LibraOS Engine could not start libraos-engine init.",
+  "9b296a4f671d1e76": "libraos-engine init asked a question this app does not answer, so it was stopped. Run libraos-engine init in a terminal to answer it.",
+  "ecce8bb9bf4cb0a2": "libraos-engine init took longer than 10 minutes and was stopped.",
+  "aa0c370e5c7af90e": "libraos-engine init could not be started.",
+  "d5cfd169d3847722": [
+    "libraos-engine init did not finish (exit code ",
     ["code"],
     "). What it said is above."
   ],
   "d69f55f53b811fd0": "LibraOS Engine End User Agreement",
   "da538f16f19de0d3": "Загрузка…",
-  "657f0e678aa19d93": "libraos-core init output",
-  "9d3c46e89fe78181": "Starting libraos-core init…",
+  "739f40e19180b396": "libraos-engine init output",
+  "2e61edb6f3ee5c88": "Starting libraos-engine init…",
   "e9331ab0d7f58665": "LibraOS Engine is set up",
   "037d1ca06ee913e4": "Link your LibraOS account",
   "fbfe0670ec81534a": "Checking your LibraOS account…",
@@ -10869,19 +10869,19 @@
     },
     "."
   ],
-  "586f4d597054038b": [
+  "a8d72835d7b80ce1": [
     "Accept records that you accept the LibraOS Engine End User Agreement and runs",
     " ",
     {
       "t": "code",
       "i": 1,
-      "c": "libraos-core init"
+      "c": "libraos-engine init"
     },
     " on this environment."
   ],
   "4612e959c2a469cd": "This connection cannot set up LibraOS Engine on this environment.",
   "79021da5292c39c3": "Setting up LibraOS Engine…",
-  "f5490c74c8cd89cd": "libraos-core init stopped",
+  "39c8a94a7990f5be": "libraos-engine init stopped",
   "21d0ab2cb7685f9c": "Не сейчас",
   "8ea6026d5157e5e2": "Setting up…",
   "86ae486300890787": "Accept and set up",
@@ -11060,6 +11060,14 @@
   ],
   "115c69de3202f664": "Открыть",
   "6c94321b218051fa": "Остановить проброс",
+  "923433741e1c10a2": "Подключено",
+  "1a72bbbe42a2aaa1": "Нужен вход",
+  "921e608e5fef7ef6": "Ошибка",
+  "e120ad69f2c0b31d": "Вход не начался.",
+  "3995d48c9cdd9cb4": "Вход не завершился.",
+  "b88f69793bb36a15": "Не удалось выйти из коннектора.",
+  "78a1a02732fc74e8": "Выйти",
+  "90f46dbf8782cfde": "Подключить",
   "4b19bb5fa21c743e": [
     "Running ",
     {
@@ -11109,12 +11117,12 @@
     " ",
     "and make sure the binary is on the server's path."
   ],
-  "f4c7da7ec294a379": [
+  "56458133d40e6599": [
     "LibraOS Engine is installed but not set up. Run ",
     {
       "t": "code",
       "i": 1,
-      "c": "libraos-core init"
+      "c": "libraos-engine init"
     },
     " on the server to set it up."
   ],
@@ -11390,6 +11398,7 @@
   "879dffde2a12d46c": "Плагин LibraOS Next",
   "1676cc32943cf301": "Управляется",
   "851e440ae0652c0e": "Gateway",
+  "469fd09917588ff2": "Все агенты",
   "d71159c60def6e45": "Здесь не поддерживается.",
   "a23d55f8987868a3": "Коннектор не был изменён.",
   "91f972d5c01cefad": "Где",
@@ -11403,19 +11412,30 @@
   "5b8b193603aca91d": "Объявлено в",
   "88ae3ea362770d6e": "Коннектор не был удалён.",
   "d08678b59043d2e1": "Коннектор не был добавлен.",
+  "08fde67fb3cfc3dd": "Все агенты (вход выполняет LibraOS Next)",
   "9f6faf82c7b5f534": "Команда (stdio)",
   "bcbef60c980f040a": "URL (HTTP)",
   "2480401a01e3ad76": "Для коннекторов требуется доступ на обслуживание к этому окружению.",
+  "4bd8fbbe350da8dd": "LibraOS Next · все агенты",
+  "4d8c3cc875044ec2": "LibraOS Next входит в них и передаёт их в треды всех агентов.",
+  "d8cb3391c29dc5d8": "Включите Labs → MCP-шлюз, чтобы подключать их здесь; без него каждый агент входит, когда тред впервые использует сервер.",
   "317312dc7e2028ce": "Нет коннекторов.",
   "02fa57512dc205c2": "Добавить коннектор",
   "bc38d777da3c4b14": "Проблема",
   "a56d6e150044ceee": "Этот коннектор поставляется с плагином LibraOS Next; включите или отключите плагин в разделе «Плагины».",
+  "0f517c7e4811b0ee": "Один из собственных серверов LibraOS Next, также в разделе Настройки → Инструменты; его получают треды всех агентов. LibraOS Next хранит вход сам и никогда не записывает его в конфигурацию агента.",
   "ca896019579d2c71": "Этот коннектор поставляется с подключённым Gateway. Новые треды Claude Code, Codex и OpenCode получают его, пока он включён. Если проект не выбран, переключатель действует для всех проектов; выберите проект, чтобы переключить его только там. Чтобы удалить его, удалите Gateway в разделе «Провайдеры».",
+  "3fe8271dcd57a154": "Он добавляется к собственным серверам LibraOS Next, которые получают все агенты. Введённые здесь значения больше не показываются.",
   "ea0642e9e2b9f568": "Записывается в собственную конфигурацию агента. Введённые здесь значения больше не показываются.",
   "ac42f6d8e5aafaff": "Где",
   "e4c938ffecbcc0f9": "Транспорт",
   "4b38d6d240fa28ea": "Аргументы, по одному в строке",
   "dc634d8a4725cea7": "URL",
+  "fea3690eb9d9e1a2": "Проверяем, как выполняется вход…",
+  "d9f56613395f1182": "Вход выполняется через сервис, поэтому заголовки не нужны. После добавления нажмите «Подключить», чтобы войти.",
+  "c47807f9a7185c4f": "Вход выполняется через сервис, поэтому заголовки не нужны. Агент попросит войти, когда тред впервые его использует.",
+  "c87a9338c152b150": "По этому адресу пока ничего не ответило.",
+  "c6bfbff8461e8126": "Вход через сервис не используется; добавьте нужные заголовки.",
   "1bfa43f93eb945b6": "Переменные окружения, NAME=value в строке",
   "8cf1f18433861d7c": "Заголовки, Name: value в строке",
   "6d4d78654215f9d2": "В строке отсутствует имя или разделитель.",
@@ -11483,21 +11503,21 @@
   "bc6ffbac780071eb": "Turn off",
   "3448ed5cded9c082": "Turned off. The uploaded copy was deleted.",
   "c93bada53b4e4264": "Turned off. The uploaded copy stays in your workspace.",
-  "a468a9c4fabd1cab": [
+  "689db035f7b43ad4": [
     "LibraOS Engine's End User Agreement is not accepted on this computer. Read and accept it by running ",
     {
       "t": "code",
       "i": 1,
-      "c": "libraos-core init"
+      "c": "libraos-engine init"
     },
     " in a terminal."
   ],
-  "a033f97f83d0fead": [
+  "d9b2f4322996e3f5": [
     "This LibraOS Engine cannot turn it on. Update it with ",
     {
       "t": "code",
       "i": 1,
-      "c": "libraos-core upgrade"
+      "c": "libraos-engine upgrade"
     },
     "."
   ],
@@ -11568,17 +11588,17 @@
   "cc655fbaadd0a330": "Upload and turn on",
   "dca92e7785deff05": "Выключить размещённую базу знаний",
   "cf5bcf8faf5129b8": "LibraOS Engine stops uploading, and search and ask use this computer's ledger again.",
-  "983bd4be2a54e4f2": [
+  "300e7570653ba9a7": [
     "The copy already uploaded stays in your LibraOS workspace unless you delete it here. To delete it later, run ",
     {
       "t": "code",
       "i": 1,
-      "c": "libraos-core cloud disconnect --delete"
+      "c": "libraos-engine cloud disconnect --delete"
     },
     " ",
     "in a terminal."
   ],
-  "29281b0419041023": [
+  "ee8912b1cc506b77": [
     "The copy already uploaded stays at ",
     {
       "i": 1,
@@ -11588,7 +11608,7 @@
     {
       "t": "code",
       "i": 2,
-      "c": "libraos-core cloud disconnect --delete"
+      "c": "libraos-engine cloud disconnect --delete"
     },
     " in a terminal."
   ],
@@ -11859,7 +11879,6 @@
   "929b10f41a866276": "Ретранслятор больше не принимает токен этого компьютера. Подключите его снова командой lnext relay connect.",
   "c7e362347013e0ac": "Удалённый доступ для вас не включён, поэтому ретранслятор отклонил этот компьютер. Попросите администратора включить его в одном из ваших тарифов; сервер сам повторит попытку.",
   "cf2d670baa7ff793": "Сейчас сервер не подключён к ретранслятору. Пока он работает, он сам повторяет попытки.",
-  "923433741e1c10a2": "Подключено",
   "30744965b7824336": "Выкл.",
   "fd22687cbd3524a3": "Не разрешено",
   "956adcc722552806": "Удалён",
@@ -12082,15 +12101,15 @@
   "8de8789e201f95a9": "Это подключение не может читать файлы на компьютере этого окружения, поэтому LibraOS Engine проверит файл ключа при запуске.",
   "8590981f396d633b": "Проверка файла ключа…",
   "0faf657712a9d10a": "План",
-  "898a7f1458bc89be": "Needs a newer LibraOS Engine. Run libraos-core upgrade to use your ChatGPT plan.",
-  "5a4099c4aa86d0ee": "Needs a newer LibraOS Engine. Run libraos-core upgrade to use your Claude plan.",
+  "0dbadade61a0ef52": "Needs a newer LibraOS Engine. Run libraos-engine upgrade to use your ChatGPT plan.",
+  "ef7c37be80fefd83": "Needs a newer LibraOS Engine. Run libraos-engine upgrade to use your Claude plan.",
   "2f0f13a3d4ae6ec1": "Setting up a subscription from this app isn’t available on Windows yet: LibraOS Engine can’t keep the sign-in file private there.",
   "26d7ef6f29db2664": "LibraOS Engine can’t use your ChatGPT sign-in. Sign in again in a terminal:",
   "75191ad4c65ff49d": "Your ChatGPT plan isn’t set up for Cloud Workers. Sign in in a terminal:",
   "6f96d6861970cb51": "Your Claude token is missing, expired or not valid. Make a new one in a terminal:",
   "7921f79830f7d147": "Your Claude plan isn’t set up for Cloud Workers. Make a token in a terminal:",
-  "3d8d370fe93778f6": "Then enter the absolute path of Codex’s auth.json on that machine below (in the .codex folder of its home folder, or in CODEX_HOME), or set it once with libraos-core config set cloud.codex_auth_file PATH. Run libraos-core config set in a terminal, then reopen this dialog.",
-  "f5e9a5f279078deb": "Save the token alone in a private file (chmod 600), then enter its path below, or set it once with libraos-core config set cloud.claude_token_file PATH. Come back to this dialog when it’s saved.",
+  "65bcc2fc51e19cd0": "Then enter the absolute path of Codex’s auth.json on that machine below (in the .codex folder of its home folder, or in CODEX_HOME), or set it once with libraos-engine config set cloud.codex_auth_file PATH. Run libraos-engine config set in a terminal, then reopen this dialog.",
+  "2c3c593823112158": "Save the token alone in a private file (chmod 600), then enter its path below, or set it once with libraos-engine config set cloud.claude_token_file PATH. Come back to this dialog when it’s saved.",
   "4b742852be38a66d": "Using the ChatGPT sign-in LibraOS Engine has set up.",
   "2b045afc9619520f": "Using the Claude token LibraOS Engine has set up.",
   "5759f1c85e48e7e2": [
@@ -12359,7 +12378,7 @@
   "a1581f93bca5c4ec": "Воркеры работают в собственном worktree с доступом к сети. Им запрещено выполнять push, слияние и открывать pull request; способ обеспечения этих ограничений зависит от воркера. Бюджеты и проверки продолжают действовать.",
   "4f5f81d330b35a98": "Что фоновым воркерам можно делать без вопросов?",
   "f42b518bc0c1e6bd": "Это можно изменить позже в Настройки → Воркеры.",
-  "c32588273a53c967": "Некоторые роли или репозитории запускают воркеров без вопросов; измените их командой libraos-core config set.",
+  "5bb4806d1f77802a": "Некоторые роли или репозитории запускают воркеров без вопросов; измените их командой libraos-engine config set.",
   "155cd8aa821751b8": "LibraOS Engine разрешает воркерам работать без вопросов, только если вы зададите это в терминале. Выполните:",
   "62abc74a37ca04bc": [
     "Воркер ждёт: ",
@@ -16818,7 +16837,6 @@
     },
     ". Use is billed pay as you go. The key stays on this environment."
   ],
-  "90f46dbf8782cfde": "Подключить",
   "0decc23255be18b4": "Войти через LibraOS",
   "a27d30289b66b5f4": "OpenAI поддерживает Codex, opencode и Pi.",
   "3db4c2f683ab2fcb": "Anthropic поддерживает Claude Code и opencode.",
@@ -17015,7 +17033,6 @@
   ],
   "7f07dbeb56cf7789": ["Не удалось повторно проверить проекты. ", ["error"]],
   "3db84e4b31c6c2bb": "Готово",
-  "1a72bbbe42a2aaa1": "Нужен вход",
   "2b2a670d42a82cb0": "Turned off",
   "cbd74fb932556cd7": "Проверьте команду и нажмите Enter, чтобы выполнить её.",
   "e0d076c5eb27f9e9": "Не удалось открыть терминал настройки.",
@@ -22154,7 +22171,6 @@
   "366e370da9d8b04c": "Открыть браузер",
   "50c877d9fa8db3ec": "Копировать ссылку для входа",
   "663df6ba60de573b": "Открыть документацию",
-  "78a1a02732fc74e8": "Выйти",
   "cc3ba9e67fbfaf2b": [
     "Введите код",
     " ",
@@ -24698,7 +24714,6 @@
   "93bcc448d9f131d0": "Элементы боковой панели",
   "5351d8c32e601f49": "Выделение на боковой панели",
   "4206a8260db40259": "Фон терминала",
-  "921e608e5fef7ef6": "Ошибка",
   "f9dacebb4b0c056b": [
     "У «",
     ["label"],
@@ -27398,20 +27413,5 @@
   "8a7fde7c3ead39fc": "Гид по ревью готов",
   "6d7f7e9d1c304fbf": "Не удалось создать гид по ревью",
   "3c0251c48f1b09b1": "Открыть гид",
-  "f105ebba00bd4f07": "Не удалось запустить гид по ревью",
-  "e120ad69f2c0b31d": "Вход не начался.",
-  "3995d48c9cdd9cb4": "Вход не завершился.",
-  "b88f69793bb36a15": "Не удалось выйти из коннектора.",
-  "469fd09917588ff2": "Все агенты",
-  "08fde67fb3cfc3dd": "Все агенты (вход выполняет LibraOS Next)",
-  "4bd8fbbe350da8dd": "LibraOS Next · все агенты",
-  "4d8c3cc875044ec2": "LibraOS Next входит в них и передаёт их в треды всех агентов.",
-  "d8cb3391c29dc5d8": "Включите Labs → MCP-шлюз, чтобы подключать их здесь; без него каждый агент входит, когда тред впервые использует сервер.",
-  "0f517c7e4811b0ee": "Один из собственных серверов LibraOS Next, также в разделе Настройки → Инструменты; его получают треды всех агентов. LibraOS Next хранит вход сам и никогда не записывает его в конфигурацию агента.",
-  "3fe8271dcd57a154": "Он добавляется к собственным серверам LibraOS Next, которые получают все агенты. Введённые здесь значения больше не показываются.",
-  "fea3690eb9d9e1a2": "Проверяем, как выполняется вход…",
-  "d9f56613395f1182": "Вход выполняется через сервис, поэтому заголовки не нужны. После добавления нажмите «Подключить», чтобы войти.",
-  "c47807f9a7185c4f": "Вход выполняется через сервис, поэтому заголовки не нужны. Агент попросит войти, когда тред впервые его использует.",
-  "c87a9338c152b150": "По этому адресу пока ничего не ответило.",
-  "c6bfbff8461e8126": "Вход через сервис не используется; добавьте нужные заголовки."
+  "f105ebba00bd4f07": "Не удалось запустить гид по ревью"
 }

@@ -313,7 +313,7 @@ export const make = Effect.fn("LibraosGateway.make")(function* () {
     }
     if (setup.canConfigure !== true) {
       return yield* fail(
-        "LibraOS Engine didn't offer Cloud Workers setup to this app. Run libraos-core cloud setup in a terminal instead.",
+        "LibraOS Engine didn't offer Cloud Workers setup to this app. Run libraos-engine cloud setup in a terminal instead.",
       );
     }
     // No address is no answer, not another Job API: none gets a key either way.
@@ -450,7 +450,7 @@ export const make = Effect.fn("LibraosGateway.make")(function* () {
         Effect.map((output) => ({
           ok: !output.timedOut && output.code === 0,
           output: output.timedOut
-            ? "libraos-core init did not finish in time."
+            ? "libraos-engine init did not finish in time."
             : `${output.stdout}${output.stderr}`.trim().slice(-OUTPUT_LIMIT),
         })),
       );

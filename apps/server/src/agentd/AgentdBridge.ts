@@ -631,7 +631,7 @@ export const make = Effect.fn("AgentdBridge.make")(function* () {
     if (serviceDeps === null || problem === null) return { ok: true };
     if (problem.moves.length === 0)
       return yield* commandError(
-        "Repair isn’t available for these services. Run libraos-core install in a terminal.",
+        "Repair isn’t available for these services. Run libraos-engine install in a terminal.",
       );
     const confirmed = new Set(input.moves);
     if (problem.moves.length !== confirmed.size || problem.moves.some((n) => !confirmed.has(n)))

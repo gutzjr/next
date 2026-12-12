@@ -9363,8 +9363,8 @@
   "c3727a4e60abc199": "LibraOS Engine page",
   "19ccb9ca234d58ce": "Worker settings",
   "b145ba7ffc0d309b": "Turning on LibraOS Engine’s watchdog timer failed. Try Repair again, or run systemctl --user enable --now agentd-watchdog.timer in a terminal.",
-  "336299000c315952": "Replacing the launcher of LibraOS Engine’s background services failed. Try Repair again, or run libraos-core install in a terminal.",
-  "ce2186e5d4af920d": "LibraOS Engine’s background services run a LibraOS Engine that is missing or belongs to the old AgentD Desktop, and moving them to this app’s LibraOS Engine failed. Run libraos-core install in a terminal.",
+  "311684032a3e1ae1": "Replacing the launcher of LibraOS Engine’s background services failed. Try Repair again, or run libraos-engine install in a terminal.",
+  "fba1b13e626fa52e": "LibraOS Engine’s background services run a LibraOS Engine that is missing or belongs to the old AgentD Desktop, and moving them to this app’s LibraOS Engine failed. Run libraos-engine install in a terminal.",
   "8b9fa521cecb4f8d": "Uses",
   "803dbf99343f4441": "Installed for the terminal",
   "7aa1b6411666df93": [
@@ -9381,7 +9381,7 @@
     },
     " is not on your PATH"
   ],
-  "554083053b890173": "To run libraos-core in a terminal, add this line to your shell profile:",
+  "18115050c1d0ec2e": "To run libraos-engine in a terminal, add this line to your shell profile:",
   "a28dff6e4d10f8e1": "Got it",
   "8a5c0a890d48bb3d": [
     "LibraOS Engine’s watchdog service runs ",
@@ -9408,33 +9408,33 @@
     ", which an older LibraOS Engine wrote. Windows may block it (Smart App Control), so background workers can’t start until it is replaced. Repair writes the one this app’s LibraOS Engine carries."
   ],
   "65d1c3a386ae0b34": "LibraOS Engine’s watchdog service runs this app’s LibraOS Engine, but systemd hasn’t turned on its timer, so LibraOS Engine doesn’t follow your tasks while this app is closed. Repair turns it on.",
-  "0f140b58c1bbefd9": "LibraOS Engine’s watchdog service runs this app’s LibraOS Engine, but systemd hasn’t turned on its timer, so LibraOS Engine doesn’t follow your tasks while this app is closed. On that machine, run libraos-core install, then systemctl --user daemon-reload and systemctl --user enable --now agentd-watchdog.timer in a terminal.",
-  "90dd0b6ef9d47da4": "LibraOS Engine couldn’t read how one of its background services is registered, and libraos-core install would rewrite it too, so Repair isn’t offered. Try again later, or run libraos-core install in a terminal with the LibraOS Engine you use.",
-  "ddcbe003f43af198": "A systemd drop-in sets the program this service runs, and libraos-core install doesn’t change drop-ins, so Repair isn’t offered for it. Remove the ExecStart lines from the drop-in in ~/.config/systemd/user and run systemctl --user daemon-reload. Then, in a terminal with the LibraOS Engine you use, run libraos-core install for the watchdog or libraos-core dash install for the dashboard.",
-  "9195bc6035a7d07e": "One of LibraOS Engine’s background services runs a LibraOS Engine that is missing or belongs to the old AgentD Desktop, and another runs your own LibraOS Engine. This app left both alone: run libraos-core install with the LibraOS Engine you use. It rewrites both services with the AGENTD_ROOT and AGENTD_DB set where you run it; if the dashboard uses its own, run libraos-core dash install with those afterwards.",
-  "818f6b0d2a690d99": "LibraOS Engine’s background services run a LibraOS Engine that is missing or belongs to the old AgentD Desktop. This app’s LibraOS Engine is gone once the app closes, so they were left alone: install libraos-core for the terminal, then run libraos-core install.",
-  "9741a6983e9b55d7": "LibraOS Engine’s background services aren’t running this app’s LibraOS Engine yet: LibraOS Engine won’t start them while older LibraOS Engine services are on. Run this, then libraos-core install, in a terminal.",
+  "c0c5d5a806fef304": "LibraOS Engine’s watchdog service runs this app’s LibraOS Engine, but systemd hasn’t turned on its timer, so LibraOS Engine doesn’t follow your tasks while this app is closed. On that machine, run libraos-engine install, then systemctl --user daemon-reload and systemctl --user enable --now agentd-watchdog.timer in a terminal.",
+  "637e9d7930e06b76": "LibraOS Engine couldn’t read how one of its background services is registered, and libraos-engine install would rewrite it too, so Repair isn’t offered. Try again later, or run libraos-engine install in a terminal with the LibraOS Engine you use.",
+  "f167351521b8a3cf": "A systemd drop-in sets the program this service runs, and libraos-engine install doesn’t change drop-ins, so Repair isn’t offered for it. Remove the ExecStart lines from the drop-in in ~/.config/systemd/user and run systemctl --user daemon-reload. Then, in a terminal with the LibraOS Engine you use, run libraos-engine install for the watchdog or libraos-engine dash install for the dashboard.",
+  "47951d629e812dc1": "One of LibraOS Engine’s background services runs a LibraOS Engine that is missing or belongs to the old AgentD Desktop, and another runs your own LibraOS Engine. This app left both alone: run libraos-engine install with the LibraOS Engine you use. It rewrites both services with the AGENTD_ROOT and AGENTD_DB set where you run it; if the dashboard uses its own, run libraos-engine dash install with those afterwards.",
+  "e4f4116e4b37ab49": "LibraOS Engine’s background services run a LibraOS Engine that is missing or belongs to the old AgentD Desktop. This app’s LibraOS Engine is gone once the app closes, so they were left alone: install libraos-engine for the terminal, then run libraos-engine install.",
+  "315134288a9694ed": "LibraOS Engine’s background services aren’t running this app’s LibraOS Engine yet: LibraOS Engine won’t start them while older LibraOS Engine services are on. Run this, then libraos-engine install, in a terminal.",
   "ef7c30f129576625": "Repairing…",
   "afb4c74d1cc655a7": "Repair…",
   "c0a8577f50d53061": "Repair LibraOS Engine’s background services?",
-  "88711b0dcf00eed1": [
-    "This runs libraos-core install from this app’s LibraOS Engine (",
+  "46d5dd2c5c9462bd": [
+    "This runs libraos-engine install from this app’s LibraOS Engine (",
     {
       "i": 1,
       "v": "v"
     },
-    "), and on Linux libraos-core dash install too. It re-registers both the dashboard and the watchdog with this app’s LibraOS Engine and the root this app uses; an AGENTD_ROOT or AGENTD_DB they set now isn’t kept."
+    "), and on Linux libraos-engine dash install too. It re-registers both the dashboard and the watchdog with this app’s LibraOS Engine and the root this app uses; an AGENTD_ROOT or AGENTD_DB they set now isn’t kept."
   ],
-  "ba24b14b9648fe21": [
-    "This runs libraos-core dash install from this app’s LibraOS Engine (",
+  "36faa5fa9cc3f2d8": [
+    "This runs libraos-engine dash install from this app’s LibraOS Engine (",
     {
       "i": 1,
       "v": "v"
     },
     "). It re-registers the dashboard with this app’s LibraOS Engine and the root this app uses; an AGENTD_ROOT or AGENTD_DB it sets now isn’t kept."
   ],
-  "db3e7c50741604b4": [
-    "This runs libraos-core install from this app’s LibraOS Engine (",
+  "4cdb142e186e3fad": [
+    "This runs libraos-engine install from this app’s LibraOS Engine (",
     {
       "i": 1,
       "v": "v"
@@ -9529,12 +9529,12 @@
   "7fec02fafc537109": "Checks passed",
   "1c83f2488ecfb7e2": "Checks failed",
   "bb8ff647af64d83a": "LibraOS Engine is not set up",
-  "a52fc03de96f83d9": [
+  "290669943840b23f": [
     "Run ",
     {
       "t": "code",
       "i": 1,
-      "c": "libraos-core init"
+      "c": "libraos-engine init"
     },
     " on this environment."
   ],
@@ -9785,19 +9785,19 @@
   "3c520ccdd87cf160": "LibraOS Next has no GitHub connection that can read it. Sign in with GitHub, or run gh auth login on the computer LibraOS Next runs on, then try again. You can also close this and give a read-only token.",
   "5f7eaad413f43eae": "Its plugins are no longer offered and its token is deleted. Plugins already installed from it stay until you remove them.",
   "b7261c4e2983280d": "Remove catalogue",
-  "8b1127862906295a": "LibraOS Engine could not start libraos-core init.",
-  "1703120c3985e266": "libraos-core init asked a question this app does not answer, so it was stopped. Run libraos-core init in a terminal to answer it.",
-  "809043f2a9ff994a": "libraos-core init took longer than 10 minutes and was stopped.",
-  "52d1aa86dc5c051c": "libraos-core init could not be started.",
-  "e281a0ea74d560ba": [
-    "libraos-core init did not finish (exit code ",
+  "d0ddfa8d4f8d35f8": "LibraOS Engine could not start libraos-engine init.",
+  "9b296a4f671d1e76": "libraos-engine init asked a question this app does not answer, so it was stopped. Run libraos-engine init in a terminal to answer it.",
+  "ecce8bb9bf4cb0a2": "libraos-engine init took longer than 10 minutes and was stopped.",
+  "aa0c370e5c7af90e": "libraos-engine init could not be started.",
+  "d5cfd169d3847722": [
+    "libraos-engine init did not finish (exit code ",
     ["code"],
     "). What it said is above."
   ],
   "d69f55f53b811fd0": "LibraOS Engine End User Agreement",
   "da538f16f19de0d3": "Loading…",
-  "657f0e678aa19d93": "libraos-core init output",
-  "9d3c46e89fe78181": "Starting libraos-core init…",
+  "739f40e19180b396": "libraos-engine init output",
+  "2e61edb6f3ee5c88": "Starting libraos-engine init…",
   "e9331ab0d7f58665": "LibraOS Engine is set up",
   "037d1ca06ee913e4": "Link your LibraOS account",
   "fbfe0670ec81534a": "Checking your LibraOS account…",
@@ -9836,19 +9836,19 @@
     },
     "."
   ],
-  "586f4d597054038b": [
+  "a8d72835d7b80ce1": [
     "Accept records that you accept the LibraOS Engine End User Agreement and runs",
     " ",
     {
       "t": "code",
       "i": 1,
-      "c": "libraos-core init"
+      "c": "libraos-engine init"
     },
     " on this environment."
   ],
   "4612e959c2a469cd": "This connection cannot set up LibraOS Engine on this environment.",
   "79021da5292c39c3": "Setting up LibraOS Engine…",
-  "f5490c74c8cd89cd": "libraos-core init stopped",
+  "39c8a94a7990f5be": "libraos-engine init stopped",
   "21d0ab2cb7685f9c": "Not now",
   "8ea6026d5157e5e2": "Setting up…",
   "86ae486300890787": "Accept and set up",
@@ -10027,6 +10027,14 @@
   ],
   "115c69de3202f664": "Open",
   "6c94321b218051fa": "Stop forwarding",
+  "923433741e1c10a2": "Connected",
+  "1a72bbbe42a2aaa1": "Needs sign-in",
+  "921e608e5fef7ef6": "Error",
+  "e120ad69f2c0b31d": "The sign-in didn't start.",
+  "3995d48c9cdd9cb4": "The sign-in didn't finish.",
+  "b88f69793bb36a15": "The connector was not signed out.",
+  "78a1a02732fc74e8": "Sign out",
+  "90f46dbf8782cfde": "Connect",
   "4b19bb5fa21c743e": [
     "Running ",
     {
@@ -10076,12 +10084,12 @@
     " ",
     "and make sure the binary is on the server's path."
   ],
-  "f4c7da7ec294a379": [
+  "56458133d40e6599": [
     "LibraOS Engine is installed but not set up. Run ",
     {
       "t": "code",
       "i": 1,
-      "c": "libraos-core init"
+      "c": "libraos-engine init"
     },
     " on the server to set it up."
   ],
@@ -10351,6 +10359,7 @@
   "879dffde2a12d46c": "LibraOS Next plugin",
   "1676cc32943cf301": "Managed",
   "851e440ae0652c0e": "Gateway",
+  "469fd09917588ff2": "Every agent",
   "d71159c60def6e45": "Not supported here.",
   "a23d55f8987868a3": "The connector was not changed.",
   "91f972d5c01cefad": "Where",
@@ -10364,19 +10373,30 @@
   "5b8b193603aca91d": "Declared in",
   "88ae3ea362770d6e": "The connector was not removed.",
   "d08678b59043d2e1": "The connector was not added.",
+  "08fde67fb3cfc3dd": "Every agent (LibraOS Next signs in)",
   "9f6faf82c7b5f534": "Command (stdio)",
   "bcbef60c980f040a": "URL (HTTP)",
   "2480401a01e3ad76": "Connectors require maintain access to this environment.",
+  "4bd8fbbe350da8dd": "LibraOS Next · every agent",
+  "4d8c3cc875044ec2": "LibraOS Next signs these in and passes them to every agent's threads.",
+  "d8cb3391c29dc5d8": "Turn on Labs → MCP gateway to connect these here; without it, each agent signs in when a thread first uses one.",
   "317312dc7e2028ce": "No connectors.",
   "02fa57512dc205c2": "Add connector",
   "bc38d777da3c4b14": "Problem",
   "a56d6e150044ceee": "This connector comes with a LibraOS Next plugin; turn the plugin on or off under Plugins.",
+  "0f517c7e4811b0ee": "One of LibraOS Next's own servers, also under Settings → Tools; every agent's threads get it. LibraOS Next keeps its sign-in and never writes it to an agent's configuration.",
   "ca896019579d2c71": "This connector comes with a connected gateway. New Claude Code, Codex and OpenCode threads get it while it is on. With no project chosen, the switch is for every project; choose a project to switch it for that project only. Remove the gateway under Providers to remove it.",
+  "3fe8271dcd57a154": "It is added to LibraOS Next's own servers, which every agent gets. Values you type here are not shown again.",
   "ea0642e9e2b9f568": "It is written to the agent's own configuration. Values you type here are not shown again.",
   "ac42f6d8e5aafaff": "Where",
   "e4c938ffecbcc0f9": "Transport",
   "4b38d6d240fa28ea": "Arguments, one per line",
   "dc634d8a4725cea7": "URL",
+  "fea3690eb9d9e1a2": "Checking how it signs in…",
+  "d9f56613395f1182": "It signs in with the service, so no headers are needed. After you add it, use Connect to sign in.",
+  "c47807f9a7185c4f": "It signs in with the service, so no headers are needed. The agent asks you to sign in when a thread first uses it.",
+  "c87a9338c152b150": "Nothing answered at this address yet.",
+  "c6bfbff8461e8126": "It doesn't sign in with the service; add any headers it needs.",
   "1bfa43f93eb945b6": "Environment variables, NAME=value per line",
   "8cf1f18433861d7c": "Headers, Name: value per line",
   "6d4d78654215f9d2": "A line is missing its name or separator.",
@@ -10444,21 +10464,21 @@
   "bc6ffbac780071eb": "Turn off",
   "3448ed5cded9c082": "Turned off. The uploaded copy was deleted.",
   "c93bada53b4e4264": "Turned off. The uploaded copy stays in your workspace.",
-  "a468a9c4fabd1cab": [
+  "689db035f7b43ad4": [
     "LibraOS Engine's End User Agreement is not accepted on this computer. Read and accept it by running ",
     {
       "t": "code",
       "i": 1,
-      "c": "libraos-core init"
+      "c": "libraos-engine init"
     },
     " in a terminal."
   ],
-  "a033f97f83d0fead": [
+  "d9b2f4322996e3f5": [
     "This LibraOS Engine cannot turn it on. Update it with ",
     {
       "t": "code",
       "i": 1,
-      "c": "libraos-core upgrade"
+      "c": "libraos-engine upgrade"
     },
     "."
   ],
@@ -10529,17 +10549,17 @@
   "cc655fbaadd0a330": "Upload and turn on",
   "dca92e7785deff05": "Turn off the hosted knowledge base",
   "cf5bcf8faf5129b8": "LibraOS Engine stops uploading, and search and ask use this computer's ledger again.",
-  "983bd4be2a54e4f2": [
+  "300e7570653ba9a7": [
     "The copy already uploaded stays in your LibraOS workspace unless you delete it here. To delete it later, run ",
     {
       "t": "code",
       "i": 1,
-      "c": "libraos-core cloud disconnect --delete"
+      "c": "libraos-engine cloud disconnect --delete"
     },
     " ",
     "in a terminal."
   ],
-  "29281b0419041023": [
+  "ee8912b1cc506b77": [
     "The copy already uploaded stays at ",
     {
       "i": 1,
@@ -10549,7 +10569,7 @@
     {
       "t": "code",
       "i": 2,
-      "c": "libraos-core cloud disconnect --delete"
+      "c": "libraos-engine cloud disconnect --delete"
     },
     " in a terminal."
   ],
@@ -10815,7 +10835,6 @@
   "929b10f41a866276": "The relay no longer accepts this computer's token. Connect it again with lnext relay connect.",
   "c7e362347013e0ac": "Remote access isn't turned on for you, so the relay refused this computer. Ask your admin to turn it on in one of your plans; the server tries again on its own.",
   "cf2d670baa7ff793": "The server is not connected to the relay right now. It retries on its own while it runs.",
-  "923433741e1c10a2": "Connected",
   "30744965b7824336": "Off",
   "fd22687cbd3524a3": "Not allowed",
   "956adcc722552806": "Removed",
@@ -11038,15 +11057,15 @@
   "8de8789e201f95a9": "This connection can’t read files on this environment’s machine, so LibraOS Engine checks the key file when you start.",
   "8590981f396d633b": "Checking this key file…",
   "0faf657712a9d10a": "Plan",
-  "898a7f1458bc89be": "Needs a newer LibraOS Engine. Run libraos-core upgrade to use your ChatGPT plan.",
-  "5a4099c4aa86d0ee": "Needs a newer LibraOS Engine. Run libraos-core upgrade to use your Claude plan.",
+  "0dbadade61a0ef52": "Needs a newer LibraOS Engine. Run libraos-engine upgrade to use your ChatGPT plan.",
+  "ef7c37be80fefd83": "Needs a newer LibraOS Engine. Run libraos-engine upgrade to use your Claude plan.",
   "2f0f13a3d4ae6ec1": "Setting up a subscription from this app isn’t available on Windows yet: LibraOS Engine can’t keep the sign-in file private there.",
   "26d7ef6f29db2664": "LibraOS Engine can’t use your ChatGPT sign-in. Sign in again in a terminal:",
   "75191ad4c65ff49d": "Your ChatGPT plan isn’t set up for Cloud Workers. Sign in in a terminal:",
   "6f96d6861970cb51": "Your Claude token is missing, expired or not valid. Make a new one in a terminal:",
   "7921f79830f7d147": "Your Claude plan isn’t set up for Cloud Workers. Make a token in a terminal:",
-  "3d8d370fe93778f6": "Then enter the absolute path of Codex’s auth.json on that machine below (in the .codex folder of its home folder, or in CODEX_HOME), or set it once with libraos-core config set cloud.codex_auth_file PATH. Run libraos-core config set in a terminal, then reopen this dialog.",
-  "f5e9a5f279078deb": "Save the token alone in a private file (chmod 600), then enter its path below, or set it once with libraos-core config set cloud.claude_token_file PATH. Come back to this dialog when it’s saved.",
+  "65bcc2fc51e19cd0": "Then enter the absolute path of Codex’s auth.json on that machine below (in the .codex folder of its home folder, or in CODEX_HOME), or set it once with libraos-engine config set cloud.codex_auth_file PATH. Run libraos-engine config set in a terminal, then reopen this dialog.",
+  "2c3c593823112158": "Save the token alone in a private file (chmod 600), then enter its path below, or set it once with libraos-engine config set cloud.claude_token_file PATH. Come back to this dialog when it’s saved.",
   "4b742852be38a66d": "Using the ChatGPT sign-in LibraOS Engine has set up.",
   "2b045afc9619520f": "Using the Claude token LibraOS Engine has set up.",
   "5759f1c85e48e7e2": [
@@ -11311,7 +11330,7 @@
   "a1581f93bca5c4ec": "Workers run in their own worktree, with network. They must not push, merge or open a pull request; enforcement depends on the worker. Budgets and checks still apply.",
   "4f5f81d330b35a98": "How much may background workers do without asking?",
   "f42b518bc0c1e6bd": "You can change this later in Settings → Workers.",
-  "c32588273a53c967": "Some roles or repositories run their workers without asking; change those with libraos-core config set.",
+  "5bb4806d1f77802a": "Some roles or repositories run their workers without asking; change those with libraos-engine config set.",
   "155cd8aa821751b8": "LibraOS Engine lets workers run without asking only when you set it in a terminal. Run:",
   "62abc74a37ca04bc": [
     "The worker is waiting: ",
@@ -15573,7 +15592,6 @@
     },
     ". Use is billed pay as you go. The key stays on this environment."
   ],
-  "90f46dbf8782cfde": "Connect",
   "0decc23255be18b4": "Sign in with LibraOS instead",
   "a27d30289b66b5f4": "OpenAI supports Codex, opencode, and Pi.",
   "3db4c2f683ab2fcb": "Anthropic supports Claude Code and opencode.",
@@ -15750,7 +15768,6 @@
   ],
   "7f07dbeb56cf7789": ["Could not check projects again. ", ["error"]],
   "3db84e4b31c6c2bb": "Ready",
-  "1a72bbbe42a2aaa1": "Needs sign-in",
   "2b2a670d42a82cb0": "Turned off",
   "cbd74fb932556cd7": "Review the command, then press Enter to run it.",
   "e0d076c5eb27f9e9": "Could not open the setup terminal.",
@@ -20649,7 +20666,6 @@
   "366e370da9d8b04c": "Open browser",
   "50c877d9fa8db3ec": "Copy sign-in link",
   "663df6ba60de573b": "Open docs",
-  "78a1a02732fc74e8": "Sign out",
   "cc3ba9e67fbfaf2b": [
     "Enter code",
     " ",
@@ -23105,7 +23121,6 @@
   "93bcc448d9f131d0": "Sidebar controls",
   "5351d8c32e601f49": "Sidebar selection",
   "4206a8260db40259": "Terminal background",
-  "921e608e5fef7ef6": "Error",
   "f9dacebb4b0c056b": [
     "“",
     ["label"],
@@ -25585,20 +25600,5 @@
   "8a7fde7c3ead39fc": "Review guide ready",
   "6d7f7e9d1c304fbf": "Review guide failed",
   "3c0251c48f1b09b1": "Open guide",
-  "f105ebba00bd4f07": "Could not start a review guide",
-  "e120ad69f2c0b31d": "The sign-in didn't start.",
-  "3995d48c9cdd9cb4": "The sign-in didn't finish.",
-  "b88f69793bb36a15": "The connector was not signed out.",
-  "469fd09917588ff2": "Every agent",
-  "08fde67fb3cfc3dd": "Every agent (LibraOS Next signs in)",
-  "4bd8fbbe350da8dd": "LibraOS Next · every agent",
-  "4d8c3cc875044ec2": "LibraOS Next signs these in and passes them to every agent's threads.",
-  "d8cb3391c29dc5d8": "Turn on Labs → MCP gateway to connect these here; without it, each agent signs in when a thread first uses one.",
-  "0f517c7e4811b0ee": "One of LibraOS Next's own servers, also under Settings → Tools; every agent's threads get it. LibraOS Next keeps its sign-in and never writes it to an agent's configuration.",
-  "3fe8271dcd57a154": "It is added to LibraOS Next's own servers, which every agent gets. Values you type here are not shown again.",
-  "fea3690eb9d9e1a2": "Checking how it signs in…",
-  "d9f56613395f1182": "It signs in with the service, so no headers are needed. After you add it, use Connect to sign in.",
-  "c47807f9a7185c4f": "It signs in with the service, so no headers are needed. The agent asks you to sign in when a thread first uses it.",
-  "c87a9338c152b150": "Nothing answered at this address yet.",
-  "c6bfbff8461e8126": "It doesn't sign in with the service; add any headers it needs."
+  "f105ebba00bd4f07": "Could not start a review guide"
 }

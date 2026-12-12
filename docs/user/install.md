@@ -69,6 +69,27 @@ LibraOS Engine it carries. An agent you never connected, or one connected to a c
 there, is left as it is; if the repair fails, LibraOS Engine shows "needs attention"
 with its own fix.
 
+<a id="libraos-engine-names"></a>
+
+### LibraOS Engine's command and its earlier names
+
+LibraOS Engine's command is `libraos-engine`, and every command LibraOS Next suggests or
+lets you copy uses it. After you accept on first launch, the app installs it for your terminal
+in `~/.local/bin` (on Windows, `%LOCALAPPDATA%\Programs\agentd`), next to its earlier name
+`agentd`. If that folder holds a newer `agentd` you installed yourself, the app leaves the folder
+alone; run LibraOS Engine's installer again to add `libraos-engine` next to the earlier names.
+
+LibraOS Engine was called agentd, then LibraOS Core. These names keep the old spelling so that
+existing installs keep working. You don't need to change or move any of them:
+
+| Name                                                                                                   | What it is                                          | What to do                                                                                    |
+| ------------------------------------------------------------------------------------------------------ | --------------------------------------------------- | --------------------------------------------------------------------------------------------- |
+| `libraos-core`, `agentd`                                                                               | Earlier names of the `libraos-engine` command       | Nothing. Both still run LibraOS Engine; use `libraos-engine` in new scripts.                  |
+| The `agentd` MCP server: `claude mcp get agentd`, `codex mcp get agentd`, tools named `mcp__agentd__…` | How your agents reach LibraOS Engine                | Keep it. `libraos-engine connect` registers it under this name, and saved permissions use it. |
+| `~/.config/agentd` and the data folder `~/.local/share/agentd`                                         | LibraOS Engine's settings and task history          | Leave them where they are. LibraOS Engine reads them there.                                   |
+| `https://console.libraos.com/agentd/install.sh` and `install.ps1`                                      | LibraOS Engine's installer                          | Use them as they are. They install `libraos-engine`.                                          |
+| `AGENTD_*` environment variables and the `agentd-*` background services                                | Settings and services LibraOS Engine reads and runs | Keep them. LibraOS Next checks and repairs the services under these names.                    |
+
 ### Linux
 
 To launch the AppImage, open a terminal in its download folder:
