@@ -49,6 +49,8 @@ const StoredToken = Schema.fromJsonString(
     issuer: Schema.String,
     /** The token endpoint takes the client secret only as HTTP Basic. */
     basicAuth: Schema.optional(Schema.Boolean),
+    /** RFC 7009: where sign-out tells the issuer the grant is no longer wanted. */
+    revocationEndpoint: Schema.optional(Schema.String),
     resource: Schema.String,
     /** The server's URL when it was signed in; a changed URL needs a new sign-in. */
     url: Schema.String,
@@ -68,6 +70,7 @@ interface Discovery {
   readonly authorizationEndpoint: string;
   readonly tokenEndpoint: string;
   readonly registrationEndpoint: string | undefined;
+  readonly revocationEndpoint: string | undefined;
   readonly scopes: ReadonlyArray<string>;
   readonly basicAuthOnly: boolean;
 }
@@ -107,6 +110,8 @@ const MAX_RESPONSE_BYTES = 256 * 1024;
  */
 const TERMINAL_OAUTH_ERRORS: ReadonlySet<string> = new Set(["invalid_grant"]);
 const REQUEST_TIMEOUT = "15 seconds";
+/** Sign-out waits this long for the issuer at most; the grant is gone here either way. */
+const REVOKE_TIMEOUT = "5 seconds";
 
 const stringOf = (value: unknown) => (typeof value === "string" ? value : undefined);
 
@@ -225,6 +230,7 @@ function discoveryFrom(
     // Like the token endpoint, wherever the issuer's verified metadata puts it: registration
     // sends no secret, and any secret it issues is the issuer's own.
     registrationEndpoint: endpoint(authServer?.registration_endpoint),
+    revocationEndpoint: endpoint(authServer?.revocation_endpoint),
     scopes: Array.isArray(scopes)
       ? scopes.filter((scope): scope is string => typeof scope === "string")
       : [],
@@ -261,7 +267,10 @@ export class McpClientOAuth extends Context.Service<
       refused?: string,
     ) => Effect.Effect<string | undefined>;
     readonly holdsToken: (server: ResolvedMcpServer) => Effect.Effect<boolean>;
-    /** Forgets T3's sign-in to the server, and any sign-in still waiting for its address. */
+    /**
+     * Forgets T3's sign-in to the server, and any sign-in still waiting for its address, then
+     * asks the issuer to revoke the grant when its metadata offers that.
+     */
     readonly signOut: (server: ResolvedMcpServer) => Effect.Effect<void, McpClientOAuthError>;
   }
 >()("t3/mcp/McpClientOAuth") {}
@@ -427,13 +436,13 @@ const make = Effect.gen(function* () {
     token.issuedClientSecret ??
     (token.configuredClient === true ? configuredSecret(server) : undefined);
 
-  const tokenRequest = Effect.fn("McpClientOAuth.tokenRequest")(function* (
-    server: ResolvedMcpServer,
+  /** A form post with the client authenticated as the token endpoint takes it. */
+  const clientRequest = (
     endpoint: string,
     form: Record<string, string>,
     client: { readonly id: string; readonly secret: string | undefined },
     basicAuthOnly: boolean,
-  ) {
+  ) => {
     const fields: Record<string, string> = { ...form, client_id: client.id };
     let request = HttpClientRequest.post(endpoint);
     if (client.secret !== undefined) {
@@ -447,7 +456,17 @@ const make = Effect.gen(function* () {
         fields.client_secret = client.secret;
       }
     }
-    const response = yield* send(HttpClientRequest.bodyUrlParams(request, fields)).pipe(
+    return HttpClientRequest.bodyUrlParams(request, fields);
+  };
+
+  const tokenRequest = Effect.fn("McpClientOAuth.tokenRequest")(function* (
+    server: ResolvedMcpServer,
+    endpoint: string,
+    form: Record<string, string>,
+    client: { readonly id: string; readonly secret: string | undefined },
+    basicAuthOnly: boolean,
+  ) {
+    const response = yield* send(clientRequest(endpoint, form, client, basicAuthOnly)).pipe(
       Effect.mapError(() => fail(server, `Couldn't reach ${server.name}'s sign-in server.`)),
     );
     const accessToken = stringOf(response.body?.access_token);
@@ -641,6 +660,9 @@ const make = Effect.gen(function* () {
       issuer: attempt.discovery.issuer,
       ...(attempt.configuredClient ? { configuredClient: true } : {}),
       ...(attempt.discovery.basicAuthOnly ? { basicAuth: true } : {}),
+      ...(attempt.discovery.revocationEndpoint === undefined
+        ? {}
+        : { revocationEndpoint: attempt.discovery.revocationEndpoint }),
       ...(attempt.issuedClientSecret === undefined
         ? {}
         : { issuedClientSecret: attempt.issuedClientSecret }),
@@ -792,21 +814,63 @@ const make = Effect.gen(function* () {
     );
   });
 
+  /**
+   * RFC 7009, best effort: the grant is already gone here, so a refusal, an outage or a timeout
+   * only leaves it to expire at the issuer. A secret from settings goes no further than the
+   * issuer's or the token endpoint's origin, as for a refresh.
+   */
+  const revoke = Effect.fn("McpClientOAuth.revoke")(function* (
+    server: ResolvedMcpServer,
+    token: StoredToken,
+  ) {
+    const endpoint = token.revocationEndpoint;
+    if (endpoint === undefined) return;
+    const secret = clientSecretOf(server, token);
+    const origin = new URL(endpoint).origin;
+    if (
+      secret !== undefined &&
+      token.issuedClientSecret === undefined &&
+      origin !== new URL(token.issuer).origin &&
+      origin !== new URL(token.tokenEndpoint).origin
+    ) {
+      return;
+    }
+    const revoked =
+      token.refreshToken === undefined
+        ? { token: token.accessToken, token_type_hint: "access_token" }
+        : { token: token.refreshToken, token_type_hint: "refresh_token" };
+    const status = yield* send(
+      clientRequest(endpoint, revoked, { id: token.clientId, secret }, token.basicAuth === true),
+    ).pipe(
+      Effect.timeout(REVOKE_TIMEOUT),
+      Effect.map((response) => response.status),
+      Effect.orElseSucceed(() => undefined),
+    );
+    if (status !== 200) {
+      yield* Effect.logWarning("mcp-client-oauth.revoke-failed", { server: server.name });
+    }
+  });
+
   const signOut = Effect.fn("McpClientOAuth.signOut")(function* (server: ResolvedMcpServer) {
     const key = yield* keyOf(server);
-    yield* refreshLock.withLock(
+    const dropped = yield* refreshLock.withLock(
       key,
       Effect.gen(function* () {
         signOuts.set(key, (signOuts.get(key) ?? 0) + 1);
         pending.delete(key);
+        // Read first: only a grant matched to the current client is sent anywhere.
+        const stored = yield* readStored(server);
         // Unlike a lapsed grant's cleanup, a sign-out the user asked for must not pretend.
         yield* store
           .remove(key)
           .pipe(Effect.mapError(() => fail(server, `Couldn't sign out of ${server.name}.`)));
         // Only now: if the removal failed, a rotated grant held here is still the current one.
         unsaved.delete(key);
+        return stored;
       }),
     );
+    // Outside the lock, so a slow issuer holds no other request to this server.
+    if (Option.isSome(dropped)) yield* revoke(server, dropped.value);
   });
 
   return McpClientOAuth.of({ start, complete, status, accessToken, holdsToken, signOut });
