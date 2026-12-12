@@ -10719,15 +10719,15 @@
   "cc655fbaadd0a330": "Upload and turn on",
   "dca92e7785deff05": "Desativar a base de conhecimento hospedada",
   "cf5bcf8faf5129b8": "LibraOS Engine stops uploading, and search and ask use this computer's ledger again.",
-  "300e7570653ba9a7": [
-    "The copy already uploaded stays in your LibraOS workspace unless you delete it here. To delete it later, run ",
+  "fadeafe3bfaea65f": [
+    "A cópia já enviada fica no seu workspace do LibraOS, a menos que você a exclua aqui. Para excluí-la depois, execute",
+    " ",
     {
       "t": "code",
       "i": 1,
       "c": "libraos-engine cloud disconnect --delete"
     },
-    " ",
-    "in a terminal."
+    " em um terminal."
   ],
   "ee8912b1cc506b77": [
     "The copy already uploaded stays at ",

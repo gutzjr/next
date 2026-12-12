@@ -11588,15 +11588,15 @@
   "cc655fbaadd0a330": "Upload and turn on",
   "dca92e7785deff05": "Выключить размещённую базу знаний",
   "cf5bcf8faf5129b8": "LibraOS Engine stops uploading, and search and ask use this computer's ledger again.",
-  "300e7570653ba9a7": [
-    "The copy already uploaded stays in your LibraOS workspace unless you delete it here. To delete it later, run ",
+  "fadeafe3bfaea65f": [
+    "Уже загруженная копия остаётся в вашей рабочей области LibraOS, если вы не удалите её здесь. Чтобы удалить её позже, выполните",
+    " ",
     {
       "t": "code",
       "i": 1,
       "c": "libraos-engine cloud disconnect --delete"
     },
-    " ",
-    "in a terminal."
+    " в терминале."
   ],
   "ee8912b1cc506b77": [
     "The copy already uploaded stays at ",

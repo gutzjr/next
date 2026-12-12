@@ -10094,15 +10094,15 @@
   "cc655fbaadd0a330": "Upload and turn on",
   "dca92e7785deff05": "호스팅된 지식 베이스 끄기",
   "cf5bcf8faf5129b8": "LibraOS Engine stops uploading, and search and ask use this computer's ledger again.",
-  "300e7570653ba9a7": [
-    "The copy already uploaded stays in your LibraOS workspace unless you delete it here. To delete it later, run ",
+  "fadeafe3bfaea65f": [
+    "이미 업로드된 사본은 여기서 삭제하지 않는 한 LibraOS 작업 영역에 남습니다. 나중에 삭제하려면 터미널에서",
+    " ",
     {
       "t": "code",
       "i": 1,
       "c": "libraos-engine cloud disconnect --delete"
     },
-    " ",
-    "in a terminal."
+    " 명령을 실행하세요."
   ],
   "ee8912b1cc506b77": [
     "The copy already uploaded stays at ",

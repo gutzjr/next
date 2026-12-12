@@ -10195,15 +10195,15 @@
   "cc655fbaadd0a330": "Upload and turn on",
   "dca92e7785deff05": "ホスト型ナレッジベースを無効にする",
   "cf5bcf8faf5129b8": "LibraOS Engine stops uploading, and search and ask use this computer's ledger again.",
-  "300e7570653ba9a7": [
-    "The copy already uploaded stays in your LibraOS workspace unless you delete it here. To delete it later, run ",
+  "fadeafe3bfaea65f": [
+    "アップロード済みのコピーは、ここで削除しない限り LibraOS ワークスペースに残ります。後で削除するには、ターミナルで",
+    " ",
     {
       "t": "code",
       "i": 1,
       "c": "libraos-engine cloud disconnect --delete"
     },
-    " ",
-    "in a terminal."
+    " を実行してください。"
   ],
   "ee8912b1cc506b77": [
     "The copy already uploaded stays at ",
