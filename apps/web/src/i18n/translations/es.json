@@ -5864,11 +5864,6 @@
   "1fd7c0cb1d18a70e": "Este enlace apunta a una pull request que LibraOS Next no puede leer.",
   "7e2a2a42f64ae9aa": "Este enlace no tiene prompt.",
   "2a155246d7273fde": "Este enlace apunta a un repositorio que LibraOS Next no puede leer.",
-  "f6dd82054d2c8b75": [
-    "Cuando te detengas, ",
-    ["environment"],
-    " envía la grabación a OpenRouter. OpenRouter elige quién ejecuta tu modelo. T3 solicita retención de datos cero; tu cuenta de OpenRouter puede permitir la retención por seguridad."
-  ],
   "3dddfb8a85fbfab9": [
     "Cuando te detengas, ",
     ["environment"],
@@ -12718,7 +12713,6 @@
   ],
   "247271111f0b1553": ["Iniciar sesión en ", ["server"]],
   "03266c0790a8be16": ["Sesión iniciada en ", ["server"]],
-  "f52e87345a345e4a": [["server"], " necesita un inicio de sesión en T3 Code"],
   "40444c5493b45927": "El agente necesita este inicio de sesión para usar el servidor. Lo terminarás en tu navegador.",
   "8aecbd38f1facf71": "Aprueba el acceso en tu navegador. Después abrirá una página que puede no cargar: copia la dirección de esa página y pégala aquí.",
   "2281dc87b05d4a4c": "Iniciando sesión…",
@@ -14620,23 +14614,6 @@
   "8b883c038d6b98a6": "No se pudo rechazar el equipo",
   "d87189f4efe88d9a": "Inténtalo de nuevo en un momento.",
   "cd54512f1e4f9f95": "Equipos que esperan unirse",
-  "d0f0ffdbc8828415": [
-    "Informado: ",
-    {
-      "i": 1,
-      "v": "v"
-    },
-    " ",
-    {
-      "i": 2,
-      "v": "v"
-    },
-    ", T3 Code ",
-    {
-      "i": 3,
-      "v": "v"
-    }
-  ],
   "e68641b96cc3941d": [
     "Visto desde ",
     {
@@ -19760,9 +19737,7 @@
   "ead3fcfb887f845b": "Añadir ruta",
   "cc0b642bad761dcd": "En uso",
   "9270e2da9105b813": "Inicio de sesión rechazado",
-  "cae9a2562d292fb2": "Se elimina cuando cierras sesión en T3 Connect o cambias de cuenta.",
   "191fa21f1cfda1ef": "El host rechazó el inicio de sesión de este dispositivo. Vuelve a emparejar esta dirección con Añadir ruta.",
-  "1ed563e1ec14a8ef": "Empareja esta dirección para que siga funcionando sin T3 Connect. El host muestra este dispositivo en Compartir y acceso.",
   "7fb949a3145125c8": "Emparejando…",
   "621b9cb6cfa5b290": "Emparejar directamente",
   "219bc3612d646a01": "Quitar ruta",
@@ -20572,12 +20547,9 @@
   "d4a54e392cc7b9aa": [["server"], " añadido"],
   "f59c4eab59b5c8dd": "Añadir un servidor MCP",
   "d3262164682ff1f5": ["Editar ", ["server"]],
-  "66436082d2f0231b": ["Añadir ", ["server"], " a T3 Code"],
-  "8c7e8e15a62e2dea": "Cómo lo alcanza T3 Code",
   "b9c4c7d3dfe7987e": "Registro del cliente",
   "e97d4e7821636f8b": "Guardado. Escribe para reemplazarlo.",
   "29dd981bf838aad1": "Solo si el cliente tiene uno",
-  "a09e9567c6f08d66": ["T3 Code no conserva estos ajustes: ", ["settings"], "."],
   "be21b2f58d2e4c60": "Nombre del encabezado",
   "1894118c5ac15892": "Nombre de la variable",
   "3bcdb4aa83c99ebf": "Valor",
@@ -20585,7 +20557,6 @@
   "9d81377ebcc1ad8c": ["Valor de ", ["name"]],
   "305dbd9eab931373": "Quitar encabezado",
   "a8f1086a51ee475d": "Quitar variable",
-  "6c0859dc1af3b156": "Todos los agentes lo reciben de T3 Code. La configuración propia del agente no cambia.",
   "c6441dec648218e1": "Todos los agentes de este entorno lo reciben.",
   "6447d18e36447191": "Encabezados",
   "9cdd790f59a62a8e": "Variables de entorno",
@@ -20603,14 +20574,11 @@
   "8bc4b2121710b2ea": "Registro del cliente",
   "5f35cdb6701a255d": "Automático",
   "503855211a14e0ae": "Manual",
-  "f119b08bc6441449": "Usa un cliente que registraste con el servidor, para servidores como los de Google que no permiten que T3 Code registre uno.",
-  "86e96d05466345ab": "T3 Code registra un cliente por sí mismo cuando el servidor inicia sesión con OAuth y lo permite.",
   "43c1f0f9ff920a00": "ID de cliente",
   "c684ff9c409fc8c0": "Secreto de cliente",
   "2645be659a9140fb": "Emisor, si no es el del servidor",
   "7cdd2d273988c65d": "Endpoint de token, si no está en la dirección del emisor",
   "27b44316eab62b46": "Añadir servidor",
-  "47ad995f980033f7": "T3 Code ya tiene un servidor con este nombre.",
   "d5ae1220fef464ca": "Usa letras minúsculas, dígitos, - y _, empezando por una letra.",
   "b8f689eb90bde889": "Escribe el comando que inicia el servidor.",
   "5997d8db800cf069": "Escribe la URL del servidor.",
@@ -21384,7 +21352,6 @@
   "a7ed9f047a895afc": "Omitir bloques de código al leer",
   "c4bc14284dfb850e": "Vista previa",
   "327315889483ee44": "Reproduce una muestra breve con el proveedor de voz seleccionado.",
-  "184c28e16922152d": "Esto es T3 Code. La respuesta de tu agente está lista para leerse en voz alta.",
   "95be9183d2878d55": "Detener la vista previa",
   "92d17671e6a4dff8": "Reproducir vista previa",
   "41713934f94f2521": [
@@ -21430,7 +21397,6 @@
   "172bd168010e1783": "Ningún modelo de voz coincide.",
   "15cf1e5f6faf65ee": "Ninguna voz coincide.",
   "add9fe899cdbb545": "Conéctate a este entorno para cambiarle el nombre.",
-  "b628f596e7e9e45d": "Actualiza T3 Code en este entorno para cambiarle el nombre.",
   "d9b307729a2ddeaf": "Nombre del equipo",
   "7a5b4572ef7aeae7": "Cambiar nombre del entorno",
   "5316e9d9a5da0eb9": [["value"], " s"],
@@ -23658,14 +23624,9 @@
   "68175de4e6df4d1d": ["¿Quitar ", ["server"], "?"],
   "ed16b7112186fcee": "Encontrados en tus agentes",
   "ac0e43322ffe0fa7": "Mostrar servidores de",
-  "79a8700babd53540": "Ya está en T3 Code.",
-  "4d1ac47e59ac5c68": "Usa SSE, que T3 Code no admite.",
   "62f675cebd956a18": "Desactivado",
-  "e2ee6e4a9f2bcaaa": "Desactivado en la configuración. T3 Code mantiene su inicio de sesión.",
   "0462bb0803bc46c8": "Local",
-  "cc1a9b02fe13c9a9": "Se ejecuta en esta máquina. T3 Code mantiene su inicio de sesión.",
   "4fb23f60717d69d3": "HTTP sin cifrar",
-  "507dc2d8e54de112": "HTTP sin cifrar a otra máquina; T3 Code no le enviará un inicio de sesión. T3 Code mantiene su inicio de sesión.",
   "eb18941d08cbd941": "Inaccesible",
   "56f2dbd498ad43c7": "No se pudo contactar con él para comprobar si requiere inicio de sesión.",
   "6e26e63dc5feafca": "Usa encabezados",
@@ -23673,7 +23634,6 @@
   "599789f783e8fee1": "Sin inicio de sesión",
   "9eac33b5dfe37339": "No necesita iniciar sesión. Todos los agentes lo reciben.",
   "df44fd2648fe2216": "Se ejecuta en esta máquina; los agentes lo inician ellos mismos.",
-  "9707bea3eb79cb1a": "HTTP sin cifrar a otra máquina; T3 Code no le enviará un inicio de sesión.",
   "87f474254f5564fe": "Desactivado en la configuración.",
   "d7bf7c4fdd617190": "Comprobando tus servidores MCP…",
   "0b5843cf39b250c2": "No se pudieron comprobar tus servidores MCP",
@@ -23690,9 +23650,6 @@
   "09699211838572a5": "Requiere inicio de sesión",
   "4cfc9c05b5b568d7": "Otros servidores",
   "ce3e67b64d87bb9c": "Cerrando sesión…",
-  "b8754f7527d78d38": "Los agentes dejan de recibirlo de T3 Code, y T3 Code cierra su sesión en él.",
-  "e1c877654d08f0ac": "Los agentes dejan de recibirlo de T3 Code.",
-  "871c4d2ef9412bb1": "Servidores de la configuración propia de tus agentes. Añadir uno lo copia a T3 Code sin cambiar sus archivos.",
   "7d15dc75ec276b91": "Leyendo las configuraciones de tus agentes…",
   "14f96c8b70800339": "No se pudieron leer las configuraciones de tus agentes",
   "afa0931235ed3081": "No se encontraron servidores MCP",
@@ -26029,5 +25986,48 @@
   "17661216eb33afb6": "Solo quien puede administrar LibraOS Engine en este equipo puede cambiar los proveedores.",
   "8b8f9beb8a077139": "Los workers usan el inicio de sesión propio de esta herramienta.",
   "5a3b62863a23b1bf": "Hay una solicitud esperando a un propietario.",
-  "8536c096408c9e01": "Cambiar"
+  "8536c096408c9e01": "Cambiar",
+  "674e03e553451b3d": [
+    "Cuando te detengas, ",
+    ["environment"],
+    " envía la grabación a OpenRouter. OpenRouter elige quién ejecuta tu modelo. LibraOS Next solicita retención de datos cero; tu cuenta de OpenRouter puede permitir la retención por seguridad."
+  ],
+  "84dda7993d8cbc12": [["server"], " necesita un inicio de sesión en LibraOS Next"],
+  "02aee9d071c86251": [
+    "Informado: ",
+    {
+      "i": 1,
+      "v": "v"
+    },
+    " ",
+    {
+      "i": 2,
+      "v": "v"
+    },
+    ", LibraOS Next ",
+    {
+      "i": 3,
+      "v": "v"
+    }
+  ],
+  "87f54f72c0ab0aff": "Se elimina cuando cierras sesión en LibraOS o cambias de cuenta.",
+  "03c6def8ac73659c": "Empareja esta dirección para que siga funcionando sin el relay. El host muestra este dispositivo en Compartir y acceso.",
+  "26dbf1762072b064": ["Añadir ", ["server"], " a LibraOS Next"],
+  "8fb8c1a1f67bf9d7": "Cómo lo alcanza LibraOS Next",
+  "b57e46a0ea9c61d3": ["LibraOS Next no conserva estos ajustes: ", ["settings"], "."],
+  "bc839a9f54f1b372": "Todos los agentes lo reciben de LibraOS Next. La configuración propia del agente no cambia.",
+  "3e73acc22874dd75": "Usa un cliente que registraste con el servidor, para servidores como los de Google que no permiten que LibraOS Next registre uno.",
+  "53494f481159e57f": "LibraOS Next registra un cliente por sí mismo cuando el servidor inicia sesión con OAuth y lo permite.",
+  "2169e7edbfd3f7df": "LibraOS Next ya tiene un servidor con este nombre.",
+  "3dbccec4272b083c": "Esto es LibraOS Next. La respuesta de tu agente está lista para leerse en voz alta.",
+  "87b6972718417c33": "Actualiza LibraOS Next en este entorno para cambiarle el nombre.",
+  "113a17da1efa16d3": "Ya está en LibraOS Next.",
+  "7847f242f092011b": "Usa SSE, que LibraOS Next no admite.",
+  "97e1ed1711ae59a3": "Desactivado en la configuración. LibraOS Next mantiene su inicio de sesión.",
+  "9ed6b11acd0ffbbd": "Se ejecuta en esta máquina. LibraOS Next mantiene su inicio de sesión.",
+  "e9eb08c71dd92b99": "HTTP sin cifrar a otra máquina; LibraOS Next no le enviará un inicio de sesión. LibraOS Next mantiene su inicio de sesión.",
+  "ee27b75337a60e61": "HTTP sin cifrar a otra máquina; LibraOS Next no le enviará un inicio de sesión.",
+  "a0675c985121336e": "Los agentes dejan de recibirlo de LibraOS Next, y LibraOS Next cierra su sesión en él.",
+  "101b3143560ef815": "Los agentes dejan de recibirlo de LibraOS Next.",
+  "cdcc6e097ad8c443": "Servidores de la configuración propia de tus agentes. Añadir uno lo copia a LibraOS Next sin cambiar sus archivos."
 }

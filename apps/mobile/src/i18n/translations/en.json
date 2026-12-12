@@ -135,7 +135,7 @@
   "e5d6452f7cc33d19": "Save image",
   "206e7ded56e57bd0": "Saved to Photos",
   "5d9ec13a4496fad2": "Could not save image",
-  "3b4425712658dc07": "Allow T3 Code to add photos in Settings.",
+  "9ccb9f0ce3d495c2": "Allow LibraOS Next to add photos in Settings.",
   "2d73953823ca7484": [["position"], " of ", ["total"]],
   "222febaf80bd2401": "Out of date",
   "8f29268b15b0a3c9": "Failed",
@@ -274,12 +274,12 @@
   "82bcca755b3375da": "The preview tunnel is off there, so its local servers only open in the streamed browser.",
   "02149a5e94cf92b9": "This device can't open localhost pages",
   "01e9eeba94f16e47": [["reason"], " You can still use the streamed browser for this tab."],
-  "dfeb121b3d5b58c6": ["Update T3 Code on ", ["environment"]],
+  "bf2f4d759855109b": ["Update LibraOS Next on ", ["environment"]],
   "75468727bc97f171": ["Not connected to ", ["environment"]],
   "ef0966762e0bc8a2": ["Can't reach ", ["host"]],
-  "af5b12bdf2165f3d": [
+  "f7c3b225848fc261": [
     ["environment"],
-    " runs a version of T3 Code that can't open its localhost pages on this device. Update it there, then try again."
+    " runs a version of LibraOS Next that can't open its localhost pages on this device. Update it there, then try again."
   ],
   "e0024a2eaf9b5531": [
     "Pages on ",
@@ -336,13 +336,13 @@
       }
     ]
   ],
-  "dc169b011b0738a6": [
+  "7b9a03075114335f": [
     ["device"],
     " connected through ",
     ["product"],
-    ". If this was not you, remove it in Settings → Access in T3 Code on that computer."
+    ". If this was not you, remove it in Settings → Access in LibraOS Next on that computer."
   ],
-  "c8b9648b261cadc6": [
+  "554d14c4564e8b08": [
     [
       "count",
       "plural",
@@ -353,15 +353,15 @@
     ],
     " connected through ",
     ["product"],
-    ". If this was not you, remove them in Settings → Access in T3 Code on that computer."
+    ". If this was not you, remove them in Settings → Access in LibraOS Next on that computer."
   ],
-  "264a434905bff2fe": [
+  "d9314d7b010a3c63": [
     ["device"],
     " connected through ",
     ["product"],
-    ". If this was not you, remove it in Settings → Access in T3 Code on each computer."
+    ". If this was not you, remove it in Settings → Access in LibraOS Next on each computer."
   ],
-  "6d9f3fb9c7f97392": [
+  "c8894ac5c0cd8936": [
     [
       "count",
       "plural",
@@ -372,7 +372,7 @@
     ],
     " connected through ",
     ["product"],
-    ". If this was not you, remove them in Settings → Access in T3 Code on each computer."
+    ". If this was not you, remove them in Settings → Access in LibraOS Next on each computer."
   ],
   "1b724aa461039271": "Deny",
   "24cb27df6ff1c9fc": "Approve",
@@ -624,9 +624,9 @@
   "20de429f218cecde": [["name"], " is overloaded"],
   "cc68f10e6c5a1150": "Agents keep waiting while the system frees up memory, so they may stop responding. Stopping the largest agent helps the rest.",
   "86bfd4007360f1b2": "Agents fail once the disk is full. Remove worktrees you no longer need.",
-  "54088d2b7b56b87b": [
+  "e60126e5c503d670": [
     ["free"],
-    " left where T3 Code keeps its data and worktrees. Agents fail once it is full. Remove worktrees you no longer need."
+    " left where LibraOS Next keeps its data and worktrees. Agents fail once it is full. Remove worktrees you no longer need."
   ],
   "79c1175191d93fb9": "Work waits for a free CPU most of the time, so agents and builds run slowly.",
   "a6932d527b6e3772": "Work waits on disk reads and writes most of the time, so agents run slowly.",
@@ -1070,7 +1070,7 @@
   "06f372b474ad4cc7": "Environment offline",
   "d499607681259951": "Reconnect to load issues.",
   "9d4dd7d1d3c2c1bf": "Issues unavailable",
-  "129754340233135d": "Update the environment's T3 Code server to browse issues.",
+  "b9c752fc64e90490": "Update the environment's LibraOS Next server to browse issues.",
   "a20baba0c6f9c47f": "Connect an environment",
   "6302509a41c43566": "Add an environment in Settings to browse its issues.",
   "ee07a37a7d4fa36f": "The next page failed.",
@@ -2593,7 +2593,7 @@
   "67b629d0f2dcabdb": "When I ask",
   "0c642bfe7530bfda": "When you ask, you see a short report and send it if you approve.",
   "7649181bd2173f19": "Automatic",
-  "1c3550ca6f3e631a": "Agents also report T3 Code problems they hit on their own.",
+  "f892186c565a989b": "Agents also report LibraOS Next problems they hit on their own.",
   "6274c9c302ffafc6": "Sidebar",
   "305873990baf4738": "Group sidebar threads into project folders. Pinned threads stay on top, and Snoozed and Settled stay below the folders.",
   "ccc1e5c173b087a2": "Boring sidebar (group by project)",
@@ -3819,7 +3819,7 @@
   "6d49600afc9dede2": "No messages waiting in this queue.",
   "509a461bc24d0107": "Attachments",
   "7ac271fd763812bc": "Queued message",
-  "202218c66cf95127": "Sent by T3 Code",
+  "793da8aabe5e5028": "Sent by LibraOS Next",
   "79dc8f0e03d92a29": "Editing",
   "a4a5a4c55a65e00d": ["Actions for queued message ", ["number"]],
   "30acc752519ca54c": "Send now",
@@ -10309,10 +10309,10 @@
   "1fd7c0cb1d18a70e": "This link names a pull request LibraOS Next cannot read.",
   "7e2a2a42f64ae9aa": "This link has no prompt.",
   "2a155246d7273fde": "This link names a repository LibraOS Next cannot read.",
-  "f6dd82054d2c8b75": [
+  "674e03e553451b3d": [
     "After you stop, ",
     ["environment"],
-    " sends the recording to OpenRouter. OpenRouter chooses who runs your model. T3 requests zero data retention; your OpenRouter account may allow safety retention."
+    " sends the recording to OpenRouter. OpenRouter chooses who runs your model. LibraOS Next requests zero data retention; your OpenRouter account may allow safety retention."
   ],
   "3dddfb8a85fbfab9": [
     "After you stop, ",
@@ -11203,11 +11203,6 @@
   "f85063dff043ecce": ["Address ", ["url"], ". Show the browser controls"],
   "c2e9b932ea44799a": "Exit picture in picture",
   "ae2afe28c1d8d481": "Picture in picture",
-  "bf2f4d759855109b": ["Update LibraOS Next on ", ["environment"]],
-  "f7c3b225848fc261": [
-    ["environment"],
-    " runs a version of LibraOS Next that can't open its localhost pages on this device. Update it there, then try again."
-  ],
   "ca6caf15eddf0fb3": "The upload was refused.",
   "1e1462aa94650d01": "Could not save the download",
   "e0dba26c06830eb7": "Choose files",
@@ -11278,44 +11273,6 @@
   "607d719bf7cd6933": ["Enable ", ["environment"]],
   "a35685d9ad9de747": "Loading linked cloud environments.",
   "91ca3ba7b2f9d6b6": "No additional linked cloud environments.",
-  "7b9a03075114335f": [
-    ["device"],
-    " connected through ",
-    ["product"],
-    ". If this was not you, remove it in Settings → Access in LibraOS Next on that computer."
-  ],
-  "554d14c4564e8b08": [
-    [
-      "count",
-      "plural",
-      {
-        "one": [["count"], " device"],
-        "other": [["count"], " devices"]
-      }
-    ],
-    " connected through ",
-    ["product"],
-    ". If this was not you, remove them in Settings → Access in LibraOS Next on that computer."
-  ],
-  "d9314d7b010a3c63": [
-    ["device"],
-    " connected through ",
-    ["product"],
-    ". If this was not you, remove it in Settings → Access in LibraOS Next on each computer."
-  ],
-  "c8894ac5c0cd8936": [
-    [
-      "count",
-      "plural",
-      {
-        "one": [["count"], " device"],
-        "other": [["count"], " devices"]
-      }
-    ],
-    " connected through ",
-    ["product"],
-    ". If this was not you, remove them in Settings → Access in LibraOS Next on each computer."
-  ],
   "30da3cd3e5597bc9": "What to try",
   "561f8e3097bf9636": ["Collapse details for ", ["environment"]],
   "e3bd74271920fc48": ["Expand details for ", ["environment"]],
@@ -11636,10 +11593,6 @@
     }
   ],
   "da26d922c7e1895b": ["Force stop ", ["name"]],
-  "e60126e5c503d670": [
-    ["free"],
-    " left where LibraOS Next keeps its data and worktrees. Agents fail once it is full. Remove worktrees you no longer need."
-  ],
   "c4664e872a13bbbb": "Filter threads by environment",
   "52df2c66071357de": "Filter threads by project",
   "e0b74d6b4e32d3af": "Reset thread filters",
@@ -11701,7 +11654,6 @@
   "6fe4f3dc8564a2e4": "Loading more issues",
   "916ef61df1b2381a": "Retry loading more issues",
   "ceb3277ddbff1866": "Load more issues",
-  "b9c752fc64e90490": "Update the environment's LibraOS Next server to browse issues.",
   "c0a2d58ea50122a3": "The tracker refused it.",
   "f101ed3586e8039c": "Close command palette",
   "fc080539514cc277": "Search commands, projects, and threads",
@@ -12256,7 +12208,7 @@
   "7b7075fbefa09a51": ["Remove ", ["route"], " route"],
   "8b2c656056276495": "Found automatically",
   "e5b172ccc7d67441": "Paired directly",
-  "58e50732a57c3e94": "Removed when you sign out of T3 Connect or switch accounts.",
+  "27247ca1d816a065": "Removed when you sign out of LibraOS or switch accounts.",
   "3d4be11b053efa4a": ["Route ", ["position"], " of ", ["count"]],
   "ebecc712208e02ad": [["address"], " · found automatically"],
   "5a6ecd53c23f1ef1": [["address"], " · paired directly"],
@@ -12327,7 +12279,7 @@
   "06159fe223ae0433": "Skip code blocks",
   "95be9183d2878d55": "Stop preview",
   "92d17671e6a4dff8": "Play preview",
-  "184c28e16922152d": "This is T3 Code. Your agent’s response is ready to read aloud.",
+  "3dbccec4272b083c": "This is LibraOS Next. Your agent’s response is ready to read aloud.",
   "8ed56457c94b3078": "Runs on the selected environment, so replies are read without leaving it.",
   "635dac88b4f0e978": ["Cancel ", ["name"], " download"],
   "f3df412f1662e110": [["percent"], "% downloaded"],
@@ -12610,7 +12562,6 @@
   "2c1b72057929c0eb": ["Remove ", ["item"]],
   "77047002ac470dc7": "On a Mac, clone new worktrees from a checkout cached in the LibraOS Next home folder instead of writing every file. Uses Git’s normal checkout when it can’t. Turning it off deletes the cache.",
   "22a18840ed2b93cd": "Agents send no feedback to the LibraOS Next team.",
-  "f892186c565a989b": "Agents also report LibraOS Next problems they hit on their own.",
   "c8c52fccfab3ed12": "Inactive days",
   "bd1801b4c1402c9f": "Auto-settle defaults differ",
   "a39859173ceced06": "Fold working and monitoring threads into a Working section. They return to the top of the list when they need you. While this is on, active threads are ordered by time and cannot be moved.",
@@ -13152,7 +13103,6 @@
   "c8b554791f39f200": [["title"], " ", ["before"], " → ", ["after"], " tokens"],
   "a2195e7a986c1341": "Pending",
   "c2cd1abeed1da46d": "Context compaction",
-  "793da8aabe5e5028": "Sent by LibraOS Next",
   "c37f986818531665": "Edit pending message",
   "de5331276861cb54": "Copy message",
   "afe99176d9110617": "Fork from this response",
