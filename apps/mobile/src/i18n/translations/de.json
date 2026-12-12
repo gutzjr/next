@@ -1292,6 +1292,11 @@
     ["path"],
     "."
   ],
+  "7972b771c0723991": "Kein Git-Repository",
+  "22f94204f5874297": [
+    ["folder"],
+    " liegt in keinem Git-Repository. Das Projekt funktioniert, aber Worktrees und Checkpoints brauchen Git."
+  ],
   "cb1112229fdd0e39": "Projekt hinzugefügt",
   "cb1660ea32c16e1b": "Wird ausgeführt…",
   "39db243430e8a76e": "Ordner verwenden",
@@ -14299,7 +14304,6 @@
   ],
   "a8820c942835b549": "Aus diesem Thread entfernen",
   "91a95f78cd6ddb01": "Das Repository wird weiterhin vom Projekt verfolgt",
-  "7972b771c0723991": "Kein Git-Repository",
   "807d91669205d59a": [["branch"], " · Sauber"],
   "208c7decf40ae86b": [
     ["branch"],

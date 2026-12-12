@@ -147,6 +147,7 @@ import { sourceControlEnvironment } from "../state/sourceControl";
 import { useAtomCommand } from "../state/use-atom-command";
 import { useOrchestrationCommand } from "../state/use-orchestration-command";
 import { useAtomQueryRunner } from "../state/use-atom-query-runner";
+import { vcsEnvironment } from "../state/vcs";
 import { useScratchProject } from "../hooks/useScratchProject";
 import { useWorkflowEnvironmentIds } from "./workflows/useWorkflowEnvironmentIds";
 import { useStartTriage } from "../hooks/useStartTriage";
@@ -542,6 +543,9 @@ function OpenCommandPaletteDialog(props: {
   const [workspaceFolderError, setWorkspaceFolderError] = useState<string | null>(null);
   const workspaceFolderSubmitting = useRef(false);
   const createProject = useAtomCommand(projectEnvironment.create, {
+    reportFailure: false,
+  });
+  const readFolderStatus = useAtomCommand(vcsEnvironment.refreshLocalStatusForPicker, {
     reportFailure: false,
   });
   const updateProject = useOrchestrationCommand(projectEnvironment.update, {
@@ -2488,6 +2492,20 @@ function OpenCommandPaletteDialog(props: {
       }
       return;
     }
+    // A plain folder is still a valid project; say so once instead of refusing it.
+    void readFolderStatus({
+      environmentId: input.environmentId,
+      input: { cwd, omitResult: false },
+    }).then((status) => {
+      if (status._tag !== "Success" || !("isRepo" in status.value) || status.value.isRepo) return;
+      toastManager.add(
+        stackedThreadToast({
+          type: "warning",
+          title: gt`Not a Git repository`,
+          description: gt`${{ folder: cwd }} is not in a Git repository. The project works, but worktrees and checkpoints need Git.`,
+        }),
+      );
+    });
 
     const navigationResult = await settlePromise(() =>
       openAddedProject(

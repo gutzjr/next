@@ -1274,6 +1274,11 @@
     ["path"],
     "."
   ],
+  "7972b771c0723991": "No es un repositorio Git",
+  "22f94204f5874297": [
+    ["folder"],
+    " no está en un repositorio Git. El proyecto funciona, pero los worktrees y los checkpoints necesitan Git."
+  ],
   "cb1112229fdd0e39": "Proyecto añadido",
   "cb1660ea32c16e1b": "Trabajando…",
   "39db243430e8a76e": "Usar esta carpeta",
@@ -14257,7 +14262,6 @@
   ],
   "a8820c942835b549": "Quitar de este hilo",
   "91a95f78cd6ddb01": "El proyecto sigue haciendo seguimiento del repositorio",
-  "7972b771c0723991": "No es un repositorio Git",
   "807d91669205d59a": [["branch"], " · Limpio"],
   "208c7decf40ae86b": [
     ["branch"],

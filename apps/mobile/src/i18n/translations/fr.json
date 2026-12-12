@@ -1287,6 +1287,11 @@
     ["path"],
     "."
   ],
+  "7972b771c0723991": "Pas un dépôt Git",
+  "22f94204f5874297": [
+    ["folder"],
+    " n’est dans aucun dépôt Git. Le projet fonctionne, mais les worktrees et les checkpoints nécessitent Git."
+  ],
   "cb1112229fdd0e39": "Projet ajouté",
   "cb1660ea32c16e1b": "En cours…",
   "39db243430e8a76e": "Utiliser ce dossier",
@@ -14314,7 +14319,6 @@
   ],
   "a8820c942835b549": "Retirer de ce fil",
   "91a95f78cd6ddb01": "Le dépôt reste suivi par le projet",
-  "7972b771c0723991": "Pas un dépôt Git",
   "807d91669205d59a": [["branch"], " · Propre"],
   "208c7decf40ae86b": [
     ["branch"],
