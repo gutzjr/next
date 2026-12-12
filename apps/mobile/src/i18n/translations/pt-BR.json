@@ -1271,6 +1271,11 @@
     ["path"],
     "."
   ],
+  "7972b771c0723991": "Não é um repositório Git",
+  "22f94204f5874297": [
+    ["folder"],
+    " não está em um repositório Git. O projeto funciona, mas worktrees e checkpoints precisam do Git."
+  ],
   "cb1112229fdd0e39": "Projeto adicionado",
   "cb1660ea32c16e1b": "Trabalhando…",
   "39db243430e8a76e": "Usar pasta",
@@ -14241,7 +14246,6 @@
   ],
   "a8820c942835b549": "Remover desta thread",
   "91a95f78cd6ddb01": "O repositório continua rastreado pelo projeto",
-  "7972b771c0723991": "Não é um repositório Git",
   "807d91669205d59a": [["branch"], " · Limpo"],
   "208c7decf40ae86b": [
     ["branch"],

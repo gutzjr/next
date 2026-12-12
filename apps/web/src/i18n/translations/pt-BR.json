@@ -6849,6 +6849,11 @@
   "e4bcec8832791e02": "Falha ao abrir o projeto",
   "2ec3448d40aa5a90": "Não é possível adicionar o projeto",
   "5082405bb2a3d920": "Esta conexão não pode adicionar projetos.",
+  "7972b771c0723991": "Não é um repositório Git",
+  "22f94204f5874297": [
+    ["folder"],
+    " não está em um repositório Git. O projeto funciona, mas worktrees e checkpoints precisam do Git."
+  ],
   "fcd156036dc2d6e9": "Não foi possível alterar o espaço de trabalho.",
   "a4c53bf5d0a7ed47": "Pasta do projeto atualizada",
   "89b07083f1587c13": "Espaço de trabalho da conversa atualizado",
@@ -13576,7 +13581,6 @@
   "075398ac562d74b0": "Desconectar a sessão do agente",
   "dc702d4d869058ac": ["Não foi possível adicionar ", ["name"]],
   "e1aa7836151aae97": ["Repositório ", ["name"]],
-  "7972b771c0723991": "Não é um repositório Git",
   "8731715f1dd2fde8": "HEAD desanexado",
   "b4f7b1026cc9d789": "Carregando repositórios...",
   "649cf2b56d20bc6c": "Os repositórios aparecem aqui quando esta thread os altera.",

@@ -6715,6 +6715,11 @@
   "e4bcec8832791e02": "Failed to open project",
   "2ec3448d40aa5a90": "Cannot add project",
   "5082405bb2a3d920": "This connection cannot add projects.",
+  "7972b771c0723991": "Not a Git repository",
+  "22f94204f5874297": [
+    ["folder"],
+    " is not in a Git repository. The project works, but worktrees and checkpoints need Git."
+  ],
   "fcd156036dc2d6e9": "Could not change the workspace.",
   "a4c53bf5d0a7ed47": "Project folder updated",
   "89b07083f1587c13": "Thread workspace updated",
@@ -13362,7 +13367,6 @@
   "075398ac562d74b0": "Disconnect agent session",
   "dc702d4d869058ac": ["Could not add ", ["name"]],
   "e1aa7836151aae97": ["Repository ", ["name"]],
-  "7972b771c0723991": "Not a Git repository",
   "8731715f1dd2fde8": "Detached HEAD",
   "b4f7b1026cc9d789": "Loading repositories...",
   "649cf2b56d20bc6c": "Repositories appear here once this thread changes them.",

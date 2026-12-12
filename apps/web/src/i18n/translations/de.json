@@ -6924,6 +6924,11 @@
   "e4bcec8832791e02": "Projekt konnte nicht geöffnet werden",
   "2ec3448d40aa5a90": "Projekt kann nicht hinzugefügt werden",
   "5082405bb2a3d920": "Diese Verbindung kann keine Projekte hinzufügen.",
+  "7972b771c0723991": "Kein Git-Repository",
+  "22f94204f5874297": [
+    ["folder"],
+    " liegt in keinem Git-Repository. Das Projekt funktioniert, aber Worktrees und Checkpoints brauchen Git."
+  ],
   "fcd156036dc2d6e9": "Der Arbeitsordner konnte nicht geändert werden.",
   "a4c53bf5d0a7ed47": "Projektordner aktualisiert",
   "89b07083f1587c13": "Arbeitsordner des Threads aktualisiert",
@@ -13680,7 +13685,6 @@
   "075398ac562d74b0": "Agentensitzung trennen",
   "dc702d4d869058ac": [["name"], " konnte nicht hinzugefügt werden"],
   "e1aa7836151aae97": ["Repository ", ["name"]],
-  "7972b771c0723991": "Kein Git-Repository",
   "8731715f1dd2fde8": "Detached HEAD",
   "b4f7b1026cc9d789": "Repositorys werden geladen...",
   "649cf2b56d20bc6c": "Repositorys erscheinen hier, sobald dieser Thread sie ändert.",

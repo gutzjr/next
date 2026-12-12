@@ -6782,6 +6782,11 @@
   "e4bcec8832791e02": "Det gick inte att öppna projektet",
   "2ec3448d40aa5a90": "Kan inte lägga till projekt",
   "5082405bb2a3d920": "Den här anslutningen kan inte lägga till projekt.",
+  "7972b771c0723991": "Inte ett Git-repo",
+  "22f94204f5874297": [
+    ["folder"],
+    " ligger inte i ett Git-repo. Projektet fungerar, men worktrees och kontrollpunkter kräver Git."
+  ],
   "fcd156036dc2d6e9": "Det gick inte att byta arbetsyta.",
   "a4c53bf5d0a7ed47": "Projektmappen uppdaterades",
   "89b07083f1587c13": "Trådens arbetsyta uppdaterades",
@@ -13478,7 +13483,6 @@
   "075398ac562d74b0": "Koppla från agentsession",
   "dc702d4d869058ac": ["Det gick inte att lägga till ", ["name"]],
   "e1aa7836151aae97": ["Repo ", ["name"]],
-  "7972b771c0723991": "Inte ett Git-repo",
   "8731715f1dd2fde8": "Frånkopplat HEAD",
   "b4f7b1026cc9d789": "Läser in repon...",
   "649cf2b56d20bc6c": "Repon visas här när den här tråden ändrar dem.",

@@ -1384,6 +1384,11 @@
     ["path"],
     "."
   ],
+  "7972b771c0723991": "To nie jest repozytorium Git",
+  "22f94204f5874297": [
+    ["folder"],
+    " nie należy do repozytorium Git. Projekt działa, ale worktree i punkty kontrolne wymagają Gita."
+  ],
   "cb1112229fdd0e39": "Projekt dodany",
   "cb1660ea32c16e1b": "Pracuje…",
   "39db243430e8a76e": "Użyj folderu",
@@ -15337,7 +15342,6 @@
   ],
   "a8820c942835b549": "Usuń z tego wątku",
   "91a95f78cd6ddb01": "Repozytorium pozostaje śledzone przez projekt",
-  "7972b771c0723991": "To nie jest repozytorium Git",
   "807d91669205d59a": [["branch"], " · Czysta"],
   "208c7decf40ae86b": [
     ["branch"],

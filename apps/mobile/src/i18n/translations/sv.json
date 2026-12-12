@@ -1257,6 +1257,11 @@
     ["path"],
     "."
   ],
+  "7972b771c0723991": "Inte ett Git-repo",
+  "22f94204f5874297": [
+    ["folder"],
+    " ligger inte i ett Git-repo. Projektet fungerar, men worktrees och kontrollpunkter kräver Git."
+  ],
   "cb1112229fdd0e39": "Projektet lades till",
   "cb1660ea32c16e1b": "Arbetar…",
   "39db243430e8a76e": "Använd mapp",
@@ -14102,7 +14107,6 @@
   ],
   "a8820c942835b549": "Ta bort från den här tråden",
   "91a95f78cd6ddb01": "Repot spåras fortfarande av projektet",
-  "7972b771c0723991": "Inte ett Git-repo",
   "807d91669205d59a": [["branch"], " · Ren"],
   "208c7decf40ae86b": [
     ["branch"],

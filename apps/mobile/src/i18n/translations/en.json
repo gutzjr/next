@@ -1262,6 +1262,11 @@
     ["path"],
     "."
   ],
+  "7972b771c0723991": "Not a Git repository",
+  "22f94204f5874297": [
+    ["folder"],
+    " is not in a Git repository. The project works, but worktrees and checkpoints need Git."
+  ],
   "cb1112229fdd0e39": "Project added",
   "cb1660ea32c16e1b": "Working…",
   "39db243430e8a76e": "Use folder",
@@ -14038,7 +14043,6 @@
   ],
   "a8820c942835b549": "Remove from this thread",
   "91a95f78cd6ddb01": "The repository stays tracked by the project",
-  "7972b771c0723991": "Not a Git repository",
   "807d91669205d59a": [["branch"], " · Clean"],
   "208c7decf40ae86b": [
     ["branch"],

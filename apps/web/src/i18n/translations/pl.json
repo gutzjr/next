@@ -7573,6 +7573,11 @@
   "e4bcec8832791e02": "Nie udało się otworzyć projektu",
   "2ec3448d40aa5a90": "Nie można dodać projektu",
   "5082405bb2a3d920": "To połączenie nie może dodawać projektów.",
+  "7972b771c0723991": "To nie jest repozytorium Git",
+  "22f94204f5874297": [
+    ["folder"],
+    " nie należy do repozytorium Git. Projekt działa, ale worktree i punkty kontrolne wymagają Gita."
+  ],
   "fcd156036dc2d6e9": "Nie udało się zmienić obszaru roboczego.",
   "a4c53bf5d0a7ed47": "Zaktualizowano folder projektu",
   "89b07083f1587c13": "Zaktualizowano obszar roboczy wątku",
@@ -14540,7 +14545,6 @@
   "075398ac562d74b0": "Rozłącz sesję agenta",
   "dc702d4d869058ac": ["Nie udało się dodać ", ["name"]],
   "e1aa7836151aae97": ["Repozytorium ", ["name"]],
-  "7972b771c0723991": "To nie jest repozytorium Git",
   "8731715f1dd2fde8": "Odłączony HEAD",
   "b4f7b1026cc9d789": "Wczytywanie repozytoriów...",
   "649cf2b56d20bc6c": "Repozytoria pojawią się tutaj, gdy ten wątek je zmieni.",

@@ -6914,6 +6914,11 @@
   "e4bcec8832791e02": "Échec de l’ouverture du projet",
   "2ec3448d40aa5a90": "Impossible d’ajouter le projet",
   "5082405bb2a3d920": "Cette connexion ne peut pas ajouter de projets.",
+  "7972b771c0723991": "Pas un dépôt Git",
+  "22f94204f5874297": [
+    ["folder"],
+    " n’est dans aucun dépôt Git. Le projet fonctionne, mais les worktrees et les checkpoints nécessitent Git."
+  ],
   "fcd156036dc2d6e9": "Impossible de changer l’espace de travail.",
   "a4c53bf5d0a7ed47": "Dossier du projet mis à jour",
   "89b07083f1587c13": "Espace de travail de la conversation mis à jour",
@@ -13652,7 +13657,6 @@
   "075398ac562d74b0": "Déconnecter la session de l’agent",
   "dc702d4d869058ac": ["Impossible d’ajouter ", ["name"]],
   "e1aa7836151aae97": ["Dépôt ", ["name"]],
-  "7972b771c0723991": "Pas un dépôt Git",
   "8731715f1dd2fde8": "HEAD détachée",
   "b4f7b1026cc9d789": "Chargement des dépôts...",
   "649cf2b56d20bc6c": "Les dépôts apparaissent ici dès que ce fil les modifie.",
