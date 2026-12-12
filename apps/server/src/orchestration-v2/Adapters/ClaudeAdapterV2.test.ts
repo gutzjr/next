@@ -36,6 +36,7 @@ import {
   CheckpointId,
   ClaudeSettings,
   EnvironmentId,
+  libraosCreditsRefusal,
   MessageId,
   type ModelSelection,
   NodeId,
@@ -3435,6 +3436,7 @@ describe("ClaudeAdapterV2 background wake turns", () => {
       | "invalid_request"
       | "rate_limit"
       | "server_error"
+      | "unknown"
       | undefined;
     readonly text?: string;
     readonly parentToolUseId?: string | null;
@@ -8749,6 +8751,8 @@ describe("ClaudeAdapterV2 background wake turns", () => {
     ),
   );
 
+  // Claude Code 2.1.346 sends one request for a 400 "credit balance is too low" and labels it
+  // billing_error; the Gateway's own 402 it labels `unknown` (next test).
   it.effect.each([
     {
       kind: "an upstream credit error on the LibraOS Gateway",
@@ -8804,6 +8808,64 @@ describe("ClaudeAdapterV2 background wake turns", () => {
       assert.include(terminal.failure.message, "your own Claude login");
       assert.notInclude(terminal.failure.message, "repeated API errors");
       assert.equal(terminal.failure.retryable, false);
+    }).pipe(
+      Effect.provide(
+        Layer.mergeAll(
+          IdAllocator.layer,
+          McpProviderSessions.layer,
+          NodeServices.layer,
+          NodeCrypto.layer,
+        ),
+      ),
+    ),
+  );
+
+  it.effect("keeps the Gateway's own 402 words so the Buy credits card shows", () =>
+    Effect.gen(function* () {
+      const harness = yield* makeWakeHarnessWithOptions({
+        environment: {
+          CLAUDE_CONFIG_DIR: "/synthetic/claude-billing-config",
+          ANTHROPIC_BASE_URL: "https://api.libraos.com",
+          ANTHROPIC_API_KEY: "lk_synthetic_key_123456",
+        },
+      });
+      yield* harness.runtime.startTurn(
+        makeClaudeTestTurnInput({
+          threadId: harness.threadId,
+          providerThread: harness.providerThread,
+          now: yield* DateTime.now,
+          attemptId: RunAttemptId.make("attempt-claude-gateway-402"),
+          text: "Continue.",
+          attachments: [],
+        }),
+      );
+      const cliText =
+        "API Error: 402 Your LibraOS credits have run out. Top up on the Credits page of the Console to continue.";
+      yield* Queue.offerAll(harness.sdkMessages, [
+        makeAssistantErrorFrame({
+          uuid: "00000000-0000-4000-8000-000000000618",
+          error: "unknown",
+          text: cliText,
+        }),
+        makeResultFrame({
+          uuid: "00000000-0000-4000-8000-000000000619",
+          result: cliText,
+          isError: true,
+          apiErrorStatus: 402,
+          terminalReason: "api_error",
+        }),
+      ]);
+
+      const terminal = yield* Queue.take(harness.terminalReceipts);
+      assert.equal(terminal.status, "failed");
+      if (terminal.status !== "failed") return;
+      assert.equal(terminal.failure.message, cliText);
+      assert.equal(
+        libraosCreditsRefusal("libraosClaude", terminal.failure.message),
+        "out-of-credits",
+      );
+      assert.notEqual(terminal.failure.class, "usage_limit");
+      assert.notEqual(terminal.failure.retryable, true);
     }).pipe(
       Effect.provide(
         Layer.mergeAll(

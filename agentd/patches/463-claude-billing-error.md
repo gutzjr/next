@@ -8,12 +8,14 @@ Claude Code reports every credit refusal as `billing_error` with the text "Credi
 - Anthropic's API with `ANTHROPIC_API_KEY`: that key's Console account, or remove the key to use the Claude login.
 - A Claude login: its plan's billing.
 
-The failure is marked not retryable, and it is never classed as a usage limit, so no usage-limit recovery resumes it. Claude Code's own retries inside the turn are not ours to change.
+The failure is marked not retryable, and it is never classed as a usage limit, so no usage-limit recovery resumes it.
+
+Checked against Claude Code 2.1.346 (2026-12-12, a local endpoint answering every request): a 400 with Anthropic's "Your credit balance is too low" gets one request, no `api_retry`, an assistant `billing_error` and the result "Credit balance is too low"; the Gateway's own 402 `insufficient_credits` also gets one request, but is labelled `unknown` with the result "API Error: 402 Your LibraOS credits have run out. …", which the Buy credits card matches. So neither is retried, and the #463 text could only have come from the Gateway relaying its upstream Anthropic account's refusal. Only the Gateway's logs can confirm that incident.
 
 Ours: `apps/server/src/agentd/claudeBillingFailure.ts` (+ test).
 
 ## Upstream files changed
 
 - `apps/server/src/orchestration-v2/Adapters/ClaudeAdapterV2.ts` — Keeps a root `billing_error`'s text and gives the result that message, not retryable, ahead of the login hint and the usage limit.
-- `apps/server/src/orchestration-v2/Adapters/ClaudeAdapterV2.test.ts` — A Gateway upstream credit error and the Gateway's own 402 name their account and are not retryable.
+- `apps/server/src/orchestration-v2/Adapters/ClaudeAdapterV2.test.ts` — A Gateway upstream credit error and the Gateway's own 402 name their account and are not retryable; the 402 as Claude Code really labels it keeps the Buy credits card.
 - `docs/user/welcome-page.md` — Says which billing message is the LibraOS balance and what to do for the others.
