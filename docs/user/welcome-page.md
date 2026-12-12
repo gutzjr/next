@@ -130,6 +130,13 @@ credits have run out.** Buy credits, then press **Retry** to continue where the
 agent stopped. Pi cannot resume a turn, so with Pi send a message instead.
 Starting a cloud worker without enough credit offers **Buy credits** too.
 
+A Claude turn that stops for billing says which account ran out. Only **Your
+LibraOS credits have run out** is your LibraOS balance. If it says the LibraOS
+Gateway's model provider refused the request, your balance and your Claude plan
+are fine and signing in again will not help: try again later, or pick
+**Claude Code** to use your own Claude login. A refusal from your own Claude
+plan or Anthropic API key names that account instead.
+
 When your plan's limit is reached, the card says until when. Buying more
 credits does not help while **Use credits after the plan limit** is off: press
 **Use credits to keep going**, confirm, and the agent continues on your credits
