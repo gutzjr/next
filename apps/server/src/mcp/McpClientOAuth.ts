@@ -17,6 +17,7 @@ import * as Stream from "effect/Stream";
 import * as KeyedLock from "@t3tools/shared/KeyedLock";
 
 import * as ServerSecretStore from "../auth/ServerSecretStore.ts";
+import * as ServerEnvironment from "../environment/ServerEnvironment.ts";
 import { parseCredentialDestination } from "./mcpUpstreamDestination.ts";
 
 /** Safe to show: never carries a URL with a code, a token or a secret. */
@@ -266,6 +267,19 @@ export class McpClientOAuth extends Context.Service<
 >()("t3/mcp/McpClientOAuth") {}
 
 const make = Effect.gen(function* () {
+  // The service shows this name on its consent page and in its list of connected apps; the
+  // computer's name tells two of a person's computers apart. Absent in tests that give no environment.
+  const environment = yield* Effect.serviceOption(ServerEnvironment.ServerEnvironment);
+  const clientName = Option.match(environment, {
+    onNone: () => Effect.succeed("LibraOS Next"),
+    onSome: (service) =>
+      service.getDescriptor.pipe(
+        Effect.map((descriptor) => {
+          const label = descriptor.label.trim().slice(0, 60).trim();
+          return label === "" ? "LibraOS Next" : `LibraOS Next · ${label}`;
+        }),
+      ),
+  });
   const store = yield* ServerSecretStore.ServerSecretStore;
   const http = yield* HttpClient.HttpClient;
   const digest = yield* Digest.Digest;
@@ -468,7 +482,7 @@ const make = Effect.gen(function* () {
     redirectUri: string,
   ) {
     const body = yield* encodeRegistration({
-      client_name: "LibraOS Next",
+      client_name: yield* clientName,
       redirect_uris: [redirectUri],
       grant_types: ["authorization_code", "refresh_token"],
       response_types: ["code"],
