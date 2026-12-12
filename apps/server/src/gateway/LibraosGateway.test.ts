@@ -4,6 +4,7 @@ import { assert, it } from "@effect/vitest";
 import {
   AgentdCommandError,
   type AgentdCloudSetup,
+  ClaudeSettings,
   EnvironmentId,
   libraosOwnerCredits,
   type ManagedPolicyDocument,
@@ -19,6 +20,7 @@ import * as Layer from "effect/Layer";
 import * as Logger from "effect/Logger";
 import * as Option from "effect/Option";
 import * as Path from "effect/Path";
+import * as Schema from "effect/Schema";
 import * as TestClock from "effect/testing/TestClock";
 import { HttpClient, HttpClientResponse } from "effect/http";
 
@@ -27,9 +29,17 @@ import * as ServerSecretStore from "../auth/ServerSecretStore.ts";
 import * as ServerConfig from "../config.ts";
 import * as ServerEnvironment from "../environment/ServerEnvironment.ts";
 import * as ManagedPolicy from "../policy/ManagedPolicy.ts";
+import { mergeClaudeProcessEnvironment } from "../provider/Drivers/ClaudeHome.ts";
 import { relayEndpoint } from "../agentd/relay/relayApi.ts";
 import * as ProcessRunner from "../processRunner.ts";
 import { ServerSettingsService } from "../serverSettings.ts";
+import {
+  CLAUDE_SETTING_SOURCES,
+  claudeLaunchEndpointKey,
+  readClaudeKeySettings,
+  withClaudeLaunchKey,
+} from "./claudeGatewayKey.ts";
+import { makeConnectedGatewayKey, makeGatewayKeyModels } from "./gatewayKeyModels.ts";
 import {
   codexGatewayLaunchArgs,
   GATEWAY_INSTANCE_IDS,
@@ -46,6 +56,8 @@ const otherFamily = (slug: string, name?: string) => ({
 });
 // The agent's own family by its full id: options come from the catalog model it names.
 const ownFullId = (slug: string) => ({ slug, subProvider: slug.split("/")[0] });
+
+const decodeClaudeSettings = Schema.decodeEffect(ClaudeSettings);
 
 const GOOD_KEY = "lk_good_key_0123456789";
 // A key the user put on the opencode Gateway agent instead of the connected one.
@@ -906,6 +918,69 @@ it.effect("sign-in gets the device's cloud key from Console and has agentd insta
     assert.notInclude(logs.join("\n"), CLOUD_KEY);
   }).pipe(Effect.provide(layer));
 });
+
+// A sign-in that issued both keys, on a device whose Claude settings hold the cloud one.
+it.effect(
+  "after a sign-in, Claude launches and lists models with the model key, never the cloud key",
+  () => {
+    const { installs, layer } = setup({ cloudKey: cloudKeyMade });
+    return Effect.gen(function* () {
+      const exit = yield* signIn();
+      assert.isTrue(Exit.isSuccess(exit) && exit.value.connected);
+      assert.deepStrictEqual(installs, [{ key: CLOUD_KEY, url: JOB_API }]);
+      const gateway = yield* LibraosGateway.LibraosGateway;
+      yield* gateway.refreshModels;
+      const settings = yield* ServerSettingsService;
+      const instance = (yield* settings.getSettings).providerInstances[GATEWAY_INSTANCE_IDS.claude];
+      assert.isDefined(instance);
+      // The agent keeps no copy: each launch reads the connected key.
+      assert.notInclude(JSON.stringify(instance?.environment ?? []), SIGNED_IN_KEY);
+
+      const fileSystem = yield* FileSystem.FileSystem;
+      const path = yield* Path.Path;
+      const home = yield* fileSystem.makeTempDirectoryScoped({ prefix: "t3-gateway-claude-home-" });
+      yield* fileSystem.writeFileString(
+        path.join(home, "settings.json"),
+        JSON.stringify({ env: { ANTHROPIC_AUTH_TOKEN: CLOUD_KEY } }),
+      );
+      const config = {
+        ...(yield* decodeClaudeSettings(instance?.config ?? {})),
+        homePath: home,
+      };
+      // The production wiring: the driver's process env and connected-key reader, and the launch's
+      // and picker's key decision.
+      const environment = yield* mergeClaudeProcessEnvironment(config, instance?.environment, {});
+      const connectedKey = (yield* makeConnectedGatewayKey).pipe(Effect.map(Option.getOrUndefined));
+      const keySettings = yield* readClaudeKeySettings({
+        homePath: home,
+        cwd: null,
+        flagSettings: undefined,
+        settingSources: CLAUDE_SETTING_SOURCES,
+      });
+      const launch = yield* withClaudeLaunchKey(keySettings, environment, connectedKey);
+      assert.strictEqual(launch.environment.ANTHROPIC_BASE_URL, "https://api.libraos.com");
+      assert.strictEqual(launch.environment.ANTHROPIC_API_KEY, SIGNED_IN_KEY);
+      assert.isUndefined(launch.environment.ANTHROPIC_AUTH_TOKEN);
+      assert.deepStrictEqual(launch.settingsEnv, {
+        ANTHROPIC_AUTH_TOKEN: "",
+        ANTHROPIC_API_KEY: SIGNED_IN_KEY,
+      });
+      const keyModels = yield* makeGatewayKeyModels("anthropic");
+      const listed = yield* keyModels({
+        endpoint: "https://api.libraos.com",
+        key: claudeLaunchEndpointKey(keySettings, launch),
+      });
+      const slugs = (listed ?? []).map((model) => (typeof model === "string" ? model : model.slug));
+      assert.include(slugs, "claude-opus-5-5");
+      assert.notInclude(JSON.stringify(launch), CLOUD_KEY);
+
+      // Signed out, no LibraOS key is left to send.
+      yield* gateway.disconnect;
+      const signedOut = yield* withClaudeLaunchKey(keySettings, environment, connectedKey);
+      assert.notInclude(JSON.stringify(signedOut), SIGNED_IN_KEY);
+    }).pipe(Effect.scoped, Effect.provide(layer));
+  },
+);
 
 it.effect("sign-in asks Console for no cloud key where it would not be installed", () =>
   Effect.gen(function* () {
