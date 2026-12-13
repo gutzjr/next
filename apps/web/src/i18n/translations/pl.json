@@ -16928,7 +16928,7 @@
   "ae4eb2ca628bb63e": "One per line, or separated by commas",
   "2324770ba91371ac": "Adres URL punktu końcowego",
   "68344050bb5b3a8e": "Format",
-  "4fb1cb70618c4301": "Key",
+  "4fb1cb70618c4301": "Klucz",
   "2e60ae63debbd25c": "Key (optional)",
   "3c749b1cb746ce63": "Which agents should use this gateway?",
   "ef9e31c104663328": "The key stays on this environment. Its models are read from the endpoint's model list.",
@@ -27556,5 +27556,64 @@
   "8a7fde7c3ead39fc": "Przewodnik przeglądu gotowy",
   "6d7f7e9d1c304fbf": "Przewodnik przeglądu nie powiódł się",
   "3c0251c48f1b09b1": "Otwórz przewodnik",
-  "f105ebba00bd4f07": "Nie udało się rozpocząć przewodnika przeglądu"
+  "f105ebba00bd4f07": "Nie udało się rozpocząć przewodnika przeglądu",
+  "29b0c8b068a0766d": [
+    "To zadanie wysyła żądania do modelu dla ",
+    ["name"],
+    " przez dostawcę, a na tym komputerze żaden nie jest powiązany."
+  ],
+  "93aeb4d8d1eeb8de": [
+    "Dostawca dla ",
+    ["name"],
+    " jest powiązany, ale jego klucza nie można użyć."
+  ],
+  "794cc05abae67d85": [
+    "Właściciel powiązuje go tutaj lub w",
+    " ",
+    {
+      "t": "Link",
+      "i": 1,
+      "c": "Ustawienia → Workers"
+    },
+    ", a potem „Uruchom ponownie” wykona to samo zadanie."
+  ],
+  "a4041294c608e5de": "Przejrzyj prośbę",
+  "97715699bf760b13": "Powiąż dostawcę",
+  "6a33b3b66c6e7b3a": "Uruchom ponownie",
+  "6d516e52b7a27bf3": "LibraOS Engine nie zmienił dostawcy.",
+  "ea2861cce5d3dce3": [
+    "Prośba o wysyłanie żądań do modelu z workerów ",
+    ["name"],
+    " do ",
+    ["origin"],
+    "."
+  ],
+  "9db7d54551dc5bf2": [
+    ["requester"],
+    " prosi o wysyłanie żądań do modelu z workerów ",
+    ["name"],
+    " do ",
+    ["origin"],
+    "."
+  ],
+  "2bf97d5080fe537c": ["Dostawca dla ", ["name"]],
+  "c89c35223b3c64d5": "Pozostaw puste, aby użyć pliku klucza wskazanego w prośbie",
+  "debf5b6c11232cad": "Wklej klucz bramy",
+  "4ea05fb126b60f22": ["Powiązano z ", ["origin"], ", ale klucza nie można użyć."],
+  "307da42d95cbae1a": ["Workery wysyłają żądania do modelu do ", ["origin"], "."],
+  "4246882effe419ea": "Dostawcy workerów",
+  "741467515ad8ccf7": "Dotyczy każdego projektu i repozytorium na tym komputerze.",
+  "86ac580e00b79225": "Zawsze używaj tego dostawcy",
+  "647dae9ca2451ec9": "Engine najpierw testuje punkt końcowy z użyciem klucza. Potem każde zadanie korzysta z niego bez pytania.",
+  "639f42d252e593fc": "Pytaj ponownie, jeśli punkt końcowy się zmieni",
+  "20ad3b4bd06a6088": "Nic się nie zmienia. Każdy inny punkt końcowy czeka tutaj na zgodę właściciela.",
+  "8f16ed6851a95bba": "Odrzuć tę prośbę. Nic się nie zmienia, a następna prośba zapyta ponownie.",
+  "581fe54d5d61dbe4": "Cofnij dostęp",
+  "3bba7e4f43d61869": "Workery wracają do własnego logowania narzędzia.",
+  "9f9df99211b7ef1d": "Punkt końcowy",
+  "1ef45e053fb91fd5": "Testowanie…",
+  "17661216eb33afb6": "Tylko osoba, która może zarządzać LibraOS Engine na tym komputerze, może zmieniać dostawców.",
+  "8b8f9beb8a077139": "Workery używają własnego logowania tego narzędzia.",
+  "5a3b62863a23b1bf": "Prośba czeka na właściciela.",
+  "8536c096408c9e01": "Zmień"
 }

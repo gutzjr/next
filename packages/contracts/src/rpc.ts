@@ -464,6 +464,8 @@ import {
   AgentdEula,
   AgentdWorkerGateway,
   AgentdWorkerGatewayInput,
+  AgentdWorkerProviders,
+  AgentdWorkerProviderInput,
   AgentdSetMaxWorkersInput,
   AgentdSetupState,
   AgentdSetupStartInput,
@@ -1007,6 +1009,8 @@ export const WS_METHODS = {
   agentdEula: "agentd.eula",
   agentdWorkerGateway: "agentd.workerGateway",
   agentdSetWorkerGateway: "agentd.setWorkerGateway",
+  agentdWorkerProviders: "agentd.workerProviders",
+  agentdWorkerProviderAction: "agentd.workerProviderAction",
   agentdSetupStart: "agentd.setupStart",
   agentdSubscribeSetup: "agentd.subscribeSetup",
   agentdPermissionMode: "agentd.permissionMode",
@@ -3289,6 +3293,18 @@ const WsAgentdSetWorkerGatewayRpc = Rpc.make(WS_METHODS.agentdSetWorkerGateway, 
   error: AgentdRpcError,
 });
 
+const WsAgentdWorkerProvidersRpc = Rpc.make(WS_METHODS.agentdWorkerProviders, {
+  payload: Schema.Struct({}),
+  success: AgentdWorkerProviders,
+  error: AgentdRpcError,
+});
+
+const WsAgentdWorkerProviderActionRpc = Rpc.make(WS_METHODS.agentdWorkerProviderAction, {
+  payload: AgentdWorkerProviderInput,
+  success: AgentdWorkerProviders,
+  error: AgentdRpcError,
+});
+
 const WsAgentdSetupStartRpc = Rpc.make(WS_METHODS.agentdSetupStart, {
   payload: AgentdSetupStartInput,
   success: AgentdSetupState,
@@ -4011,6 +4027,8 @@ export const WsRpcGroup = RpcGroup.make(
   WsAgentdEulaRpc,
   WsAgentdWorkerGatewayRpc,
   WsAgentdSetWorkerGatewayRpc,
+  WsAgentdWorkerProvidersRpc,
+  WsAgentdWorkerProviderActionRpc,
   WsAgentdSetupStartRpc,
   WsAgentdPermissionModeRpc,
   WsAgentdLowerPermissionModeRpc,

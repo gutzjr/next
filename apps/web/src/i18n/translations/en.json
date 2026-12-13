@@ -25617,5 +25617,60 @@
   "8a7fde7c3ead39fc": "Review guide ready",
   "6d7f7e9d1c304fbf": "Review guide failed",
   "3c0251c48f1b09b1": "Open guide",
-  "f105ebba00bd4f07": "Could not start a review guide"
+  "f105ebba00bd4f07": "Could not start a review guide",
+  "29b0c8b068a0766d": [
+    "This task sends ",
+    ["name"],
+    "’s model requests through a provider, and none is bound on this computer."
+  ],
+  "93aeb4d8d1eeb8de": [["name"], "’s provider is bound, but its key can’t be used."],
+  "794cc05abae67d85": [
+    "An owner binds it here or in",
+    " ",
+    {
+      "t": "Link",
+      "i": 1,
+      "c": "Settings → Workers"
+    },
+    ", then Start again runs this same task."
+  ],
+  "a4041294c608e5de": "Review request",
+  "97715699bf760b13": "Bind provider",
+  "6a33b3b66c6e7b3a": "Start again",
+  "6d516e52b7a27bf3": "LibraOS Engine did not change the provider.",
+  "ea2861cce5d3dce3": [
+    "A request asks to send ",
+    ["name"],
+    " workers’ model requests to ",
+    ["origin"],
+    "."
+  ],
+  "9db7d54551dc5bf2": [
+    ["requester"],
+    " asks to send ",
+    ["name"],
+    " workers’ model requests to ",
+    ["origin"],
+    "."
+  ],
+  "2bf97d5080fe537c": [["name"], " provider"],
+  "c89c35223b3c64d5": "Leave empty to use the key file the request names",
+  "debf5b6c11232cad": "Paste the gateway key",
+  "4ea05fb126b60f22": ["Bound to ", ["origin"], ", but its key can’t be used."],
+  "307da42d95cbae1a": ["Workers send model requests to ", ["origin"], "."],
+  "4246882effe419ea": "Worker providers",
+  "741467515ad8ccf7": "This applies to every project and repository on this computer.",
+  "86ac580e00b79225": "Always use this provider",
+  "647dae9ca2451ec9": "Engine tests the endpoint with the key first. Then every task uses it without asking.",
+  "639f42d252e593fc": "Ask again if the endpoint changes",
+  "20ad3b4bd06a6088": "Nothing changes. Any other endpoint waits for an owner’s approval here.",
+  "8f16ed6851a95bba": "Turn this request down. Nothing changes, and the next request asks again.",
+  "581fe54d5d61dbe4": "Revoke access",
+  "3bba7e4f43d61869": "Workers go back to the tool’s own sign-in.",
+  "9f9df99211b7ef1d": "Endpoint",
+  "1ef45e053fb91fd5": "Testing…",
+  "17661216eb33afb6": "Only someone who can manage this computer’s LibraOS Engine can change providers.",
+  "8b8f9beb8a077139": "Workers use this tool’s own sign-in.",
+  "5a3b62863a23b1bf": "A request is waiting for an owner.",
+  "8536c096408c9e01": "Change"
 }

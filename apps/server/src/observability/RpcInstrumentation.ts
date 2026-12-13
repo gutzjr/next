@@ -338,6 +338,8 @@ const RPC_AGGREGATES = {
   [WS_METHODS.agentdEula]: "agentd",
   [WS_METHODS.agentdWorkerGateway]: "agentd",
   [WS_METHODS.agentdSetWorkerGateway]: "agentd",
+  [WS_METHODS.agentdWorkerProviders]: "agentd",
+  [WS_METHODS.agentdWorkerProviderAction]: "agentd",
   [WS_METHODS.agentdSetupStart]: "agentd",
   [WS_METHODS.agentdSubscribeSetup]: "agentd",
   [WS_METHODS.agentdPermissionMode]: "agentd",

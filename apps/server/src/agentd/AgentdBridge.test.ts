@@ -1421,6 +1421,128 @@ describe("AgentdBridge", () => {
     }),
   );
 
+  it.effect(
+    "names a missing provider binding, and Start again dispatches the same task once bound",
+    () =>
+      Effect.gen(function* () {
+        const calls: string[] = [];
+        let bound = false;
+        const refusal =
+          "error: dispatch refused: provider gateway for a codex worker needs dispatch.codex_base_url, which is not set: bind it in Settings > Worker providers (an owner, signed in to the dash or the app), or at your own terminal: libraos-engine config set dispatch.codex_base_url URL --key-file FILE, or offer with --provider direct";
+        const held = {
+          id: "hof-0e3d000002",
+          state: "offered",
+          to_session: "any",
+          start_tool: "codex",
+          origin: { dir: "/work/app" },
+        };
+        const bridge = yield* makeBridge({ AGENTD_BIN: process.execPath }, (input) => {
+          const line = input.args.join(" ");
+          calls.push(line);
+          if (input.args[0] === "new") return Effect.succeed(output(`{"handoff":"${held.id}"}`));
+          switch (line) {
+            case `handoff dispatch ${held.id} --tool codex`:
+              return Effect.succeed(bound ? output("{}") : { ...output("", 1), stderr: refusal });
+            case `handoff show ${held.id} --json`:
+              return Effect.succeed(output(JSON.stringify(held)));
+            default:
+              return Effect.die(`unexpected agentd ${line}`);
+          }
+        });
+        const started = yield* bridge.startTask({
+          goal: "Fix the login form",
+          accept: [],
+          check: null,
+          worker: "codex",
+          budget: "30m",
+          cwd: "/work/app",
+          issue: null,
+        });
+        expect(started).toEqual({
+          id: held.id,
+          started: false,
+          note: refusal,
+          providerRefusal: { tool: "codex", problem: "unbound" },
+        });
+
+        // Bound and approved in Settings: the held task is dispatched as it was, not offered again.
+        bound = true;
+        calls.length = 0;
+        expect(
+          yield* bridge.retryStart({ id: held.id, worker: "codex", action: "queued" }),
+        ).toEqual({ id: held.id, started: true, note: null });
+        expect(calls).toEqual([
+          `handoff show ${held.id} --json`,
+          `handoff dispatch ${held.id} --tool codex`,
+        ]);
+      }),
+  );
+
+  it.effect("reads worker providers from Engine, and shows none on an Engine without them", () =>
+    Effect.gen(function* () {
+      let answer = output(
+        JSON.stringify({
+          tools: [
+            {
+              tool: "codex",
+              base_url: "https://gw.example.com/v1",
+              key_file: "/keys/codex",
+              usable: true,
+              requests: [],
+            },
+          ],
+        }),
+      );
+      const bridge = yield* makeBridge({ AGENTD_BIN: process.execPath }, (input) =>
+        input.args.join(" ") === "provider status --json"
+          ? Effect.succeed(answer)
+          : Effect.die(`unexpected agentd ${input.args.join(" ")}`),
+      );
+      expect(yield* bridge.workerProviders).toEqual({
+        supported: true,
+        tools: [
+          {
+            tool: "codex",
+            origin: "https://gw.example.com",
+            hasKeyFile: true,
+            usable: true,
+            keyProblem: null,
+            requests: [],
+          },
+        ],
+      });
+      answer = { ...output("", 2), stderr: "error: unknown command provider" };
+      expect(yield* bridge.workerProviders).toEqual({ supported: false, tools: [] });
+    }),
+  );
+
+  it.effect("names a missing provider binding when Engine refuses the offer itself", () =>
+    Effect.gen(function* () {
+      const refusal =
+        "error: provider gateway for a pi worker needs dispatch.pi_base_url, which is not set: bind it in Settings > Worker providers";
+      const bridge = yield* makeBridge({ AGENTD_BIN: process.execPath }, (input) =>
+        input.args[0] === "new"
+          ? Effect.succeed({ ...output("", 1), stderr: refusal })
+          : Effect.die(`unexpected agentd ${input.args.join(" ")}`),
+      );
+      const failure = yield* Effect.flip(
+        bridge.startTask({
+          goal: "Fix the login form",
+          accept: [],
+          check: null,
+          worker: "pi",
+          budget: "30m",
+          cwd: "/work/app",
+          issue: null,
+        }),
+      );
+      expect(failure).toMatchObject({
+        message: refusal,
+        providerRefusal: { tool: "pi", problem: "unbound" },
+      });
+    }),
+  );
+
   it.effect("follows a task's progress after the last step it has, until the task ends", () =>
     Effect.gen(function* () {
       const step = (seq: number, phase: string, text: string) => ({
@@ -4447,6 +4569,23 @@ describe("AgentdBridge cloud-first routing", () => {
       // The account's setting decides: no --where is sent, and no --no-start that skips routing.
       expect(routed).not.toContain("--where");
       expect((yield* bridge.cloudSetup({ cwd: null, includeBalance: false })).routing).toBe(true);
+    }),
+  );
+
+  it.effect("names a missing provider binding when Engine cancels an automatic task", () =>
+    Effect.gen(function* () {
+      const calls: Array<ReadonlyArray<string>> = [];
+      const refusal =
+        "error: the worker did not start, so handoff hof-555ddd was cancelled (agentd handoff show hof-555ddd has its text): provider gateway for a codex worker needs dispatch.codex_base_url, which is not set: bind it in Settings > Worker providers";
+      const bridge = yield* makeBridge(
+        { AGENTD_BIN: process.execPath },
+        engine(calls, { routed: { ...output("", 1), stderr: refusal } }),
+      );
+      const failure = yield* Effect.flip(bridge.startTask(yield* decodeStartTask(routedInput)));
+      expect(failure).toMatchObject({
+        message: refusal,
+        providerRefusal: { tool: "codex", problem: "unbound" },
+      });
     }),
   );
 
