@@ -15767,7 +15767,7 @@
   "ae4eb2ca628bb63e": "En per rad eller avgränsade med kommatecken",
   "2324770ba91371ac": "Slutpunktens URL",
   "68344050bb5b3a8e": "Format",
-  "4fb1cb70618c4301": "Key",
+  "4fb1cb70618c4301": "Nyckel",
   "2e60ae63debbd25c": "Nyckel (valfritt)",
   "3c749b1cb746ce63": "Vilka agenter ska använda den här gatewayen?",
   "ef9e31c104663328": "Nyckeln stannar i den här miljön. Modellerna läses från slutpunktens modellista.",
@@ -25757,5 +25757,64 @@
   "8a7fde7c3ead39fc": "Granskningsguiden är klar",
   "6d7f7e9d1c304fbf": "Granskningsguiden misslyckades",
   "3c0251c48f1b09b1": "Öppna guiden",
-  "f105ebba00bd4f07": "Kunde inte starta en granskningsguide"
+  "f105ebba00bd4f07": "Kunde inte starta en granskningsguide",
+  "29b0c8b068a0766d": [
+    "Den här uppgiften skickar modellförfrågningar från ",
+    ["name"],
+    " via en leverantör, och ingen är kopplad på den här datorn."
+  ],
+  "93aeb4d8d1eeb8de": [
+    "Leverantören för ",
+    ["name"],
+    " är kopplad, men dess nyckel kan inte användas."
+  ],
+  "794cc05abae67d85": [
+    "En ägare kopplar den här eller i",
+    " ",
+    {
+      "t": "Link",
+      "i": 1,
+      "c": "Inställningar → Workers"
+    },
+    ", och sedan kör ”Starta igen” samma uppgift."
+  ],
+  "a4041294c608e5de": "Granska begäran",
+  "97715699bf760b13": "Koppla leverantör",
+  "6a33b3b66c6e7b3a": "Starta igen",
+  "6d516e52b7a27bf3": "LibraOS Engine ändrade inte leverantören.",
+  "ea2861cce5d3dce3": [
+    "En begäran vill skicka modellförfrågningar från ",
+    ["name"],
+    "-workers till ",
+    ["origin"],
+    "."
+  ],
+  "9db7d54551dc5bf2": [
+    ["requester"],
+    " vill skicka modellförfrågningar från ",
+    ["name"],
+    "-workers till ",
+    ["origin"],
+    "."
+  ],
+  "2bf97d5080fe537c": ["Leverantör för ", ["name"]],
+  "c89c35223b3c64d5": "Lämna tomt för att använda nyckelfilen som begäran anger",
+  "debf5b6c11232cad": "Klistra in gatewaynyckeln",
+  "4ea05fb126b60f22": ["Kopplad till ", ["origin"], ", men dess nyckel kan inte användas."],
+  "307da42d95cbae1a": ["Workers skickar modellförfrågningar till ", ["origin"], "."],
+  "4246882effe419ea": "Leverantörer för workers",
+  "741467515ad8ccf7": "Det gäller alla projekt och repositorier på den här datorn.",
+  "86ac580e00b79225": "Använd alltid den här leverantören",
+  "647dae9ca2451ec9": "Engine testar först slutpunkten med nyckeln. Sedan använder varje uppgift den utan att fråga.",
+  "639f42d252e593fc": "Fråga igen om slutpunkten ändras",
+  "20ad3b4bd06a6088": "Inget ändras. Alla andra slutpunkter väntar här på en ägares godkännande.",
+  "8f16ed6851a95bba": "Avböj den här begäran. Inget ändras, och nästa begäran frågar igen.",
+  "581fe54d5d61dbe4": "Återkalla åtkomst",
+  "3bba7e4f43d61869": "Workers går tillbaka till verktygets egen inloggning.",
+  "9f9df99211b7ef1d": "Slutpunkt",
+  "1ef45e053fb91fd5": "Testar…",
+  "17661216eb33afb6": "Bara den som får hantera LibraOS Engine på den här datorn kan ändra leverantörer.",
+  "8b8f9beb8a077139": "Workers använder verktygets egen inloggning.",
+  "5a3b62863a23b1bf": "En begäran väntar på en ägare.",
+  "8536c096408c9e01": "Ändra"
 }

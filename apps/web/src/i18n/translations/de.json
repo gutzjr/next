@@ -15991,7 +15991,7 @@
   "ae4eb2ca628bb63e": "Eine pro Zeile oder durch Kommas getrennt",
   "2324770ba91371ac": "Endpunkt-URL",
   "68344050bb5b3a8e": "Format",
-  "4fb1cb70618c4301": "Key",
+  "4fb1cb70618c4301": "Schlüssel",
   "2e60ae63debbd25c": "Schlüssel (optional)",
   "3c749b1cb746ce63": "Welche Agenten sollen dieses Gateway nutzen?",
   "ef9e31c104663328": "Der Schlüssel bleibt in dieser Umgebung. Die Modelle werden aus der Modellliste des Endpunkts gelesen.",
@@ -25999,5 +25999,68 @@
   "8a7fde7c3ead39fc": "Review-Leitfaden bereit",
   "6d7f7e9d1c304fbf": "Review-Leitfaden fehlgeschlagen",
   "3c0251c48f1b09b1": "Leitfaden öffnen",
-  "f105ebba00bd4f07": "Review-Leitfaden konnte nicht gestartet werden"
+  "f105ebba00bd4f07": "Review-Leitfaden konnte nicht gestartet werden",
+  "29b0c8b068a0766d": [
+    "Diese Aufgabe sendet die Modellanfragen von ",
+    ["name"],
+    " über einen Anbieter, und auf diesem Computer ist keiner gebunden."
+  ],
+  "93aeb4d8d1eeb8de": [
+    "Der Anbieter von ",
+    ["name"],
+    " ist gebunden, aber sein Schlüssel kann nicht verwendet werden."
+  ],
+  "794cc05abae67d85": [
+    "Ein Owner bindet ihn hier oder unter",
+    " ",
+    {
+      "t": "Link",
+      "i": 1,
+      "c": "Einstellungen → Workers"
+    },
+    ", danach führt „Erneut starten“ genau diese Aufgabe noch einmal aus."
+  ],
+  "a4041294c608e5de": "Anfrage prüfen",
+  "97715699bf760b13": "Anbieter binden",
+  "6a33b3b66c6e7b3a": "Erneut starten",
+  "6d516e52b7a27bf3": "LibraOS Engine hat den Anbieter nicht geändert.",
+  "ea2861cce5d3dce3": [
+    "Eine Anfrage möchte die Modellanfragen der ",
+    ["name"],
+    "-Worker an ",
+    ["origin"],
+    " senden."
+  ],
+  "9db7d54551dc5bf2": [
+    ["requester"],
+    " möchte die Modellanfragen der ",
+    ["name"],
+    "-Worker an ",
+    ["origin"],
+    " senden."
+  ],
+  "2bf97d5080fe537c": ["Anbieter für ", ["name"]],
+  "c89c35223b3c64d5": "Leer lassen, um die in der Anfrage genannte Schlüsseldatei zu verwenden",
+  "debf5b6c11232cad": "Gateway-Schlüssel einfügen",
+  "4ea05fb126b60f22": [
+    "Gebunden an ",
+    ["origin"],
+    ", aber der Schlüssel kann nicht verwendet werden."
+  ],
+  "307da42d95cbae1a": ["Worker senden Modellanfragen an ", ["origin"], "."],
+  "4246882effe419ea": "Worker-Anbieter",
+  "741467515ad8ccf7": "Das gilt für jedes Projekt und jedes Repository auf diesem Computer.",
+  "86ac580e00b79225": "Diesen Anbieter immer verwenden",
+  "647dae9ca2451ec9": "Engine testet den Endpunkt zuerst mit dem Schlüssel. Danach verwendet ihn jede Aufgabe ohne Nachfrage.",
+  "639f42d252e593fc": "Erneut fragen, wenn sich der Endpunkt ändert",
+  "20ad3b4bd06a6088": "Nichts ändert sich. Jeder andere Endpunkt wartet hier auf die Freigabe eines Owners.",
+  "8f16ed6851a95bba": "Diese Anfrage ablehnen. Nichts ändert sich, und die nächste Anfrage fragt erneut.",
+  "581fe54d5d61dbe4": "Zugriff widerrufen",
+  "3bba7e4f43d61869": "Worker verwenden wieder die eigene Anmeldung des Tools.",
+  "9f9df99211b7ef1d": "Endpunkt",
+  "1ef45e053fb91fd5": "Wird getestet…",
+  "17661216eb33afb6": "Nur wer die LibraOS Engine dieses Computers verwalten darf, kann Anbieter ändern.",
+  "8b8f9beb8a077139": "Worker verwenden die eigene Anmeldung dieses Tools.",
+  "5a3b62863a23b1bf": "Eine Anfrage wartet auf einen Owner.",
+  "8536c096408c9e01": "Ändern"
 }

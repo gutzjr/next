@@ -15849,7 +15849,7 @@
   "ae4eb2ca628bb63e": "Uno por línea o separados por comas",
   "2324770ba91371ac": "URL del punto de conexión",
   "68344050bb5b3a8e": "Formato",
-  "4fb1cb70618c4301": "Key",
+  "4fb1cb70618c4301": "Clave",
   "2e60ae63debbd25c": "Clave (opcional)",
   "3c749b1cb746ce63": "¿Qué agentes deben usar esta puerta de enlace?",
   "ef9e31c104663328": "La clave se queda en este entorno. Sus modelos se leen de la lista de modelos del endpoint.",
@@ -25926,5 +25926,64 @@
   "8a7fde7c3ead39fc": "Guía de revisión lista",
   "6d7f7e9d1c304fbf": "Falló la guía de revisión",
   "3c0251c48f1b09b1": "Abrir guía",
-  "f105ebba00bd4f07": "No se pudo iniciar una guía de revisión"
+  "f105ebba00bd4f07": "No se pudo iniciar una guía de revisión",
+  "29b0c8b068a0766d": [
+    "Esta tarea envía las solicitudes de modelo de ",
+    ["name"],
+    " a través de un proveedor, y no hay ninguno vinculado en este equipo."
+  ],
+  "93aeb4d8d1eeb8de": [
+    "El proveedor de ",
+    ["name"],
+    " está vinculado, pero su clave no se puede usar."
+  ],
+  "794cc05abae67d85": [
+    "Un propietario lo vincula aquí o en",
+    " ",
+    {
+      "t": "Link",
+      "i": 1,
+      "c": "Ajustes → Workers"
+    },
+    ", y luego «Volver a iniciar» ejecuta esta misma tarea."
+  ],
+  "a4041294c608e5de": "Revisar solicitud",
+  "97715699bf760b13": "Vincular proveedor",
+  "6a33b3b66c6e7b3a": "Volver a iniciar",
+  "6d516e52b7a27bf3": "LibraOS Engine no cambió el proveedor.",
+  "ea2861cce5d3dce3": [
+    "Una solicitud pide enviar las solicitudes de modelo de los workers de ",
+    ["name"],
+    " a ",
+    ["origin"],
+    "."
+  ],
+  "9db7d54551dc5bf2": [
+    ["requester"],
+    " pide enviar las solicitudes de modelo de los workers de ",
+    ["name"],
+    " a ",
+    ["origin"],
+    "."
+  ],
+  "2bf97d5080fe537c": ["Proveedor de ", ["name"]],
+  "c89c35223b3c64d5": "Déjalo vacío para usar el archivo de clave que indica la solicitud",
+  "debf5b6c11232cad": "Pega la clave del gateway",
+  "4ea05fb126b60f22": ["Vinculado a ", ["origin"], ", pero su clave no se puede usar."],
+  "307da42d95cbae1a": ["Los workers envían las solicitudes de modelo a ", ["origin"], "."],
+  "4246882effe419ea": "Proveedores de workers",
+  "741467515ad8ccf7": "Se aplica a todos los proyectos y repositorios de este equipo.",
+  "86ac580e00b79225": "Usar siempre este proveedor",
+  "647dae9ca2451ec9": "Engine prueba primero el punto de conexión con la clave. Después, todas las tareas lo usan sin preguntar.",
+  "639f42d252e593fc": "Volver a preguntar si cambia el punto de conexión",
+  "20ad3b4bd06a6088": "No cambia nada. Cualquier otro punto de conexión espera aquí la aprobación de un propietario.",
+  "8f16ed6851a95bba": "Rechaza esta solicitud. No cambia nada y la próxima solicitud volverá a preguntar.",
+  "581fe54d5d61dbe4": "Revocar acceso",
+  "3bba7e4f43d61869": "Los workers vuelven a usar el inicio de sesión propio de la herramienta.",
+  "9f9df99211b7ef1d": "Punto de conexión",
+  "1ef45e053fb91fd5": "Probando…",
+  "17661216eb33afb6": "Solo quien puede administrar LibraOS Engine en este equipo puede cambiar los proveedores.",
+  "8b8f9beb8a077139": "Los workers usan el inicio de sesión propio de esta herramienta.",
+  "5a3b62863a23b1bf": "Hay una solicitud esperando a un propietario.",
+  "8536c096408c9e01": "Cambiar"
 }
