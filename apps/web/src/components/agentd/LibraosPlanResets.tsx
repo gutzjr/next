@@ -30,7 +30,7 @@ type Outcome = {
 /**
  * The LibraOS card's usage limit resets: the grants an admin gave the plan's account with their
  * expiry, Use reset for the plan's owner, and History. Nothing from a Console without resets (404),
- * or for an account with neither a plan nor a grant.
+ * or for an account with neither a plan nor a grant; a failed read says so only on a plan.
  */
 export function LibraosPlanResets({
   environmentId,
@@ -47,7 +47,7 @@ export function LibraosPlanResets({
   const [confirming, setConfirming] = useState<LibraosPlanReset | null>(null);
   const [outcome, setOutcome] = useState<Outcome | null>(null);
   const data = resets.data;
-  if (data === null && resets.error === null) return null;
+  if (data === null && (resets.error === null || !hasPlan)) return null;
   if (data !== null && !hasPlan && data.available.length === 0 && data.history.length === 0)
     return null;
 
