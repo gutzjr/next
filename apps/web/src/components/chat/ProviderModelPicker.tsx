@@ -7,7 +7,10 @@ import {
   isGatewayInstanceId,
   isLibraosGatewayInstanceId,
 } from "@t3tools/contracts";
-import { gatewayNameOfInstance } from "@t3tools/client-runtime/providerSubProviders";
+import {
+  gatewayNameOfInstance,
+  providerBillingRoute,
+} from "@t3tools/client-runtime/providerSubProviders";
 import { RegistryContext } from "@effect/atom-react";
 import { T, useGT, plural, part } from "gt-react";
 import {
@@ -295,8 +298,8 @@ export const ProviderModelPicker = memo(function ProviderModelPicker(props: {
     .filter(Boolean)
     .join(" · ");
 
-  // Whose models these are: a gateway's name, or the agent's own sign-in when a gateway also
-  // serves this agent. The icon already names the agent.
+  // Whose models these are, never the agent (the icon names it): a gateway's name, or how the
+  // agent's own sign-in is billed. Shown only when this agent has more than one source.
   const composerSource = (() => {
     if (!props.isComposerOwned || activeEntry === null) return null;
     // Short, so the narrow composer does not cut it off.
@@ -312,9 +315,13 @@ export const ProviderModelPicker = memo(function ProviderModelPicker(props: {
     ) {
       return null;
     }
-    return activeEntry.driverKind === "claudeAgent"
-      ? gt`Claude Code (built-in)`
-      : activeEntry.displayName;
+    // A sign-in of the agent's own never depends on the LibraOS account.
+    const route = providerBillingRoute(activeEntry.snapshot, { plan: null, keyFromSignIn: null });
+    if (route === "metered") return gt`API key`;
+    if (route !== "subscription") return gt`Your sign-in`;
+    return (
+      activeEntry.snapshot.auth.label?.trim().replace(/\s*subscription$/i, "") || gt`Subscription`
+    );
   })();
   const plainTriggerText = props.triggerLabel ?? multipleLabel;
   // A long gateway name gives way first, so the model name stays readable.
