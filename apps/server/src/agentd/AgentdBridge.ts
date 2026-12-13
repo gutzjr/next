@@ -983,6 +983,20 @@ export const make = Effect.fn("AgentdBridge.make")(function* () {
       Effect.map((rows) => rows.find((row) => row.id === id) ?? null),
     );
 
+  // An offer Engine refused before any task exists (a role naming provider gateway, or an automatic
+  // task whose local dispatch Engine refused and cancelled): Start again offers the draft anew.
+  const withProviderRefusal = (error: AgentdError): AgentdError => {
+    if (error._tag !== "AgentdCommandError") return error;
+    const providerRefusal = providerRefusalOf(error.message);
+    return providerRefusal === null
+      ? error
+      : new AgentdCommandError({
+          message: error.message,
+          notSetUp: error.notSetUp,
+          providerRefusal,
+        });
+  };
+
   // agentd names the open task holding the directory in prose; the app shows it as a choice.
   const refused = Effect.fn("AgentdBridge.refusedDispatch")(function* (id: string, note: string) {
     // No provider binding for the worker tool: an owner binds it, then Start again dispatches.
@@ -1038,18 +1052,7 @@ export const make = Effect.fn("AgentdBridge.make")(function* () {
   // `new --no-start`, then the app's own dispatch, whose refusal Release or Start anyway answers.
   const startLocal = Effect.fn("AgentdBridge.startLocal")(function* (input: AgentdStartTaskInput) {
     const created = yield* run(yield* args(() => agentdArgs.new(input))).pipe(
-      // A role naming provider gateway is refused at the offer, before any task exists.
-      Effect.mapError((error) => {
-        const providerRefusal =
-          error._tag === "AgentdCommandError" ? providerRefusalOf(error.message) : null;
-        return providerRefusal === null || error._tag !== "AgentdCommandError"
-          ? error
-          : new AgentdCommandError({
-              message: error.message,
-              notSetUp: error.notSetUp,
-              providerRefusal,
-            });
-      }),
+      Effect.mapError(withProviderRefusal),
       Effect.flatMap(
         decodeJson(
           Schema.Struct({
@@ -1080,7 +1083,7 @@ export const make = Effect.fn("AgentdBridge.make")(function* () {
       // task holds is asked again as today's local start, where Release and Start anyway answer it.
       if (error._tag === "AgentdCommandError" && blockingRefusal(error.message) !== null)
         return yield* startLocal(input);
-      return yield* error;
+      return yield* withProviderRefusal(error);
     }
     const created = yield* decodeJson(RoutedNewJson)(routed.success);
     const id = created.handoff ?? created.id;

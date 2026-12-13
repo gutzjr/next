@@ -4572,6 +4572,23 @@ describe("AgentdBridge cloud-first routing", () => {
     }),
   );
 
+  it.effect("names a missing provider binding when Engine cancels an automatic task", () =>
+    Effect.gen(function* () {
+      const calls: Array<ReadonlyArray<string>> = [];
+      const refusal =
+        "error: the worker did not start, so handoff hof-555ddd was cancelled (agentd handoff show hof-555ddd has its text): provider gateway for a codex worker needs dispatch.codex_base_url, which is not set: bind it in Settings > Worker providers";
+      const bridge = yield* makeBridge(
+        { AGENTD_BIN: process.execPath },
+        engine(calls, { routed: { ...output("", 1), stderr: refusal } }),
+      );
+      const failure = yield* Effect.flip(bridge.startTask(yield* decodeStartTask(routedInput)));
+      expect(failure).toMatchObject({
+        message: refusal,
+        providerRefusal: { tool: "codex", problem: "unbound" },
+      });
+    }),
+  );
+
   it.effect("reports a task Engine kept on this machine with its reason", () =>
     Effect.gen(function* () {
       const calls: Array<ReadonlyArray<string>> = [];

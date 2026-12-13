@@ -35,6 +35,7 @@ vi.mock("~/lib/agentdState", async () => {
 });
 
 import { ProviderRefusedStart } from "./ProviderRefusedStart";
+import { WorkerProviderSettings } from "./WorkerProviderSettings";
 
 const environmentId = EnvironmentId.make("environment-providers");
 const UNBOUND: AgentdWorkerProviders = {
@@ -173,4 +174,75 @@ it("offers no change to someone who can't manage this computer's Engine", async 
     .toBeVisible();
   await page.getByRole("button", { name: "Bind provider" }).click();
   await expect.element(page.getByRole("button", { name: "Save" })).toBeDisabled();
+});
+
+it("Settings approves the request as shown, turns it down, or revokes, never showing a key file", async () => {
+  setup();
+  const request = {
+    approval: "apr-7",
+    url: "https://gw.example.com/v1",
+    origin: "https://gw.example.com",
+    keyFile: "/home/ada/.keys/codex-gateway",
+    requester: "ada",
+  };
+  fake.providers = {
+    supported: true,
+    tools: [
+      {
+        ...UNBOUND.tools[0]!,
+        origin: "https://old.example.com",
+        hasKeyFile: true,
+        usable: true,
+        requests: [request],
+      },
+    ],
+  };
+  fake.workerProviderAction.mockReset().mockResolvedValue({
+    _tag: "Success",
+    value: fake.providers,
+  });
+  await using screen = await render(<WorkerProviderSettings environmentId={environmentId} />, {
+    router: "/",
+  });
+  await expect
+    .element(
+      page.getByText("Workers send model requests to https://old.example.com.", { exact: false }),
+    )
+    .toBeVisible();
+
+  const choose = async (choice: string) => {
+    await page.getByRole("button", { name: "Review" }).click();
+    await expect
+      .element(
+        page.getByText("ada asks to send Codex workers’ model requests to https://gw.example.com."),
+      )
+      .toBeVisible();
+    await page.getByText(choice).click();
+    await page.getByRole("button", { name: "Save" }).click();
+  };
+
+  await choose("Always use this provider");
+  expect(fake.workerProviderAction).toHaveBeenLastCalledWith({
+    environmentId,
+    input: {
+      action: "approve",
+      id: "apr-7",
+      tool: "codex",
+      url: "https://gw.example.com/v1",
+      shownKeyFile: "/home/ada/.keys/codex-gateway",
+    },
+  });
+  await choose("Ask again if the endpoint changes");
+  expect(fake.workerProviderAction).toHaveBeenLastCalledWith({
+    environmentId,
+    input: { action: "cancel", id: "apr-7" },
+  });
+  await choose("Revoke access");
+  expect(fake.workerProviderAction).toHaveBeenLastCalledWith({
+    environmentId,
+    input: { action: "revoke", tool: "codex" },
+  });
+  expect(fake.refresh).toHaveBeenCalledTimes(3);
+  expect(screen.container.innerHTML).not.toContain("/home/ada/.keys");
+  expect(screen.container.innerHTML).not.toContain("/v1");
 });
