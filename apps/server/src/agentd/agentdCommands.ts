@@ -327,7 +327,6 @@ export const agentdArgs = {
     ...(queuedCwd === undefined ? [] : ["--cwd", absolute(queuedCwd), "--session", APP_SESSION]),
   ],
   // Worker providers: read here; bind, approve, cancel and revoke are an owner's in Settings.
-  providerHelp: () => ["help", "provider"],
   providerStatus: () => ["provider", "status", "--json"],
   connectAgent: (input: AgentdConnectAgentInput) => [
     "connect",

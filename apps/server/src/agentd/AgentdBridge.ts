@@ -1613,11 +1613,15 @@ export const make = Effect.fn("AgentdBridge.make")(function* () {
         models: { claude, codex, opencode, pi },
       };
     }).pipe(Effect.withSpan("AgentdBridge.workerGateway")),
-    workerProviders: Effect.gen(function* () {
-      const help = yield* run(agentdArgs.providerHelp()).pipe(Effect.orElseSucceed(() => ""));
-      if (!help.includes("provider request")) return { supported: false, tools: [] };
-      return workerProvidersOf(yield* run(agentdArgs.providerStatus()));
-    }).pipe(Effect.withSpan("AgentdBridge.workerProviders")),
+    // An Engine before `provider status` refuses the command: nothing to show, not a failure.
+    workerProviders: run(agentdArgs.providerStatus()).pipe(
+      Effect.map(workerProvidersOf),
+      Effect.catchTags({
+        AgentdCommandError: () =>
+          Effect.succeed<AgentdWorkerProviders>({ supported: false, tools: [] }),
+      }),
+      Effect.withSpan("AgentdBridge.workerProviders"),
+    ),
     setWorkerGateway: Effect.fn("AgentdBridge.setWorkerGateway")(function* (tool, choice) {
       const gateway = yield* args(() =>
         agentdArgs.setWorkerGateway(tool, choice?.url ?? "", choice?.keyFile ?? null),

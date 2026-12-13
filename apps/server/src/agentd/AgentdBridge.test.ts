@@ -1478,6 +1478,44 @@ describe("AgentdBridge", () => {
       }),
   );
 
+  it.effect("reads worker providers from Engine, and shows none on an Engine without them", () =>
+    Effect.gen(function* () {
+      let answer = output(
+        JSON.stringify({
+          tools: [
+            {
+              tool: "codex",
+              base_url: "https://gw.example.com/v1",
+              key_file: "/keys/codex",
+              usable: true,
+              requests: [],
+            },
+          ],
+        }),
+      );
+      const bridge = yield* makeBridge({ AGENTD_BIN: process.execPath }, (input) =>
+        input.args.join(" ") === "provider status --json"
+          ? Effect.succeed(answer)
+          : Effect.die(`unexpected agentd ${input.args.join(" ")}`),
+      );
+      expect(yield* bridge.workerProviders).toEqual({
+        supported: true,
+        tools: [
+          {
+            tool: "codex",
+            origin: "https://gw.example.com",
+            hasKeyFile: true,
+            usable: true,
+            keyProblem: null,
+            requests: [],
+          },
+        ],
+      });
+      answer = { ...output("", 2), stderr: "error: unknown command provider" };
+      expect(yield* bridge.workerProviders).toEqual({ supported: false, tools: [] });
+    }),
+  );
+
   it.effect("names a missing provider binding when Engine refuses the offer itself", () =>
     Effect.gen(function* () {
       const refusal =

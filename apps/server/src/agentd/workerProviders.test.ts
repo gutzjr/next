@@ -8,6 +8,7 @@ import * as Effect from "effect/Effect";
 import { loopbackRequest, runProviderAction } from "./AgentdWorkerProviders.ts";
 import {
   appLineOf,
+  providerErrorOf,
   providerRefusalOf,
   providerSettingsBody,
   workerProvidersOf,
@@ -146,6 +147,30 @@ describe("providerSettingsBody", () => {
   });
 });
 
+describe("providerErrorOf", () => {
+  it("reads who-asked refusals as sentences and never repeats the pasted key", () => {
+    expect(
+      providerErrorOf(
+        403,
+        JSON.stringify({ error: "you filed this request (provider_own_request)" }),
+        KEY,
+      ),
+    ).toBe(
+      "You filed this request from your own terminal, so another owner approves it, or use Bind.",
+    );
+    expect(
+      providerErrorOf(
+        400,
+        JSON.stringify({ error: `gateway said 401 for ${KEY} (provider_compat_failed)` }),
+        KEY,
+      ),
+    ).toBe("gateway said 401 for [key] (provider_compat_failed)");
+    expect(providerErrorOf(502, "<html>", KEY)).toBe(
+      "LibraOS Engine refused the change (HTTP 502).",
+    );
+  });
+});
+
 interface Seen {
   readonly method: string;
   readonly path: string;
@@ -241,6 +266,23 @@ const BIND = {
 } as const satisfies AgentdWorkerProviderInput;
 
 describe("runProviderAction", () => {
+  it.live("ends Engine's app when the action ends, refused or not", () =>
+    withEngine({ owner: false }, (_seen, port) =>
+      Effect.gen(function* () {
+        let ended = 0;
+        const deps = {
+          ...depsFor(port),
+          startApp: (chosen: number) =>
+            Effect.addFinalizer(() => Effect.sync(() => (ended += 1))).pipe(
+              Effect.andThen(depsFor(port).startApp(chosen)),
+            ),
+        };
+        yield* Effect.flip(runProviderAction(deps, BIND));
+        expect(ended).toBe(1);
+      }),
+    ),
+  );
+
   it.live("signs in with the one-time link and posts one Settings action as that person", () =>
     withEngine({ owner: true }, (seen, port) =>
       Effect.gen(function* () {
