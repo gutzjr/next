@@ -14,3 +14,17 @@ The SSH runner reuses a remote host's `t3` only when its version line matches ex
 - `docs/user/diagnostics.md` — `LIBRAOS_NEXT_HOME` beside `--base-dir`.
 - `packages/ssh/src/tunnel.test.ts` — a host printing `lnext v…` or `t3 v…` is reused; another name is not.
 - `packages/ssh/src/tunnel.ts` — the runner accepts `lnext v<version>` as well as `t3 v<version>`.
+
+## Round 2: `service.env` and messages
+
+`service.env` passes every variable to the server, which copies `LIBRAOS_NEXT_<NAME>` over `T3CODE_<NAME>`, but the rest of the CLI read only the old names there. So `LIBRAOS_NEXT_HOME` slipped past the launcher's guard on the home, `lnext up` and `lnext status` ignored `LIBRAOS_NEXT_LAN` and `LIBRAOS_NEXT_HOST`, and a choice written as `T3CODE_LAN` lost to a `LIBRAOS_NEXT_LAN` already in the file. They now read the new name first and write to whichever spelling the file uses; messages name the variable that is set.
+
+- `apps/server/src/agentd/commandEnvAliases.ts` — `legacyEnvName`, `readCommandEnv` and `commandEnvEntries` for files the server has not started on.
+- `apps/server/src/cli/service.test.ts` — a new service keeps a `LIBRAOS_NEXT_HOST` and adds no `T3CODE_LAN`.
+- `apps/server/src/cli/service.ts` — reads and writes `service.env` settings under either name.
+- `apps/server/src/cli/up.test.ts` — `lnext up --lan` keeps the `LIBRAOS_NEXT_LAN` spelling; `lnext status` shows a `LIBRAOS_NEXT_HOST` override.
+- `apps/server/src/cli/up.ts` — reads `LIBRAOS_NEXT_LAN`/`HOST` first and names the variable that overrides the choice.
+- `apps/server/src/project/ManagedProjectFolders.ts` — names `LIBRAOS_NEXT_HOME`.
+- `apps/server/src/serviceLauncher.test.ts` — `LIBRAOS_NEXT_HOME` in `service.env` is ignored, as `T3CODE_HOME` is.
+- `apps/server/src/serviceLauncher.ts` — the managed-name guard covers the `LIBRAOS_NEXT_` spellings; its missing-home error names `LIBRAOS_NEXT_HOME`.
+- `docs/user/background-service.md` — the `LIBRAOS_NEXT_` names in `service.env`.
