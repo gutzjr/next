@@ -307,6 +307,62 @@ export const libraosMemberCredits = (
   credits: LibraosGatewayCredits | null | undefined,
 ): LibraosGatewayMemberCredits | null => (credits != null && "member" in credits ? credits : null);
 
+/** A usage limit reset restores the plan's 5-hour limit, its weekly limit, or both (`full`). */
+export const LibraosPlanResetKind = Schema.Literals(["full", "five_hour", "weekly"]);
+export type LibraosPlanResetKind = typeof LibraosPlanResetKind.Type;
+
+/** A reset an admin granted the plan's account, not used yet. */
+export const LibraosPlanReset = Schema.Struct({
+  id: Schema.String,
+  kind: LibraosPlanResetKind,
+  /** RFC 3339. */
+  expiresAt: Schema.String,
+});
+export type LibraosPlanReset = typeof LibraosPlanReset.Type;
+
+export const LibraosPlanResetPast = Schema.Struct({
+  id: Schema.String,
+  kind: LibraosPlanResetKind,
+  state: Schema.Literals(["used", "expired", "revoked"]),
+  /** When it was used, expired or was revoked (RFC 3339). */
+  at: Schema.String,
+});
+export type LibraosPlanResetPast = typeof LibraosPlanResetPast.Type;
+
+/** The account's usage limit resets (GET /v1/plan/resets); a team member's key reads the team's. */
+export const LibraosPlanResets = Schema.Struct({
+  /** Only the plan's owner may use one. */
+  canUse: Schema.Boolean,
+  available: Schema.Array(LibraosPlanReset),
+  history: Schema.Array(LibraosPlanResetPast),
+});
+export type LibraosPlanResets = typeof LibraosPlanResets.Type;
+
+export const LibraosPlanResetUseInput = Schema.Struct({
+  id: TrimmedNonEmptyString.check(Schema.isMaxLength(200)),
+});
+export type LibraosPlanResetUseInput = typeof LibraosPlanResetUseInput.Type;
+
+/** Why Console refused a reset; `unknown`: it knows no such grant (404). */
+export const LibraosPlanResetRefusal = Schema.Literals([
+  "used",
+  "expired",
+  "revoked",
+  "nothing_to_reset",
+  "month_used_up",
+  "owner_only",
+  "no_plan",
+  "unknown",
+]);
+export type LibraosPlanResetRefusal = typeof LibraosPlanResetRefusal.Type;
+
+export const LibraosPlanResetUseResult = Schema.Union([
+  /** The windows are restored; the balance read again shows them. */
+  Schema.Struct({ used: Schema.Literal(true) }),
+  Schema.Struct({ refused: LibraosPlanResetRefusal }),
+]);
+export type LibraosPlanResetUseResult = typeof LibraosPlanResetUseResult.Type;
+
 export const LibraosGatewayCheckoutInput = Schema.Struct({
   usd: Schema.Finite.check(Schema.isBetween({ minimum: 1, maximum: 100_000 })),
 });

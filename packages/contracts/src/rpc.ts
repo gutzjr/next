@@ -583,6 +583,9 @@ import {
   LibraosGatewayStatus,
   LibraosPlanOverageInput,
   LibraosPlanOverageResult,
+  LibraosPlanResetUseInput,
+  LibraosPlanResetUseResult,
+  LibraosPlanResets,
 } from "./libraosGateway.ts";
 import {
   RelayHostApproveInput,
@@ -1067,6 +1070,8 @@ export const WS_METHODS = {
   libraosGatewayPlanCheckout: "libraosGateway.planCheckout",
   libraosGatewaySetCloudRoute: "libraosGateway.setCloudRoute",
   libraosGatewaySetPlanOverage: "libraosGateway.setPlanOverage",
+  libraosGatewayPlanResets: "libraosGateway.planResets",
+  libraosGatewayUsePlanReset: "libraosGateway.usePlanReset",
   relayHostStatus: "relayHost.status",
   relayHostRevokeDevice: "relayHost.revokeDevice",
   relayHostDisconnect: "relayHost.disconnect",
@@ -3718,6 +3723,20 @@ const WsLibraosGatewaySetPlanOverageRpc = Rpc.make(WS_METHODS.libraosGatewaySetP
   error: LibraosGatewayRpcError,
 });
 
+// Null while no key is connected or Console has no resets yet (an older Console answers 404).
+const WsLibraosGatewayPlanResetsRpc = Rpc.make(WS_METHODS.libraosGatewayPlanResets, {
+  payload: Schema.Struct({}),
+  success: Schema.NullOr(LibraosPlanResets),
+  error: LibraosGatewayRpcError,
+});
+
+// Restores the plan's 5-hour and/or weekly limit; only the plan's owner may use a reset.
+const WsLibraosGatewayUsePlanResetRpc = Rpc.make(WS_METHODS.libraosGatewayUsePlanReset, {
+  payload: LibraosPlanResetUseInput,
+  success: LibraosPlanResetUseResult,
+  error: LibraosGatewayRpcError,
+});
+
 export class RpcScopeAuthorization extends RpcMiddleware.Service<RpcScopeAuthorization>()(
   "t3/contracts/RpcScopeAuthorization",
   { error: EnvironmentAuthorizationError },
@@ -4084,6 +4103,8 @@ export const WsRpcGroup = RpcGroup.make(
   WsLibraosGatewayPlanCheckoutRpc,
   WsLibraosGatewaySetCloudRouteRpc,
   WsLibraosGatewaySetPlanOverageRpc,
+  WsLibraosGatewayPlanResetsRpc,
+  WsLibraosGatewayUsePlanResetRpc,
   WsRelayHostStatusRpc,
   WsRelayHostRevokeDeviceRpc,
   WsRelayHostDisconnectRpc,

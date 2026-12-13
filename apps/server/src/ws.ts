@@ -5010,6 +5010,8 @@ export const layerWsRpc = (
           libraosGateway.setCloudRoute(input.setting),
         [WS_METHODS.libraosGatewaySetPlanOverage]: (input) =>
           libraosGateway.setPlanOverage(input.on),
+        [WS_METHODS.libraosGatewayPlanResets]: (_input) => libraosGateway.planResets,
+        [WS_METHODS.libraosGatewayUsePlanReset]: (input) => libraosGateway.usePlanReset(input.id),
       });
       const splitHandlers: Pick<typeof handlers, SplitWsRpc["_tag"]> = handlers;
       const forkHandlers: Pick<typeof handlers, ForkWsRpc["_tag"]> = handlers;
