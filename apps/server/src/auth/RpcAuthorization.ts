@@ -294,6 +294,7 @@ export const RPC_REQUIRED_SCOPES = {
   [WS_METHODS.agentdTeamNodeForeground]: AuthOrchestrationReadScope,
   [WS_METHODS.agentdEula]: AuthOrchestrationReadScope,
   [WS_METHODS.agentdWorkerGateway]: AuthOrchestrationReadScope,
+  [WS_METHODS.agentdWorkerProviders]: AuthOrchestrationReadScope,
   [WS_METHODS.agentdSubscribeSetup]: AuthOrchestrationReadScope,
   [WS_METHODS.agentdPermissionMode]: AuthOrchestrationReadScope,
   [WS_METHODS.agentdSkillsList]: AuthOrchestrationReadScope,

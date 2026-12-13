@@ -16,6 +16,7 @@ import {
   AgentdUserListJson,
   AgentdWhoJson,
   type AgentdWorkerGateway,
+  type AgentdWorkerProviders,
   AgentdWorkerTool,
   type AgentdAnswerApprovalInput,
   type AgentdApproval,
@@ -119,6 +120,7 @@ import * as LocalSelfcheck from "./localSelfcheck.ts";
 import type { LocalSelfcheckView } from "./localSelfcheck.ts";
 import { AGENTD_BACKUP_FILE, agentdBackupFileName } from "./agentdBackup.ts";
 import { blockingRefusal } from "./blockedStart.ts";
+import { providerRefusalOf, workerProvidersOf } from "./workerProviders.ts";
 import { findEngine } from "./enginePath.ts";
 import type { WorkerGatewayChoice } from "./workerGatewaySetting.ts";
 import {
@@ -302,6 +304,8 @@ export class AgentdBridge extends Context.Service<
       dir: string,
     ) => Effect.Effect<Omit<AgentdBackupCreated, "relativeUrl" | "expiresAt">, AgentdError>;
     readonly workerGateway: Effect.Effect<Omit<AgentdWorkerGateway, "chosen">, AgentdError>;
+    /** `provider status --json`, endpoints as origins; unsupported on an Engine without it. */
+    readonly workerProviders: Effect.Effect<AgentdWorkerProviders, AgentdError>;
     /** Null goes back to the tool's own login and default model. */
     readonly setWorkerGateway: (
       tool: AgentdWorkerTool,
@@ -981,6 +985,9 @@ export const make = Effect.fn("AgentdBridge.make")(function* () {
 
   // agentd names the open task holding the directory in prose; the app shows it as a choice.
   const refused = Effect.fn("AgentdBridge.refusedDispatch")(function* (id: string, note: string) {
+    // No provider binding for the worker tool: an owner binds it, then Start again dispatches.
+    const providerRefusal = providerRefusalOf(note);
+    if (providerRefusal !== null) return { id, started: false, note, providerRefusal };
     const refusal = blockingRefusal(note);
     if (refusal === null) return { id, started: false, note };
     // The goal and a fresher running state, when agentd's list still has the task.
@@ -1031,6 +1038,18 @@ export const make = Effect.fn("AgentdBridge.make")(function* () {
   // `new --no-start`, then the app's own dispatch, whose refusal Release or Start anyway answers.
   const startLocal = Effect.fn("AgentdBridge.startLocal")(function* (input: AgentdStartTaskInput) {
     const created = yield* run(yield* args(() => agentdArgs.new(input))).pipe(
+      // A role naming provider gateway is refused at the offer, before any task exists.
+      Effect.mapError((error) => {
+        const providerRefusal =
+          error._tag === "AgentdCommandError" ? providerRefusalOf(error.message) : null;
+        return providerRefusal === null || error._tag !== "AgentdCommandError"
+          ? error
+          : new AgentdCommandError({
+              message: error.message,
+              notSetUp: error.notSetUp,
+              providerRefusal,
+            });
+      }),
       Effect.flatMap(
         decodeJson(
           Schema.Struct({
@@ -1594,6 +1613,11 @@ export const make = Effect.fn("AgentdBridge.make")(function* () {
         models: { claude, codex, opencode, pi },
       };
     }).pipe(Effect.withSpan("AgentdBridge.workerGateway")),
+    workerProviders: Effect.gen(function* () {
+      const help = yield* run(agentdArgs.providerHelp()).pipe(Effect.orElseSucceed(() => ""));
+      if (!help.includes("provider request")) return { supported: false, tools: [] };
+      return workerProvidersOf(yield* run(agentdArgs.providerStatus()));
+    }).pipe(Effect.withSpan("AgentdBridge.workerProviders")),
     setWorkerGateway: Effect.fn("AgentdBridge.setWorkerGateway")(function* (tool, choice) {
       const gateway = yield* args(() =>
         agentdArgs.setWorkerGateway(tool, choice?.url ?? "", choice?.keyFile ?? null),

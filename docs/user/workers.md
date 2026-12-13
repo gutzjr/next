@@ -166,6 +166,22 @@ and, once LibraOS has enough recent cloud jobs on the same agent to tell, what s
 cost. An automatic task on a plan stops at your budget or less, as the plan's allowance allows. **View cost**
 on a cloud task in **Background tasks** opens that job's costs in the LibraOS Console.
 
+## Worker providers
+
+A task can ask for its worker's model requests to go through a gateway. When none is bound for
+that worker on this computer, **Start** says so and offers **Bind provider**. An owner of LibraOS
+Engine chooses there, or in **Settings → Workers → Worker providers**:
+
+- **Always use this provider.** LibraOS Engine tests the endpoint with the key first, then every
+  task uses it without asking.
+- **Ask again if the endpoint changes.** Nothing changes; a request for any other endpoint waits
+  for an owner here.
+- **Revoke access.** Workers go back to the tool's own sign-in.
+
+A binding applies to every project on this computer. Once it is set, **Start again** runs the same
+task; nothing has to be typed again. The key is passed to LibraOS Engine once and is not kept,
+shown or logged by the app; endpoints are shown by their address only.
+
 ## What workers may do without asking
 
 When you set up LibraOS Engine, you choose how much its workers may do without asking:

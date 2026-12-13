@@ -302,6 +302,7 @@ import * as ThreadTasks from "./agentd/ThreadTasks.ts";
 import { agentdBackupsDir } from "./agentd/agentdBackup.ts";
 import * as AgentdTeamNode from "./agentd/AgentdTeamNode.ts";
 import * as AgentdWorkspaceSessions from "./agentd/AgentdWorkspaceSessions.ts";
+import * as AgentdWorkerProviders from "./agentd/AgentdWorkerProviders.ts";
 import * as AgentdInit from "./agentd/agentdInit.ts";
 import * as AgentdSkills from "./agentd/AgentdSkills.ts";
 import * as AgentdPlugins from "./agentd/AgentdPlugins.ts";
@@ -2231,6 +2232,7 @@ export const layerWsRpc = (
       const threadTasks = yield* ThreadTasks.ThreadTasks;
       const teamNode = yield* AgentdTeamNode.AgentdTeamNode;
       const workspaceSessions = yield* AgentdWorkspaceSessions.AgentdWorkspaceSessions;
+      const workerProviders = yield* AgentdWorkerProviders.AgentdWorkerProviders;
       const agentdInit = yield* AgentdInit.AgentdInit;
       const agentdSkills = yield* AgentdSkills.AgentdSkillsService;
       const agentdPlugins = yield* AgentdPlugins.AgentdPluginsService;
@@ -4912,6 +4914,8 @@ export const layerWsRpc = (
             return yield* workerGateway;
           },
         ),
+        [WS_METHODS.agentdWorkerProviders]: (_input) => workerProviders.status,
+        [WS_METHODS.agentdWorkerProviderAction]: (input) => workerProviders.act(input),
         [WS_METHODS.agentdSetupStart]: (input) => agentdInit.start(input),
         [WS_METHODS.agentdSubscribeSetup]: (_input) => agentdInit.subscribe,
         [WS_METHODS.agentdPermissionMode]: (_input) => agentd.permissionMode,
