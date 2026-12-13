@@ -4,12 +4,13 @@ import * as NodeHttp from "node:http";
 import * as NodeCrypto from "@effect/platform-node/NodeCrypto";
 import * as NodeServices from "@effect/platform-node/NodeServices";
 import { assert, it } from "@effect/vitest";
-import type { ResolvedMcpServer } from "@t3tools/contracts";
+import { EnvironmentId, type ResolvedMcpServer } from "@t3tools/contracts";
 import * as Effect from "effect/Effect";
 import * as Layer from "effect/Layer";
 
 import * as ServerSecretStore from "../auth/ServerSecretStore.ts";
 import * as ServerConfig from "../config.ts";
+import * as ServerEnvironment from "../environment/ServerEnvironment.ts";
 import * as McpClientOAuth from "./McpClientOAuth.ts";
 
 interface TokenRequest {
@@ -44,6 +45,8 @@ const oauthServer = (
           readonly url: string;
           readonly grants: Array<string>;
           readonly tokenRequests: Array<TokenRequest>;
+          /** The client_name of each dynamic registration, as the service would show it. */
+          readonly registeredNames: Array<unknown>;
           /** What the next refresh answers; a normal grant when unset. */
           refresh: { readonly status: number; readonly body: unknown } | undefined;
           readonly close: () => void;
@@ -51,6 +54,7 @@ const oauthServer = (
           const discovery = options.discovery ?? "standard";
           const grants: Array<string> = [];
           const tokenRequests: Array<TokenRequest> = [];
+          const registeredNames: Array<unknown> = [];
           const server = NodeHttp.createServer((request, response) => {
             let body = "";
             request.on("data", (chunk) => (body += chunk));
@@ -96,7 +100,10 @@ const oauthServer = (
                     : {}),
                 });
               }
-              if (path === "/register") return json(201, { client_id: "registered" });
+              if (path === "/register") {
+                registeredNames.push((JSON.parse(body) as { client_name?: unknown }).client_name);
+                return json(201, { client_id: "registered" });
+              }
               if (path === "/token") {
                 const form = new URLSearchParams(body);
                 grants.push(form.get("grant_type") ?? "");
@@ -123,6 +130,7 @@ const oauthServer = (
             url: "",
             grants,
             tokenRequests,
+            registeredNames,
             refresh: undefined as { readonly status: number; readonly body: unknown } | undefined,
             close: () => server.close(),
           };
@@ -164,6 +172,7 @@ it.effect("signs a server in, hands sessions its token and refreshes it before i
     const { authorizationUrl } = yield* oauth.start(server);
     const approved = new URL(authorizationUrl);
     assert.strictEqual(approved.searchParams.get("client_id"), "registered");
+    assert.deepStrictEqual(mock.registeredNames, ["LibraOS Next"]);
     const callback = new URL(approved.searchParams.get("redirect_uri")!);
     callback.searchParams.set("code", "c");
     callback.searchParams.set("state", approved.searchParams.get("state")!);
@@ -188,6 +197,32 @@ it.effect("signs a server in, hands sessions its token and refreshes it before i
     };
     assert.isUndefined(yield* oauth.accessToken(moved));
   }).pipe(Effect.scoped, Effect.provide(layer)),
+);
+
+it.effect("registers with this computer's name so two computers' sign-ins tell apart", () =>
+  Effect.gen(function* () {
+    const mock = yield* oauthServer();
+    const oauth = yield* McpClientOAuth.McpClientOAuth;
+    yield* oauth.start({ name: "logs", transport: { type: "http", url: mock.url, headers: [] } });
+    assert.deepStrictEqual(mock.registeredNames, ["LibraOS Next · Studio Mac"]);
+  }).pipe(
+    Effect.scoped,
+    Effect.provide(
+      layer.pipe(
+        Layer.provideMerge(
+          Layer.mock(ServerEnvironment.ServerEnvironment)({
+            getDescriptor: Effect.succeed({
+              environmentId: EnvironmentId.make("mcp-oauth-environment"),
+              label: "Studio Mac",
+              platform: { os: "darwin", arch: "arm64" },
+              serverVersion: "0.0.0-test",
+              capabilities: { repositoryIdentity: true },
+            }),
+          }),
+        ),
+      ),
+    ),
+  ),
 );
 
 it.effect("refuses a sign-in whose token endpoint is plain HTTP off this machine", () =>
