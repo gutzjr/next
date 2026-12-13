@@ -8,6 +8,12 @@ import {
   type LibraosGatewayMemberLimit,
   type LibraosGatewayPlan,
   type LibraosGatewayPlans,
+  type LibraosPlanReset,
+  type LibraosPlanResetPast,
+  type LibraosPlanResetRefusal,
+  type LibraosPlanResetUseResult,
+  type LibraosPlanResets,
+  LibraosPlanResetKind,
 } from "@t3tools/contracts";
 
 import * as Schema from "effect/Schema";
@@ -16,6 +22,7 @@ import { consoleCreditsUrl, consolePageUrl } from "./consoleOrigin.ts";
 import { cloudRefusal, cloudSaid } from "./deviceSignIn.ts";
 
 const isRouteReason = Schema.is(LibraosCloudRouteReason);
+const isResetKind = Schema.is(LibraosPlanResetKind);
 
 // Console's balance, plans and checkout answers for the connected key. Read here so the service only
 // moves bytes. A Console without these endpoints answers 404, and a deployment without credits or
@@ -288,4 +295,76 @@ export function readPlansAnswer(
   if (status >= 200 && status < 300) return { plans: parsePlans(body, origin) };
   if (status === 404 || status === 501) return { plans: null };
   return { refusal: cloudRefusal(status, body, "read the plans") };
+}
+
+const isTime = (value: unknown): value is string =>
+  typeof value === "string" && !Number.isNaN(Date.parse(value));
+const grantId = (value: unknown): string | null =>
+  typeof value === "string" && value.trim() !== "" && value.length <= 200 ? value : null;
+
+// A grant this app cannot read (a kind it does not know) is left out rather than failing the list.
+function parseReset(value: unknown): LibraosPlanReset | null {
+  if (!isRecord(value)) return null;
+  const id = grantId(value.id);
+  if (id === null || !isResetKind(value.kind) || !isTime(value.expires_at)) return null;
+  return { id, kind: value.kind, expiresAt: value.expires_at };
+}
+
+function parseResetPast(value: unknown): LibraosPlanResetPast | null {
+  if (!isRecord(value)) return null;
+  const { kind, state, at } = value;
+  const id = grantId(value.id);
+  if (id === null || !isResetKind(kind) || !isTime(at)) return null;
+  if (state !== "used" && state !== "expired" && state !== "revoked") return null;
+  return { id, kind, state, at };
+}
+
+function parsePlanResets(body: unknown): LibraosPlanResets | null {
+  if (!isRecord(body)) return null;
+  const list = <A>(value: unknown, parse: (item: unknown) => A | null): A[] =>
+    Array.isArray(value) ? value.flatMap((item) => parse(item) ?? []) : [];
+  return {
+    canUse: body.can_use === true,
+    available: list(body.available, parseReset),
+    history: list(body.history, parseResetPast),
+  };
+}
+
+export type PlanResetsAnswer =
+  | { readonly resets: LibraosPlanResets | null }
+  | { readonly refusal: string };
+
+/** GET /v1/plan/resets: a Console from before resets answers 404, and the app shows none. */
+export function readPlanResetsAnswer(status: number, body: unknown): PlanResetsAnswer {
+  if (status >= 200 && status < 300) return { resets: parsePlanResets(body) };
+  if (status === 404 || status === 501) return { resets: null };
+  return { refusal: cloudRefusal(status, body, "read the usage limit resets") };
+}
+
+const RESET_REFUSALS: ReadonlyArray<LibraosPlanResetRefusal> = [
+  "used",
+  "expired",
+  "revoked",
+  "nothing_to_reset",
+  "month_used_up",
+  "owner_only",
+  "no_plan",
+];
+
+/**
+ * POST /v1/plan/resets/{id}/use: Console's refusals come back as their code, which the app words
+ * in the person's language; anything else fails with Console's message.
+ */
+export function readPlanResetUseAnswer(
+  status: number,
+  body: unknown,
+): LibraosPlanResetUseResult | { readonly refusal: string } {
+  if (status >= 200 && status < 300) return { used: true };
+  const code = refusalCode(body);
+  const known = RESET_REFUSALS.find((refusal) => refusal === code);
+  if (known !== undefined && (status === 402 || status === 403 || status === 409))
+    return { refused: known };
+  if (status === 404) return { refused: "unknown" };
+  if (status === 402) return { refused: "no_plan" };
+  return { refusal: cloudRefusal(status, body, "use the reset") };
 }

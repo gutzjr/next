@@ -14,6 +14,7 @@ import {
   type LibraosGatewayCheckout,
   type LibraosCloudRouteSetting,
   type LibraosGatewaySignIn,
+  type LibraosPlanResetRefusal,
 } from "@t3tools/contracts";
 import * as Effect from "effect/Effect";
 import * as Atom from "effect/reactivity/Atom";
@@ -76,6 +77,13 @@ const plans = createEnvironmentRpcQueryAtomFamily(connectionAtomRuntime, {
   staleTimeMs: 60_000,
 });
 
+// The account's usage limit resets; only the LibraOS card reads them, and a use reads them again.
+const planResets = createEnvironmentRpcQueryAtomFamily(connectionAtomRuntime, {
+  label: "environment-data:libraos-gateway:plan-resets",
+  tag: WS_METHODS.libraosGatewayPlanResets,
+  staleTimeMs: 60_000,
+});
+
 // One listener per read and environment however many views show it, and one read per few seconds
 // at most: moving between windows fires focus often.
 const FOCUS_REFRESH_FLOOR_MS = 5_000;
@@ -113,6 +121,17 @@ const refreshStatus = (
     registry.refresh(status({ environmentId: target.environmentId, input: {} }));
     registry.refresh(credits({ environmentId: target.environmentId, input: {} }));
     registry.refresh(plans({ environmentId: target.environmentId, input: {} }));
+    registry.refresh(planResets({ environmentId: target.environmentId, input: {} }));
+  });
+
+// A reset moves the plan's windows, which the balance carries, and the grant into History.
+const refreshAfterReset = (
+  target: { readonly environmentId: EnvironmentId },
+  registry: { readonly refresh: <A>(atom: Atom.Atom<A>) => void },
+) =>
+  Effect.sync(() => {
+    registry.refresh(credits({ environmentId: target.environmentId, input: {} }));
+    registry.refresh(planResets({ environmentId: target.environmentId, input: {} }));
   });
 
 const libraosGatewayEnvironment = {
@@ -167,6 +186,13 @@ const libraosGatewayEnvironment = {
     tag: WS_METHODS.libraosGatewaySetPlanOverage,
     scheduler,
     onSettled: refreshStatus,
+  }),
+  // Read again after a refusal too: a grant used or expired meanwhile moves into History.
+  applyPlanReset: createEnvironmentRpcCommand(connectionAtomRuntime, {
+    label: "environment-data:libraos-gateway:use-plan-reset",
+    tag: WS_METHODS.libraosGatewayUsePlanReset,
+    scheduler,
+    onSettled: refreshAfterReset,
   }),
 };
 
@@ -262,6 +288,57 @@ export function useLibraosPlans(target?: EnvironmentId | null) {
     );
   }, [connected, environmentId, registry]);
   return { environmentId, connected, ...query };
+}
+
+/**
+ * The connected key's account's usage limit resets: null data while none is connected, or from a
+ * Console without resets (404), which shows nothing.
+ */
+export function useLibraosPlanResets(target?: EnvironmentId | null) {
+  const gateway = useLibraosGateway(target);
+  const environmentId = gateway.environmentId;
+  const connected = gateway.data?.connected === true;
+  const query = useEnvironmentQuery(
+    connected && environmentId !== null ? planResets({ environmentId, input: {} }) : null,
+    useMessages(),
+  );
+  return { environmentId, connected, ...query };
+}
+
+/**
+ * Uses one of the account's resets. `apply` resolves to `used`, Console's refusal code, `failed`
+ * with `error` holding what went wrong, or null while a use is under way.
+ */
+export function useApplyLibraosPlanReset(environmentId: EnvironmentId | null) {
+  const gt = useGT();
+  const m = useMessages();
+  const canApply = useAtomValue(
+    libraosGatewayEnvironment.applyPlanReset.permissionAtom(environmentId ?? null),
+  );
+  const applyPlanReset = useAtomCommand(libraosGatewayEnvironment.applyPlanReset, {
+    reportFailure: false,
+  });
+  const [state, setState] = useState<{
+    readonly applying: string | null;
+    readonly error: string | null;
+  }>({ applying: null, error: null });
+  const apply = async (id: string): Promise<"used" | LibraosPlanResetRefusal | "failed" | null> => {
+    if (environmentId === null || state.applying !== null) return null;
+    setState({ applying: id, error: null });
+    const result = await applyPlanReset({ environmentId, input: { id } });
+    if (result._tag === "Failure") {
+      setState({
+        applying: null,
+        error:
+          thrownErrorMessage(squashAtomCommandFailure(result), m) ||
+          gt`Could not reach this environment.`,
+      });
+      return "failed";
+    }
+    setState({ applying: null, error: null });
+    return "used" in result.value ? "used" : result.value.refused;
+  };
+  return { canApply, apply, ...state };
 }
 
 // The sign-in a click started outlives the row or card that started it: the page shows the waiting
