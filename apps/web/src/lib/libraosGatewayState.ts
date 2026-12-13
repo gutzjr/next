@@ -28,6 +28,7 @@ import { useEnvironmentQuery } from "../state/query";
 import { useEnvironmentScope } from "../state/session";
 import { serverEnvironment } from "../state/server";
 import { useAtomCommand } from "../state/use-atom-command";
+import { agentdEnvironment } from "./agentdState";
 import {
   isLibraosGatewayUsable,
   libraosGatewayAgentsChecked,
@@ -132,6 +133,13 @@ const refreshAfterReset = (
   Effect.sync(() => {
     registry.refresh(credits({ environmentId: target.environmentId, input: {} }));
     registry.refresh(planResets({ environmentId: target.environmentId, input: {} }));
+    // The Usage page's windows are LibraOS Engine's reading of the account, kept for a minute.
+    registry.refresh(
+      agentdEnvironment.cloudBalance({
+        environmentId: target.environmentId,
+        input: { cwd: null, includeBalance: true },
+      }),
+    );
   });
 
 const libraosGatewayEnvironment = {
