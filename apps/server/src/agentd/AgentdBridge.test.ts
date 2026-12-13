@@ -3184,12 +3184,12 @@ describe("AgentdBridge", () => {
       });
       yield* task("v0.1.14, on the configured Claude token", { plan: "claude" });
       expect((yield* Effect.flip(task("Too old", { plan: "codex" }))).message).toBe(
-        "This version of LibraOS Engine can’t run Codex on your ChatGPT plan. Run libraos-core upgrade, then try again.",
+        "This version of LibraOS Engine can’t run Codex on your ChatGPT plan. Run libraos-engine upgrade, then try again.",
       );
       help = "usage: agentd handoff offer [--cloud]";
       expect((yield* bridge.cloudSetup({ cwd, includeBalance: true })).subscription).toBeNull();
       expect((yield* Effect.flip(task("Older", { plan: "claude" }))).message).toBe(
-        "This version of LibraOS Engine can’t run Cloud Workers on your own subscription. Run libraos-core upgrade, then try again.",
+        "This version of LibraOS Engine can’t run Cloud Workers on your own subscription. Run libraos-engine upgrade, then try again.",
       );
       expect(credentialFlags()).toHaveLength(5);
       expect(credentialFlags()[4]).toEqual([
@@ -3248,7 +3248,7 @@ describe("AgentdBridge", () => {
         problem: "setup",
       });
       expect((yield* Effect.flip(bridge.cloudConfigure({ key, url: libraos }))).message).toBe(
-        "This version of LibraOS Engine can’t set up Cloud Workers. Run libraos-core upgrade, then try again.",
+        "This version of LibraOS Engine can’t set up Cloud Workers. Run libraos-engine upgrade, then try again.",
       );
       expect(setups()).toEqual([]);
 
@@ -3415,7 +3415,7 @@ describe("AgentdBridge", () => {
       probe = "timeout";
       expect(yield* setup).not.toHaveProperty("unreachable");
       expect((yield* configure).message).toBe(
-        "This version of LibraOS Engine can’t set up Cloud Workers. Run libraos-core upgrade, then try again.",
+        "This version of LibraOS Engine can’t set up Cloud Workers. Run libraos-engine upgrade, then try again.",
       );
 
       // An Engine that answered without the setup form the app drives: nothing says an upgrade helps.
@@ -3427,7 +3427,7 @@ describe("AgentdBridge", () => {
       expect(unlisted).not.toHaveProperty("setupNeedsUpgrade");
       expect(unlisted).not.toHaveProperty("unreachable");
       expect((yield* configure).message).toBe(
-        "LibraOS Engine didn’t offer Cloud Workers setup to this app, so the key wasn’t sent. Run libraos-core cloud setup in a terminal instead.",
+        "LibraOS Engine didn’t offer Cloud Workers setup to this app, so the key wasn’t sent. Run libraos-engine cloud setup in a terminal instead.",
       );
       expect(keyed()).toEqual([]);
     }),

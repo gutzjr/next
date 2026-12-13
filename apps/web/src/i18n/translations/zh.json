@@ -8711,8 +8711,8 @@
   "c3727a4e60abc199": "LibraOS Engine 页面",
   "19ccb9ca234d58ce": "Worker 设置",
   "b145ba7ffc0d309b": "无法开启 LibraOS Engine 的 watchdog 定时器。请再次尝试修复，或在终端中运行 systemctl --user enable --now agentd-watchdog.timer。",
-  "336299000c315952": "替换 LibraOS Engine 后台服务的启动器失败。请再次尝试“修复”，或在终端中运行 libraos-core install。",
-  "ce2186e5d4af920d": "LibraOS Engine 的后台服务运行的是已缺失或属于旧版 AgentD Desktop 的 LibraOS Engine，且未能改用此应用的 LibraOS Engine。请在终端中运行 libraos-core install。",
+  "311684032a3e1ae1": "替换 LibraOS Engine 后台服务的启动器失败。请再次尝试“修复”，或在终端中运行 libraos-engine install。",
+  "fba1b13e626fa52e": "LibraOS Engine 的后台服务运行的是已缺失或属于旧版 AgentD Desktop 的 LibraOS Engine，且未能改用此应用的 LibraOS Engine。请在终端中运行 libraos-engine install。",
   "8b9fa521cecb4f8d": "使用",
   "803dbf99343f4441": "已为终端安装",
   "7aa1b6411666df93": [
@@ -8729,7 +8729,7 @@
     },
     " 不在你的 PATH 中"
   ],
-  "554083053b890173": "要在终端里运行 libraos-core，请把这一行加到你的 shell 配置文件：",
+  "18115050c1d0ec2e": "要在终端里运行 libraos-engine，请把这一行加到你的 shell 配置文件：",
   "a28dff6e4d10f8e1": "知道了",
   "8a5c0a890d48bb3d": [
     "LibraOS Engine 的 watchdog 服务运行的是 ",
@@ -8756,38 +8756,38 @@
     " 启动，它由旧版 LibraOS Engine 写入。Windows 可能会阻止它（Smart App Control），因此在替换之前后台 worker 无法启动。“修复”会写入此应用的 LibraOS Engine 自带的启动器。"
   ],
   "65d1c3a386ae0b34": "LibraOS Engine 的 watchdog 服务运行的是此应用的 LibraOS Engine，但 systemd 尚未开启它的定时器，因此此应用关闭时 LibraOS Engine 不会跟进你的任务。修复会将其开启。",
-  "0f140b58c1bbefd9": "LibraOS Engine 的 watchdog 服务运行的是此应用的 LibraOS Engine，但 systemd 尚未开启它的定时器，因此此应用关闭时 LibraOS Engine 不会跟进你的任务。请在那台机器的终端中运行 libraos-core install，然后运行 systemctl --user daemon-reload 和 systemctl --user enable --now agentd-watchdog.timer。",
-  "90dd0b6ef9d47da4": "LibraOS Engine 无法读取其某个后台服务的注册信息，而 libraos-core install 也会重写它，因此不提供修复。请稍后重试，或在终端中用你使用的 LibraOS Engine 运行 libraos-core install。",
-  "ddcbe003f43af198": "systemd drop-in 设置了此服务运行的程序，而 libraos-core install 不会修改 drop-in，因此不为它提供修复。请从 ~/.config/systemd/user 中的 drop-in 删除 ExecStart 行，并运行 systemctl --user daemon-reload。然后在使用你的 LibraOS Engine 的终端中，为 watchdog 运行 libraos-core install，为仪表板运行 libraos-core dash install。",
-  "9195bc6035a7d07e": "LibraOS Engine 的一个后台服务运行的 LibraOS Engine 已缺失或属于旧版 AgentD Desktop，另一个运行的是你自己的 LibraOS Engine。此应用未改动两者：请用你使用的 LibraOS Engine 运行 libraos-core install。它会用运行处设置的 AGENTD_ROOT 和 AGENTD_DB 重写两个服务；如果仪表板使用自己的设置，之后请用这些设置运行 libraos-core dash install。",
-  "818f6b0d2a690d99": "LibraOS Engine 的后台服务运行的 LibraOS Engine 已不存在或属于旧版 AgentD Desktop。此应用的 LibraOS Engine 会在应用关闭后消失，因此未做更改：请为终端安装 libraos-core，然后运行 libraos-core install。",
-  "9741a6983e9b55d7": "LibraOS Engine 的后台服务尚未运行此应用的 LibraOS Engine：在旧的 LibraOS Engine 服务开启期间，LibraOS Engine 不会启动它们。请在终端中运行此命令，然后运行 libraos-core install。",
+  "c0c5d5a806fef304": "LibraOS Engine 的 watchdog 服务运行的是此应用的 LibraOS Engine，但 systemd 尚未开启它的定时器，因此此应用关闭时 LibraOS Engine 不会跟进你的任务。请在那台机器的终端中运行 libraos-engine install，然后运行 systemctl --user daemon-reload 和 systemctl --user enable --now agentd-watchdog.timer。",
+  "637e9d7930e06b76": "LibraOS Engine 无法读取其某个后台服务的注册信息，而 libraos-engine install 也会重写它，因此不提供修复。请稍后重试，或在终端中用你使用的 LibraOS Engine 运行 libraos-engine install。",
+  "f167351521b8a3cf": "systemd drop-in 设置了此服务运行的程序，而 libraos-engine install 不会修改 drop-in，因此不为它提供修复。请从 ~/.config/systemd/user 中的 drop-in 删除 ExecStart 行，并运行 systemctl --user daemon-reload。然后在使用你的 LibraOS Engine 的终端中，为 watchdog 运行 libraos-engine install，为仪表板运行 libraos-engine dash install。",
+  "47951d629e812dc1": "LibraOS Engine 的一个后台服务运行的 LibraOS Engine 已缺失或属于旧版 AgentD Desktop，另一个运行的是你自己的 LibraOS Engine。此应用未改动两者：请用你使用的 LibraOS Engine 运行 libraos-engine install。它会用运行处设置的 AGENTD_ROOT 和 AGENTD_DB 重写两个服务；如果仪表板使用自己的设置，之后请用这些设置运行 libraos-engine dash install。",
+  "e4f4116e4b37ab49": "LibraOS Engine 的后台服务运行的 LibraOS Engine 已不存在或属于旧版 AgentD Desktop。此应用的 LibraOS Engine 会在应用关闭后消失，因此未做更改：请为终端安装 libraos-engine，然后运行 libraos-engine install。",
+  "315134288a9694ed": "LibraOS Engine 的后台服务尚未运行此应用的 LibraOS Engine：在旧的 LibraOS Engine 服务开启期间，LibraOS Engine 不会启动它们。请在终端中运行此命令，然后运行 libraos-engine install。",
   "ef7c30f129576625": "正在修复…",
   "afb4c74d1cc655a7": "修复…",
   "c0a8577f50d53061": "修复 LibraOS Engine 的后台服务？",
-  "88711b0dcf00eed1": [
+  "46d5dd2c5c9462bd": [
     "这会用此应用的 LibraOS Engine（",
     {
       "i": 1,
       "v": "v"
     },
-    "）运行 libraos-core install，在 Linux 上还会运行 libraos-core dash install。它会用此应用的 LibraOS Engine 和此应用使用的根目录重新注册仪表板和 watchdog；它们当前设置的 AGENTD_ROOT 或 AGENTD_DB 不会保留。"
+    "）运行 libraos-engine install，在 Linux 上还会运行 libraos-engine dash install。它会用此应用的 LibraOS Engine 和此应用使用的根目录重新注册仪表板和 watchdog；它们当前设置的 AGENTD_ROOT 或 AGENTD_DB 不会保留。"
   ],
-  "ba24b14b9648fe21": [
+  "36faa5fa9cc3f2d8": [
     "这会从此应用的 LibraOS Engine（",
     {
       "i": 1,
       "v": "v"
     },
-    "）运行 libraos-core dash install。它会用此应用的 LibraOS Engine 和此应用使用的根目录重新注册仪表盘；它当前设置的 AGENTD_ROOT 或 AGENTD_DB 不会保留。"
+    "）运行 libraos-engine dash install。它会用此应用的 LibraOS Engine 和此应用使用的根目录重新注册仪表盘；它当前设置的 AGENTD_ROOT 或 AGENTD_DB 不会保留。"
   ],
-  "db3e7c50741604b4": [
+  "4cdb142e186e3fad": [
     "这会从此应用的 LibraOS Engine（",
     {
       "i": 1,
       "v": "v"
     },
-    "）运行 libraos-core install。它会用此应用的 LibraOS Engine 和此应用使用的根目录重新注册 watchdog；它当前设置的 AGENTD_ROOT 或 AGENTD_DB 不会保留。"
+    "）运行 libraos-engine install。它会用此应用的 LibraOS Engine 和此应用使用的根目录重新注册 watchdog；它当前设置的 AGENTD_ROOT 或 AGENTD_DB 不会保留。"
   ],
   "97848e9a3bfa3bf6": "修复",
   "45a5e2ae8223c477": "LibraOS Engine",
@@ -8877,12 +8877,12 @@
   "7fec02fafc537109": "检查通过",
   "1c83f2488ecfb7e2": "检查未通过",
   "bb8ff647af64d83a": "LibraOS Engine 尚未设置",
-  "a52fc03de96f83d9": [
+  "290669943840b23f": [
     "请在此环境中运行 ",
     {
       "t": "code",
       "i": 1,
-      "c": "libraos-core init"
+      "c": "libraos-engine init"
     },
     "。"
   ],
@@ -9127,15 +9127,15 @@
   "3c520ccdd87cf160": "LibraOS Next 没有可以读取它的 GitHub 连接。请使用 GitHub 登录，或在运行 LibraOS Next 的电脑上运行 gh auth login，然后重试。你也可以关闭此窗口并提供一个只读令牌。",
   "5f7eaad413f43eae": "其插件将不再提供，令牌也会被删除。已从中安装的插件会保留，直到你将其移除。",
   "b7261c4e2983280d": "移除目录",
-  "8b1127862906295a": "LibraOS Engine 无法启动 libraos-core init。",
-  "1703120c3985e266": "libraos-core init 提出了一个本应用不回答的问题，所以已停止。请在终端里运行 libraos-core init 来回答它。",
-  "809043f2a9ff994a": "libraos-core init 运行超过 10 分钟，已停止。",
-  "52d1aa86dc5c051c": "libraos-core init 无法启动。",
-  "e281a0ea74d560ba": ["libraos-core init 没有完成（退出码 ", ["code"], "）。它的输出见上方。"],
+  "d0ddfa8d4f8d35f8": "LibraOS Engine 无法启动 libraos-engine init。",
+  "9b296a4f671d1e76": "libraos-engine init 提出了一个本应用不回答的问题，所以已停止。请在终端里运行 libraos-engine init 来回答它。",
+  "ecce8bb9bf4cb0a2": "libraos-engine init 运行超过 10 分钟，已停止。",
+  "aa0c370e5c7af90e": "libraos-engine init 无法启动。",
+  "d5cfd169d3847722": ["libraos-engine init 没有完成（退出码 ", ["code"], "）。它的输出见上方。"],
   "d69f55f53b811fd0": "LibraOS Engine 最终用户协议",
   "da538f16f19de0d3": "加载中…",
-  "657f0e678aa19d93": "libraos-core init 输出",
-  "9d3c46e89fe78181": "正在启动 libraos-core init…",
+  "739f40e19180b396": "libraos-engine init 输出",
+  "2e61edb6f3ee5c88": "正在启动 libraos-engine init…",
   "e9331ab0d7f58665": "LibraOS Engine 已设置好",
   "037d1ca06ee913e4": "关联你的 LibraOS 账户",
   "fbfe0670ec81534a": "正在检查你的 LibraOS 账户…",
@@ -9172,19 +9172,19 @@
     },
     " 查看。"
   ],
-  "586f4d597054038b": [
+  "a8d72835d7b80ce1": [
     "点击“接受”即表示你接受 LibraOS Engine 最终用户协议，并在此环境上运行",
     " ",
     {
       "t": "code",
       "i": 1,
-      "c": "libraos-core init"
+      "c": "libraos-engine init"
     },
     "。"
   ],
   "4612e959c2a469cd": "这个连接无法在此环境上设置 LibraOS Engine。",
   "79021da5292c39c3": "正在设置 LibraOS Engine…",
-  "f5490c74c8cd89cd": "libraos-core init 已停止",
+  "39c8a94a7990f5be": "libraos-engine init 已停止",
   "21d0ab2cb7685f9c": "暂不",
   "8ea6026d5157e5e2": "设置中…",
   "86ae486300890787": "接受并设置",
@@ -9420,12 +9420,12 @@
     " ",
     "操作，并确保该二进制文件位于服务器的路径中。"
   ],
-  "f4c7da7ec294a379": [
+  "56458133d40e6599": [
     "LibraOS Engine 已安装但尚未设置。请在服务器上运行 ",
     {
       "t": "code",
       "i": 1,
-      "c": "libraos-core init"
+      "c": "libraos-engine init"
     },
     " 进行设置。"
   ],
@@ -9780,21 +9780,21 @@
   "bc6ffbac780071eb": "Turn off",
   "3448ed5cded9c082": "Turned off. The uploaded copy was deleted.",
   "c93bada53b4e4264": "Turned off. The uploaded copy stays in your workspace.",
-  "a468a9c4fabd1cab": [
+  "689db035f7b43ad4": [
     "LibraOS Engine's End User Agreement is not accepted on this computer. Read and accept it by running ",
     {
       "t": "code",
       "i": 1,
-      "c": "libraos-core init"
+      "c": "libraos-engine init"
     },
     " in a terminal."
   ],
-  "a033f97f83d0fead": [
+  "d9b2f4322996e3f5": [
     "This LibraOS Engine cannot turn it on. Update it with ",
     {
       "t": "code",
       "i": 1,
-      "c": "libraos-core upgrade"
+      "c": "libraos-engine upgrade"
     },
     "."
   ],
@@ -9865,17 +9865,17 @@
   "cc655fbaadd0a330": "Upload and turn on",
   "dca92e7785deff05": "关闭托管知识库",
   "cf5bcf8faf5129b8": "LibraOS Engine stops uploading, and search and ask use this computer's ledger again.",
-  "983bd4be2a54e4f2": [
-    "The copy already uploaded stays in your LibraOS workspace unless you delete it here. To delete it later, run ",
+  "fadeafe3bfaea65f": [
+    "已上传的副本会保留在你的 LibraOS 工作区中，除非你在这里删除它。如需稍后删除，请在终端中运行",
+    " ",
     {
       "t": "code",
       "i": 1,
-      "c": "libraos-core cloud disconnect --delete"
+      "c": "libraos-engine cloud disconnect --delete"
     },
-    " ",
-    "in a terminal."
+    "。"
   ],
-  "29281b0419041023": [
+  "ee8912b1cc506b77": [
     "The copy already uploaded stays at ",
     {
       "i": 1,
@@ -9885,7 +9885,7 @@
     {
       "t": "code",
       "i": 2,
-      "c": "libraos-core cloud disconnect --delete"
+      "c": "libraos-engine cloud disconnect --delete"
     },
     " in a terminal."
   ],
@@ -10365,15 +10365,15 @@
   "8de8789e201f95a9": "此连接无法读取此环境所在机器上的文件，因此 LibraOS Engine 会在启动时检查密钥文件。",
   "8590981f396d633b": "正在检查此密钥文件…",
   "0faf657712a9d10a": "套餐",
-  "898a7f1458bc89be": "需要更新版本的 LibraOS Engine。运行 libraos-core upgrade 后即可使用你的 ChatGPT 套餐。",
-  "5a4099c4aa86d0ee": "需要更新版本的 LibraOS Engine。运行 libraos-core upgrade 后即可使用你的 Claude 套餐。",
+  "0dbadade61a0ef52": "需要更新版本的 LibraOS Engine。运行 libraos-engine upgrade 后即可使用你的 ChatGPT 套餐。",
+  "ef7c37be80fefd83": "需要更新版本的 LibraOS Engine。运行 libraos-engine upgrade 后即可使用你的 Claude 套餐。",
   "2f0f13a3d4ae6ec1": "在 Windows 上暂时无法从本应用设置订阅：LibraOS Engine 在那里无法确保登录文件是私有的。",
   "26d7ef6f29db2664": "LibraOS Engine 无法使用你的 ChatGPT 登录。请在终端里重新登录：",
   "75191ad4c65ff49d": "你的 ChatGPT 套餐还没有为 Cloud Workers 设置。请在终端里登录：",
   "6f96d6861970cb51": "你的 Claude token 缺失、已过期或无效。请在终端里生成一个新的：",
   "7921f79830f7d147": "你的 Claude 套餐还没有为 Cloud Workers 设置。请在终端里生成 token：",
-  "3d8d370fe93778f6": "然后在下方输入该机器上 Codex 的 auth.json 的绝对路径（位于其主目录的 .codex 文件夹中，或在 CODEX_HOME 中），或者用 libraos-core config set cloud.codex_auth_file PATH 设置一次。在终端中运行 libraos-core config set，然后重新打开此对话框。",
-  "f5e9a5f279078deb": "把 token 单独保存到一个私有文件中（chmod 600），然后在下面填写它的路径，或者用 libraos-core config set cloud.claude_token_file PATH 设置一次。保存好后回到此对话框。",
+  "65bcc2fc51e19cd0": "然后在下方输入该机器上 Codex 的 auth.json 的绝对路径（位于其主目录的 .codex 文件夹中，或在 CODEX_HOME 中），或者用 libraos-engine config set cloud.codex_auth_file PATH 设置一次。在终端中运行 libraos-engine config set，然后重新打开此对话框。",
+  "2c3c593823112158": "把 token 单独保存到一个私有文件中（chmod 600），然后在下面填写它的路径，或者用 libraos-engine config set cloud.claude_token_file PATH 设置一次。保存好后回到此对话框。",
   "4b742852be38a66d": "正在使用 LibraOS Engine 已设置的 ChatGPT 登录。",
   "2b045afc9619520f": "正在使用 LibraOS Engine 已设置的 Claude token。",
   "5759f1c85e48e7e2": [
@@ -10620,7 +10620,7 @@
   "a1581f93bca5c4ec": "工作代理在自己的 worktree 中运行，可访问网络。它们不得推送、合并或创建拉取请求；具体的强制执行方式取决于工作代理。预算和检查仍然有效。",
   "4f5f81d330b35a98": "后台 worker 无需询问可以做多少事？",
   "f42b518bc0c1e6bd": "你之后可以在 设置 → Workers 中更改。",
-  "c32588273a53c967": "部分角色或仓库的 worker 无需询问即运行；请用 libraos-core config set 更改。",
+  "5bb4806d1f77802a": "部分角色或仓库的 worker 无需询问即运行；请用 libraos-engine config set 更改。",
   "155cd8aa821751b8": "只有在终端中设置时，LibraOS Engine 才允许 worker 无需询问即运行。请运行：",
   "62abc74a37ca04bc": [
     "worker 正在等待：",

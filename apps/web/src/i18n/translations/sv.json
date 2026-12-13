@@ -9461,8 +9461,8 @@
   "c3727a4e60abc199": "LibraOS Engine page",
   "19ccb9ca234d58ce": "Worker settings",
   "b145ba7ffc0d309b": "Det gick inte att slå på LibraOS Engines watchdog-timer. Försök reparera igen, eller kör systemctl --user enable --now agentd-watchdog.timer i en terminal.",
-  "336299000c315952": "Det gick inte att ersätta startprogrammet för LibraOS Engines bakgrundstjänster. Försök med Reparera igen, eller kör libraos-core install i en terminal.",
-  "ce2186e5d4af920d": "LibraOS Engines bakgrundstjänster kör en LibraOS Engine som saknas eller hör till gamla AgentD Desktop, och det gick inte att flytta dem till den här appens LibraOS Engine. Kör libraos-core install i en terminal.",
+  "311684032a3e1ae1": "Det gick inte att ersätta startprogrammet för LibraOS Engines bakgrundstjänster. Försök med Reparera igen, eller kör libraos-engine install i en terminal.",
+  "fba1b13e626fa52e": "LibraOS Engines bakgrundstjänster kör en LibraOS Engine som saknas eller hör till gamla AgentD Desktop, och det gick inte att flytta dem till den här appens LibraOS Engine. Kör libraos-engine install i en terminal.",
   "8b9fa521cecb4f8d": "Uses",
   "803dbf99343f4441": "Installed for the terminal",
   "7aa1b6411666df93": [
@@ -9479,7 +9479,7 @@
     },
     " is not on your PATH"
   ],
-  "554083053b890173": "To run libraos-core in a terminal, add this line to your shell profile:",
+  "18115050c1d0ec2e": "To run libraos-engine in a terminal, add this line to your shell profile:",
   "a28dff6e4d10f8e1": "Got it",
   "8a5c0a890d48bb3d": [
     "LibraOS Engines watchdog-tjänst kör ",
@@ -9506,33 +9506,33 @@
     ", som en äldre LibraOS Engine skrev. Windows kan blockera det (Smart App Control), så bakgrundsarbetare kan inte starta förrän det har ersatts. Reparera skriver det som den här appens LibraOS Engine har med sig."
   ],
   "65d1c3a386ae0b34": "LibraOS Engines watchdog-tjänst kör den här appens LibraOS Engine, men systemd har inte slagit på dess timer, så LibraOS Engine följer inte dina uppgifter medan appen är stängd. Reparera slår på den.",
-  "0f140b58c1bbefd9": "LibraOS Engines watchdog-tjänst kör den här appens LibraOS Engine, men systemd har inte slagit på dess timer, så LibraOS Engine följer inte dina uppgifter medan appen är stängd. Kör libraos-core install på den datorn och sedan systemctl --user daemon-reload och systemctl --user enable --now agentd-watchdog.timer i en terminal.",
-  "90dd0b6ef9d47da4": "LibraOS Engine kunde inte läsa hur en av dess bakgrundstjänster är registrerad, och libraos-core install skulle skriva om den också, så Reparera erbjuds inte. Försök igen senare, eller kör libraos-core install i en terminal med den LibraOS Engine du använder.",
-  "ddcbe003f43af198": "En systemd-drop-in anger programmet som tjänsten kör, och libraos-core install ändrar inte drop-ins, så Reparera erbjuds inte för den. Ta bort ExecStart-raderna från drop-in-filen i ~/.config/systemd/user och kör systemctl --user daemon-reload. Kör sedan, i en terminal med den LibraOS Engine du använder, libraos-core install för watchdog eller libraos-core dash install för instrumentpanelen.",
-  "9195bc6035a7d07e": "En av LibraOS Engines bakgrundstjänster kör ett LibraOS Engine som saknas eller hör till gamla AgentD Desktop, och en annan kör ditt eget LibraOS Engine. Appen lät båda vara: kör libraos-core install med det LibraOS Engine du använder. Det skriver om båda tjänsterna med de AGENTD_ROOT och AGENTD_DB som är satta där du kör det; om instrumentpanelen använder egna, kör sedan libraos-core dash install med dem.",
-  "818f6b0d2a690d99": "LibraOS Engines bakgrundstjänster kör en LibraOS Engine som saknas eller tillhör gamla AgentD Desktop. Appens LibraOS Engine försvinner när appen stängs, så de lämnades orörda: installera libraos-core för terminalen och kör sedan libraos-core install.",
-  "9741a6983e9b55d7": "LibraOS Engines bakgrundstjänster kör inte den här appens LibraOS Engine än: LibraOS Engine startar dem inte medan äldre LibraOS Engine-tjänster är på. Kör det här och sedan libraos-core install i en terminal.",
+  "c0c5d5a806fef304": "LibraOS Engines watchdog-tjänst kör den här appens LibraOS Engine, men systemd har inte slagit på dess timer, så LibraOS Engine följer inte dina uppgifter medan appen är stängd. Kör libraos-engine install på den datorn och sedan systemctl --user daemon-reload och systemctl --user enable --now agentd-watchdog.timer i en terminal.",
+  "637e9d7930e06b76": "LibraOS Engine kunde inte läsa hur en av dess bakgrundstjänster är registrerad, och libraos-engine install skulle skriva om den också, så Reparera erbjuds inte. Försök igen senare, eller kör libraos-engine install i en terminal med den LibraOS Engine du använder.",
+  "f167351521b8a3cf": "En systemd-drop-in anger programmet som tjänsten kör, och libraos-engine install ändrar inte drop-ins, så Reparera erbjuds inte för den. Ta bort ExecStart-raderna från drop-in-filen i ~/.config/systemd/user och kör systemctl --user daemon-reload. Kör sedan, i en terminal med den LibraOS Engine du använder, libraos-engine install för watchdog eller libraos-engine dash install för instrumentpanelen.",
+  "47951d629e812dc1": "En av LibraOS Engines bakgrundstjänster kör ett LibraOS Engine som saknas eller hör till gamla AgentD Desktop, och en annan kör ditt eget LibraOS Engine. Appen lät båda vara: kör libraos-engine install med det LibraOS Engine du använder. Det skriver om båda tjänsterna med de AGENTD_ROOT och AGENTD_DB som är satta där du kör det; om instrumentpanelen använder egna, kör sedan libraos-engine dash install med dem.",
+  "e4f4116e4b37ab49": "LibraOS Engines bakgrundstjänster kör en LibraOS Engine som saknas eller tillhör gamla AgentD Desktop. Appens LibraOS Engine försvinner när appen stängs, så de lämnades orörda: installera libraos-engine för terminalen och kör sedan libraos-engine install.",
+  "315134288a9694ed": "LibraOS Engines bakgrundstjänster kör inte den här appens LibraOS Engine än: LibraOS Engine startar dem inte medan äldre LibraOS Engine-tjänster är på. Kör det här och sedan libraos-engine install i en terminal.",
   "ef7c30f129576625": "Reparerar…",
   "afb4c74d1cc655a7": "Reparera…",
   "c0a8577f50d53061": "Reparera LibraOS Engines bakgrundstjänster?",
-  "88711b0dcf00eed1": [
-    "Detta kör libraos-core install från appens LibraOS Engine (",
+  "46d5dd2c5c9462bd": [
+    "Detta kör libraos-engine install från appens LibraOS Engine (",
     {
       "i": 1,
       "v": "v"
     },
-    "), och på Linux även libraos-core dash install. Instrumentpanelen och watchdog registreras om med appens LibraOS Engine och den rot appen använder; en AGENTD_ROOT eller AGENTD_DB som de har nu behålls inte."
+    "), och på Linux även libraos-engine dash install. Instrumentpanelen och watchdog registreras om med appens LibraOS Engine och den rot appen använder; en AGENTD_ROOT eller AGENTD_DB som de har nu behålls inte."
   ],
-  "ba24b14b9648fe21": [
-    "Detta kör libraos-core dash install från den här appens LibraOS Engine (",
+  "36faa5fa9cc3f2d8": [
+    "Detta kör libraos-engine dash install från den här appens LibraOS Engine (",
     {
       "i": 1,
       "v": "v"
     },
     "). Instrumentpanelen registreras om med den här appens LibraOS Engine och den rot som appen använder; en AGENTD_ROOT eller AGENTD_DB som den anger nu behålls inte."
   ],
-  "db3e7c50741604b4": [
-    "Detta kör libraos-core install från den här appens LibraOS Engine (",
+  "4cdb142e186e3fad": [
+    "Detta kör libraos-engine install från den här appens LibraOS Engine (",
     {
       "i": 1,
       "v": "v"
@@ -9627,12 +9627,12 @@
   "7fec02fafc537109": "Checks passed",
   "1c83f2488ecfb7e2": "Checks failed",
   "bb8ff647af64d83a": "LibraOS Engine is not set up",
-  "a52fc03de96f83d9": [
+  "290669943840b23f": [
     "Run ",
     {
       "t": "code",
       "i": 1,
-      "c": "libraos-core init"
+      "c": "libraos-engine init"
     },
     " on this environment."
   ],
@@ -9879,19 +9879,19 @@
   "3c520ccdd87cf160": "LibraOS Next har ingen GitHub-anslutning som kan läsa det. Logga in med GitHub eller kör gh auth login på datorn där LibraOS Next körs och försök sedan igen. Du kan också stänga detta och ange en skrivskyddad token.",
   "5f7eaad413f43eae": "Dess plugin erbjuds inte längre och dess token raderas. Plugin som redan installerats från den finns kvar tills du tar bort dem.",
   "b7261c4e2983280d": "Ta bort katalog",
-  "8b1127862906295a": "LibraOS Engine could not start libraos-core init.",
-  "1703120c3985e266": "libraos-core init asked a question this app does not answer, so it was stopped. Run libraos-core init in a terminal to answer it.",
-  "809043f2a9ff994a": "libraos-core init took longer than 10 minutes and was stopped.",
-  "52d1aa86dc5c051c": "libraos-core init could not be started.",
-  "e281a0ea74d560ba": [
-    "libraos-core init did not finish (exit code ",
+  "d0ddfa8d4f8d35f8": "LibraOS Engine could not start libraos-engine init.",
+  "9b296a4f671d1e76": "libraos-engine init asked a question this app does not answer, so it was stopped. Run libraos-engine init in a terminal to answer it.",
+  "ecce8bb9bf4cb0a2": "libraos-engine init took longer than 10 minutes and was stopped.",
+  "aa0c370e5c7af90e": "libraos-engine init could not be started.",
+  "d5cfd169d3847722": [
+    "libraos-engine init did not finish (exit code ",
     ["code"],
     "). What it said is above."
   ],
   "d69f55f53b811fd0": "LibraOS Engine End User Agreement",
   "da538f16f19de0d3": "Läser in…",
-  "657f0e678aa19d93": "libraos-core init output",
-  "9d3c46e89fe78181": "Starting libraos-core init…",
+  "739f40e19180b396": "libraos-engine init output",
+  "2e61edb6f3ee5c88": "Starting libraos-engine init…",
   "e9331ab0d7f58665": "LibraOS Engine is set up",
   "037d1ca06ee913e4": "Link your LibraOS account",
   "fbfe0670ec81534a": "Checking your LibraOS account…",
@@ -9930,19 +9930,19 @@
     },
     "."
   ],
-  "586f4d597054038b": [
+  "a8d72835d7b80ce1": [
     "Accept records that you accept the LibraOS Engine End User Agreement and runs",
     " ",
     {
       "t": "code",
       "i": 1,
-      "c": "libraos-core init"
+      "c": "libraos-engine init"
     },
     " on this environment."
   ],
   "4612e959c2a469cd": "This connection cannot set up LibraOS Engine on this environment.",
   "79021da5292c39c3": "Setting up LibraOS Engine…",
-  "f5490c74c8cd89cd": "libraos-core init stopped",
+  "39c8a94a7990f5be": "libraos-engine init stopped",
   "21d0ab2cb7685f9c": "Inte nu",
   "8ea6026d5157e5e2": "Setting up…",
   "86ae486300890787": "Accept and set up",
@@ -10178,12 +10178,12 @@
     " ",
     "and make sure the binary is on the server's path."
   ],
-  "f4c7da7ec294a379": [
+  "56458133d40e6599": [
     "LibraOS Engine is installed but not set up. Run ",
     {
       "t": "code",
       "i": 1,
-      "c": "libraos-core init"
+      "c": "libraos-engine init"
     },
     " on the server to set it up."
   ],
@@ -10558,21 +10558,21 @@
   "bc6ffbac780071eb": "Turn off",
   "3448ed5cded9c082": "Turned off. The uploaded copy was deleted.",
   "c93bada53b4e4264": "Turned off. The uploaded copy stays in your workspace.",
-  "a468a9c4fabd1cab": [
+  "689db035f7b43ad4": [
     "LibraOS Engine's End User Agreement is not accepted on this computer. Read and accept it by running ",
     {
       "t": "code",
       "i": 1,
-      "c": "libraos-core init"
+      "c": "libraos-engine init"
     },
     " in a terminal."
   ],
-  "a033f97f83d0fead": [
+  "d9b2f4322996e3f5": [
     "This LibraOS Engine cannot turn it on. Update it with ",
     {
       "t": "code",
       "i": 1,
-      "c": "libraos-core upgrade"
+      "c": "libraos-engine upgrade"
     },
     "."
   ],
@@ -10643,17 +10643,17 @@
   "cc655fbaadd0a330": "Upload and turn on",
   "dca92e7785deff05": "Stäng av den värdbaserade kunskapsbasen",
   "cf5bcf8faf5129b8": "LibraOS Engine stops uploading, and search and ask use this computer's ledger again.",
-  "983bd4be2a54e4f2": [
-    "The copy already uploaded stays in your LibraOS workspace unless you delete it here. To delete it later, run ",
+  "fadeafe3bfaea65f": [
+    "Den redan uppladdade kopian finns kvar i din LibraOS-arbetsyta om du inte tar bort den här. Om du vill ta bort den senare kör du",
+    " ",
     {
       "t": "code",
       "i": 1,
-      "c": "libraos-core cloud disconnect --delete"
+      "c": "libraos-engine cloud disconnect --delete"
     },
-    " ",
-    "in a terminal."
+    " i en terminal."
   ],
-  "29281b0419041023": [
+  "ee8912b1cc506b77": [
     "The copy already uploaded stays at ",
     {
       "i": 1,
@@ -10663,7 +10663,7 @@
     {
       "t": "code",
       "i": 2,
-      "c": "libraos-core cloud disconnect --delete"
+      "c": "libraos-engine cloud disconnect --delete"
     },
     " in a terminal."
   ],
@@ -11160,15 +11160,15 @@
   "8de8789e201f95a9": "Den här anslutningen kan inte läsa filer på den här miljöns dator, så LibraOS Engine kontrollerar nyckelfilen när du startar.",
   "8590981f396d633b": "Kontrollerar nyckelfilen…",
   "0faf657712a9d10a": "Abonnemang",
-  "898a7f1458bc89be": "Needs a newer LibraOS Engine. Run libraos-core upgrade to use your ChatGPT plan.",
-  "5a4099c4aa86d0ee": "Needs a newer LibraOS Engine. Run libraos-core upgrade to use your Claude plan.",
+  "0dbadade61a0ef52": "Needs a newer LibraOS Engine. Run libraos-engine upgrade to use your ChatGPT plan.",
+  "ef7c37be80fefd83": "Needs a newer LibraOS Engine. Run libraos-engine upgrade to use your Claude plan.",
   "2f0f13a3d4ae6ec1": "Setting up a subscription from this app isn’t available on Windows yet: LibraOS Engine can’t keep the sign-in file private there.",
   "26d7ef6f29db2664": "LibraOS Engine can’t use your ChatGPT sign-in. Sign in again in a terminal:",
   "75191ad4c65ff49d": "Your ChatGPT plan isn’t set up for Cloud Workers. Sign in in a terminal:",
   "6f96d6861970cb51": "Your Claude token is missing, expired or not valid. Make a new one in a terminal:",
   "7921f79830f7d147": "Your Claude plan isn’t set up for Cloud Workers. Make a token in a terminal:",
-  "3d8d370fe93778f6": "Then enter the absolute path of Codex’s auth.json on that machine below (in the .codex folder of its home folder, or in CODEX_HOME), or set it once with libraos-core config set cloud.codex_auth_file PATH. Run libraos-core config set in a terminal, then reopen this dialog.",
-  "f5e9a5f279078deb": "Save the token alone in a private file (chmod 600), then enter its path below, or set it once with libraos-core config set cloud.claude_token_file PATH. Come back to this dialog when it’s saved.",
+  "65bcc2fc51e19cd0": "Then enter the absolute path of Codex’s auth.json on that machine below (in the .codex folder of its home folder, or in CODEX_HOME), or set it once with libraos-engine config set cloud.codex_auth_file PATH. Run libraos-engine config set in a terminal, then reopen this dialog.",
+  "2c3c593823112158": "Save the token alone in a private file (chmod 600), then enter its path below, or set it once with libraos-engine config set cloud.claude_token_file PATH. Come back to this dialog when it’s saved.",
   "4b742852be38a66d": "Using the ChatGPT sign-in LibraOS Engine has set up.",
   "2b045afc9619520f": "Using the Claude token LibraOS Engine has set up.",
   "5759f1c85e48e7e2": [
@@ -11433,7 +11433,7 @@
   "a1581f93bca5c4ec": "Workers körs i en egen worktree med nätverksåtkomst. De får inte pusha, slå samman eller öppna pull requests; hur det upprätthålls beror på workern. Budgetar och kontroller gäller fortfarande.",
   "4f5f81d330b35a98": "Hur mycket får bakgrundsarbetare göra utan att fråga?",
   "f42b518bc0c1e6bd": "Du kan ändra detta senare under Inställningar → Arbetare.",
-  "c32588273a53c967": "Vissa roller eller repon kör sina arbetare utan att fråga; ändra dem med libraos-core config set.",
+  "5bb4806d1f77802a": "Vissa roller eller repon kör sina arbetare utan att fråga; ändra dem med libraos-engine config set.",
   "155cd8aa821751b8": "LibraOS Engine låter arbetare köra utan att fråga bara när du ställer in det i en terminal. Kör:",
   "62abc74a37ca04bc": [
     "Arbetaren väntar: ",

@@ -251,7 +251,7 @@ function CloudWorkersSetupForm({
             this view:
           </T>
         </p>
-        <CommandBlock command="libraos-core upgrade" />
+        <CommandBlock command="libraos-engine upgrade" />
       </div>
     );
   }
@@ -278,7 +278,7 @@ function CloudWorkersSetupForm({
             instead:
           </T>
         </p>
-        <CommandBlock command="libraos-core cloud setup" />
+        <CommandBlock command="libraos-engine cloud setup" />
       </div>
     );
   }

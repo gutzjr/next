@@ -8927,8 +8927,8 @@
   "c3727a4e60abc199": "LibraOS Engine page",
   "19ccb9ca234d58ce": "Worker settings",
   "b145ba7ffc0d309b": "LibraOS Engine의 watchdog 타이머를 켜지 못했습니다. 복구를 다시 시도하거나 터미널에서 systemctl --user enable --now agentd-watchdog.timer를 실행하세요.",
-  "336299000c315952": "LibraOS Engine 백그라운드 서비스의 런처를 교체하지 못했습니다. 복구를 다시 시도하거나 터미널에서 libraos-core install을 실행하세요.",
-  "ce2186e5d4af920d": "LibraOS Engine 백그라운드 서비스가 없거나 이전 AgentD Desktop에 속한 LibraOS Engine으로 실행되고 있으며, 이 앱의 LibraOS Engine으로 옮기지 못했습니다. 터미널에서 libraos-core install을 실행하세요.",
+  "311684032a3e1ae1": "LibraOS Engine 백그라운드 서비스의 런처를 교체하지 못했습니다. 복구를 다시 시도하거나 터미널에서 libraos-engine install을 실행하세요.",
+  "fba1b13e626fa52e": "LibraOS Engine 백그라운드 서비스가 없거나 이전 AgentD Desktop에 속한 LibraOS Engine으로 실행되고 있으며, 이 앱의 LibraOS Engine으로 옮기지 못했습니다. 터미널에서 libraos-engine install을 실행하세요.",
   "8b9fa521cecb4f8d": "Uses",
   "803dbf99343f4441": "Installed for the terminal",
   "7aa1b6411666df93": [
@@ -8945,7 +8945,7 @@
     },
     " is not on your PATH"
   ],
-  "554083053b890173": "To run libraos-core in a terminal, add this line to your shell profile:",
+  "18115050c1d0ec2e": "To run libraos-engine in a terminal, add this line to your shell profile:",
   "a28dff6e4d10f8e1": "Got it",
   "8a5c0a890d48bb3d": [
     "LibraOS Engine의 watchdog 서비스가 ",
@@ -8972,38 +8972,38 @@
     "을(를) 통해 시작되며, 이 파일은 이전 LibraOS Engine이 작성했습니다. Windows가 이를 차단할 수 있어(Smart App Control) 교체하기 전까지 백그라운드 워커가 시작되지 않습니다. 복구하면 이 앱의 LibraOS Engine에 포함된 런처를 작성합니다."
   ],
   "65d1c3a386ae0b34": "LibraOS Engine의 watchdog 서비스는 이 앱의 LibraOS Engine을 실행하지만 systemd가 타이머를 켜지 않아, 이 앱이 닫혀 있는 동안 LibraOS Engine이 작업을 추적하지 않습니다. 복구하면 켜집니다.",
-  "0f140b58c1bbefd9": "LibraOS Engine의 워치독 서비스는 이 앱의 LibraOS Engine을 실행하지만 systemd가 타이머를 켜지 않아, 이 앱이 닫혀 있는 동안 LibraOS Engine이 작업을 추적하지 않습니다. 해당 컴퓨터의 터미널에서 libraos-core install을 실행한 다음 systemctl --user daemon-reload와 systemctl --user enable --now agentd-watchdog.timer를 실행하세요.",
-  "90dd0b6ef9d47da4": "LibraOS Engine이 백그라운드 서비스 중 하나의 등록 내용을 읽지 못했고, libraos-core install이 그것도 다시 쓰기 때문에 복구를 제공하지 않습니다. 나중에 다시 시도하거나, 사용하는 LibraOS Engine으로 터미널에서 libraos-core install을 실행하세요.",
-  "ddcbe003f43af198": "systemd 드롭인이 이 서비스가 실행하는 프로그램을 설정하고 있고 libraos-core install은 드롭인을 바꾸지 않으므로, 이 서비스에는 복구가 제공되지 않습니다. ~/.config/systemd/user의 드롭인에서 ExecStart 줄을 지우고 systemctl --user daemon-reload를 실행하세요. 그런 다음 사용하는 LibraOS Engine이 있는 터미널에서 watchdog은 libraos-core install, 대시보드는 libraos-core dash install을 실행하세요.",
-  "9195bc6035a7d07e": "LibraOS Engine 백그라운드 서비스 중 하나가 없거나 이전 AgentD Desktop의 LibraOS Engine을 실행하고 있고, 다른 하나는 사용자의 LibraOS Engine을 실행하고 있습니다. 이 앱은 둘 다 그대로 두었습니다. 사용하는 LibraOS Engine으로 libraos-core install을 실행하세요. 실행하는 곳에 설정된 AGENTD_ROOT와 AGENTD_DB로 두 서비스를 모두 다시 씁니다. 대시보드가 자체 값을 사용한다면 그 후에 해당 값으로 libraos-core dash install을 실행하세요.",
-  "818f6b0d2a690d99": "LibraOS Engine의 백그라운드 서비스가 없거나 이전 AgentD Desktop에 속한 LibraOS Engine을 실행하고 있습니다. 이 앱의 LibraOS Engine은 앱을 닫으면 사라지므로 그대로 두었습니다. 터미널용 libraos-core를 설치한 다음 libraos-core install을 실행하세요.",
-  "9741a6983e9b55d7": "LibraOS Engine의 백그라운드 서비스가 아직 이 앱의 LibraOS Engine을 실행하지 않습니다. 이전 LibraOS Engine 서비스가 켜져 있는 동안 LibraOS Engine은 이를 시작하지 않습니다. 터미널에서 이 명령을 실행한 다음 libraos-core install을 실행하세요.",
+  "c0c5d5a806fef304": "LibraOS Engine의 워치독 서비스는 이 앱의 LibraOS Engine을 실행하지만 systemd가 타이머를 켜지 않아, 이 앱이 닫혀 있는 동안 LibraOS Engine이 작업을 추적하지 않습니다. 해당 컴퓨터의 터미널에서 libraos-engine install을 실행한 다음 systemctl --user daemon-reload와 systemctl --user enable --now agentd-watchdog.timer를 실행하세요.",
+  "637e9d7930e06b76": "LibraOS Engine이 백그라운드 서비스 중 하나의 등록 내용을 읽지 못했고, libraos-engine install이 그것도 다시 쓰기 때문에 복구를 제공하지 않습니다. 나중에 다시 시도하거나, 사용하는 LibraOS Engine으로 터미널에서 libraos-engine install을 실행하세요.",
+  "f167351521b8a3cf": "systemd 드롭인이 이 서비스가 실행하는 프로그램을 설정하고 있고 libraos-engine install은 드롭인을 바꾸지 않으므로, 이 서비스에는 복구가 제공되지 않습니다. ~/.config/systemd/user의 드롭인에서 ExecStart 줄을 지우고 systemctl --user daemon-reload를 실행하세요. 그런 다음 사용하는 LibraOS Engine이 있는 터미널에서 watchdog은 libraos-engine install, 대시보드는 libraos-engine dash install을 실행하세요.",
+  "47951d629e812dc1": "LibraOS Engine 백그라운드 서비스 중 하나가 없거나 이전 AgentD Desktop의 LibraOS Engine을 실행하고 있고, 다른 하나는 사용자의 LibraOS Engine을 실행하고 있습니다. 이 앱은 둘 다 그대로 두었습니다. 사용하는 LibraOS Engine으로 libraos-engine install을 실행하세요. 실행하는 곳에 설정된 AGENTD_ROOT와 AGENTD_DB로 두 서비스를 모두 다시 씁니다. 대시보드가 자체 값을 사용한다면 그 후에 해당 값으로 libraos-engine dash install을 실행하세요.",
+  "e4f4116e4b37ab49": "LibraOS Engine의 백그라운드 서비스가 없거나 이전 AgentD Desktop에 속한 LibraOS Engine을 실행하고 있습니다. 이 앱의 LibraOS Engine은 앱을 닫으면 사라지므로 그대로 두었습니다. 터미널용 libraos-engine를 설치한 다음 libraos-engine install을 실행하세요.",
+  "315134288a9694ed": "LibraOS Engine의 백그라운드 서비스가 아직 이 앱의 LibraOS Engine을 실행하지 않습니다. 이전 LibraOS Engine 서비스가 켜져 있는 동안 LibraOS Engine은 이를 시작하지 않습니다. 터미널에서 이 명령을 실행한 다음 libraos-engine install을 실행하세요.",
   "ef7c30f129576625": "복구 중…",
   "afb4c74d1cc655a7": "복구…",
   "c0a8577f50d53061": "LibraOS Engine 백그라운드 서비스를 복구할까요?",
-  "88711b0dcf00eed1": [
+  "46d5dd2c5c9462bd": [
     "이 앱의 LibraOS Engine(",
     {
       "i": 1,
       "v": "v"
     },
-    ")로 libraos-core install을 실행하고, Linux에서는 libraos-core dash install도 실행합니다. 대시보드와 watchdog을 이 앱의 LibraOS Engine과 이 앱이 사용하는 루트로 다시 등록하며, 지금 설정된 AGENTD_ROOT 또는 AGENTD_DB는 유지되지 않습니다."
+    ")로 libraos-engine install을 실행하고, Linux에서는 libraos-engine dash install도 실행합니다. 대시보드와 watchdog을 이 앱의 LibraOS Engine과 이 앱이 사용하는 루트로 다시 등록하며, 지금 설정된 AGENTD_ROOT 또는 AGENTD_DB는 유지되지 않습니다."
   ],
-  "ba24b14b9648fe21": [
+  "36faa5fa9cc3f2d8": [
     "이 앱의 LibraOS Engine(",
     {
       "i": 1,
       "v": "v"
     },
-    ")로 libraos-core dash install을 실행합니다. 대시보드를 이 앱의 LibraOS Engine과 이 앱이 사용하는 루트로 다시 등록합니다. 지금 설정된 AGENTD_ROOT 또는 AGENTD_DB는 유지되지 않습니다."
+    ")로 libraos-engine dash install을 실행합니다. 대시보드를 이 앱의 LibraOS Engine과 이 앱이 사용하는 루트로 다시 등록합니다. 지금 설정된 AGENTD_ROOT 또는 AGENTD_DB는 유지되지 않습니다."
   ],
-  "db3e7c50741604b4": [
+  "4cdb142e186e3fad": [
     "이 앱의 LibraOS Engine(",
     {
       "i": 1,
       "v": "v"
     },
-    ")로 libraos-core install을 실행합니다. 워치독을 이 앱의 LibraOS Engine과 이 앱이 사용하는 루트로 다시 등록합니다. 지금 설정된 AGENTD_ROOT 또는 AGENTD_DB는 유지되지 않습니다."
+    ")로 libraos-engine install을 실행합니다. 워치독을 이 앱의 LibraOS Engine과 이 앱이 사용하는 루트로 다시 등록합니다. 지금 설정된 AGENTD_ROOT 또는 AGENTD_DB는 유지되지 않습니다."
   ],
   "97848e9a3bfa3bf6": "복구",
   "45a5e2ae8223c477": "LibraOS Engine",
@@ -9093,12 +9093,12 @@
   "7fec02fafc537109": "Checks passed",
   "1c83f2488ecfb7e2": "Checks failed",
   "bb8ff647af64d83a": "LibraOS Engine is not set up",
-  "a52fc03de96f83d9": [
+  "290669943840b23f": [
     "Run ",
     {
       "t": "code",
       "i": 1,
-      "c": "libraos-core init"
+      "c": "libraos-engine init"
     },
     " on this environment."
   ],
@@ -9346,19 +9346,19 @@
   "3c520ccdd87cf160": "LibraOS Next에 이를 읽을 수 있는 GitHub 연결이 없습니다. GitHub로 로그인하거나 LibraOS Next가 실행 중인 컴퓨터에서 gh auth login을 실행한 다음 다시 시도하세요. 이 창을 닫고 읽기 전용 토큰을 입력할 수도 있습니다.",
   "5f7eaad413f43eae": "이 카탈로그의 플러그인은 더 이상 제공되지 않으며 토큰은 삭제됩니다. 이미 설치된 플러그인은 제거할 때까지 유지됩니다.",
   "b7261c4e2983280d": "카탈로그 제거",
-  "8b1127862906295a": "LibraOS Engine could not start libraos-core init.",
-  "1703120c3985e266": "libraos-core init asked a question this app does not answer, so it was stopped. Run libraos-core init in a terminal to answer it.",
-  "809043f2a9ff994a": "libraos-core init took longer than 10 minutes and was stopped.",
-  "52d1aa86dc5c051c": "libraos-core init could not be started.",
-  "e281a0ea74d560ba": [
-    "libraos-core init did not finish (exit code ",
+  "d0ddfa8d4f8d35f8": "LibraOS Engine could not start libraos-engine init.",
+  "9b296a4f671d1e76": "libraos-engine init asked a question this app does not answer, so it was stopped. Run libraos-engine init in a terminal to answer it.",
+  "ecce8bb9bf4cb0a2": "libraos-engine init took longer than 10 minutes and was stopped.",
+  "aa0c370e5c7af90e": "libraos-engine init could not be started.",
+  "d5cfd169d3847722": [
+    "libraos-engine init did not finish (exit code ",
     ["code"],
     "). What it said is above."
   ],
   "d69f55f53b811fd0": "LibraOS Engine End User Agreement",
   "da538f16f19de0d3": "불러오는 중…",
-  "657f0e678aa19d93": "libraos-core init output",
-  "9d3c46e89fe78181": "Starting libraos-core init…",
+  "739f40e19180b396": "libraos-engine init output",
+  "2e61edb6f3ee5c88": "Starting libraos-engine init…",
   "e9331ab0d7f58665": "LibraOS Engine is set up",
   "037d1ca06ee913e4": "Link your LibraOS account",
   "fbfe0670ec81534a": "Checking your LibraOS account…",
@@ -9397,19 +9397,19 @@
     },
     "."
   ],
-  "586f4d597054038b": [
+  "a8d72835d7b80ce1": [
     "Accept records that you accept the LibraOS Engine End User Agreement and runs",
     " ",
     {
       "t": "code",
       "i": 1,
-      "c": "libraos-core init"
+      "c": "libraos-engine init"
     },
     " on this environment."
   ],
   "4612e959c2a469cd": "This connection cannot set up LibraOS Engine on this environment.",
   "79021da5292c39c3": "Setting up LibraOS Engine…",
-  "f5490c74c8cd89cd": "libraos-core init stopped",
+  "39c8a94a7990f5be": "libraos-engine init stopped",
   "21d0ab2cb7685f9c": "나중에",
   "8ea6026d5157e5e2": "Setting up…",
   "86ae486300890787": "Accept and set up",
@@ -9644,12 +9644,12 @@
     " ",
     "and make sure the binary is on the server's path."
   ],
-  "f4c7da7ec294a379": [
+  "56458133d40e6599": [
     "LibraOS Engine is installed but not set up. Run ",
     {
       "t": "code",
       "i": 1,
-      "c": "libraos-core init"
+      "c": "libraos-engine init"
     },
     " on the server to set it up."
   ],
@@ -10014,21 +10014,21 @@
   "bc6ffbac780071eb": "Turn off",
   "3448ed5cded9c082": "Turned off. The uploaded copy was deleted.",
   "c93bada53b4e4264": "Turned off. The uploaded copy stays in your workspace.",
-  "a468a9c4fabd1cab": [
+  "689db035f7b43ad4": [
     "LibraOS Engine's End User Agreement is not accepted on this computer. Read and accept it by running ",
     {
       "t": "code",
       "i": 1,
-      "c": "libraos-core init"
+      "c": "libraos-engine init"
     },
     " in a terminal."
   ],
-  "a033f97f83d0fead": [
+  "d9b2f4322996e3f5": [
     "This LibraOS Engine cannot turn it on. Update it with ",
     {
       "t": "code",
       "i": 1,
-      "c": "libraos-core upgrade"
+      "c": "libraos-engine upgrade"
     },
     "."
   ],
@@ -10099,17 +10099,17 @@
   "cc655fbaadd0a330": "Upload and turn on",
   "dca92e7785deff05": "호스팅된 지식 베이스 끄기",
   "cf5bcf8faf5129b8": "LibraOS Engine stops uploading, and search and ask use this computer's ledger again.",
-  "983bd4be2a54e4f2": [
-    "The copy already uploaded stays in your LibraOS workspace unless you delete it here. To delete it later, run ",
+  "fadeafe3bfaea65f": [
+    "이미 업로드된 사본은 여기서 삭제하지 않는 한 LibraOS 작업 영역에 남습니다. 나중에 삭제하려면 터미널에서",
+    " ",
     {
       "t": "code",
       "i": 1,
-      "c": "libraos-core cloud disconnect --delete"
+      "c": "libraos-engine cloud disconnect --delete"
     },
-    " ",
-    "in a terminal."
+    " 명령을 실행하세요."
   ],
-  "29281b0419041023": [
+  "ee8912b1cc506b77": [
     "The copy already uploaded stays at ",
     {
       "i": 1,
@@ -10119,7 +10119,7 @@
     {
       "t": "code",
       "i": 2,
-      "c": "libraos-core cloud disconnect --delete"
+      "c": "libraos-engine cloud disconnect --delete"
     },
     " in a terminal."
   ],
@@ -10606,15 +10606,15 @@
   "8de8789e201f95a9": "이 연결은 이 환경의 컴퓨터에 있는 파일을 읽을 수 없으므로 시작할 때 LibraOS Engine이 키 파일을 확인합니다.",
   "8590981f396d633b": "이 키 파일을 확인하는 중…",
   "0faf657712a9d10a": "요금제",
-  "898a7f1458bc89be": "Needs a newer LibraOS Engine. Run libraos-core upgrade to use your ChatGPT plan.",
-  "5a4099c4aa86d0ee": "Needs a newer LibraOS Engine. Run libraos-core upgrade to use your Claude plan.",
+  "0dbadade61a0ef52": "Needs a newer LibraOS Engine. Run libraos-engine upgrade to use your ChatGPT plan.",
+  "ef7c37be80fefd83": "Needs a newer LibraOS Engine. Run libraos-engine upgrade to use your Claude plan.",
   "2f0f13a3d4ae6ec1": "Setting up a subscription from this app isn’t available on Windows yet: LibraOS Engine can’t keep the sign-in file private there.",
   "26d7ef6f29db2664": "LibraOS Engine can’t use your ChatGPT sign-in. Sign in again in a terminal:",
   "75191ad4c65ff49d": "Your ChatGPT plan isn’t set up for Cloud Workers. Sign in in a terminal:",
   "6f96d6861970cb51": "Your Claude token is missing, expired or not valid. Make a new one in a terminal:",
   "7921f79830f7d147": "Your Claude plan isn’t set up for Cloud Workers. Make a token in a terminal:",
-  "3d8d370fe93778f6": "Then enter the absolute path of Codex’s auth.json on that machine below (in the .codex folder of its home folder, or in CODEX_HOME), or set it once with libraos-core config set cloud.codex_auth_file PATH. Run libraos-core config set in a terminal, then reopen this dialog.",
-  "f5e9a5f279078deb": "Save the token alone in a private file (chmod 600), then enter its path below, or set it once with libraos-core config set cloud.claude_token_file PATH. Come back to this dialog when it’s saved.",
+  "65bcc2fc51e19cd0": "Then enter the absolute path of Codex’s auth.json on that machine below (in the .codex folder of its home folder, or in CODEX_HOME), or set it once with libraos-engine config set cloud.codex_auth_file PATH. Run libraos-engine config set in a terminal, then reopen this dialog.",
+  "2c3c593823112158": "Save the token alone in a private file (chmod 600), then enter its path below, or set it once with libraos-engine config set cloud.claude_token_file PATH. Come back to this dialog when it’s saved.",
   "4b742852be38a66d": "Using the ChatGPT sign-in LibraOS Engine has set up.",
   "2b045afc9619520f": "Using the Claude token LibraOS Engine has set up.",
   "5759f1c85e48e7e2": [
@@ -10878,7 +10878,7 @@
   "a1581f93bca5c4ec": "워커는 자체 worktree에서 네트워크에 접근하여 실행됩니다. 푸시, 병합 또는 풀 리퀘스트 생성은 금지되며, 강제 방식은 워커에 따라 다릅니다. 예산과 검사는 계속 적용됩니다.",
   "4f5f81d330b35a98": "백그라운드 워커가 묻지 않고 어디까지 할 수 있게 할까요?",
   "f42b518bc0c1e6bd": "나중에 설정 → 워커에서 바꿀 수 있습니다.",
-  "c32588273a53c967": "일부 역할이나 저장소는 워커를 묻지 않고 실행합니다. libraos-core config set으로 바꾸세요.",
+  "5bb4806d1f77802a": "일부 역할이나 저장소는 워커를 묻지 않고 실행합니다. libraos-engine config set으로 바꾸세요.",
   "155cd8aa821751b8": "LibraOS Engine은 터미널에서 설정한 경우에만 워커가 묻지 않고 실행하게 합니다. 다음을 실행하세요:",
   "62abc74a37ca04bc": [
     "워커가 기다리는 중: ",
