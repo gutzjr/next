@@ -180,6 +180,7 @@ it("names the built-in Claude Code apart from a gateway's agents on a shared mod
     provider("claudeAgent", "claudeAgent", { displayName: "Claude Code" }),
     provider("gw-abc-claude", "claudeAgent", { displayName: "Claude Code · Work GW" }),
     provider("gw-abc-codex", "codex", { displayName: "Codex · Work GW" }),
+    provider("libraosOpencode", "opencode", { displayName: "OpenCode · LibraOS" }),
   ]);
   const models = [{ slug: "chat-small", name: "chat-small" }];
 
@@ -207,12 +208,21 @@ it("names the built-in Claude Code apart from a gateway's agents on a shared mod
   await screen.getByRole("button", { name: "Choose model" }).click();
   await page.getByRole("option", { name: /chat-small/ }).hover();
   await vi.waitFor(() =>
-    expect(hoverChoices()).toEqual(["Claude Code", "Work GW · Claude Code", "Work GW · Codex"]),
+    expect(hoverChoices().slice(0, 3)).toEqual([
+      "Claude Code",
+      "Work GW · Claude Code",
+      "Work GW · Codex",
+    ]),
   );
+  const libraosChoice = hoverChoices()[3]!;
   await page.getByRole("button", { name: "Work GW · Claude Code", exact: true }).click();
-  await expect
-    .element(screen.getByText("Claude Code · Work GW · chat-small", { exact: true }))
-    .toBeVisible();
+  // The icon names the agent; the text names whose models these are.
+  await expect.element(screen.getByText("Work GW · chat-small", { exact: true })).toBeVisible();
+  await screen.getByRole("button", { name: "Choose model" }).click();
+  await page.getByRole("option", { name: /chat-small/ }).hover();
+  // The fourth choice sits past the test viewport's edge.
+  (page.getByRole("button", { name: libraosChoice, exact: true }).element() as HTMLElement).click();
+  await expect.element(screen.getByText("LibraOS · chat-small", { exact: true })).toBeVisible();
 });
 
 it("shows a gateway source whose agent is not installed as needing it, with an install action", async () => {

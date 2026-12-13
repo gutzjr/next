@@ -29,3 +29,4 @@ Ours: `agentd/patches/488-picker-billing-route.md`.
 - `apps/web/src/i18n/translations/sv.json` — Billing badge and speed copy in Swedish.
 - `apps/web/src/i18n/translations/zh.json` — Billing badge and speed copy in Chinese.
 - `docs/user/welcome-page.md` — What the badges and the footer's speed choices mean.
+- `apps/web/src/components/chat/ProviderModelPicker.tsx` — The composer's model button names the source for every gateway (LibraOS Gateway too) and every agent, not only a custom gateway's Claude Code and Codex.

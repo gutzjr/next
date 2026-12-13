@@ -4,8 +4,10 @@ import {
   type EnvironmentId,
   type ProviderDriverKind,
   type ResolvedKeybindingsConfig,
-  customGatewayIdOfInstance,
+  isGatewayInstanceId,
+  isLibraosGatewayInstanceId,
 } from "@t3tools/contracts";
+import { gatewayNameOfInstance } from "@t3tools/client-runtime/providerSubProviders";
 import { RegistryContext } from "@effect/atom-react";
 import { T, useGT, plural, part } from "gt-react";
 import {
@@ -293,20 +295,19 @@ export const ProviderModelPicker = memo(function ProviderModelPicker(props: {
     .filter(Boolean)
     .join(" · ");
 
+  // Whose models these are: a gateway's name, or the agent's own sign-in when a gateway also
+  // serves this agent. The icon already names the agent.
   const composerSource = (() => {
-    if (
-      !props.isComposerOwned ||
-      (activeEntry?.driverKind !== "claudeAgent" && activeEntry?.driverKind !== "codex")
-    ) {
-      return null;
-    }
-    if (customGatewayIdOfInstance(activeEntry.instanceId) !== null) return activeEntry.displayName;
+    if (!props.isComposerOwned || activeEntry === null) return null;
+    // Short, so the narrow composer does not cut it off.
+    if (isLibraosGatewayInstanceId(activeEntry.instanceId)) return "LibraOS";
+    const gatewayName = gatewayNameOfInstance(activeEntry.instanceId, activeEntry.displayName);
+    if (gatewayName !== null) return gatewayName;
     if (
       !activeEntry.isDefault ||
       !props.instanceEntries.some(
         (entry) =>
-          entry.driverKind === activeEntry.driverKind &&
-          customGatewayIdOfInstance(entry.instanceId) !== null,
+          entry.driverKind === activeEntry.driverKind && isGatewayInstanceId(entry.instanceId),
       )
     ) {
       return null;
