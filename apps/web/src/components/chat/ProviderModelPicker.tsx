@@ -4,13 +4,8 @@ import {
   type EnvironmentId,
   type ProviderDriverKind,
   type ResolvedKeybindingsConfig,
-  isGatewayInstanceId,
-  isLibraosGatewayInstanceId,
 } from "@t3tools/contracts";
-import {
-  gatewayNameOfInstance,
-  providerBillingRoute,
-} from "@t3tools/client-runtime/providerSubProviders";
+import { composerModelSource } from "@t3tools/client-runtime/providerSubProviders";
 import { RegistryContext } from "@effect/atom-react";
 import { T, useGT, plural, part } from "gt-react";
 import {
@@ -298,30 +293,26 @@ export const ProviderModelPicker = memo(function ProviderModelPicker(props: {
     .filter(Boolean)
     .join(" · ");
 
-  // Whose models these are, never the agent (the icon names it): a gateway's name, or how the
-  // agent's own sign-in is billed. Shown only when this agent has more than one source.
   const composerSource = (() => {
     if (!props.isComposerOwned || activeEntry === null) return null;
-    // Short, so the narrow composer does not cut it off.
-    if (isLibraosGatewayInstanceId(activeEntry.instanceId)) return "LibraOS";
-    const gatewayName = gatewayNameOfInstance(activeEntry.instanceId, activeEntry.displayName);
-    if (gatewayName !== null) return gatewayName;
-    if (
-      !activeEntry.isDefault ||
-      !props.instanceEntries.some(
-        (entry) =>
-          entry.driverKind === activeEntry.driverKind && isGatewayInstanceId(entry.instanceId),
-      )
-    ) {
-      return null;
-    }
-    // A sign-in of the agent's own never depends on the LibraOS account.
-    const route = providerBillingRoute(activeEntry.snapshot, { plan: null, keyFromSignIn: null });
-    if (route === "metered") return gt`API key`;
-    if (route !== "subscription") return gt`Your sign-in`;
-    return (
-      activeEntry.snapshot.auth.label?.trim().replace(/\s*subscription$/i, "") || gt`Subscription`
+    const source = composerModelSource(
+      activeEntry.snapshot,
+      props.instanceEntries.map((entry) => entry.snapshot),
     );
+    if (source === null) return null;
+    switch (source.kind) {
+      case "libraos":
+        return "LibraOS";
+      case "gateway":
+      case "plan":
+        return source.name;
+      case "subscription":
+        return gt`Subscription`;
+      case "apiKey":
+        return gt`API key`;
+      case "ownSignIn":
+        return gt`Your sign-in`;
+    }
   })();
   const plainTriggerText = props.triggerLabel ?? multipleLabel;
   // A long gateway name gives way first, so the model name stays readable.
