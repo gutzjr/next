@@ -5864,11 +5864,6 @@
   "1fd7c0cb1d18a70e": "Este enlace apunta a una pull request que LibraOS Next no puede leer.",
   "7e2a2a42f64ae9aa": "Este enlace no tiene prompt.",
   "2a155246d7273fde": "Este enlace apunta a un repositorio que LibraOS Next no puede leer.",
-  "f6dd82054d2c8b75": [
-    "Cuando te detengas, ",
-    ["environment"],
-    " envía la grabación a OpenRouter. OpenRouter elige quién ejecuta tu modelo. T3 solicita retención de datos cero; tu cuenta de OpenRouter puede permitir la retención por seguridad."
-  ],
   "3dddfb8a85fbfab9": [
     "Cuando te detengas, ",
     ["environment"],
@@ -11016,29 +11011,6 @@
   "cff83f587a9f214b": "Personalizar",
   "d2bbafbd1f0b3c3f": "Personalizar",
   "a7c7bf41d6b72f87": "Personalizar requiere acceso de lectura a este entorno.",
-  "29b0c8b068a0766d": [
-    "Esta tarea envía las solicitudes de modelo de ",
-    ["name"],
-    " a través de un proveedor, y no hay ninguno vinculado en este equipo."
-  ],
-  "93aeb4d8d1eeb8de": [
-    "El proveedor de ",
-    ["name"],
-    " está vinculado, pero su clave no se puede usar."
-  ],
-  "794cc05abae67d85": [
-    "Un propietario lo vincula aquí o en",
-    " ",
-    {
-      "t": "Link",
-      "i": 1,
-      "c": "Ajustes → Workers"
-    },
-    ", y luego «Volver a iniciar» ejecuta esta misma tarea."
-  ],
-  "a4041294c608e5de": "Revisar solicitud",
-  "97715699bf760b13": "Vincular proveedor",
-  "6a33b3b66c6e7b3a": "Volver a iniciar",
   "37594e7aadec2c39": "Teléfono",
   "65fd5ba6f3e8d643": "Conectar un teléfono",
   "ffa8fb0b937b12d6": "Esperando tu aprobación",
@@ -11201,40 +11173,11 @@
   "173546e4cd0b9738": ["Espacio de trabajo ", ["name"], " (no se puede alcanzar)"],
   "7649181bd2173f19": "Automático",
   "407be2da15d413bf": "Cloud Workers (sin configurar en este equipo)",
-  "91629bfab54233bf": "la pasarela de esta sesión",
   "5cb47ad633418531": "Your API key",
   "e530c19a5ac4c8c5": "Your subscription",
-  "872b47a2bd286c32": ["Tu pasarela (", ["name"], ")"],
-  "4e04f0940cd54b69": [
-    "El worker en la nube usa ",
-    ["name"],
-    " con su clave de este equipo, guardada solo en memoria para esta tarea. LibraOS factura el tiempo del worker; tu pasarela factura la inferencia."
-  ],
   "9a6aca30c6a5e148": "Claude (Claude Code)",
   "897fafeb05c10f10": "ChatGPT (Codex)",
   "4d9e000b89c5e274": "ChatGPT (Codex): needs a newer LibraOS Engine",
-  "d8127b39b2f24103": [
-    ["name"],
-    " no usa https, así que un worker en la nube no puede enviarle su clave. Elige otro acceso a modelos o ejecuta la tarea en este equipo."
-  ],
-  "7c7bb4c90c53b93c": [
-    ["name"],
-    " no está en el puerto 443, el único que alcanza un worker en la nube. Elige otro acceso a modelos o ejecuta la tarea en este equipo."
-  ],
-  "70f6638d567acf9a": [
-    "La URL de ",
-    ["name"],
-    " incluye un usuario, una contraseña o una consulta, que un worker en la nube no puede llevar. Quítalos en Proveedores o elige otro acceso a modelos."
-  ],
-  "24c1b0306d94b50b": [
-    ["name"],
-    " está en una red privada, que un worker en la nube no puede alcanzar. Elige otro acceso a modelos o ejecuta la tarea en este equipo."
-  ],
-  "71002ce801f9dfdb": [
-    ["name"],
-    " no tiene una clave guardada. Añade su clave en Proveedores o elige otro acceso a modelos."
-  ],
-  "53e1067bfac18e44": "La pasarela de esta sesión ya no está en Proveedores. Elige otro acceso a modelos.",
   "4b4d32d22bdfc4ce": [
     "Se ejecuta en el espacio de trabajo ",
     {
@@ -11604,44 +11547,6 @@
   "f71e59801605bb1b": "El worker está esperando una respuesta, como una solicitud de permiso.",
   "e008e8da0c735c97": "Respóndela en una terminal:",
   "f6eab6b691b252e3": "Respóndela en la sesión propia del worker o en la bandeja de entrada de LibraOS Engine.",
-  "6d516e52b7a27bf3": "LibraOS Engine no cambió el proveedor.",
-  "ea2861cce5d3dce3": [
-    "Una solicitud pide enviar las solicitudes de modelo de los workers de ",
-    ["name"],
-    " a ",
-    ["origin"],
-    "."
-  ],
-  "9db7d54551dc5bf2": [
-    ["requester"],
-    " pide enviar las solicitudes de modelo de los workers de ",
-    ["name"],
-    " a ",
-    ["origin"],
-    "."
-  ],
-  "2bf97d5080fe537c": ["Proveedor de ", ["name"]],
-  "c89c35223b3c64d5": "Déjalo vacío para usar el archivo de clave que indica la solicitud",
-  "debf5b6c11232cad": "Pega la clave del gateway",
-  "4ea05fb126b60f22": ["Vinculado a ", ["origin"], ", pero su clave no se puede usar."],
-  "307da42d95cbae1a": ["Los workers envían las solicitudes de modelo a ", ["origin"], "."],
-  "4246882effe419ea": "Proveedores de workers",
-  "741467515ad8ccf7": "Se aplica a todos los proyectos y repositorios de este equipo.",
-  "86ac580e00b79225": "Usar siempre este proveedor",
-  "647dae9ca2451ec9": "Engine prueba primero el punto de conexión con la clave. Después, todas las tareas lo usan sin preguntar.",
-  "639f42d252e593fc": "Volver a preguntar si cambia el punto de conexión",
-  "20ad3b4bd06a6088": "No cambia nada. Cualquier otro punto de conexión espera aquí la aprobación de un propietario.",
-  "8f16ed6851a95bba": "Rechaza esta solicitud. No cambia nada y la próxima solicitud volverá a preguntar.",
-  "581fe54d5d61dbe4": "Revocar acceso",
-  "3bba7e4f43d61869": "Los workers vuelven a usar el inicio de sesión propio de la herramienta.",
-  "9f9df99211b7ef1d": "Punto de conexión",
-  "4fb1cb70618c4301": "Clave",
-  "1ef45e053fb91fd5": "Probando…",
-  "17661216eb33afb6": "Solo quien puede administrar LibraOS Engine en este equipo puede cambiar los proveedores.",
-  "8b8f9beb8a077139": "Los workers usan el inicio de sesión propio de esta herramienta.",
-  "5a3b62863a23b1bf": "Hay una solicitud esperando a un propietario.",
-  "e39a57514be028e9": "Revisar",
-  "8536c096408c9e01": "Cambiar",
   "3613879d62ba2c8f": "Workers en segundo plano: listos",
   "81bec8a007245a51": [
     "Faltan Skills de LibraOS Engine: ",
@@ -11871,11 +11776,6 @@
   "14c474b6b9e6b6fd": "Sign in to LibraOS or connect the LibraOS Gateway to use LibraOS models.",
   "7808f9519f95cfc8": "Set up your ChatGPT plan, or choose another model access.",
   "7e313bea22f2e699": "Set up your Claude plan, or choose another model access.",
-  "93b81f20fdc13a83": [
-    "Un worker en la nube no puede usar ",
-    ["name"],
-    ". Elige otro acceso a modelos o ejecuta la tarea en este equipo."
-  ],
   "4384f2eb21265694": "Choose a worker. The default is set in LibraOS Engine.",
   "f201db6d6e34106a": "Git no tiene nombre ni correo en este equipo, así que un worker no puede hacer commit de su trabajo.",
   "a178df6ab434e9c6": "No hay suficientes créditos de LibraOS para Cloud Workers. Compra créditos o ejecuta esta tarea en esta máquina.",
@@ -11890,7 +11790,6 @@
   "40aad53fa20ba2d0": ["time limit ", ["minutes"], " min"],
   "62eb48b060220f8e": "your ChatGPT plan",
   "9dc7d4462be0ac0b": "your Claude plan",
-  "2d9c6820fc3f5728": ["tu pasarela ", ["name"]],
   "0c77d16224a4eecc": "your API key",
   "8dd91c2d17198e18": ["check: ", ["check"]],
   "bc67f00fee4e1d27": "no check",
@@ -12814,7 +12713,6 @@
   ],
   "247271111f0b1553": ["Iniciar sesión en ", ["server"]],
   "03266c0790a8be16": ["Sesión iniciada en ", ["server"]],
-  "f52e87345a345e4a": [["server"], " necesita un inicio de sesión en T3 Code"],
   "40444c5493b45927": "El agente necesita este inicio de sesión para usar el servidor. Lo terminarás en tu navegador.",
   "8aecbd38f1facf71": "Aprueba el acceso en tu navegador. Después abrirá una página que puede no cargar: copia la dirección de esa página y pégala aquí.",
   "2281dc87b05d4a4c": "Iniciando sesión…",
@@ -13060,6 +12958,9 @@
       }
     ]
   ],
+  "e1a304bf7c2b8eb1": "Clave de API",
+  "a4f71f9177c883e4": "Tu inicio de sesión",
+  "ce99757e34a5c625": "Suscripción",
   "95fcf13ff18f4fd5": "El selector de modelos está desactivado",
   "3c51037d13118ac9": [
     "Abre la configuración del proveedor para instalar ",
@@ -14713,23 +14614,6 @@
   "8b883c038d6b98a6": "No se pudo rechazar el equipo",
   "d87189f4efe88d9a": "Inténtalo de nuevo en un momento.",
   "cd54512f1e4f9f95": "Equipos que esperan unirse",
-  "d0f0ffdbc8828415": [
-    "Informado: ",
-    {
-      "i": 1,
-      "v": "v"
-    },
-    " ",
-    {
-      "i": 2,
-      "v": "v"
-    },
-    ", T3 Code ",
-    {
-      "i": 3,
-      "v": "v"
-    }
-  ],
   "e68641b96cc3941d": [
     "Visto desde ",
     {
@@ -15987,6 +15871,7 @@
   "ae4eb2ca628bb63e": "Uno por línea o separados por comas",
   "2324770ba91371ac": "URL del punto de conexión",
   "68344050bb5b3a8e": "Formato",
+  "4fb1cb70618c4301": "Clave",
   "2e60ae63debbd25c": "Clave (opcional)",
   "3c749b1cb746ce63": "¿Qué agentes deben usar esta puerta de enlace?",
   "ef9e31c104663328": "La clave se queda en este entorno. Sus modelos se leen de la lista de modelos del endpoint.",
@@ -19193,7 +19078,6 @@
   "73076e4b1abe7154": "Modelo de OpenRouter",
   "3dd684fce2f7fd48": "Buscar modelos de transcripción",
   "d6a83a50104ff552": "No se pudo guardar este cambio. Comprueba tu conexión y vuelve a intentarlo.",
-  "e1a304bf7c2b8eb1": "Clave de API",
   "4c5ece9751576cc4": ["Clave de API de ", ["company"]],
   "0dc44541671c825b": ["Referencia de la clave de API de ", ["company"]],
   "3bb51add3e84fb82": "Introduce la clave de API",
@@ -19853,9 +19737,7 @@
   "ead3fcfb887f845b": "Añadir ruta",
   "cc0b642bad761dcd": "En uso",
   "9270e2da9105b813": "Inicio de sesión rechazado",
-  "cae9a2562d292fb2": "Se elimina cuando cierras sesión en T3 Connect o cambias de cuenta.",
   "191fa21f1cfda1ef": "El host rechazó el inicio de sesión de este dispositivo. Vuelve a emparejar esta dirección con Añadir ruta.",
-  "1ed563e1ec14a8ef": "Empareja esta dirección para que siga funcionando sin T3 Connect. El host muestra este dispositivo en Compartir y acceso.",
   "7fb949a3145125c8": "Emparejando…",
   "621b9cb6cfa5b290": "Emparejar directamente",
   "219bc3612d646a01": "Quitar ruta",
@@ -20665,12 +20547,9 @@
   "d4a54e392cc7b9aa": [["server"], " añadido"],
   "f59c4eab59b5c8dd": "Añadir un servidor MCP",
   "d3262164682ff1f5": ["Editar ", ["server"]],
-  "66436082d2f0231b": ["Añadir ", ["server"], " a T3 Code"],
-  "8c7e8e15a62e2dea": "Cómo lo alcanza T3 Code",
   "b9c4c7d3dfe7987e": "Registro del cliente",
   "e97d4e7821636f8b": "Guardado. Escribe para reemplazarlo.",
   "29dd981bf838aad1": "Solo si el cliente tiene uno",
-  "a09e9567c6f08d66": ["T3 Code no conserva estos ajustes: ", ["settings"], "."],
   "be21b2f58d2e4c60": "Nombre del encabezado",
   "1894118c5ac15892": "Nombre de la variable",
   "3bcdb4aa83c99ebf": "Valor",
@@ -20678,7 +20557,6 @@
   "9d81377ebcc1ad8c": ["Valor de ", ["name"]],
   "305dbd9eab931373": "Quitar encabezado",
   "a8f1086a51ee475d": "Quitar variable",
-  "6c0859dc1af3b156": "Todos los agentes lo reciben de T3 Code. La configuración propia del agente no cambia.",
   "c6441dec648218e1": "Todos los agentes de este entorno lo reciben.",
   "6447d18e36447191": "Encabezados",
   "9cdd790f59a62a8e": "Variables de entorno",
@@ -20696,14 +20574,11 @@
   "8bc4b2121710b2ea": "Registro del cliente",
   "5f35cdb6701a255d": "Automático",
   "503855211a14e0ae": "Manual",
-  "f119b08bc6441449": "Usa un cliente que registraste con el servidor, para servidores como los de Google que no permiten que T3 Code registre uno.",
-  "86e96d05466345ab": "T3 Code registra un cliente por sí mismo cuando el servidor inicia sesión con OAuth y lo permite.",
   "43c1f0f9ff920a00": "ID de cliente",
   "c684ff9c409fc8c0": "Secreto de cliente",
   "2645be659a9140fb": "Emisor, si no es el del servidor",
   "7cdd2d273988c65d": "Endpoint de token, si no está en la dirección del emisor",
   "27b44316eab62b46": "Añadir servidor",
-  "47ad995f980033f7": "T3 Code ya tiene un servidor con este nombre.",
   "d5ae1220fef464ca": "Usa letras minúsculas, dígitos, - y _, empezando por una letra.",
   "b8f689eb90bde889": "Escribe el comando que inicia el servidor.",
   "5997d8db800cf069": "Escribe la URL del servidor.",
@@ -21477,7 +21352,6 @@
   "a7ed9f047a895afc": "Omitir bloques de código al leer",
   "c4bc14284dfb850e": "Vista previa",
   "327315889483ee44": "Reproduce una muestra breve con el proveedor de voz seleccionado.",
-  "184c28e16922152d": "Esto es T3 Code. La respuesta de tu agente está lista para leerse en voz alta.",
   "95be9183d2878d55": "Detener la vista previa",
   "92d17671e6a4dff8": "Reproducir vista previa",
   "41713934f94f2521": [
@@ -21523,7 +21397,6 @@
   "172bd168010e1783": "Ningún modelo de voz coincide.",
   "15cf1e5f6faf65ee": "Ninguna voz coincide.",
   "add9fe899cdbb545": "Conéctate a este entorno para cambiarle el nombre.",
-  "b628f596e7e9e45d": "Actualiza T3 Code en este entorno para cambiarle el nombre.",
   "d9b307729a2ddeaf": "Nombre del equipo",
   "7a5b4572ef7aeae7": "Cambiar nombre del entorno",
   "5316e9d9a5da0eb9": [["value"], " s"],
@@ -22352,6 +22225,7 @@
   "10a7763852ff7d44": "How we handle your data. Usage data is off unless an analytics endpoint is configured.",
   "839480a750be0623": ["Cómo tratamos tus datos. ", ["telemetryOff"]],
   "40afb9f1bf13dba7": "Avisos de las dependencias, recursos y herramientas opcionales que usa LibraOS Next.",
+  "e39a57514be028e9": "Revisar",
   "7c0512387c3a42ea": "Estable",
   "3476687eaa175b32": "Nightly",
   "0dde92a0e2d0258a": "Última",
@@ -23750,14 +23624,9 @@
   "68175de4e6df4d1d": ["¿Quitar ", ["server"], "?"],
   "ed16b7112186fcee": "Encontrados en tus agentes",
   "ac0e43322ffe0fa7": "Mostrar servidores de",
-  "79a8700babd53540": "Ya está en T3 Code.",
-  "4d1ac47e59ac5c68": "Usa SSE, que T3 Code no admite.",
   "62f675cebd956a18": "Desactivado",
-  "e2ee6e4a9f2bcaaa": "Desactivado en la configuración. T3 Code mantiene su inicio de sesión.",
   "0462bb0803bc46c8": "Local",
-  "cc1a9b02fe13c9a9": "Se ejecuta en esta máquina. T3 Code mantiene su inicio de sesión.",
   "4fb23f60717d69d3": "HTTP sin cifrar",
-  "507dc2d8e54de112": "HTTP sin cifrar a otra máquina; T3 Code no le enviará un inicio de sesión. T3 Code mantiene su inicio de sesión.",
   "eb18941d08cbd941": "Inaccesible",
   "56f2dbd498ad43c7": "No se pudo contactar con él para comprobar si requiere inicio de sesión.",
   "6e26e63dc5feafca": "Usa encabezados",
@@ -23765,7 +23634,6 @@
   "599789f783e8fee1": "Sin inicio de sesión",
   "9eac33b5dfe37339": "No necesita iniciar sesión. Todos los agentes lo reciben.",
   "df44fd2648fe2216": "Se ejecuta en esta máquina; los agentes lo inician ellos mismos.",
-  "9707bea3eb79cb1a": "HTTP sin cifrar a otra máquina; T3 Code no le enviará un inicio de sesión.",
   "87f474254f5564fe": "Desactivado en la configuración.",
   "d7bf7c4fdd617190": "Comprobando tus servidores MCP…",
   "0b5843cf39b250c2": "No se pudieron comprobar tus servidores MCP",
@@ -23782,9 +23650,6 @@
   "09699211838572a5": "Requiere inicio de sesión",
   "4cfc9c05b5b568d7": "Otros servidores",
   "ce3e67b64d87bb9c": "Cerrando sesión…",
-  "b8754f7527d78d38": "Los agentes dejan de recibirlo de T3 Code, y T3 Code cierra su sesión en él.",
-  "e1c877654d08f0ac": "Los agentes dejan de recibirlo de T3 Code.",
-  "871c4d2ef9412bb1": "Servidores de la configuración propia de tus agentes. Añadir uno lo copia a T3 Code sin cambiar sus archivos.",
   "7d15dc75ec276b91": "Leyendo las configuraciones de tus agentes…",
   "14f96c8b70800339": "No se pudieron leer las configuraciones de tus agentes",
   "afa0931235ed3081": "No se encontraron servidores MCP",
@@ -26062,5 +25927,142 @@
   "8a7fde7c3ead39fc": "Guía de revisión lista",
   "6d7f7e9d1c304fbf": "Falló la guía de revisión",
   "3c0251c48f1b09b1": "Abrir guía",
-  "f105ebba00bd4f07": "No se pudo iniciar una guía de revisión"
+  "f105ebba00bd4f07": "No se pudo iniciar una guía de revisión",
+  "29b0c8b068a0766d": [
+    "Esta tarea envía las solicitudes de modelo de ",
+    ["name"],
+    " a través de un proveedor, y no hay ninguno vinculado en este equipo."
+  ],
+  "93aeb4d8d1eeb8de": [
+    "El proveedor de ",
+    ["name"],
+    " está vinculado, pero su clave no se puede usar."
+  ],
+  "794cc05abae67d85": [
+    "Un propietario lo vincula aquí o en",
+    " ",
+    {
+      "t": "Link",
+      "i": 1,
+      "c": "Ajustes → Workers"
+    },
+    ", y luego «Volver a iniciar» ejecuta esta misma tarea."
+  ],
+  "a4041294c608e5de": "Revisar solicitud",
+  "97715699bf760b13": "Vincular proveedor",
+  "6a33b3b66c6e7b3a": "Volver a iniciar",
+  "6d516e52b7a27bf3": "LibraOS Engine no cambió el proveedor.",
+  "ea2861cce5d3dce3": [
+    "Una solicitud pide enviar las solicitudes de modelo de los workers de ",
+    ["name"],
+    " a ",
+    ["origin"],
+    "."
+  ],
+  "9db7d54551dc5bf2": [
+    ["requester"],
+    " pide enviar las solicitudes de modelo de los workers de ",
+    ["name"],
+    " a ",
+    ["origin"],
+    "."
+  ],
+  "2bf97d5080fe537c": ["Proveedor de ", ["name"]],
+  "c89c35223b3c64d5": "Déjalo vacío para usar el archivo de clave que indica la solicitud",
+  "debf5b6c11232cad": "Pega la clave del gateway",
+  "4ea05fb126b60f22": ["Vinculado a ", ["origin"], ", pero su clave no se puede usar."],
+  "307da42d95cbae1a": ["Los workers envían las solicitudes de modelo a ", ["origin"], "."],
+  "4246882effe419ea": "Proveedores de workers",
+  "741467515ad8ccf7": "Se aplica a todos los proyectos y repositorios de este equipo.",
+  "86ac580e00b79225": "Usar siempre este proveedor",
+  "647dae9ca2451ec9": "Engine prueba primero el punto de conexión con la clave. Después, todas las tareas lo usan sin preguntar.",
+  "639f42d252e593fc": "Volver a preguntar si cambia el punto de conexión",
+  "20ad3b4bd06a6088": "No cambia nada. Cualquier otro punto de conexión espera aquí la aprobación de un propietario.",
+  "8f16ed6851a95bba": "Rechaza esta solicitud. No cambia nada y la próxima solicitud volverá a preguntar.",
+  "581fe54d5d61dbe4": "Revocar acceso",
+  "3bba7e4f43d61869": "Los workers vuelven a usar el inicio de sesión propio de la herramienta.",
+  "9f9df99211b7ef1d": "Punto de conexión",
+  "1ef45e053fb91fd5": "Probando…",
+  "17661216eb33afb6": "Solo quien puede administrar LibraOS Engine en este equipo puede cambiar los proveedores.",
+  "8b8f9beb8a077139": "Los workers usan el inicio de sesión propio de esta herramienta.",
+  "5a3b62863a23b1bf": "Hay una solicitud esperando a un propietario.",
+  "8536c096408c9e01": "Cambiar",
+  "674e03e553451b3d": [
+    "Cuando te detengas, ",
+    ["environment"],
+    " envía la grabación a OpenRouter. OpenRouter elige quién ejecuta tu modelo. LibraOS Next solicita retención de datos cero; tu cuenta de OpenRouter puede permitir la retención por seguridad."
+  ],
+  "84dda7993d8cbc12": [["server"], " necesita un inicio de sesión en LibraOS Next"],
+  "02aee9d071c86251": [
+    "Informado: ",
+    {
+      "i": 1,
+      "v": "v"
+    },
+    " ",
+    {
+      "i": 2,
+      "v": "v"
+    },
+    ", LibraOS Next ",
+    {
+      "i": 3,
+      "v": "v"
+    }
+  ],
+  "87f54f72c0ab0aff": "Se elimina cuando cierras sesión en LibraOS o cambias de cuenta.",
+  "03c6def8ac73659c": "Empareja esta dirección para que siga funcionando sin el relay. El host muestra este dispositivo en Compartir y acceso.",
+  "26dbf1762072b064": ["Añadir ", ["server"], " a LibraOS Next"],
+  "8fb8c1a1f67bf9d7": "Cómo lo alcanza LibraOS Next",
+  "b57e46a0ea9c61d3": ["LibraOS Next no conserva estos ajustes: ", ["settings"], "."],
+  "bc839a9f54f1b372": "Todos los agentes lo reciben de LibraOS Next. La configuración propia del agente no cambia.",
+  "3e73acc22874dd75": "Usa un cliente que registraste con el servidor, para servidores como los de Google que no permiten que LibraOS Next registre uno.",
+  "53494f481159e57f": "LibraOS Next registra un cliente por sí mismo cuando el servidor inicia sesión con OAuth y lo permite.",
+  "2169e7edbfd3f7df": "LibraOS Next ya tiene un servidor con este nombre.",
+  "3dbccec4272b083c": "Esto es LibraOS Next. La respuesta de tu agente está lista para leerse en voz alta.",
+  "87b6972718417c33": "Actualiza LibraOS Next en este entorno para cambiarle el nombre.",
+  "113a17da1efa16d3": "Ya está en LibraOS Next.",
+  "7847f242f092011b": "Usa SSE, que LibraOS Next no admite.",
+  "97e1ed1711ae59a3": "Desactivado en la configuración. LibraOS Next mantiene su inicio de sesión.",
+  "9ed6b11acd0ffbbd": "Se ejecuta en esta máquina. LibraOS Next mantiene su inicio de sesión.",
+  "e9eb08c71dd92b99": "HTTP sin cifrar a otra máquina; LibraOS Next no le enviará un inicio de sesión. LibraOS Next mantiene su inicio de sesión.",
+  "ee27b75337a60e61": "HTTP sin cifrar a otra máquina; LibraOS Next no le enviará un inicio de sesión.",
+  "a0675c985121336e": "Los agentes dejan de recibirlo de LibraOS Next, y LibraOS Next cierra su sesión en él.",
+  "101b3143560ef815": "Los agentes dejan de recibirlo de LibraOS Next.",
+  "cdcc6e097ad8c443": "Servidores de la configuración propia de tus agentes. Añadir uno lo copia a LibraOS Next sin cambiar sus archivos.",
+  "91629bfab54233bf": "la pasarela de esta sesión",
+  "872b47a2bd286c32": ["Tu pasarela (", ["name"], ")"],
+  "4e04f0940cd54b69": [
+    "El worker en la nube usa ",
+    ["name"],
+    " con su clave de este equipo, guardada solo en memoria para esta tarea. LibraOS factura el tiempo del worker; tu pasarela factura la inferencia."
+  ],
+  "d8127b39b2f24103": [
+    ["name"],
+    " no usa https, así que un worker en la nube no puede enviarle su clave. Elige otro acceso a modelos o ejecuta la tarea en este equipo."
+  ],
+  "7c7bb4c90c53b93c": [
+    ["name"],
+    " no está en el puerto 443, el único que alcanza un worker en la nube. Elige otro acceso a modelos o ejecuta la tarea en este equipo."
+  ],
+  "70f6638d567acf9a": [
+    "La URL de ",
+    ["name"],
+    " incluye un usuario, una contraseña o una consulta, que un worker en la nube no puede llevar. Quítalos en Proveedores o elige otro acceso a modelos."
+  ],
+  "24c1b0306d94b50b": [
+    ["name"],
+    " está en una red privada, que un worker en la nube no puede alcanzar. Elige otro acceso a modelos o ejecuta la tarea en este equipo."
+  ],
+  "71002ce801f9dfdb": [
+    ["name"],
+    " no tiene una clave guardada. Añade su clave en Proveedores o elige otro acceso a modelos."
+  ],
+  "53e1067bfac18e44": "La pasarela de esta sesión ya no está en Proveedores. Elige otro acceso a modelos.",
+  "93b81f20fdc13a83": [
+    "Un worker en la nube no puede usar ",
+    ["name"],
+    ". Elige otro acceso a modelos o ejecuta la tarea en este equipo."
+  ],
+  "2d9c6820fc3f5728": ["tu pasarela ", ["name"]]
 }
