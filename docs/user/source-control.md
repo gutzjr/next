@@ -2,6 +2,8 @@
 
 LibraOS Next integrates with GitHub, GitLab, Forgejo, Gitea, Bitbucket, Azure DevOps, GitCafe, Cursor Origin, Linear, and Jira Cloud to clone/publish repos, review and merge pull requests, manage issues, and watch CI.
 
+> Note: The agent tools for pull requests and issues (such as `link_pull_request`, `watch_pull_request`, and `link_issue`) are off by default. To offer them to agents, along with the other built-in thread, project, and worktree tools, set `"enableAgentOrchestrationTools": true` in the server's `userdata/settings.json` (`~/.agentd-desktop/userdata/settings.json` by default). The pages and Git actions you use yourself are not affected.
+
 ## Connect an account
 
 Install Git and authenticate on the machine running your LibraOS Next server (for remote environments, do this on the remote machine), then click **Rescan** in **Settings → Source control & issues**.

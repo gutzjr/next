@@ -24,7 +24,7 @@ For a worker on your machine, the working directory must be a Git repository on 
 From `main` or `master`, the worker runs on a new branch in its own worktree and leaves your
 checkout alone.
 
-For LibraOS Cloud Workers, link your LibraOS account on the **LibraOS Engine** page. Cloud
+For LibraOS Cloud Workers, link your LibraOS account in **Settings → Workers → Cloud Workers**. Cloud
 Workers and cloud workspaces run on LibraOS, so they go on while this computer is off; signed
 out, each says it needs a LibraOS account and offers **Sign in to LibraOS**. Choose
 **Connect GitHub** and check that the code on the approval page matches the one in Next.
@@ -112,13 +112,13 @@ same time. It suggests a number for the machine's CPU cores, used only if you ch
 In **Background tasks**, a queued local task with no agent chosen waits until someone
 starts it. Use **Start with…** to choose an agent for the working directory shown in the
 menu, or **Stop** to cancel the task. Tasks addressed to a recipient or waiting for a remote
-worker show who can pick them up. If Core pauses automatic retries, look under **Waiting**
+worker show who can pick them up. If LibraOS Engine pauses automatic retries, look under **Waiting**
 for the reason. Use **Start anyway** to retry an eligible task in its listed checkout. A task
 whose worker asks for your approval also waits there: open its card to read the request, add a
 note if you like, and choose **Approve** or **Reject**. The same buttons are under **Needs you**
-on the LibraOS Engine page, and the session panel marks such a worker **Needs approval**. Core
+on the LibraOS Engine page, and the session panel marks such a worker **Needs approval**. LibraOS Engine
 still decides who may answer: on a team, a request from your own task goes to someone else, and
-Core's reason shows beside the buttons.
+LibraOS Engine's reason shows beside the buttons.
 
 ## Pi workers
 
@@ -150,7 +150,7 @@ In **Hand to a worker**, choose **Draft from this conversation**. The session's 
 is asked to write the task, and its reply shows in the chat as a task card with **Start** and
 **Edit**. **Edit** opens the dialog with the card's fields.
 
-Only that button produces a card. If you ask the agent in your own words, for example
+Only that button produces this card. If you ask the agent in your own words, for example
 "hand this to a worker", its answer is an ordinary reply: the app does not read it as a task. An
 agent connected to LibraOS Engine may try to create the task itself, and LibraOS Engine refuses it while the
 checkout is on the default branch. In either case, open **Hand to a worker** and choose
