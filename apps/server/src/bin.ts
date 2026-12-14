@@ -4,7 +4,7 @@ import * as NodeModule from "node:module";
 import * as NodeSea from "node:sea";
 import * as NodeURL from "node:url";
 
-import { applyCommandEnvAliases } from "@t3tools/shared/commandEnvAliases";
+import { applyCommandEnvAliases } from "./agentd/commandEnvAliases.ts";
 import { isEntrypoint } from "./entrypoint.ts";
 
 // Loads the CLI outside the launcher's module graph. Packaged builds embed it as a raw asset.

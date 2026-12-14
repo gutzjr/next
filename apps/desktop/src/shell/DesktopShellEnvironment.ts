@@ -9,7 +9,6 @@ import {
   setWindowsPath,
   windowsEnvironmentValueCommand,
 } from "@t3tools/shared/shell";
-import { applyCommandEnvAliases, commandEnvName } from "@t3tools/shared/commandEnvAliases";
 import * as Context from "effect/Context";
 import * as Duration from "effect/Duration";
 import * as Effect from "effect/Effect";
@@ -28,6 +27,7 @@ import * as Stream from "effect/Stream";
 import * as ChildProcess from "effect/process/ChildProcess";
 import * as ChildProcessSpawner from "effect/process/ChildProcessSpawner";
 
+import { applyCommandEnvAliases, commandEnvName } from "../agentd/commandEnvAliases.ts";
 import * as DesktopEnvironment from "../app/DesktopEnvironment.ts";
 
 type EnvironmentPatch = Record<string, string>;

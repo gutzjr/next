@@ -19,10 +19,10 @@ import * as Layer from "effect/Layer";
 
 import * as Electron from "electron";
 
-import { applyCommandEnvAliases } from "@t3tools/shared/commandEnvAliases";
 import * as NetService from "@t3tools/shared/Net";
 import * as HostProcess from "@t3tools/shared/HostProcess";
 
+import { applyCommandEnvAliases } from "./agentd/commandEnvAliases.ts";
 import * as DesktopIpc from "./ipc/DesktopIpc.ts";
 import * as ElectronApp from "./electron/ElectronApp.ts";
 import * as ElectronDialog from "./electron/ElectronDialog.ts";

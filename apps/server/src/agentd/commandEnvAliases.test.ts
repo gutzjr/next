@@ -4,7 +4,7 @@ import * as ConfigProvider from "effect/ConfigProvider";
 import * as Effect from "effect/Effect";
 import * as Option from "effect/Option";
 
-import { applyCommandEnvAliases } from "@t3tools/shared/commandEnvAliases";
+import { applyCommandEnvAliases } from "./commandEnvAliases.ts";
 
 it.effect.each([
   {
