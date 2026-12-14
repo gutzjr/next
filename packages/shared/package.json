@@ -492,6 +492,10 @@
       "types": "./src/devHome.ts",
       "import": "./src/devHome.ts"
     },
+    "./commandEnvAliases": {
+      "types": "./src/commandEnvAliases.ts",
+      "import": "./src/commandEnvAliases.ts"
+    },
     "./desktopIdentity": {
       "types": "./src/desktopIdentity.ts",
       "import": "./src/desktopIdentity.ts"

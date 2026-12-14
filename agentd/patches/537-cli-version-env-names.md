@@ -28,3 +28,15 @@ The SSH runner reuses a remote host's `t3` only when its version line matches ex
 - `apps/server/src/serviceLauncher.test.ts` — `LIBRAOS_NEXT_HOME` in `service.env` is ignored, as `T3CODE_HOME` is.
 - `apps/server/src/serviceLauncher.ts` — the managed-name guard covers the `LIBRAOS_NEXT_` spellings; its missing-home error names `LIBRAOS_NEXT_HOME`.
 - `docs/user/background-service.md` — the `LIBRAOS_NEXT_` names in `service.env`.
+
+## Round 3: desktop and user docs
+
+The server copied `LIBRAOS_NEXT_<NAME>` over `T3CODE_<NAME>` at startup, but the desktop shell did not: its own settings (port, OTLP endpoints, auto-update switch, release mirror) and the values it reads from the shell profile or Windows user environment (`T3CODE_TELEMETRY_ENABLED`, `T3CODE_FEATURE_FLAGS`, `T3CODE_GITHUB_APP_CLIENT_ID`, `T3CODE_RELEASE_BASE_URL`) went by the old names only. The alias now lives in `@t3tools/shared/commandEnvAliases`; the desktop applies it to its own environment at startup and to what the profile probe returns. A provider instance's own environment is not aliased, so its readiness-timeout override reads both spellings. User docs name the `LIBRAOS_NEXT_` spellings.
+
+- `apps/desktop/src/main.ts` — applies the alias to the desktop's environment before any config read.
+- `apps/desktop/src/shell/DesktopShellEnvironment.ts` — probes the profile for the `LIBRAOS_NEXT_` spellings of the settings it carries and lets them win.
+- `apps/desktop/src/shell/DesktopShellEnvironment.test.ts` — a profile's `LIBRAOS_NEXT_TELEMETRY_ENABLED` wins over `T3CODE_TELEMETRY_ENABLED` on macOS and Windows.
+- `apps/server/src/agentd/commandEnvAliases.ts`, `apps/server/src/agentd/commandEnvAliases.test.ts`, `apps/server/src/bin.ts` — `applyCommandEnvAliases` moved to shared.
+- `packages/shared/package.json`, `packages/shared/src/commandEnvAliases.ts` — the shared alias and `commandEnvName`.
+- `packages/provider-core/src/server/snapshotProbe.ts`, `packages/provider-core/src/server/snapshotProbe.test.ts` — `LIBRAOS_NEXT_<PROVIDER>_PROBE_TIMEOUT_MS` before the `T3CODE_` name.
+- `docs/user/{install,outside-agents,portable-handoffs,providers-codex,remote-access,source-control,telemetry,terminal,updating,usage,workflows}.md` — the `LIBRAOS_NEXT_` names; install and telemetry say the `T3CODE_` names still work.
