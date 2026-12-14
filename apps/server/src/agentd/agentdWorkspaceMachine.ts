@@ -1,0 +1,243 @@
+import type { AgentdWorkspaceError, AgentdWorkspaces } from "@t3tools/contracts";
+import { CLI_RELEASE_BASE_URL_ENV, cliArchiveChecksumsFor } from "@t3tools/shared/cliRelease";
+import {
+  buildRemoteLaunchScript,
+  buildRemotePairingScript,
+  buildRemoteStopScript,
+  type RemoteT3RunnerOptions,
+} from "@t3tools/ssh/tunnel";
+
+import { UNSUPPORTED, type Output } from "./agentdWorkspaces.ts";
+
+declare const __T3CODE_BUILD_RELEASE_BASE_URL__: string | undefined;
+declare const __T3CODE_BUILD_CLI_ARCHIVE_SHA256SUMS__: string | undefined;
+
+/** Where this build's server archives are published and their SHA256SUMS lines, as built. */
+export const BUILD_RELEASE = {
+  releaseBaseUrl:
+    typeof __T3CODE_BUILD_RELEASE_BASE_URL__ === "undefined"
+      ? ""
+      : __T3CODE_BUILD_RELEASE_BASE_URL__,
+  sha256Sums:
+    typeof __T3CODE_BUILD_CLI_ARCHIVE_SHA256SUMS__ === "undefined"
+      ? ""
+      : __T3CODE_BUILD_CLI_ARCHIVE_SHA256SUMS__,
+};
+
+/**
+ * The server archive a workspace installs: this server's own version, checked against the
+ * build's pins. As for SSH hosts, a mirror in the environment replaces the source, never the pins.
+ */
+export function workspaceServerRelease(
+  version: string,
+  env: NodeJS.ProcessEnv,
+  build: { readonly releaseBaseUrl: string; readonly sha256Sums: string } = BUILD_RELEASE,
+): RemoteT3RunnerOptions {
+  const releaseBaseUrl =
+    env[CLI_RELEASE_BASE_URL_ENV]?.trim() || build.releaseBaseUrl.trim() || undefined;
+  return {
+    archiveVersion: version,
+    ...(releaseBaseUrl === undefined ? {} : { releaseBaseUrl }),
+    archiveSha256: cliArchiveChecksumsFor(version, build.sha256Sums),
+  };
+}
+
+/** The workspace's launch record, under `~/.t3/ssh-launch/` beside SSH hosts' own. */
+export const workspaceStateKey = (name: string) => `libraos-workspace-${name}`;
+
+/**
+ * `sh -s` in the workspace's login shell, so the server gets the PATH tasks get there. Each word
+ * goes to `workspace exec` as its own argument; `args` are a state key, letters and dashes only.
+ */
+const loginShell = (args: string): ReadonlyArray<string> => [
+  "sh",
+  "-c",
+  `case "\${SHELL##*/}" in bash|zsh|ksh|fish|nu) exec "$SHELL" -l -c "exec sh -s${args ? ` -- ${args}` : ""}" ;; *) exec sh -l -s${args ? ` -- ${args}` : ""} ;; esac`,
+];
+
+// The workspace runs its own LibraOS Engine (its dash and watchdog); the server uses that one, not
+// the copy the archive carries, so tasks started from it land in the workspace's own ledger.
+const INSIDE_ENGINE = `if [ -z "\${AGENTD_BIN:-}" ]; then
+  INSIDE_ENGINE="$(command -v libraos-engine 2>/dev/null || true)"
+  if [ -n "$INSIDE_ENGINE" ]; then AGENTD_BIN="$INSIDE_ENGINE"; export AGENTD_BIN; fi
+fi
+`;
+
+const exec = (name: string, command: ReadonlyArray<string>) => [
+  "workspace",
+  "exec",
+  name,
+  "--",
+  ...command,
+];
+
+/** Installs (when needed) and starts the server inside; its last line is `{remotePort, serverKind}`. */
+export function launchCommand(name: string, release: RemoteT3RunnerOptions) {
+  return {
+    args: exec(name, loginShell(workspaceStateKey(name))),
+    stdin: INSIDE_ENGINE + buildRemoteLaunchScript(release),
+  };
+}
+
+/** Mints a pairing code on the server inside; its last line is `{credential}`. */
+export function pairingCommand(name: string, release: RemoteT3RunnerOptions) {
+  return {
+    args: exec(name, loginShell("")),
+    stdin: buildRemotePairingScript(workspaceStateKey(name), release),
+  };
+}
+
+/** Stops the server this computer started inside; one another launcher started is left. */
+export function stopCommand(name: string) {
+  return {
+    args: exec(name, ["sh", "-s"]),
+    stdin: buildRemoteStopScript(workspaceStateKey(name), null),
+  };
+}
+
+function lastJson(stdout: string): Record<string, unknown> | null {
+  for (const line of stdout.split("\n").toReversed()) {
+    try {
+      const parsed: unknown = JSON.parse(line);
+      if (typeof parsed === "object" && parsed !== null && !Array.isArray(parsed))
+        return parsed as Record<string, unknown>;
+    } catch {
+      continue;
+    }
+  }
+  return null;
+}
+
+export function launchedPortOf(output: Output): number | null {
+  const port = output.code === 0 ? lastJson(output.stdout)?.remotePort : undefined;
+  return typeof port === "number" && Number.isInteger(port) && port >= 1 && port <= 65_535
+    ? port
+    : null;
+}
+
+export function pairingTokenOf(output: Output): string | null {
+  const credential = output.code === 0 ? lastJson(output.stdout)?.credential : undefined;
+  return typeof credential === "string" && /^[\x21-\x7e]{1,512}$/.test(credential.trim())
+    ? credential.trim()
+    : null;
+}
+
+export const stoppedOf = (output: Output) =>
+  output.code === 0 && lastJson(output.stdout)?.stopped !== undefined;
+
+const fault = (code: AgentdWorkspaceError["code"], message: string): AgentdWorkspaceError => ({
+  code,
+  message,
+});
+
+export const engineMissing = (): AgentdWorkspaceError =>
+  fault(
+    "engine_missing",
+    "LibraOS Engine isn’t installed on this computer, or LibraOS Next can’t find it. Install LibraOS Engine, then connect again.",
+  );
+
+const notRunning = (name: string, state?: string) =>
+  fault(
+    "not_running",
+    `Workspace ${name} is ${state === undefined ? "not running" : `${state}, not running`}. Wake it, then connect again.`,
+  );
+
+/** Before anything runs inside: the workspace must be known here and running. */
+export function workspaceNotReady(
+  name: string,
+  listed: AgentdWorkspaces,
+): AgentdWorkspaceError | null {
+  if (listed.state !== "listed") return null;
+  const workspace = listed.workspaces.find((entry) => entry.name === name);
+  if (workspace === undefined)
+    return fault(
+      "not_found",
+      `LibraOS Engine on this computer has no workspace named ${name}. Refresh the workspaces, then connect again.`,
+    );
+  return workspace.state === "running" ? null : notRunning(name, workspace.state);
+}
+
+// Engine's own failure line for `workspace exec`, as it prints it without --json.
+const ENGINE_LINE = /^workspace exec: (.+)$/m;
+const said = (text: string) => text.trim().split("\n").at(-1)?.trim().slice(0, 300) ?? "";
+
+/**
+ * A failed `workspace exec`: Engine's own refusal, or what the server's runner said inside. Each
+ * says what to do next; the runner's own words are kept only where they help.
+ */
+export function execFailureOf(
+  name: string,
+  stage: "launch" | "pairing" | "stop",
+  output: Output,
+): AgentdWorkspaceError {
+  const text = `${output.stderr}\n${output.stdout}`;
+  if (output.code === null)
+    return fault(
+      "failed",
+      `LibraOS Engine didn’t finish in time in workspace ${name}. Connect again; if it fails again, stop and wake the workspace.`,
+    );
+  if (UNSUPPORTED.test(text))
+    return fault(
+      "engine_older",
+      "This LibraOS Engine can’t run commands in a workspace. Update LibraOS Engine, then connect again.",
+    );
+  if (/Checksum mismatch for /.test(text))
+    return fault(
+      "archive_mismatch",
+      `The LibraOS Next server workspace ${name} downloaded isn’t the one this app was built with, so it wasn’t installed. Update LibraOS Next (or fix the release mirror ${CLI_RELEASE_BASE_URL_ENV} names), then connect again.`,
+    );
+  const engine = ENGINE_LINE.exec(output.stderr)?.[1]?.trim();
+  if (engine !== undefined) {
+    if (/\bnot running\b|never wakes it|first start has not finished/.test(engine))
+      return notRunning(name);
+    if (/is unknown on this Engine root/.test(engine))
+      return fault(
+        "not_found",
+        `LibraOS Engine on this computer has no workspace named ${name}. Refresh the workspaces, then connect again.`,
+      );
+    return fault(
+      "unreachable",
+      `LibraOS Engine couldn’t reach workspace ${name}: ${engine.slice(0, 300)} Connect again in a minute; if it fails again, stop and wake the workspace.`,
+    );
+  }
+  if (/has no t3 release source/.test(text))
+    return fault(
+      "failed",
+      `This LibraOS Next build has no server release to install in workspace ${name}. Use a released LibraOS Next, or set ${CLI_RELEASE_BASE_URL_ENV} to a release mirror and restart LibraOS Next, then connect again.`,
+    );
+  if (/Could not download t3 |needs curl or wget|t3-archive-needed:/.test(text))
+    return fault(
+      "failed",
+      `Workspace ${name} couldn’t download the LibraOS Next server. Check that the workspace can reach the internet, then connect again.`,
+    );
+  const detail = said(output.stderr);
+  const suffix = detail === "" ? "" : ` It said: ${detail}`;
+  if (stage === "stop")
+    return fault(
+      "failed",
+      `The LibraOS Next server in workspace ${name} may still be running. Disconnect again to stop it.${suffix}`,
+    );
+  if (stage === "pairing")
+    return fault(
+      "failed",
+      `The LibraOS Next server in workspace ${name} didn’t give a pairing code. Connect again.${suffix}`,
+    );
+  return fault(
+    "failed",
+    `The LibraOS Next server in workspace ${name} didn’t start. Connect again; if it fails again, read ~/.t3/ssh-launch/${workspaceStateKey(name)}/server.log in the workspace’s Terminal.${suffix}`,
+  );
+}
+
+/** A forward Engine refused or didn't start, in words that say what to do. */
+export function forwardFailureOf(name: string, error: AgentdWorkspaceError): AgentdWorkspaceError {
+  if (error.code === "not_running") return notRunning(name);
+  if (error.code === "remote_not_listening")
+    return fault(
+      "remote_not_listening",
+      `The LibraOS Next server in workspace ${name} stopped listening before LibraOS Engine could forward it. Connect again.`,
+    );
+  return fault(
+    error.code,
+    `LibraOS Engine couldn’t forward the server in workspace ${name} to this computer: ${error.message} Connect again; if it fails again, stop and wake the workspace.`,
+  );
+}

@@ -22,6 +22,7 @@ import { useAtomCommand } from "../../state/use-atom-command";
 import { TerminalViewport } from "../ThreadTerminalDrawer";
 import { Button } from "../ui/button";
 import { AgentdWorkspaceCredentials } from "./AgentdWorkspaceCredentials";
+import { AgentdWorkspaceMachine } from "./AgentdWorkspaceMachine";
 import { AgentdWorkspacePorts } from "./AgentdWorkspacePorts";
 import { dashShown } from "./workspaces.logic";
 
@@ -100,6 +101,8 @@ export function AgentdWorkspaceAccess({
   const portsHere = environmentId === primary && portsOpenHere();
   // Only this computer's desktop app is given the dash's link; dashShown decides on the answer.
   const dashInBrowser = Boolean(window.desktopBridge) && environmentId === primary;
+  // The server gives the inside server's pairing code to this computer's desktop app alone.
+  const machineHere = dashInBrowser;
 
   async function toggleTerminal() {
     setError(null);
@@ -186,6 +189,9 @@ export function AgentdWorkspaceAccess({
           >
             {ports ? <T>Hide ports</T> : <T>Ports</T>}
           </Button>
+        ) : null}
+        {machineHere ? (
+          <AgentdWorkspaceMachine environmentId={environmentId} name={name} onError={setError} />
         ) : null}
         {children}
       </div>

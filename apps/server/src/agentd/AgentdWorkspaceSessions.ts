@@ -1,6 +1,8 @@
 import type {
   AgentdError,
   AgentdWorkspaceError,
+  AgentdWorkspaceMachine,
+  AgentdWorkspaceMachineInput,
   AgentdWorkspacePort,
   AgentdWorkspacePorts,
   AgentdWorkspacePortsInput,
@@ -8,6 +10,7 @@ import type {
   AgentdWorkspaceSessionInput,
 } from "@t3tools/contracts";
 import * as HostProcess from "@t3tools/shared/HostProcess";
+import type { RemoteT3RunnerOptions } from "@t3tools/ssh/tunnel";
 import { resolveSpawnCommand } from "@t3tools/shared/shell";
 import * as Context from "effect/Context";
 import * as Deferred from "effect/Deferred";
@@ -21,9 +24,25 @@ import * as Stream from "effect/Stream";
 import * as ChildProcess from "effect/process/ChildProcess";
 import * as ChildProcessSpawner from "effect/process/ChildProcessSpawner";
 
+// Release archives are named for the desktop app's version (agentd/scripts/build-cli-archive.sh).
+import desktopPackageJson from "../../../desktop/package.json" with { type: "json" };
+import * as ProcessRunner from "../processRunner.ts";
 import * as TerminalManager from "../terminal/Manager.ts";
 import { AgentdBridge } from "./AgentdBridge.ts";
-import { workspaceErrorOf } from "./agentdWorkspaces.ts";
+import {
+  engineMissing,
+  execFailureOf,
+  forwardFailureOf,
+  launchCommand,
+  launchedPortOf,
+  pairingCommand,
+  pairingTokenOf,
+  stopCommand,
+  stoppedOf,
+  workspaceNotReady,
+  workspaceServerRelease,
+} from "./agentdWorkspaceMachine.ts";
+import { workspaceErrorOf, type Output } from "./agentdWorkspaces.ts";
 
 const WORKSPACE_TERMINAL_ID = "ssh";
 const workspaceTerminalThreadId = (name: string) => `agentd-workspace-${name}`;
@@ -178,11 +197,23 @@ export class AgentdWorkspaceSessions extends Context.Service<
     readonly ports: (
       input: AgentdWorkspacePortsInput,
     ) => Effect.Effect<AgentdWorkspacePorts, AgentdError>;
+    /**
+     * The workspace as a machine: the server inside, reached through one held forward. `local`: the
+     * client is the desktop app on this computer, the only one that reaches the forward and so the
+     * only one given a pairing code.
+     */
+    readonly machine: (
+      input: AgentdWorkspaceMachineInput,
+      local: boolean,
+    ) => Effect.Effect<AgentdWorkspaceMachine>;
   }
 >()("t3/agentd/AgentdWorkspaceSessions") {}
 
-const make = Effect.fn("AgentdWorkspaceSessions.make")(function* () {
+const make = Effect.fn("AgentdWorkspaceSessions.make")(function* (given?: RemoteT3RunnerOptions) {
+  const release =
+    given ?? workspaceServerRelease(desktopPackageJson.version, yield* HostProcess.Environment);
   const bridge = yield* AgentdBridge;
+  const runner = yield* ProcessRunner.ProcessRunner;
   const spawner = yield* ChildProcessSpawner.ChildProcessSpawner;
   const fs = yield* FileSystem.FileSystem;
   const pathService = yield* Path.Path;
@@ -192,6 +223,8 @@ const make = Effect.fn("AgentdWorkspaceSessions.make")(function* () {
   const held = yield* FiberMap.make<string>();
   // The local address of each forward this server holds, by `forwardKey`.
   const forwards = new Map<string, string>();
+  // The port inside of each workspace connected as a machine, by name.
+  const machines = new Map<string, number>();
 
   const terminal = Effect.fn("AgentdWorkspaceSessions.terminal")(function* (
     name: string,
@@ -301,6 +334,102 @@ const make = Effect.fn("AgentdWorkspaceSessions.make")(function* () {
     return answer;
   });
 
+  /** `workspace exec NAME -- …` with a script on stdin; null when Engine can't be run at all. */
+  const exec = Effect.fn("AgentdWorkspaceSessions.exec")(function* (
+    command: { readonly args: ReadonlyArray<string>; readonly stdin: string },
+    timeout: Duration.Input,
+  ) {
+    const binary = yield* bridge.binary.pipe(Effect.option);
+    if (binary._tag === "None") return null;
+    return yield* runner
+      .run({
+        command: binary.value,
+        args: command.args,
+        stdin: command.stdin,
+        cwd: home,
+        timeout,
+        timeoutBehavior: "timedOutResult",
+        maxOutputBytes: 1024 * 1024,
+        outputMode: "truncate",
+      })
+      .pipe(
+        Effect.map((output): Output | null => ({
+          stdout: output.stdout,
+          stderr: output.stderr,
+          code: output.timedOut ? null : output.code,
+        })),
+        Effect.catchTags({ ProcessSpawnError: () => Effect.succeed(null) }),
+        Effect.orElseSucceed((): Output => ({ stdout: "", stderr: "", code: null })),
+      );
+  });
+
+  const machineError = (error: AgentdWorkspaceError): AgentdWorkspaceMachine => ({
+    kind: "error",
+    error,
+  });
+
+  const connect = Effect.fn("AgentdWorkspaceSessions.connect")(function* (name: string) {
+    const listed = yield* bridge.workspaces().pipe(Effect.option);
+    if (listed._tag === "None") return machineError(engineMissing());
+    const notReady = workspaceNotReady(name, listed.value);
+    if (notReady !== null) return machineError(notReady);
+    // The runner refuses a version that can't name a release directory.
+    const commands = yield* Effect.try({
+      try: () => ({ launch: launchCommand(name, release), pairing: pairingCommand(name, release) }),
+      catch: () => "no release" as const,
+    }).pipe(Effect.option);
+    if (commands._tag === "None")
+      return machineError({
+        code: "failed",
+        message: `This LibraOS Next build (${release.archiveVersion ?? ""}) names no server release a workspace can install. Use a released LibraOS Next, then connect again.`,
+      });
+    const { launch, pairing } = commands.value;
+    // A first connect downloads and unpacks the archive inside, as an SSH host's does.
+    const launched = yield* exec(launch, "15 minutes");
+    if (launched === null) return machineError(engineMissing());
+    const remotePort = launchedPortOf(launched);
+    if (remotePort === null) return machineError(execFailureOf(name, "launch", launched));
+    const paired = yield* exec(pairing, "2 minutes");
+    if (paired === null) return machineError(engineMissing());
+    const pairingToken = pairingTokenOf(paired);
+    if (pairingToken === null) return machineError(execFailureOf(name, "pairing", paired));
+    const previous = machines.get(name);
+    if (previous !== undefined && previous !== remotePort)
+      yield* FiberMap.remove(held, forwardKey(name, previous));
+    const forwarded = yield* forward(name, remotePort).pipe(
+      Effect.orElseSucceed(() => FORWARD_NOT_STARTED),
+    );
+    if (forwarded.kind !== "forward")
+      return machineError(
+        forwardFailureOf(
+          name,
+          forwarded.kind === "error" ? forwarded.error : { code: "failed", message: "" },
+        ),
+      );
+    machines.set(name, remotePort);
+    return {
+      kind: "connected",
+      name,
+      httpBaseUrl: `http://${forwarded.localAddress}`,
+      pairingToken,
+      remotePort,
+    } satisfies AgentdWorkspaceMachine;
+  });
+
+  const disconnect = Effect.fn("AgentdWorkspaceSessions.disconnect")(function* (name: string) {
+    const remotePort = machines.get(name);
+    machines.delete(name);
+    if (remotePort !== undefined) yield* FiberMap.remove(held, forwardKey(name, remotePort));
+    const stopped = yield* exec(stopCommand(name), "1 minute");
+    if (stopped === null) return machineError(engineMissing());
+    if (stoppedOf(stopped)) return { kind: "disconnected", name } satisfies AgentdWorkspaceMachine;
+    const failure = execFailureOf(name, "stop", stopped);
+    // A saved workspace's server stopped with it.
+    return failure.code === "not_running"
+      ? ({ kind: "disconnected", name } satisfies AgentdWorkspaceMachine)
+      : machineError(failure);
+  });
+
   return AgentdWorkspaceSessions.of({
     session: Effect.fn("AgentdWorkspaceSessions.session")(function* ({ name, kind, open }, local) {
       if (kind === "terminal") return yield* terminal(name, open);
@@ -323,7 +452,28 @@ const make = Effect.fn("AgentdWorkspaceSessions.make")(function* () {
         ? { kind: "ports", ports: withForwards(input.name, listed.ports, forwards) }
         : listed;
     }),
+    machine: Effect.fn("AgentdWorkspaceSessions.machine")(function* ({ name, action }, local) {
+      if (action === "connect" && !local)
+        return machineError({
+          code: "failed",
+          message: `Connect workspace ${name} from the LibraOS Next app on the computer that runs LibraOS Engine: the connection listens only there.`,
+        });
+      if (action === "connect") return yield* connect(name);
+      if (action === "disconnect") return yield* disconnect(name);
+      const remotePort = machines.get(name);
+      const localAddress =
+        remotePort === undefined ? undefined : forwards.get(forwardKey(name, remotePort));
+      return {
+        kind: "status",
+        name,
+        httpBaseUrl: localAddress === undefined ? null : `http://${localAddress}`,
+      } satisfies AgentdWorkspaceMachine;
+    }),
   });
 });
 
 export const layer = Layer.effect(AgentdWorkspaceSessions, make());
+
+/** With the server release a workspace installs given, as a test gives its own. */
+export const layerWithRelease = (release: RemoteT3RunnerOptions) =>
+  Layer.effect(AgentdWorkspaceSessions, make(release));

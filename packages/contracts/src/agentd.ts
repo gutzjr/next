@@ -1050,6 +1050,10 @@ export const AgentdWorkspaceErrorCode = Schema.Literals([
   "no_credential",
   "budget_exceeded",
   "folder_not_trusted",
+  /** LibraOS Engine isn't on this computer, or can't be started. */
+  "engine_missing",
+  /** The server archive a workspace downloaded isn't the one this app build pins. */
+  "archive_mismatch",
   "failed",
 ]);
 export type AgentdWorkspaceErrorCode = typeof AgentdWorkspaceErrorCode.Type;
@@ -1321,6 +1325,40 @@ export const AgentdWorkspacePorts = Schema.Union([
   Schema.Struct({ kind: Schema.Literal("error"), error: AgentdWorkspaceError }),
 ]);
 export type AgentdWorkspacePorts = typeof AgentdWorkspacePorts.Type;
+
+/**
+ * A running workspace as a machine: `connect` starts the LibraOS Next server inside through
+ * `workspace exec` and forwards its port to the Engine computer's loopback; `disconnect` ends the
+ * forward and stops that server; `status` only reads whether the forward is held.
+ */
+export const AgentdWorkspaceMachineInput = Schema.Struct({
+  name: AgentdWorkspaceName,
+  action: Schema.Literals(["connect", "disconnect", "status"]),
+});
+export type AgentdWorkspaceMachineInput = typeof AgentdWorkspaceMachineInput.Type;
+
+export const AgentdWorkspaceMachine = Schema.Union([
+  /**
+   * `httpBaseUrl` is on the loopback of the computer running Engine; `pairingToken` is the inside
+   * server's one-time pairing code for adding it as an environment.
+   */
+  Schema.Struct({
+    kind: Schema.Literal("connected"),
+    name: AgentdWorkspaceName,
+    httpBaseUrl: Schema.String,
+    pairingToken: Schema.String,
+    remotePort: AgentdWorkspacePortNumber,
+  }),
+  /** `httpBaseUrl` while this server holds the forward, else null. */
+  Schema.Struct({
+    kind: Schema.Literal("status"),
+    name: AgentdWorkspaceName,
+    httpBaseUrl: Schema.NullOr(Schema.String),
+  }),
+  Schema.Struct({ kind: Schema.Literal("disconnected"), name: AgentdWorkspaceName }),
+  Schema.Struct({ kind: Schema.Literal("error"), error: AgentdWorkspaceError }),
+]);
+export type AgentdWorkspaceMachine = typeof AgentdWorkspaceMachine.Type;
 
 export const AgentdWorkspaceCredentialItem = Schema.Literals([
   "git-identity",
