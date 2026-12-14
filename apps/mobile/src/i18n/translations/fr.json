@@ -12653,8 +12653,12 @@
   "99d18c196f32dd0e": ["Masquer ", ["tab"]],
   "93e4cb5e21ff0d3c": ["Monter ", ["tab"]],
   "4f64e3b547e31a00": ["Descendre ", ["tab"]],
-  "23a5550362cf1ab2": ["Les notifications arrivent tant que ", ["product"], " est ouvert."],
-  "2e6a07a7d9171845": ["Les notifications nécessitent ", ["product"], " dans ce build de l’app."],
+  "707efc4d8ddae748": [
+    "Connectez-vous à votre compte LibraOS pour recevoir des notifications quand ",
+    ["product"],
+    " est fermée. D'ici là, elles arrivent tant qu'elle est ouverte."
+  ],
+  "f06736f577b23af6": "Se connecter à LibraOS",
   "ef321515d35aa916": "Installez un build plus récent de l’app pour activer les notifications",
   "a4003c18149ab034": "Les notifications des agents ne sont pas disponibles sur cette plateforme.",
   "d54834c9ff78cc32": "Impossible de désactiver les mises à jour de l’activité des agents.",
@@ -14043,7 +14047,6 @@
   "174b19f6aab1b13f": "La connexion n’a pas été approuvée.",
   "adaecc6c9109dcb7": "Cet appareil a été déconnecté de votre compte LibraOS. Connectez-vous à nouveau.",
   "821e6fcdec84ff7e": "LibraOS n’a pas pu terminer la connexion. Réessayez.",
-  "f06736f577b23af6": "Se connecter à LibraOS",
   "a053db9b0952e00b": "Rouvrir LibraOS",
   "10455d86a7958f3d": "Vos ordinateurs",
   "3afd82f38c67ae75": "Tous vos ordinateurs sont dans l’app",

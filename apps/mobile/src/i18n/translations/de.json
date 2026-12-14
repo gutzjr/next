@@ -12619,8 +12619,12 @@
   "99d18c196f32dd0e": [["tab"], " ausblenden"],
   "93e4cb5e21ff0d3c": [["tab"], " nach oben verschieben"],
   "4f64e3b547e31a00": [["tab"], " nach unten verschieben"],
-  "23a5550362cf1ab2": ["Benachrichtigungen kommen an, solange ", ["product"], " geöffnet ist."],
-  "2e6a07a7d9171845": ["Benachrichtigungen erfordern ", ["product"], " in diesem App-Build."],
+  "707efc4d8ddae748": [
+    "Melde dich bei deinem LibraOS-Konto an, um Benachrichtigungen zu erhalten, wenn ",
+    ["product"],
+    " geschlossen ist. Bis dahin kommen sie nur, solange die App geöffnet ist."
+  ],
+  "f06736f577b23af6": "Bei LibraOS anmelden",
   "ef321515d35aa916": "Installiere einen neueren App-Build, um Benachrichtigungen zu aktivieren",
   "a4003c18149ab034": "Agenten-Benachrichtigungen sind auf dieser Plattform nicht verfügbar.",
   "d54834c9ff78cc32": "Updates zur Agentenaktivität konnten nicht deaktiviert werden.",
@@ -14028,7 +14032,6 @@
   "174b19f6aab1b13f": "Die Anmeldung wurde nicht bestätigt.",
   "adaecc6c9109dcb7": "Dieses Gerät wurde von deinem LibraOS-Konto abgemeldet. Melde dich erneut an.",
   "821e6fcdec84ff7e": "LibraOS konnte die Anmeldung nicht abschließen. Versuche es erneut.",
-  "f06736f577b23af6": "Bei LibraOS anmelden",
   "a053db9b0952e00b": "LibraOS erneut öffnen",
   "10455d86a7958f3d": "Deine Computer",
   "3afd82f38c67ae75": "Alle deine Computer sind in der App",
