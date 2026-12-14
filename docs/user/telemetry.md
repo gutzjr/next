@@ -6,7 +6,8 @@ PostHog and fetches nothing from upstream's servers.
 
 The app still uses the network. Some requests start on their own: it checks which
 providers are installed and signed in, and checks for provider updates unless you turn
-that setting off. Listing, installing or removing Skills can fetch `catalog.json` from `libraos/skills` at `raw.githubusercontent.com`, normally no more than once every 24 hours for each server. Installing a Skill also fetches its source repository's file listing from `api.github.com` and its files from `raw.githubusercontent.com`. GitHub receives the server's outgoing IP address, the request time and the requested paths, along with HTTP headers including a User-Agent and tracing identifiers. An administrator can block these requests with the [managed policy](./managed-policy.md) limit `skillCatalog: false`. The rest follow from what you do: your
+that setting off. The desktop app checks the `libraos/next` releases on GitHub for app
+updates ([Updating](./updating.md#update-the-desktop-app)). Listing, installing or removing Skills can fetch `catalog.json` from `libraos/skills` at `raw.githubusercontent.com`, normally no more than once every 24 hours for each server. Installing a Skill also fetches its source repository's file listing from `api.github.com` and its files from `raw.githubusercontent.com`. GitHub receives the server's outgoing IP address, the request time and the requested paths, along with HTTP headers including a User-Agent and tracing identifiers. An administrator can block these requests with the [managed policy](./managed-policy.md) limit `skillCatalog: false`. The rest follow from what you do: your
 providers' CLIs talking to their vendors, source control, provider installs, speech
 model downloads, and similar actions.
 
@@ -38,13 +39,20 @@ Each `LIBRAOS_NEXT_` variable on this page can also be written with the earlier
 
 ## Hosted relay and mobile diagnostics
 
-Upstream's hosted relay, its relay connection traces, mobile crash reports and agent
-activity for mobile notifications are not part of LibraOS Next: the releases have no
-relay configured, so none of these are sent.
+Upstream's hosted relay, its relay connection traces and mobile crash reports are not
+part of LibraOS Next: the releases have no hosted relay configured, so none of these are
+sent.
+
+When you sign in to LibraOS and remote access is on, the server tells the LibraOS
+Console what its agents are doing, so the phones signed in to your account can show it:
+for each thread, the project and thread titles, the model, its state and a short status
+line. A computer whose remote access is off sends the Console none of this.
 
 The LibraOS Next phone apps send nothing by default: no analytics, crash reports or
-traces. They talk only to the computers you pair them with. Notifications arrive while
-the app is open.
+traces. They talk only to the computers you pair them with and, once you sign in to
+LibraOS on the phone, to the LibraOS Console, which lists your computers and registers
+the phone for notifications. Without that sign-in, notifications arrive while the app is
+open.
 
 ## Export diagnostics to your own receiver
 

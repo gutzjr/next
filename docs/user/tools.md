@@ -7,6 +7,11 @@ never into settings.json. You can also edit the environment's `<libraos-home>/us
 (`~/.agentd-desktop/userdata/settings.json` by default) yourself. LibraOS Next reads the file as soon as it's saved.
 Agent sessions get the change when they next start.
 
+> Note: The agent tools that add servers and ask for keys (`mcp_server_update` and
+> `request_secret`) are off by default, so asking an agent works only on an environment with
+> `"enableAgentOrchestrationTools": true` in that settings.json. Settings → Tools and the file
+> are not affected.
+
 **Found in your agents** in Settings → Tools lists the servers Claude, Codex, Grok Build, Kiro,
 Antigravity and fx load from their own config files on that environment. **Add** copies one
 into LibraOS Next's list, so every agent gets it. `${NAME}` references come along; keys and other values
