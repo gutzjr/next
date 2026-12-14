@@ -1,5 +1,6 @@
 import {
   EnvironmentId,
+  type AgentdWorkspaceMachine,
   type AgentdWorkspacePorts,
   type AgentdWorkspaceSession,
 } from "@t3tools/contracts";
@@ -13,7 +14,7 @@ const LINK = "http://127.0.0.1:41234/login?code=0123456789abcdef0123456789abcdef
 
 const fake = vi.hoisted(() => ({
   primary: "env-here" as string,
-  answers: [] as Array<AgentdWorkspaceSession | AgentdWorkspacePorts>,
+  answers: [] as Array<AgentdWorkspaceSession | AgentdWorkspacePorts | AgentdWorkspaceMachine>,
   run: vi.fn(),
   // The desktop app's launcher of links in the system browser.
   openExternal: vi.fn<(url: string) => Promise<boolean>>(),
@@ -28,10 +29,12 @@ vi.mock("~/lib/agentdState", async () => {
       workspaceSession: { permissionAtom: () => allowed },
       workspaceCredential: { permissionAtom: () => denied },
       workspacePorts: {},
+      workspaceMachine: { permissionAtom: () => allowed },
     },
   };
 });
 vi.mock("~/state/use-atom-command", () => ({ useAtomCommand: () => fake.run }));
+vi.mock("~/connection/onboarding", () => ({ connectPairing: {} }));
 vi.mock("~/state/environments", () => ({ usePrimaryEnvironmentId: () => fake.primary }));
 vi.mock("~/state/server", async () => {
   const { Atom } = await import("effect/reactivity");
@@ -51,16 +54,23 @@ import { AgentdWorkspaceAccess } from "./AgentdWorkspaceAccess";
 const here = EnvironmentId.make("env-here");
 
 function setup(
-  answers: Array<AgentdWorkspaceSession | AgentdWorkspacePorts>,
+  answers: Array<AgentdWorkspaceSession | AgentdWorkspacePorts | AgentdWorkspaceMachine>,
   primary = "env-here",
 ) {
   fake.primary = primary;
   fake.answers = answers;
   fake.openExternal.mockReset().mockResolvedValue(true);
-  fake.run.mockReset().mockImplementation(async () => ({
-    _tag: "Success",
-    value: fake.answers.shift() ?? { kind: "closed" },
-  }));
+  fake.run
+    .mockReset()
+    .mockImplementation(
+      async (call: { input?: { action?: string }; host?: string; pairingCode?: string }) => {
+        // The machine button's read on mount, and adding the environment it connects.
+        if (call.input?.action === "status")
+          return { _tag: "Success", value: { kind: "status", name: "dev", httpBaseUrl: null } };
+        if (call.host !== undefined) return { _tag: "Success", value: "env-workspace" };
+        return { _tag: "Success", value: fake.answers.shift() ?? { kind: "closed" } };
+      },
+    );
 }
 
 const ADDRESS = "127.0.0.1:41234";
@@ -201,6 +211,10 @@ it("lists what listens in the workspace, forwards a port, opens it and stops", a
   ]);
   using _open = stubOpen();
   await using _screen = await render(<AgentdWorkspaceAccess environmentId={here} name="dev" />);
+  // A page, even on a loopback address, is never given the inside server's pairing code.
+  await expect
+    .element(page.getByRole("button", { name: "Connect as machine" }))
+    .not.toBeInTheDocument();
   await page.getByRole("button", { name: "Ports", exact: true }).click();
   expect(fake.run).toHaveBeenLastCalledWith({
     environmentId: here,
@@ -255,4 +269,44 @@ it("offers no Ports where the forward would listen on another computer", async (
   await using _screen = await render(<AgentdWorkspaceAccess environmentId={here} name="dev" />);
   await expect.element(page.getByRole("button", { name: "Terminal", exact: true })).toBeVisible();
   await expect.element(page.getByRole("button", { name: "Ports" })).not.toBeInTheDocument();
+});
+
+it("connects the workspace as a machine in the desktop app, adds it, and disconnects", async () => {
+  using _bridge = desktop();
+  setup([
+    {
+      kind: "connected",
+      name: "dev",
+      httpBaseUrl: "http://127.0.0.1:45678",
+      pairingToken: "PAIRCODE123",
+      remotePort: 3773,
+    },
+    { kind: "disconnected", name: "dev" },
+  ]);
+  await using _screen = await render(<AgentdWorkspaceAccess environmentId={here} name="dev" />);
+  await page.getByRole("button", { name: "Connect as machine" }).click();
+  expect(fake.run).toHaveBeenCalledWith({
+    environmentId: here,
+    input: { name: "dev", action: "connect" },
+  });
+  expect(fake.run).toHaveBeenLastCalledWith({
+    host: "http://127.0.0.1:45678",
+    pairingCode: "PAIRCODE123",
+  });
+  await page.getByRole("button", { name: "Disconnect" }).click();
+  expect(fake.run).toHaveBeenLastCalledWith({
+    environmentId: here,
+    input: { name: "dev", action: "disconnect" },
+  });
+  await expect.element(page.getByRole("button", { name: "Connect as machine" })).toBeVisible();
+});
+
+it("shows why a workspace couldn't be connected", async () => {
+  using _bridge = desktop();
+  const message = "Workspace dev is saved, not running. Wake it, then connect again.";
+  setup([{ kind: "error", error: { code: "not_running", message } }]);
+  await using _screen = await render(<AgentdWorkspaceAccess environmentId={here} name="dev" />);
+  await page.getByRole("button", { name: "Connect as machine" }).click();
+  await expect.element(page.getByRole("alert")).toHaveTextContent(message);
+  expect(fake.run.mock.calls.some(([call]) => call.host !== undefined)).toBe(false);
 });

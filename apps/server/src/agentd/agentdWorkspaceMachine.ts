@@ -13,7 +13,7 @@ declare const __T3CODE_BUILD_RELEASE_BASE_URL__: string | undefined;
 declare const __T3CODE_BUILD_CLI_ARCHIVE_SHA256SUMS__: string | undefined;
 
 /** Where this build's server archives are published and their SHA256SUMS lines, as built. */
-export const BUILD_RELEASE = {
+const BUILD_RELEASE = {
   releaseBaseUrl:
     typeof __T3CODE_BUILD_RELEASE_BASE_URL__ === "undefined"
       ? ""
@@ -43,7 +43,7 @@ export function workspaceServerRelease(
 }
 
 /** The workspace's launch record, under `~/.t3/ssh-launch/` beside SSH hosts' own. */
-export const workspaceStateKey = (name: string) => `libraos-workspace-${name}`;
+const workspaceStateKey = (name: string) => `libraos-workspace-${name}`;
 
 /**
  * `sh -s` in the workspace's login shell, so the server gets the PATH tasks get there. Each word
