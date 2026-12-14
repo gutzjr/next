@@ -216,6 +216,23 @@ export function useLibraosGatewayCommands(environmentId: EnvironmentId | null) {
 }
 
 /**
+ * Signs this environment out of LibraOS: the key is removed here at once, without the browser
+ * sign-in that revoking it in LibraOS takes (the Providers panel's Disconnect does that). The status
+ * is read again after, so every view shows signed out; a failure is reported as a toast.
+ */
+export function useLibraosLogOut(environmentId: EnvironmentId | null) {
+  const canLogOut = useAtomValue(
+    libraosGatewayEnvironment.disconnect.permissionAtom(environmentId ?? null),
+  );
+  const disconnect = useAtomCommand(libraosGatewayEnvironment.disconnect);
+  const logOut = async () => {
+    if (environmentId === null || !canLogOut) return;
+    await disconnect({ environmentId, input: {} });
+  };
+  return { canLogOut, logOut };
+}
+
+/**
  * The connected key's balance (null data while none is connected, or Console has no balance to
  * give), read again when the window regains focus; never on a timer.
  */
