@@ -11016,6 +11016,29 @@
   "cff83f587a9f214b": "Personalizar",
   "d2bbafbd1f0b3c3f": "Personalizar",
   "a7c7bf41d6b72f87": "Personalizar requiere acceso de lectura a este entorno.",
+  "29b0c8b068a0766d": [
+    "Esta tarea envía las solicitudes de modelo de ",
+    ["name"],
+    " a través de un proveedor, y no hay ninguno vinculado en este equipo."
+  ],
+  "93aeb4d8d1eeb8de": [
+    "El proveedor de ",
+    ["name"],
+    " está vinculado, pero su clave no se puede usar."
+  ],
+  "794cc05abae67d85": [
+    "Un propietario lo vincula aquí o en",
+    " ",
+    {
+      "t": "Link",
+      "i": 1,
+      "c": "Ajustes → Workers"
+    },
+    ", y luego «Volver a iniciar» ejecuta esta misma tarea."
+  ],
+  "a4041294c608e5de": "Revisar solicitud",
+  "97715699bf760b13": "Vincular proveedor",
+  "6a33b3b66c6e7b3a": "Volver a iniciar",
   "37594e7aadec2c39": "Teléfono",
   "65fd5ba6f3e8d643": "Conectar un teléfono",
   "ffa8fb0b937b12d6": "Esperando tu aprobación",
@@ -11178,11 +11201,40 @@
   "173546e4cd0b9738": ["Espacio de trabajo ", ["name"], " (no se puede alcanzar)"],
   "7649181bd2173f19": "Automático",
   "407be2da15d413bf": "Cloud Workers (sin configurar en este equipo)",
+  "91629bfab54233bf": "la pasarela de esta sesión",
   "5cb47ad633418531": "Your API key",
   "e530c19a5ac4c8c5": "Your subscription",
+  "872b47a2bd286c32": ["Tu pasarela (", ["name"], ")"],
+  "4e04f0940cd54b69": [
+    "El worker en la nube usa ",
+    ["name"],
+    " con su clave de este equipo, guardada solo en memoria para esta tarea. LibraOS factura el tiempo del worker; tu pasarela factura la inferencia."
+  ],
   "9a6aca30c6a5e148": "Claude (Claude Code)",
   "897fafeb05c10f10": "ChatGPT (Codex)",
   "4d9e000b89c5e274": "ChatGPT (Codex): needs a newer LibraOS Engine",
+  "d8127b39b2f24103": [
+    ["name"],
+    " no usa https, así que un worker en la nube no puede enviarle su clave. Elige otro acceso a modelos o ejecuta la tarea en este equipo."
+  ],
+  "7c7bb4c90c53b93c": [
+    ["name"],
+    " no está en el puerto 443, el único que alcanza un worker en la nube. Elige otro acceso a modelos o ejecuta la tarea en este equipo."
+  ],
+  "70f6638d567acf9a": [
+    "La URL de ",
+    ["name"],
+    " incluye un usuario, una contraseña o una consulta, que un worker en la nube no puede llevar. Quítalos en Proveedores o elige otro acceso a modelos."
+  ],
+  "24c1b0306d94b50b": [
+    ["name"],
+    " está en una red privada, que un worker en la nube no puede alcanzar. Elige otro acceso a modelos o ejecuta la tarea en este equipo."
+  ],
+  "71002ce801f9dfdb": [
+    ["name"],
+    " no tiene una clave guardada. Añade su clave en Proveedores o elige otro acceso a modelos."
+  ],
+  "53e1067bfac18e44": "La pasarela de esta sesión ya no está en Proveedores. Elige otro acceso a modelos.",
   "4b4d32d22bdfc4ce": [
     "Se ejecuta en el espacio de trabajo ",
     {
@@ -11552,6 +11604,44 @@
   "f71e59801605bb1b": "El worker está esperando una respuesta, como una solicitud de permiso.",
   "e008e8da0c735c97": "Respóndela en una terminal:",
   "f6eab6b691b252e3": "Respóndela en la sesión propia del worker o en la bandeja de entrada de LibraOS Engine.",
+  "6d516e52b7a27bf3": "LibraOS Engine no cambió el proveedor.",
+  "ea2861cce5d3dce3": [
+    "Una solicitud pide enviar las solicitudes de modelo de los workers de ",
+    ["name"],
+    " a ",
+    ["origin"],
+    "."
+  ],
+  "9db7d54551dc5bf2": [
+    ["requester"],
+    " pide enviar las solicitudes de modelo de los workers de ",
+    ["name"],
+    " a ",
+    ["origin"],
+    "."
+  ],
+  "2bf97d5080fe537c": ["Proveedor de ", ["name"]],
+  "c89c35223b3c64d5": "Déjalo vacío para usar el archivo de clave que indica la solicitud",
+  "debf5b6c11232cad": "Pega la clave del gateway",
+  "4ea05fb126b60f22": ["Vinculado a ", ["origin"], ", pero su clave no se puede usar."],
+  "307da42d95cbae1a": ["Los workers envían las solicitudes de modelo a ", ["origin"], "."],
+  "4246882effe419ea": "Proveedores de workers",
+  "741467515ad8ccf7": "Se aplica a todos los proyectos y repositorios de este equipo.",
+  "86ac580e00b79225": "Usar siempre este proveedor",
+  "647dae9ca2451ec9": "Engine prueba primero el punto de conexión con la clave. Después, todas las tareas lo usan sin preguntar.",
+  "639f42d252e593fc": "Volver a preguntar si cambia el punto de conexión",
+  "20ad3b4bd06a6088": "No cambia nada. Cualquier otro punto de conexión espera aquí la aprobación de un propietario.",
+  "8f16ed6851a95bba": "Rechaza esta solicitud. No cambia nada y la próxima solicitud volverá a preguntar.",
+  "581fe54d5d61dbe4": "Revocar acceso",
+  "3bba7e4f43d61869": "Los workers vuelven a usar el inicio de sesión propio de la herramienta.",
+  "9f9df99211b7ef1d": "Punto de conexión",
+  "4fb1cb70618c4301": "Clave",
+  "1ef45e053fb91fd5": "Probando…",
+  "17661216eb33afb6": "Solo quien puede administrar LibraOS Engine en este equipo puede cambiar los proveedores.",
+  "8b8f9beb8a077139": "Los workers usan el inicio de sesión propio de esta herramienta.",
+  "5a3b62863a23b1bf": "Hay una solicitud esperando a un propietario.",
+  "e39a57514be028e9": "Revisar",
+  "8536c096408c9e01": "Cambiar",
   "3613879d62ba2c8f": "Workers en segundo plano: listos",
   "81bec8a007245a51": [
     "Faltan Skills de LibraOS Engine: ",
@@ -11781,6 +11871,11 @@
   "14c474b6b9e6b6fd": "Sign in to LibraOS or connect the LibraOS Gateway to use LibraOS models.",
   "7808f9519f95cfc8": "Set up your ChatGPT plan, or choose another model access.",
   "7e313bea22f2e699": "Set up your Claude plan, or choose another model access.",
+  "93b81f20fdc13a83": [
+    "Un worker en la nube no puede usar ",
+    ["name"],
+    ". Elige otro acceso a modelos o ejecuta la tarea en este equipo."
+  ],
   "4384f2eb21265694": "Choose a worker. The default is set in LibraOS Engine.",
   "f201db6d6e34106a": "Git no tiene nombre ni correo en este equipo, así que un worker no puede hacer commit de su trabajo.",
   "a178df6ab434e9c6": "No hay suficientes créditos de LibraOS para Cloud Workers. Compra créditos o ejecuta esta tarea en esta máquina.",
@@ -11795,6 +11890,7 @@
   "40aad53fa20ba2d0": ["time limit ", ["minutes"], " min"],
   "62eb48b060220f8e": "your ChatGPT plan",
   "9dc7d4462be0ac0b": "your Claude plan",
+  "2d9c6820fc3f5728": ["tu pasarela ", ["name"]],
   "0c77d16224a4eecc": "your API key",
   "8dd91c2d17198e18": ["check: ", ["check"]],
   "bc67f00fee4e1d27": "no check",
@@ -15891,7 +15987,6 @@
   "ae4eb2ca628bb63e": "Uno por línea o separados por comas",
   "2324770ba91371ac": "URL del punto de conexión",
   "68344050bb5b3a8e": "Formato",
-  "4fb1cb70618c4301": "Clave",
   "2e60ae63debbd25c": "Clave (opcional)",
   "3c749b1cb746ce63": "¿Qué agentes deben usar esta puerta de enlace?",
   "ef9e31c104663328": "La clave se queda en este entorno. Sus modelos se leen de la lista de modelos del endpoint.",
@@ -22257,7 +22352,6 @@
   "10a7763852ff7d44": "How we handle your data. Usage data is off unless an analytics endpoint is configured.",
   "839480a750be0623": ["Cómo tratamos tus datos. ", ["telemetryOff"]],
   "40afb9f1bf13dba7": "Avisos de las dependencias, recursos y herramientas opcionales que usa LibraOS Next.",
-  "e39a57514be028e9": "Revisar",
   "7c0512387c3a42ea": "Estable",
   "3476687eaa175b32": "Nightly",
   "0dde92a0e2d0258a": "Última",
@@ -25968,64 +26062,5 @@
   "8a7fde7c3ead39fc": "Guía de revisión lista",
   "6d7f7e9d1c304fbf": "Falló la guía de revisión",
   "3c0251c48f1b09b1": "Abrir guía",
-  "f105ebba00bd4f07": "No se pudo iniciar una guía de revisión",
-  "29b0c8b068a0766d": [
-    "Esta tarea envía las solicitudes de modelo de ",
-    ["name"],
-    " a través de un proveedor, y no hay ninguno vinculado en este equipo."
-  ],
-  "93aeb4d8d1eeb8de": [
-    "El proveedor de ",
-    ["name"],
-    " está vinculado, pero su clave no se puede usar."
-  ],
-  "794cc05abae67d85": [
-    "Un propietario lo vincula aquí o en",
-    " ",
-    {
-      "t": "Link",
-      "i": 1,
-      "c": "Ajustes → Workers"
-    },
-    ", y luego «Volver a iniciar» ejecuta esta misma tarea."
-  ],
-  "a4041294c608e5de": "Revisar solicitud",
-  "97715699bf760b13": "Vincular proveedor",
-  "6a33b3b66c6e7b3a": "Volver a iniciar",
-  "6d516e52b7a27bf3": "LibraOS Engine no cambió el proveedor.",
-  "ea2861cce5d3dce3": [
-    "Una solicitud pide enviar las solicitudes de modelo de los workers de ",
-    ["name"],
-    " a ",
-    ["origin"],
-    "."
-  ],
-  "9db7d54551dc5bf2": [
-    ["requester"],
-    " pide enviar las solicitudes de modelo de los workers de ",
-    ["name"],
-    " a ",
-    ["origin"],
-    "."
-  ],
-  "2bf97d5080fe537c": ["Proveedor de ", ["name"]],
-  "c89c35223b3c64d5": "Déjalo vacío para usar el archivo de clave que indica la solicitud",
-  "debf5b6c11232cad": "Pega la clave del gateway",
-  "4ea05fb126b60f22": ["Vinculado a ", ["origin"], ", pero su clave no se puede usar."],
-  "307da42d95cbae1a": ["Los workers envían las solicitudes de modelo a ", ["origin"], "."],
-  "4246882effe419ea": "Proveedores de workers",
-  "741467515ad8ccf7": "Se aplica a todos los proyectos y repositorios de este equipo.",
-  "86ac580e00b79225": "Usar siempre este proveedor",
-  "647dae9ca2451ec9": "Engine prueba primero el punto de conexión con la clave. Después, todas las tareas lo usan sin preguntar.",
-  "639f42d252e593fc": "Volver a preguntar si cambia el punto de conexión",
-  "20ad3b4bd06a6088": "No cambia nada. Cualquier otro punto de conexión espera aquí la aprobación de un propietario.",
-  "8f16ed6851a95bba": "Rechaza esta solicitud. No cambia nada y la próxima solicitud volverá a preguntar.",
-  "581fe54d5d61dbe4": "Revocar acceso",
-  "3bba7e4f43d61869": "Los workers vuelven a usar el inicio de sesión propio de la herramienta.",
-  "9f9df99211b7ef1d": "Punto de conexión",
-  "1ef45e053fb91fd5": "Probando…",
-  "17661216eb33afb6": "Solo quien puede administrar LibraOS Engine en este equipo puede cambiar los proveedores.",
-  "8b8f9beb8a077139": "Los workers usan el inicio de sesión propio de esta herramienta.",
-  "5a3b62863a23b1bf": "Hay una solicitud esperando a un propietario.",
-  "8536c096408c9e01": "Cambiar"
+  "f105ebba00bd4f07": "No se pudo iniciar una guía de revisión"
 }

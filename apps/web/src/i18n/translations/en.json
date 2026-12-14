@@ -10866,6 +10866,25 @@
   "cff83f587a9f214b": "Customize",
   "d2bbafbd1f0b3c3f": "Customize",
   "a7c7bf41d6b72f87": "Customize requires read access to this environment.",
+  "29b0c8b068a0766d": [
+    "This task sends ",
+    ["name"],
+    "’s model requests through a provider, and none is bound on this computer."
+  ],
+  "93aeb4d8d1eeb8de": [["name"], "’s provider is bound, but its key can’t be used."],
+  "794cc05abae67d85": [
+    "An owner binds it here or in",
+    " ",
+    {
+      "t": "Link",
+      "i": 1,
+      "c": "Settings → Workers"
+    },
+    ", then Start again runs this same task."
+  ],
+  "a4041294c608e5de": "Review request",
+  "97715699bf760b13": "Bind provider",
+  "6a33b3b66c6e7b3a": "Start again",
   "37594e7aadec2c39": "Phone",
   "65fd5ba6f3e8d643": "Connect a phone",
   "ffa8fb0b937b12d6": "Waiting for your approval",
@@ -11028,11 +11047,39 @@
   "173546e4cd0b9738": ["Workspace ", ["name"], " (can’t be reached)"],
   "7649181bd2173f19": "Automatic",
   "407be2da15d413bf": "Cloud Workers (not set up on this machine)",
+  "91629bfab54233bf": "this session’s gateway",
   "5cb47ad633418531": "Your API key",
   "e530c19a5ac4c8c5": "Your subscription",
+  "872b47a2bd286c32": ["Your gateway (", ["name"], ")"],
+  "4e04f0940cd54b69": [
+    "The cloud worker uses ",
+    ["name"],
+    " with its key from this computer, kept in memory only for this task. LibraOS bills worker time; your gateway bills inference."
+  ],
   "9a6aca30c6a5e148": "Claude (Claude Code)",
   "897fafeb05c10f10": "ChatGPT (Codex)",
   "4d9e000b89c5e274": "ChatGPT (Codex): needs a newer LibraOS Engine",
+  "d8127b39b2f24103": [
+    ["name"],
+    " doesn’t use https, so a cloud worker can’t send its key to it. Choose other model access, or run the task on this computer."
+  ],
+  "7c7bb4c90c53b93c": [
+    ["name"],
+    " isn’t on port 443, the only port a cloud worker can reach. Choose other model access, or run the task on this computer."
+  ],
+  "70f6638d567acf9a": [
+    ["name"],
+    "’s URL holds a user name, password or query, which a cloud worker can’t carry. Remove it in Providers, or choose other model access."
+  ],
+  "24c1b0306d94b50b": [
+    ["name"],
+    " is on a private network, which a cloud worker can’t reach. Choose other model access, or run the task on this computer."
+  ],
+  "71002ce801f9dfdb": [
+    ["name"],
+    " has no key saved. Add its key in Providers, or choose other model access."
+  ],
+  "53e1067bfac18e44": "This session’s gateway is no longer in Providers. Choose other model access.",
   "4b4d32d22bdfc4ce": [
     "Runs in workspace ",
     {
@@ -11402,6 +11449,44 @@
   "f71e59801605bb1b": "The worker is waiting for an answer, such as a permission prompt.",
   "e008e8da0c735c97": "Answer it in a terminal:",
   "f6eab6b691b252e3": "Answer it in the worker's own session, or in LibraOS Engine's Inbox.",
+  "6d516e52b7a27bf3": "LibraOS Engine did not change the provider.",
+  "ea2861cce5d3dce3": [
+    "A request asks to send ",
+    ["name"],
+    " workers’ model requests to ",
+    ["origin"],
+    "."
+  ],
+  "9db7d54551dc5bf2": [
+    ["requester"],
+    " asks to send ",
+    ["name"],
+    " workers’ model requests to ",
+    ["origin"],
+    "."
+  ],
+  "2bf97d5080fe537c": [["name"], " provider"],
+  "c89c35223b3c64d5": "Leave empty to use the key file the request names",
+  "debf5b6c11232cad": "Paste the gateway key",
+  "4ea05fb126b60f22": ["Bound to ", ["origin"], ", but its key can’t be used."],
+  "307da42d95cbae1a": ["Workers send model requests to ", ["origin"], "."],
+  "4246882effe419ea": "Worker providers",
+  "741467515ad8ccf7": "This applies to every project and repository on this computer.",
+  "86ac580e00b79225": "Always use this provider",
+  "647dae9ca2451ec9": "Engine tests the endpoint with the key first. Then every task uses it without asking.",
+  "639f42d252e593fc": "Ask again if the endpoint changes",
+  "20ad3b4bd06a6088": "Nothing changes. Any other endpoint waits for an owner’s approval here.",
+  "8f16ed6851a95bba": "Turn this request down. Nothing changes, and the next request asks again.",
+  "581fe54d5d61dbe4": "Revoke access",
+  "3bba7e4f43d61869": "Workers go back to the tool’s own sign-in.",
+  "9f9df99211b7ef1d": "Endpoint",
+  "4fb1cb70618c4301": "Key",
+  "1ef45e053fb91fd5": "Testing…",
+  "17661216eb33afb6": "Only someone who can manage this computer’s LibraOS Engine can change providers.",
+  "8b8f9beb8a077139": "Workers use this tool’s own sign-in.",
+  "5a3b62863a23b1bf": "A request is waiting for an owner.",
+  "e39a57514be028e9": "Review",
+  "8536c096408c9e01": "Change",
   "3613879d62ba2c8f": "Background workers: Ready",
   "81bec8a007245a51": [
     "LibraOS Engine Skills are missing: ",
@@ -11627,6 +11712,11 @@
   "14c474b6b9e6b6fd": "Sign in to LibraOS or connect the LibraOS Gateway to use LibraOS models.",
   "7808f9519f95cfc8": "Set up your ChatGPT plan, or choose another model access.",
   "7e313bea22f2e699": "Set up your Claude plan, or choose another model access.",
+  "93b81f20fdc13a83": [
+    "A cloud worker can’t use ",
+    ["name"],
+    ". Choose other model access, or run the task on this computer."
+  ],
   "4384f2eb21265694": "Choose a worker. The default is set in LibraOS Engine.",
   "f201db6d6e34106a": "Git has no name or email on this computer, so a worker can’t commit its work.",
   "a178df6ab434e9c6": "There aren’t enough LibraOS credits for Cloud Workers. Buy credits, or run this task on this machine.",
@@ -11641,6 +11731,7 @@
   "40aad53fa20ba2d0": ["time limit ", ["minutes"], " min"],
   "62eb48b060220f8e": "your ChatGPT plan",
   "9dc7d4462be0ac0b": "your Claude plan",
+  "2d9c6820fc3f5728": ["your gateway ", ["name"]],
   "0c77d16224a4eecc": "your API key",
   "8dd91c2d17198e18": ["check: ", ["check"]],
   "bc67f00fee4e1d27": "no check",
@@ -15665,7 +15756,6 @@
   "ae4eb2ca628bb63e": "One per line, or separated by commas",
   "2324770ba91371ac": "Endpoint URL",
   "68344050bb5b3a8e": "Format",
-  "4fb1cb70618c4301": "Key",
   "2e60ae63debbd25c": "Key (optional)",
   "3c749b1cb746ce63": "Which agents should use this gateway?",
   "ef9e31c104663328": "The key stays on this environment. Its models are read from the endpoint's model list.",
@@ -22016,7 +22106,6 @@
   "10a7763852ff7d44": "How we handle your data. Usage data is off unless an analytics endpoint is configured.",
   "839480a750be0623": ["How we handle your data. ", ["telemetryOff"]],
   "40afb9f1bf13dba7": "Notices for dependencies, assets, and optional tools used by LibraOS Next.",
-  "e39a57514be028e9": "Review",
   "7c0512387c3a42ea": "Stable",
   "3476687eaa175b32": "Nightly",
   "0dde92a0e2d0258a": "Latest",
@@ -25659,60 +25748,5 @@
   "8a7fde7c3ead39fc": "Review guide ready",
   "6d7f7e9d1c304fbf": "Review guide failed",
   "3c0251c48f1b09b1": "Open guide",
-  "f105ebba00bd4f07": "Could not start a review guide",
-  "29b0c8b068a0766d": [
-    "This task sends ",
-    ["name"],
-    "’s model requests through a provider, and none is bound on this computer."
-  ],
-  "93aeb4d8d1eeb8de": [["name"], "’s provider is bound, but its key can’t be used."],
-  "794cc05abae67d85": [
-    "An owner binds it here or in",
-    " ",
-    {
-      "t": "Link",
-      "i": 1,
-      "c": "Settings → Workers"
-    },
-    ", then Start again runs this same task."
-  ],
-  "a4041294c608e5de": "Review request",
-  "97715699bf760b13": "Bind provider",
-  "6a33b3b66c6e7b3a": "Start again",
-  "6d516e52b7a27bf3": "LibraOS Engine did not change the provider.",
-  "ea2861cce5d3dce3": [
-    "A request asks to send ",
-    ["name"],
-    " workers’ model requests to ",
-    ["origin"],
-    "."
-  ],
-  "9db7d54551dc5bf2": [
-    ["requester"],
-    " asks to send ",
-    ["name"],
-    " workers’ model requests to ",
-    ["origin"],
-    "."
-  ],
-  "2bf97d5080fe537c": [["name"], " provider"],
-  "c89c35223b3c64d5": "Leave empty to use the key file the request names",
-  "debf5b6c11232cad": "Paste the gateway key",
-  "4ea05fb126b60f22": ["Bound to ", ["origin"], ", but its key can’t be used."],
-  "307da42d95cbae1a": ["Workers send model requests to ", ["origin"], "."],
-  "4246882effe419ea": "Worker providers",
-  "741467515ad8ccf7": "This applies to every project and repository on this computer.",
-  "86ac580e00b79225": "Always use this provider",
-  "647dae9ca2451ec9": "Engine tests the endpoint with the key first. Then every task uses it without asking.",
-  "639f42d252e593fc": "Ask again if the endpoint changes",
-  "20ad3b4bd06a6088": "Nothing changes. Any other endpoint waits for an owner’s approval here.",
-  "8f16ed6851a95bba": "Turn this request down. Nothing changes, and the next request asks again.",
-  "581fe54d5d61dbe4": "Revoke access",
-  "3bba7e4f43d61869": "Workers go back to the tool’s own sign-in.",
-  "9f9df99211b7ef1d": "Endpoint",
-  "1ef45e053fb91fd5": "Testing…",
-  "17661216eb33afb6": "Only someone who can manage this computer’s LibraOS Engine can change providers.",
-  "8b8f9beb8a077139": "Workers use this tool’s own sign-in.",
-  "5a3b62863a23b1bf": "A request is waiting for an owner.",
-  "8536c096408c9e01": "Change"
+  "f105ebba00bd4f07": "Could not start a review guide"
 }

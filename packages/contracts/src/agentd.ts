@@ -1,6 +1,7 @@
 import * as Schema from "effect/Schema";
 
 import { AgentdBackupFileName } from "./assets.ts";
+import { CustomGatewayId } from "./customGateway.ts";
 
 // agentd is the authority for tasks, approvals and workers; these are its `--json` answers as the
 // server reads them and the shapes it serves. Fields agentd may leave out are optional or null.
@@ -980,6 +981,8 @@ export const AgentdCloudTaskInput = Schema.Struct({
     modelAccess: AgentdCloudModelAccess,
     anthropicKeyFile: Schema.optionalKey(AgentdCloudKeyFile),
     openaiKeyFile: Schema.optionalKey(AgentdCloudKeyFile),
+    /** With byok instead of key files: the custom gateway whose URL, format and key the job uses. */
+    gateway: Schema.optionalKey(CustomGatewayId),
     /** With subscription: the plan, and the file that overrides its configured one for this task. */
     plan: Schema.optionalKey(AgentdCloudPlan),
     claudeTokenFile: Schema.optionalKey(AgentdCloudKeyFile),

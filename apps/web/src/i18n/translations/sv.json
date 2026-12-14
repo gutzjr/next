@@ -10951,6 +10951,29 @@
   "cff83f587a9f214b": "Anpassa",
   "d2bbafbd1f0b3c3f": "Anpassa",
   "a7c7bf41d6b72f87": "Anpassa kräver läsåtkomst till den här miljön.",
+  "29b0c8b068a0766d": [
+    "Den här uppgiften skickar modellförfrågningar från ",
+    ["name"],
+    " via en leverantör, och ingen är kopplad på den här datorn."
+  ],
+  "93aeb4d8d1eeb8de": [
+    "Leverantören för ",
+    ["name"],
+    " är kopplad, men dess nyckel kan inte användas."
+  ],
+  "794cc05abae67d85": [
+    "En ägare kopplar den här eller i",
+    " ",
+    {
+      "t": "Link",
+      "i": 1,
+      "c": "Inställningar → Workers"
+    },
+    ", och sedan kör ”Starta igen” samma uppgift."
+  ],
+  "a4041294c608e5de": "Granska begäran",
+  "97715699bf760b13": "Koppla leverantör",
+  "6a33b3b66c6e7b3a": "Starta igen",
   "37594e7aadec2c39": "Telefon",
   "65fd5ba6f3e8d643": "Anslut en telefon",
   "ffa8fb0b937b12d6": "Väntar på ditt godkännande",
@@ -11113,11 +11136,40 @@
   "173546e4cd0b9738": ["Arbetsyta ", ["name"], " (går inte att nå)"],
   "7649181bd2173f19": "Automatisk",
   "407be2da15d413bf": "Cloud Workers (inte konfigurerade på den här datorn)",
+  "91629bfab54233bf": "sessionens gateway",
   "5cb47ad633418531": "Your API key",
   "e530c19a5ac4c8c5": "Your subscription",
+  "872b47a2bd286c32": ["Din gateway (", ["name"], ")"],
+  "4e04f0940cd54b69": [
+    "Molnworkern använder ",
+    ["name"],
+    " med dess nyckel från den här datorn, som bara hålls i minnet för den här uppgiften. LibraOS debiterar workertiden; din gateway debiterar inferensen."
+  ],
   "9a6aca30c6a5e148": "Claude (Claude Code)",
   "897fafeb05c10f10": "ChatGPT (Codex)",
   "4d9e000b89c5e274": "ChatGPT (Codex): needs a newer LibraOS Engine",
+  "d8127b39b2f24103": [
+    ["name"],
+    " använder inte https, så en molnworker kan inte skicka sin nyckel dit. Välj annan modellåtkomst, eller kör uppgiften på den här datorn."
+  ],
+  "7c7bb4c90c53b93c": [
+    ["name"],
+    " ligger inte på port 443, den enda port en molnworker når. Välj annan modellåtkomst, eller kör uppgiften på den här datorn."
+  ],
+  "70f6638d567acf9a": [
+    "URL:en för ",
+    ["name"],
+    " innehåller ett användarnamn, lösenord eller en fråga, som en molnworker inte kan bära. Ta bort det under Leverantörer, eller välj annan modellåtkomst."
+  ],
+  "24c1b0306d94b50b": [
+    ["name"],
+    " ligger i ett privat nätverk, som en molnworker inte når. Välj annan modellåtkomst, eller kör uppgiften på den här datorn."
+  ],
+  "71002ce801f9dfdb": [
+    ["name"],
+    " har ingen sparad nyckel. Lägg till nyckeln under Leverantörer, eller välj annan modellåtkomst."
+  ],
+  "53e1067bfac18e44": "Sessionens gateway finns inte längre under Leverantörer. Välj annan modellåtkomst.",
   "4b4d32d22bdfc4ce": [
     "Körs i arbetsytan ",
     {
@@ -11487,6 +11539,44 @@
   "f71e59801605bb1b": "Arbetaren väntar på ett svar, till exempel en behörighetsfråga.",
   "e008e8da0c735c97": "Svara i en terminal:",
   "f6eab6b691b252e3": "Svara i arbetarens egen session eller i LibraOS Engines inkorg.",
+  "6d516e52b7a27bf3": "LibraOS Engine ändrade inte leverantören.",
+  "ea2861cce5d3dce3": [
+    "En begäran vill skicka modellförfrågningar från ",
+    ["name"],
+    "-workers till ",
+    ["origin"],
+    "."
+  ],
+  "9db7d54551dc5bf2": [
+    ["requester"],
+    " vill skicka modellförfrågningar från ",
+    ["name"],
+    "-workers till ",
+    ["origin"],
+    "."
+  ],
+  "2bf97d5080fe537c": ["Leverantör för ", ["name"]],
+  "c89c35223b3c64d5": "Lämna tomt för att använda nyckelfilen som begäran anger",
+  "debf5b6c11232cad": "Klistra in gatewaynyckeln",
+  "4ea05fb126b60f22": ["Kopplad till ", ["origin"], ", men dess nyckel kan inte användas."],
+  "307da42d95cbae1a": ["Workers skickar modellförfrågningar till ", ["origin"], "."],
+  "4246882effe419ea": "Leverantörer för workers",
+  "741467515ad8ccf7": "Det gäller alla projekt och repositorier på den här datorn.",
+  "86ac580e00b79225": "Använd alltid den här leverantören",
+  "647dae9ca2451ec9": "Engine testar först slutpunkten med nyckeln. Sedan använder varje uppgift den utan att fråga.",
+  "639f42d252e593fc": "Fråga igen om slutpunkten ändras",
+  "20ad3b4bd06a6088": "Inget ändras. Alla andra slutpunkter väntar här på en ägares godkännande.",
+  "8f16ed6851a95bba": "Avböj den här begäran. Inget ändras, och nästa begäran frågar igen.",
+  "581fe54d5d61dbe4": "Återkalla åtkomst",
+  "3bba7e4f43d61869": "Workers går tillbaka till verktygets egen inloggning.",
+  "9f9df99211b7ef1d": "Slutpunkt",
+  "4fb1cb70618c4301": "Nyckel",
+  "1ef45e053fb91fd5": "Testar…",
+  "17661216eb33afb6": "Bara den som får hantera LibraOS Engine på den här datorn kan ändra leverantörer.",
+  "8b8f9beb8a077139": "Workers använder verktygets egen inloggning.",
+  "5a3b62863a23b1bf": "En begäran väntar på en ägare.",
+  "e39a57514be028e9": "Granska",
+  "8536c096408c9e01": "Ändra",
   "3613879d62ba2c8f": "Bakgrundsworkers: Redo",
   "81bec8a007245a51": ["LibraOS Engine-Skills saknas: ", ["skills"], ". Workers startar ändå."],
   "defa26e58105346d": "Bakgrundsworkers: Konfigurationen misslyckades",
@@ -11712,6 +11802,11 @@
   "14c474b6b9e6b6fd": "Sign in to LibraOS or connect the LibraOS Gateway to use LibraOS models.",
   "7808f9519f95cfc8": "Set up your ChatGPT plan, or choose another model access.",
   "7e313bea22f2e699": "Set up your Claude plan, or choose another model access.",
+  "93b81f20fdc13a83": [
+    "En molnworker kan inte använda ",
+    ["name"],
+    ". Välj annan modellåtkomst, eller kör uppgiften på den här datorn."
+  ],
   "4384f2eb21265694": "Choose a worker. The default is set in LibraOS Engine.",
   "f201db6d6e34106a": "Git har inget namn eller ingen e-post på den här datorn, så en worker kan inte committa sitt arbete.",
   "a178df6ab434e9c6": "Det finns inte tillräckligt med LibraOS-krediter för Cloud Workers. Köp krediter, eller kör den här uppgiften på den här datorn.",
@@ -11726,6 +11821,7 @@
   "40aad53fa20ba2d0": ["time limit ", ["minutes"], " min"],
   "62eb48b060220f8e": "your ChatGPT plan",
   "9dc7d4462be0ac0b": "your Claude plan",
+  "2d9c6820fc3f5728": ["din gateway ", ["name"]],
   "0c77d16224a4eecc": "your API key",
   "8dd91c2d17198e18": ["check: ", ["check"]],
   "bc67f00fee4e1d27": "no check",
@@ -15809,7 +15905,6 @@
   "ae4eb2ca628bb63e": "En per rad eller avgränsade med kommatecken",
   "2324770ba91371ac": "Slutpunktens URL",
   "68344050bb5b3a8e": "Format",
-  "4fb1cb70618c4301": "Nyckel",
   "2e60ae63debbd25c": "Nyckel (valfritt)",
   "3c749b1cb746ce63": "Vilka agenter ska använda den här gatewayen?",
   "ef9e31c104663328": "Nyckeln stannar i den här miljön. Modellerna läses från slutpunktens modellista.",
@@ -22130,7 +22225,6 @@
   "10a7763852ff7d44": "How we handle your data. Usage data is off unless an analytics endpoint is configured.",
   "839480a750be0623": ["Hur vi hanterar dina data. ", ["telemetryOff"]],
   "40afb9f1bf13dba7": "Meddelanden för beroenden, resurser och valfria verktyg som LibraOS Next använder.",
-  "e39a57514be028e9": "Granska",
   "7c0512387c3a42ea": "Stable",
   "3476687eaa175b32": "Nightly",
   "0dde92a0e2d0258a": "Senaste",
@@ -25799,64 +25893,5 @@
   "8a7fde7c3ead39fc": "Granskningsguiden är klar",
   "6d7f7e9d1c304fbf": "Granskningsguiden misslyckades",
   "3c0251c48f1b09b1": "Öppna guiden",
-  "f105ebba00bd4f07": "Kunde inte starta en granskningsguide",
-  "29b0c8b068a0766d": [
-    "Den här uppgiften skickar modellförfrågningar från ",
-    ["name"],
-    " via en leverantör, och ingen är kopplad på den här datorn."
-  ],
-  "93aeb4d8d1eeb8de": [
-    "Leverantören för ",
-    ["name"],
-    " är kopplad, men dess nyckel kan inte användas."
-  ],
-  "794cc05abae67d85": [
-    "En ägare kopplar den här eller i",
-    " ",
-    {
-      "t": "Link",
-      "i": 1,
-      "c": "Inställningar → Workers"
-    },
-    ", och sedan kör ”Starta igen” samma uppgift."
-  ],
-  "a4041294c608e5de": "Granska begäran",
-  "97715699bf760b13": "Koppla leverantör",
-  "6a33b3b66c6e7b3a": "Starta igen",
-  "6d516e52b7a27bf3": "LibraOS Engine ändrade inte leverantören.",
-  "ea2861cce5d3dce3": [
-    "En begäran vill skicka modellförfrågningar från ",
-    ["name"],
-    "-workers till ",
-    ["origin"],
-    "."
-  ],
-  "9db7d54551dc5bf2": [
-    ["requester"],
-    " vill skicka modellförfrågningar från ",
-    ["name"],
-    "-workers till ",
-    ["origin"],
-    "."
-  ],
-  "2bf97d5080fe537c": ["Leverantör för ", ["name"]],
-  "c89c35223b3c64d5": "Lämna tomt för att använda nyckelfilen som begäran anger",
-  "debf5b6c11232cad": "Klistra in gatewaynyckeln",
-  "4ea05fb126b60f22": ["Kopplad till ", ["origin"], ", men dess nyckel kan inte användas."],
-  "307da42d95cbae1a": ["Workers skickar modellförfrågningar till ", ["origin"], "."],
-  "4246882effe419ea": "Leverantörer för workers",
-  "741467515ad8ccf7": "Det gäller alla projekt och repositorier på den här datorn.",
-  "86ac580e00b79225": "Använd alltid den här leverantören",
-  "647dae9ca2451ec9": "Engine testar först slutpunkten med nyckeln. Sedan använder varje uppgift den utan att fråga.",
-  "639f42d252e593fc": "Fråga igen om slutpunkten ändras",
-  "20ad3b4bd06a6088": "Inget ändras. Alla andra slutpunkter väntar här på en ägares godkännande.",
-  "8f16ed6851a95bba": "Avböj den här begäran. Inget ändras, och nästa begäran frågar igen.",
-  "581fe54d5d61dbe4": "Återkalla åtkomst",
-  "3bba7e4f43d61869": "Workers går tillbaka till verktygets egen inloggning.",
-  "9f9df99211b7ef1d": "Slutpunkt",
-  "1ef45e053fb91fd5": "Testar…",
-  "17661216eb33afb6": "Bara den som får hantera LibraOS Engine på den här datorn kan ändra leverantörer.",
-  "8b8f9beb8a077139": "Workers använder verktygets egen inloggning.",
-  "5a3b62863a23b1bf": "En begäran väntar på en ägare.",
-  "8536c096408c9e01": "Ändra"
+  "f105ebba00bd4f07": "Kunde inte starta en granskningsguide"
 }

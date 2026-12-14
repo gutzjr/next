@@ -11101,6 +11101,25 @@
   "cff83f587a9f214b": "Personnaliser",
   "d2bbafbd1f0b3c3f": "Personnaliser",
   "a7c7bf41d6b72f87": "Personnaliser nécessite un accès en lecture à cet environnement.",
+  "29b0c8b068a0766d": [
+    "Cette tâche envoie les requêtes de modèle de ",
+    ["name"],
+    " via un fournisseur, et aucun n’est lié sur cet ordinateur."
+  ],
+  "93aeb4d8d1eeb8de": ["Le fournisseur de ", ["name"], " est lié, mais sa clé est inutilisable."],
+  "794cc05abae67d85": [
+    "Un propriétaire le lie ici ou dans",
+    " ",
+    {
+      "t": "Link",
+      "i": 1,
+      "c": "Paramètres → Workers"
+    },
+    ", puis « Relancer » exécute cette même tâche."
+  ],
+  "a4041294c608e5de": "Examiner la demande",
+  "97715699bf760b13": "Lier un fournisseur",
+  "6a33b3b66c6e7b3a": "Relancer",
   "37594e7aadec2c39": "Téléphone",
   "65fd5ba6f3e8d643": "Connecter un téléphone",
   "ffa8fb0b937b12d6": "En attente de votre approbation",
@@ -11263,11 +11282,40 @@
   "173546e4cd0b9738": ["Espace de travail ", ["name"], " (injoignable)"],
   "7649181bd2173f19": "Automatique",
   "407be2da15d413bf": "Cloud Workers (non configurés sur cet ordinateur)",
+  "91629bfab54233bf": "la passerelle de cette session",
   "5cb47ad633418531": "Your API key",
   "e530c19a5ac4c8c5": "Your subscription",
+  "872b47a2bd286c32": ["Votre passerelle (", ["name"], ")"],
+  "4e04f0940cd54b69": [
+    "Le worker cloud utilise ",
+    ["name"],
+    " avec sa clé venant de cet ordinateur, gardée en mémoire uniquement pour cette tâche. LibraOS facture le temps du worker ; votre passerelle facture l’inférence."
+  ],
   "9a6aca30c6a5e148": "Claude (Claude Code)",
   "897fafeb05c10f10": "ChatGPT (Codex)",
   "4d9e000b89c5e274": "ChatGPT (Codex): needs a newer LibraOS Engine",
+  "d8127b39b2f24103": [
+    ["name"],
+    " n’utilise pas https, un worker cloud ne peut donc pas lui envoyer sa clé. Choisissez un autre accès aux modèles, ou exécutez la tâche sur cet ordinateur."
+  ],
+  "7c7bb4c90c53b93c": [
+    ["name"],
+    " n’est pas sur le port 443, le seul qu’un worker cloud peut joindre. Choisissez un autre accès aux modèles, ou exécutez la tâche sur cet ordinateur."
+  ],
+  "70f6638d567acf9a": [
+    "L’URL de ",
+    ["name"],
+    " contient un nom d’utilisateur, un mot de passe ou une requête, qu’un worker cloud ne peut pas transporter. Retirez-les dans Fournisseurs, ou choisissez un autre accès aux modèles."
+  ],
+  "24c1b0306d94b50b": [
+    ["name"],
+    " est sur un réseau privé, qu’un worker cloud ne peut pas joindre. Choisissez un autre accès aux modèles, ou exécutez la tâche sur cet ordinateur."
+  ],
+  "71002ce801f9dfdb": [
+    ["name"],
+    " n’a pas de clé enregistrée. Ajoutez sa clé dans Fournisseurs, ou choisissez un autre accès aux modèles."
+  ],
+  "53e1067bfac18e44": "La passerelle de cette session n’est plus dans Fournisseurs. Choisissez un autre accès aux modèles.",
   "4b4d32d22bdfc4ce": [
     "S’exécute dans l’espace de travail ",
     {
@@ -11637,6 +11685,44 @@
   "f71e59801605bb1b": "Le worker attend une réponse, par exemple une demande d’autorisation.",
   "e008e8da0c735c97": "Répondez-y dans un terminal :",
   "f6eab6b691b252e3": "Répondez-y dans la session du worker ou dans la boîte de réception de LibraOS Engine.",
+  "6d516e52b7a27bf3": "LibraOS Engine n’a pas modifié le fournisseur.",
+  "ea2861cce5d3dce3": [
+    "Une demande propose d’envoyer les requêtes de modèle des workers ",
+    ["name"],
+    " à ",
+    ["origin"],
+    "."
+  ],
+  "9db7d54551dc5bf2": [
+    ["requester"],
+    " propose d’envoyer les requêtes de modèle des workers ",
+    ["name"],
+    " à ",
+    ["origin"],
+    "."
+  ],
+  "2bf97d5080fe537c": ["Fournisseur de ", ["name"]],
+  "c89c35223b3c64d5": "Laissez vide pour utiliser le fichier de clé indiqué dans la demande",
+  "debf5b6c11232cad": "Collez la clé de la passerelle",
+  "4ea05fb126b60f22": ["Lié à ", ["origin"], ", mais sa clé est inutilisable."],
+  "307da42d95cbae1a": ["Les workers envoient leurs requêtes de modèle à ", ["origin"], "."],
+  "4246882effe419ea": "Fournisseurs des workers",
+  "741467515ad8ccf7": "S’applique à tous les projets et dépôts de cet ordinateur.",
+  "86ac580e00b79225": "Toujours utiliser ce fournisseur",
+  "647dae9ca2451ec9": "Engine teste d’abord le point de terminaison avec la clé. Ensuite, chaque tâche l’utilise sans demander.",
+  "639f42d252e593fc": "Demander à nouveau si le point de terminaison change",
+  "20ad3b4bd06a6088": "Rien ne change. Tout autre point de terminaison attend ici l’approbation d’un propriétaire.",
+  "8f16ed6851a95bba": "Refuser cette demande. Rien ne change, et la prochaine demande posera à nouveau la question.",
+  "581fe54d5d61dbe4": "Révoquer l’accès",
+  "3bba7e4f43d61869": "Les workers reviennent à la connexion propre à l’outil.",
+  "9f9df99211b7ef1d": "Point de terminaison",
+  "4fb1cb70618c4301": "Clé",
+  "1ef45e053fb91fd5": "Test en cours…",
+  "17661216eb33afb6": "Seule une personne autorisée à gérer LibraOS Engine sur cet ordinateur peut modifier les fournisseurs.",
+  "8b8f9beb8a077139": "Les workers utilisent la connexion propre à cet outil.",
+  "5a3b62863a23b1bf": "Une demande attend un propriétaire.",
+  "e39a57514be028e9": "Consulter",
+  "8536c096408c9e01": "Modifier",
   "3613879d62ba2c8f": "Workers en arrière-plan : prêts",
   "81bec8a007245a51": [
     "Des Skills de LibraOS Engine manquent : ",
@@ -11870,6 +11956,11 @@
   "14c474b6b9e6b6fd": "Sign in to LibraOS or connect the LibraOS Gateway to use LibraOS models.",
   "7808f9519f95cfc8": "Set up your ChatGPT plan, or choose another model access.",
   "7e313bea22f2e699": "Set up your Claude plan, or choose another model access.",
+  "93b81f20fdc13a83": [
+    "Un worker cloud ne peut pas utiliser ",
+    ["name"],
+    ". Choisissez un autre accès aux modèles, ou exécutez la tâche sur cet ordinateur."
+  ],
   "4384f2eb21265694": "Choose a worker. The default is set in LibraOS Engine.",
   "f201db6d6e34106a": "Git n’a ni nom ni e-mail sur cet ordinateur, donc un worker ne peut pas commiter son travail.",
   "a178df6ab434e9c6": "Il n’y a pas assez de crédits LibraOS pour les Cloud Workers. Achetez des crédits, ou exécutez cette tâche sur cette machine.",
@@ -11884,6 +11975,7 @@
   "40aad53fa20ba2d0": ["time limit ", ["minutes"], " min"],
   "62eb48b060220f8e": "your ChatGPT plan",
   "9dc7d4462be0ac0b": "your Claude plan",
+  "2d9c6820fc3f5728": ["votre passerelle ", ["name"]],
   "0c77d16224a4eecc": "your API key",
   "8dd91c2d17198e18": ["check: ", ["check"]],
   "bc67f00fee4e1d27": "no check",
@@ -16004,7 +16096,6 @@
   "ae4eb2ca628bb63e": "Un par ligne, ou séparés par des virgules",
   "2324770ba91371ac": "URL du point de terminaison",
   "68344050bb5b3a8e": "Format",
-  "4fb1cb70618c4301": "Clé",
   "2e60ae63debbd25c": "Clé (facultatif)",
   "3c749b1cb746ce63": "Quels agents doivent utiliser cette passerelle ?",
   "ef9e31c104663328": "La clé reste dans cet environnement. Ses modèles sont lus depuis la liste de modèles du point de terminaison.",
@@ -22386,7 +22477,6 @@
   "10a7763852ff7d44": "How we handle your data. Usage data is off unless an analytics endpoint is configured.",
   "839480a750be0623": ["Comment nous traitons vos données. ", ["telemetryOff"]],
   "40afb9f1bf13dba7": "Mentions relatives aux dépendances, ressources et outils facultatifs utilisés par LibraOS Next.",
-  "e39a57514be028e9": "Consulter",
   "7c0512387c3a42ea": "Stable",
   "3476687eaa175b32": "Nightly",
   "0dde92a0e2d0258a": "Dernière",
@@ -26108,60 +26198,5 @@
   "8a7fde7c3ead39fc": "Guide de revue prêt",
   "6d7f7e9d1c304fbf": "Échec du guide de revue",
   "3c0251c48f1b09b1": "Ouvrir le guide",
-  "f105ebba00bd4f07": "Impossible de démarrer un guide de revue",
-  "29b0c8b068a0766d": [
-    "Cette tâche envoie les requêtes de modèle de ",
-    ["name"],
-    " via un fournisseur, et aucun n’est lié sur cet ordinateur."
-  ],
-  "93aeb4d8d1eeb8de": ["Le fournisseur de ", ["name"], " est lié, mais sa clé est inutilisable."],
-  "794cc05abae67d85": [
-    "Un propriétaire le lie ici ou dans",
-    " ",
-    {
-      "t": "Link",
-      "i": 1,
-      "c": "Paramètres → Workers"
-    },
-    ", puis « Relancer » exécute cette même tâche."
-  ],
-  "a4041294c608e5de": "Examiner la demande",
-  "97715699bf760b13": "Lier un fournisseur",
-  "6a33b3b66c6e7b3a": "Relancer",
-  "6d516e52b7a27bf3": "LibraOS Engine n’a pas modifié le fournisseur.",
-  "ea2861cce5d3dce3": [
-    "Une demande propose d’envoyer les requêtes de modèle des workers ",
-    ["name"],
-    " à ",
-    ["origin"],
-    "."
-  ],
-  "9db7d54551dc5bf2": [
-    ["requester"],
-    " propose d’envoyer les requêtes de modèle des workers ",
-    ["name"],
-    " à ",
-    ["origin"],
-    "."
-  ],
-  "2bf97d5080fe537c": ["Fournisseur de ", ["name"]],
-  "c89c35223b3c64d5": "Laissez vide pour utiliser le fichier de clé indiqué dans la demande",
-  "debf5b6c11232cad": "Collez la clé de la passerelle",
-  "4ea05fb126b60f22": ["Lié à ", ["origin"], ", mais sa clé est inutilisable."],
-  "307da42d95cbae1a": ["Les workers envoient leurs requêtes de modèle à ", ["origin"], "."],
-  "4246882effe419ea": "Fournisseurs des workers",
-  "741467515ad8ccf7": "S’applique à tous les projets et dépôts de cet ordinateur.",
-  "86ac580e00b79225": "Toujours utiliser ce fournisseur",
-  "647dae9ca2451ec9": "Engine teste d’abord le point de terminaison avec la clé. Ensuite, chaque tâche l’utilise sans demander.",
-  "639f42d252e593fc": "Demander à nouveau si le point de terminaison change",
-  "20ad3b4bd06a6088": "Rien ne change. Tout autre point de terminaison attend ici l’approbation d’un propriétaire.",
-  "8f16ed6851a95bba": "Refuser cette demande. Rien ne change, et la prochaine demande posera à nouveau la question.",
-  "581fe54d5d61dbe4": "Révoquer l’accès",
-  "3bba7e4f43d61869": "Les workers reviennent à la connexion propre à l’outil.",
-  "9f9df99211b7ef1d": "Point de terminaison",
-  "1ef45e053fb91fd5": "Test en cours…",
-  "17661216eb33afb6": "Seule une personne autorisée à gérer LibraOS Engine sur cet ordinateur peut modifier les fournisseurs.",
-  "8b8f9beb8a077139": "Les workers utilisent la connexion propre à cet outil.",
-  "5a3b62863a23b1bf": "Une demande attend un propriétaire.",
-  "8536c096408c9e01": "Modifier"
+  "f105ebba00bd4f07": "Impossible de démarrer un guide de revue"
 }

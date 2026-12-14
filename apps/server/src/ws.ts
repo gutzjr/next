@@ -314,6 +314,7 @@ import { enteredKeyFiles, startErrorFor } from "./agentd/cloudFailure.ts";
 import * as LibraosGateway from "./gateway/LibraosGateway.ts";
 import * as CustomGateway from "./gateway/CustomGateway.ts";
 import {
+  cloudGatewayReader,
   readWorkerGatewayRecord,
   workerGatewayChoice,
   workerGatewayRecordText,
@@ -2253,6 +2254,9 @@ export const layerWsRpc = (
       const workerGatewayRecordPath = secretPaths.join(
         config.stateDir,
         "agentd-worker-gateways.json",
+      );
+      const cloudGateway = cloudGatewayReader(customGateway.list, (id) =>
+        workerGatewayKeyFile(config.secretsDir, secretPaths.join, id),
       );
       const workerGatewayChosen = workerGatewayFiles.readFileString(workerGatewayRecordPath).pipe(
         Effect.orElseSucceed(() => ""),
@@ -4819,17 +4823,16 @@ export const layerWsRpc = (
         [WS_METHODS.agentdSetCloudModelSource]: (input) => agentd.setCloudModelSource(input),
         [WS_METHODS.agentdAnswerApproval]: (input) => agentd.answerApproval(input),
         [WS_METHODS.agentdStartTask]: (input) =>
-          agentd
-            .startTask(input)
-            .pipe(
-              Effect.mapError((error) =>
-                startErrorFor(
-                  error,
-                  currentSession.scopes.includes(AuthFilesystemReadScope),
-                  enteredKeyFiles(input),
-                ),
+          cloudGateway(input.cloud?.gateway).pipe(
+            Effect.flatMap((endpoint) => agentd.startTask(input, endpoint)),
+            Effect.mapError((error) =>
+              startErrorFor(
+                error,
+                currentSession.scopes.includes(AuthFilesystemReadScope),
+                enteredKeyFiles(input),
               ),
             ),
+          ),
         [WS_METHODS.agentdRetryStart]: (input) => agentd.retryStart(input),
         [WS_METHODS.agentdApprovals]: (_input) => agentd.approvals,
         [WS_METHODS.agentdInbox]: (_input) => agentd.inbox,
