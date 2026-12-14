@@ -243,34 +243,35 @@ allow more time in the LibraOS Next server's environment. For example, give Code
 Claude readiness checks 60 seconds:
 
 ```bash
-T3CODE_CODEX_PROBE_TIMEOUT_MS=60000 T3CODE_CLAUDE_PROBE_TIMEOUT_MS=60000 lnext serve
+LIBRAOS_NEXT_CODEX_PROBE_TIMEOUT_MS=60000 LIBRAOS_NEXT_CLAUDE_PROBE_TIMEOUT_MS=60000 lnext serve
 ```
 
 For a remote environment, set these on the machine running the LibraOS Next server.
 Keep them in your launcher or service configuration to retain them across
 updates, then restart the server. For systemd, add
-`Environment=T3CODE_CODEX_PROBE_TIMEOUT_MS=60000` under `[Service]` in a service
+`Environment=LIBRAOS_NEXT_CODEX_PROBE_TIMEOUT_MS=60000` under `[Service]` in a service
 override, reload systemd, and restart the service. Provider instances can also
 set their own overrides in Settings → Providers.
 
 Each variable extends that provider's readiness-probe deadlines; a phase whose
 default is already longer keeps its default. Providers with several phases can
 take longer than one deadline in total. Values must be whole milliseconds no
-greater than 2147483647; unset or invalid values keep the defaults.
+greater than 2147483647; unset or invalid values keep the defaults. The earlier
+`T3CODE_` spellings of these names still work.
 
-| Provider            | Environment variable                   |
-| ------------------- | -------------------------------------- |
-| Codex               | `T3CODE_CODEX_PROBE_TIMEOUT_MS`        |
-| Claude              | `T3CODE_CLAUDE_PROBE_TIMEOUT_MS`       |
-| Cursor              | `T3CODE_CURSOR_PROBE_TIMEOUT_MS`       |
-| Antigravity         | `T3CODE_ANTIGRAVITY_PROBE_TIMEOUT_MS`  |
-| Grok                | `T3CODE_GROK_PROBE_TIMEOUT_MS`         |
-| Kiro                | `T3CODE_KIRO_PROBE_TIMEOUT_MS`         |
-| fx                  | `T3CODE_FX_PROBE_TIMEOUT_MS`           |
-| Pi                  | `T3CODE_PI_PROBE_TIMEOUT_MS`           |
-| Muse Code           | `T3CODE_MUSE_PROBE_TIMEOUT_MS`         |
-| OpenCode            | `T3CODE_OPENCODE_PROBE_TIMEOUT_MS`     |
-| ACP Registry agents | `T3CODE_ACP_REGISTRY_PROBE_TIMEOUT_MS` |
+| Provider            | Environment variable                         |
+| ------------------- | -------------------------------------------- |
+| Codex               | `LIBRAOS_NEXT_CODEX_PROBE_TIMEOUT_MS`        |
+| Claude              | `LIBRAOS_NEXT_CLAUDE_PROBE_TIMEOUT_MS`       |
+| Cursor              | `LIBRAOS_NEXT_CURSOR_PROBE_TIMEOUT_MS`       |
+| Antigravity         | `LIBRAOS_NEXT_ANTIGRAVITY_PROBE_TIMEOUT_MS`  |
+| Grok                | `LIBRAOS_NEXT_GROK_PROBE_TIMEOUT_MS`         |
+| Kiro                | `LIBRAOS_NEXT_KIRO_PROBE_TIMEOUT_MS`         |
+| fx                  | `LIBRAOS_NEXT_FX_PROBE_TIMEOUT_MS`           |
+| Pi                  | `LIBRAOS_NEXT_PI_PROBE_TIMEOUT_MS`           |
+| Muse Code           | `LIBRAOS_NEXT_MUSE_PROBE_TIMEOUT_MS`         |
+| OpenCode            | `LIBRAOS_NEXT_OPENCODE_PROBE_TIMEOUT_MS`     |
+| ACP Registry agents | `LIBRAOS_NEXT_ACP_REGISTRY_PROBE_TIMEOUT_MS` |
 
 Longer deadlines also take longer to report a stalled check. These overrides
 cover readiness and discovery, including OpenCode server startup. Usage and
