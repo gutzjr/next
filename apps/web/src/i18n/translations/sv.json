@@ -25860,5 +25860,40 @@
   "ee27b75337a60e61": "Okrypterad HTTP till en annan dator; LibraOS Next skickar ingen inloggning dit.",
   "a0675c985121336e": "Agenterna slutar få den från LibraOS Next, och LibraOS Next loggar ut från den.",
   "101b3143560ef815": "Agenterna slutar få den från LibraOS Next.",
-  "cdcc6e097ad8c443": "Servrar från dina agenters egna konfigurationer. När du lägger till en kopieras den till LibraOS Next utan att ändra deras filer."
+  "cdcc6e097ad8c443": "Servrar från dina agenters egna konfigurationer. När du lägger till en kopieras den till LibraOS Next utan att ändra deras filer.",
+  "91629bfab54233bf": "sessionens gateway",
+  "872b47a2bd286c32": ["Din gateway (", ["name"], ")"],
+  "4e04f0940cd54b69": [
+    "Molnworkern använder ",
+    ["name"],
+    " med dess nyckel från den här datorn, som bara hålls i minnet för den här uppgiften. LibraOS debiterar workertiden; din gateway debiterar inferensen."
+  ],
+  "d8127b39b2f24103": [
+    ["name"],
+    " använder inte https, så en molnworker kan inte skicka sin nyckel dit. Välj annan modellåtkomst, eller kör uppgiften på den här datorn."
+  ],
+  "7c7bb4c90c53b93c": [
+    ["name"],
+    " ligger inte på port 443, den enda port en molnworker når. Välj annan modellåtkomst, eller kör uppgiften på den här datorn."
+  ],
+  "70f6638d567acf9a": [
+    "URL:en för ",
+    ["name"],
+    " innehåller ett användarnamn, lösenord eller en fråga, som en molnworker inte kan bära. Ta bort det under Leverantörer, eller välj annan modellåtkomst."
+  ],
+  "24c1b0306d94b50b": [
+    ["name"],
+    " ligger i ett privat nätverk, som en molnworker inte når. Välj annan modellåtkomst, eller kör uppgiften på den här datorn."
+  ],
+  "71002ce801f9dfdb": [
+    ["name"],
+    " har ingen sparad nyckel. Lägg till nyckeln under Leverantörer, eller välj annan modellåtkomst."
+  ],
+  "53e1067bfac18e44": "Sessionens gateway finns inte längre under Leverantörer. Välj annan modellåtkomst.",
+  "93b81f20fdc13a83": [
+    "En molnworker kan inte använda ",
+    ["name"],
+    ". Välj annan modellåtkomst, eller kör uppgiften på den här datorn."
+  ],
+  "2d9c6820fc3f5728": ["din gateway ", ["name"]]
 }

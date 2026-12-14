@@ -26029,5 +26029,40 @@
   "ee27b75337a60e61": "HTTP sin cifrar a otra máquina; LibraOS Next no le enviará un inicio de sesión.",
   "a0675c985121336e": "Los agentes dejan de recibirlo de LibraOS Next, y LibraOS Next cierra su sesión en él.",
   "101b3143560ef815": "Los agentes dejan de recibirlo de LibraOS Next.",
-  "cdcc6e097ad8c443": "Servidores de la configuración propia de tus agentes. Añadir uno lo copia a LibraOS Next sin cambiar sus archivos."
+  "cdcc6e097ad8c443": "Servidores de la configuración propia de tus agentes. Añadir uno lo copia a LibraOS Next sin cambiar sus archivos.",
+  "91629bfab54233bf": "la pasarela de esta sesión",
+  "872b47a2bd286c32": ["Tu pasarela (", ["name"], ")"],
+  "4e04f0940cd54b69": [
+    "El worker en la nube usa ",
+    ["name"],
+    " con su clave de este equipo, guardada solo en memoria para esta tarea. LibraOS factura el tiempo del worker; tu pasarela factura la inferencia."
+  ],
+  "d8127b39b2f24103": [
+    ["name"],
+    " no usa https, así que un worker en la nube no puede enviarle su clave. Elige otro acceso a modelos o ejecuta la tarea en este equipo."
+  ],
+  "7c7bb4c90c53b93c": [
+    ["name"],
+    " no está en el puerto 443, el único que alcanza un worker en la nube. Elige otro acceso a modelos o ejecuta la tarea en este equipo."
+  ],
+  "70f6638d567acf9a": [
+    "La URL de ",
+    ["name"],
+    " incluye un usuario, una contraseña o una consulta, que un worker en la nube no puede llevar. Quítalos en Proveedores o elige otro acceso a modelos."
+  ],
+  "24c1b0306d94b50b": [
+    ["name"],
+    " está en una red privada, que un worker en la nube no puede alcanzar. Elige otro acceso a modelos o ejecuta la tarea en este equipo."
+  ],
+  "71002ce801f9dfdb": [
+    ["name"],
+    " no tiene una clave guardada. Añade su clave en Proveedores o elige otro acceso a modelos."
+  ],
+  "53e1067bfac18e44": "La pasarela de esta sesión ya no está en Proveedores. Elige otro acceso a modelos.",
+  "93b81f20fdc13a83": [
+    "Un worker en la nube no puede usar ",
+    ["name"],
+    ". Elige otro acceso a modelos o ejecuta la tarea en este equipo."
+  ],
+  "2d9c6820fc3f5728": ["tu pasarela ", ["name"]]
 }

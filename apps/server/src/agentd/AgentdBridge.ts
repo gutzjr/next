@@ -108,6 +108,7 @@ import { makeWorkspaceCredentials } from "./agentdWorkspaceCredentials.ts";
 import { makeWorkspaces } from "./agentdWorkspaces.ts";
 import { makeCloudReview } from "./agentdCloudReview.ts";
 import {
+  type AgentdCloudEndpoint,
   AgentdArgumentError,
   agentdArgs,
   agentdTicket,
@@ -176,8 +177,10 @@ export class AgentdBridge extends Context.Service<
     readonly setCloudModelSource: (
       input: AgentdCloudModelSourceInput,
     ) => Effect.Effect<{}, AgentdError>;
+    /** With a cloud task on a custom gateway, the gateway the server read for it. */
     readonly startTask: (
       input: AgentdStartTaskInput | AgentdCloudTaskInput,
+      gatewayEndpoint?: AgentdCloudEndpoint | null,
     ) => Effect.Effect<AgentdStartTaskResult, AgentdError>;
     readonly retryStart: (
       input: AgentdRetryStartInput,
@@ -1030,8 +1033,9 @@ export const make = Effect.fn("AgentdBridge.make")(function* () {
 
   const startTask = Effect.fn("AgentdBridge.startTask")(function* (
     input: AgentdStartTaskInput | AgentdCloudTaskInput,
+    gatewayEndpoint: AgentdCloudEndpoint | null = null,
   ) {
-    if (input.cloud !== undefined) return yield* cloud.startCloudTask(input);
+    if (input.cloud !== undefined) return yield* cloud.startCloudTask(input, gatewayEndpoint);
     yield* decodeStartTask(input).pipe(
       Effect.mapError(() => commandError("Unsupported or invalid worker task options.")),
     );

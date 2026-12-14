@@ -26106,5 +26106,41 @@
   "ee27b75337a60e61": "Unverschlüsseltes HTTP zu einem anderen Rechner; LibraOS Next sendet keine Anmeldung dorthin.",
   "a0675c985121336e": "Agenten erhalten ihn nicht mehr über LibraOS Next, und LibraOS Next meldet sich von ihm ab.",
   "101b3143560ef815": "Agenten erhalten ihn nicht mehr über LibraOS Next.",
-  "cdcc6e097ad8c443": "Server aus den eigenen Konfigurationen deiner Agenten. Beim Hinzufügen wird ein Eintrag nach LibraOS Next kopiert, ohne ihre Dateien zu ändern."
+  "cdcc6e097ad8c443": "Server aus den eigenen Konfigurationen deiner Agenten. Beim Hinzufügen wird ein Eintrag nach LibraOS Next kopiert, ohne ihre Dateien zu ändern.",
+  "91629bfab54233bf": "das Gateway dieser Sitzung",
+  "872b47a2bd286c32": ["Dein Gateway (", ["name"], ")"],
+  "4e04f0940cd54b69": [
+    "Der Cloud-Worker nutzt ",
+    ["name"],
+    " mit seinem Schlüssel von diesem Computer, nur für diese Aufgabe im Arbeitsspeicher gehalten. LibraOS berechnet die Worker-Zeit, dein Gateway die Inferenz."
+  ],
+  "d8127b39b2f24103": [
+    ["name"],
+    " nutzt kein https, daher kann ein Cloud-Worker seinen Schlüssel nicht dorthin senden. Wähle einen anderen Modellzugang oder führe die Aufgabe auf diesem Computer aus."
+  ],
+  "7c7bb4c90c53b93c": [
+    ["name"],
+    " läuft nicht auf Port 443, dem einzigen Port, den ein Cloud-Worker erreicht. Wähle einen anderen Modellzugang oder führe die Aufgabe auf diesem Computer aus."
+  ],
+  "70f6638d567acf9a": [
+    "Die URL von ",
+    ["name"],
+    " enthält einen Benutzernamen, ein Passwort oder eine Abfrage, die ein Cloud-Worker nicht mitnehmen kann. Entferne sie unter Anbieter oder wähle einen anderen Modellzugang."
+  ],
+  "24c1b0306d94b50b": [
+    ["name"],
+    " liegt in einem privaten Netzwerk, das ein Cloud-Worker nicht erreicht. Wähle einen anderen Modellzugang oder führe die Aufgabe auf diesem Computer aus."
+  ],
+  "71002ce801f9dfdb": [
+    "Für ",
+    ["name"],
+    " ist kein Schlüssel gespeichert. Füge seinen Schlüssel unter Anbieter hinzu oder wähle einen anderen Modellzugang."
+  ],
+  "53e1067bfac18e44": "Das Gateway dieser Sitzung ist nicht mehr unter Anbieter. Wähle einen anderen Modellzugang.",
+  "93b81f20fdc13a83": [
+    "Ein Cloud-Worker kann ",
+    ["name"],
+    " nicht nutzen. Wähle einen anderen Modellzugang oder führe die Aufgabe auf diesem Computer aus."
+  ],
+  "2d9c6820fc3f5728": ["dein Gateway ", ["name"]]
 }

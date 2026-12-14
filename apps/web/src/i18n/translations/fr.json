@@ -26165,5 +26165,40 @@
   "ee27b75337a60e61": "HTTP non chiffré vers une autre machine ; LibraOS Next n'y enverra pas de connexion.",
   "a0675c985121336e": "Les agents ne le reçoivent plus de LibraOS Next, et LibraOS Next s’y déconnecte.",
   "101b3143560ef815": "Les agents ne le reçoivent plus de LibraOS Next.",
-  "cdcc6e097ad8c443": "Serveurs issus des propres configurations de vos agents. En ajouter un le copie dans LibraOS Next sans modifier leurs fichiers."
+  "cdcc6e097ad8c443": "Serveurs issus des propres configurations de vos agents. En ajouter un le copie dans LibraOS Next sans modifier leurs fichiers.",
+  "91629bfab54233bf": "la passerelle de cette session",
+  "872b47a2bd286c32": ["Votre passerelle (", ["name"], ")"],
+  "4e04f0940cd54b69": [
+    "Le worker cloud utilise ",
+    ["name"],
+    " avec sa clé venant de cet ordinateur, gardée en mémoire uniquement pour cette tâche. LibraOS facture le temps du worker ; votre passerelle facture l’inférence."
+  ],
+  "d8127b39b2f24103": [
+    ["name"],
+    " n’utilise pas https, un worker cloud ne peut donc pas lui envoyer sa clé. Choisissez un autre accès aux modèles, ou exécutez la tâche sur cet ordinateur."
+  ],
+  "7c7bb4c90c53b93c": [
+    ["name"],
+    " n’est pas sur le port 443, le seul qu’un worker cloud peut joindre. Choisissez un autre accès aux modèles, ou exécutez la tâche sur cet ordinateur."
+  ],
+  "70f6638d567acf9a": [
+    "L’URL de ",
+    ["name"],
+    " contient un nom d’utilisateur, un mot de passe ou une requête, qu’un worker cloud ne peut pas transporter. Retirez-les dans Fournisseurs, ou choisissez un autre accès aux modèles."
+  ],
+  "24c1b0306d94b50b": [
+    ["name"],
+    " est sur un réseau privé, qu’un worker cloud ne peut pas joindre. Choisissez un autre accès aux modèles, ou exécutez la tâche sur cet ordinateur."
+  ],
+  "71002ce801f9dfdb": [
+    ["name"],
+    " n’a pas de clé enregistrée. Ajoutez sa clé dans Fournisseurs, ou choisissez un autre accès aux modèles."
+  ],
+  "53e1067bfac18e44": "La passerelle de cette session n’est plus dans Fournisseurs. Choisissez un autre accès aux modèles.",
+  "93b81f20fdc13a83": [
+    "Un worker cloud ne peut pas utiliser ",
+    ["name"],
+    ". Choisissez un autre accès aux modèles, ou exécutez la tâche sur cet ordinateur."
+  ],
+  "2d9c6820fc3f5728": ["votre passerelle ", ["name"]]
 }

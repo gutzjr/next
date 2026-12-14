@@ -57,6 +57,13 @@ ChatGPT subscription sign-in stays on your computer, so a session on one starts 
 LibraOS, or on your API key when you aren't signed in to LibraOS, and says why. You can still
 choose another option before **Start**.
 
+A session on a custom gateway from **Settings → Providers** starts on **Your gateway**: the cloud
+worker sends its model requests to that gateway with the key saved for it, which this computer
+hands to the task and LibraOS doesn't store. LibraOS bills the worker's time and your gateway bills
+the models. A cloud worker reaches only a public https address on port 443, with no user name,
+password or query in the URL, so a gateway on your own network or another port runs its tasks on
+your computer instead. This needs LibraOS Engine v0.1.36 or later.
+
 ## Code changes you ask for in chat
 
 With **Settings → Workers → Run tasks on** set to **Cloud Workers first**, a request in a Code

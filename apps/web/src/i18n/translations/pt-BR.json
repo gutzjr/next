@@ -26035,5 +26035,40 @@
   "ee27b75337a60e61": "HTTP sem criptografia para outra máquina; o LibraOS Next não envia login para ele.",
   "a0675c985121336e": "Os agentes deixam de recebê-lo do LibraOS Next, e o LibraOS Next sai da conta nele.",
   "101b3143560ef815": "Os agentes deixam de recebê-lo do LibraOS Next.",
-  "cdcc6e097ad8c443": "Servidores das configurações dos seus agentes. Adicionar um copia para o LibraOS Next sem alterar os arquivos deles."
+  "cdcc6e097ad8c443": "Servidores das configurações dos seus agentes. Adicionar um copia para o LibraOS Next sem alterar os arquivos deles.",
+  "91629bfab54233bf": "o gateway desta sessão",
+  "872b47a2bd286c32": ["Seu gateway (", ["name"], ")"],
+  "4e04f0940cd54b69": [
+    "O worker na nuvem usa ",
+    ["name"],
+    " com a chave deste computador, mantida só na memória durante esta tarefa. A LibraOS cobra o tempo do worker; seu gateway cobra a inferência."
+  ],
+  "d8127b39b2f24103": [
+    ["name"],
+    " não usa https, então um worker na nuvem não pode enviar a chave para ele. Escolha outro acesso a modelos ou execute a tarefa neste computador."
+  ],
+  "7c7bb4c90c53b93c": [
+    ["name"],
+    " não está na porta 443, a única que um worker na nuvem alcança. Escolha outro acesso a modelos ou execute a tarefa neste computador."
+  ],
+  "70f6638d567acf9a": [
+    "A URL de ",
+    ["name"],
+    " tem um nome de usuário, senha ou consulta, que um worker na nuvem não pode levar. Remova em Provedores ou escolha outro acesso a modelos."
+  ],
+  "24c1b0306d94b50b": [
+    ["name"],
+    " está em uma rede privada, que um worker na nuvem não alcança. Escolha outro acesso a modelos ou execute a tarefa neste computador."
+  ],
+  "71002ce801f9dfdb": [
+    ["name"],
+    " não tem chave salva. Adicione a chave em Provedores ou escolha outro acesso a modelos."
+  ],
+  "53e1067bfac18e44": "O gateway desta sessão não está mais em Provedores. Escolha outro acesso a modelos.",
+  "93b81f20fdc13a83": [
+    "Um worker na nuvem não pode usar ",
+    ["name"],
+    ". Escolha outro acesso a modelos ou execute a tarefa neste computador."
+  ],
+  "2d9c6820fc3f5728": ["seu gateway ", ["name"]]
 }

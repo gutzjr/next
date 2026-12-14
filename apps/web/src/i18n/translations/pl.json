@@ -27661,5 +27661,40 @@
   "ee27b75337a60e61": "Nieszyfrowane HTTP do innego komputera; LibraOS Next nie wyśle tam logowania.",
   "a0675c985121336e": "Agenci przestają go dostawać od LibraOS Next, a LibraOS Next się z niego wylogowuje.",
   "101b3143560ef815": "Agenci przestają go dostawać od LibraOS Next.",
-  "cdcc6e097ad8c443": "Serwery z własnych konfiguracji Twoich agentów. Dodanie kopiuje serwer do LibraOS Next bez zmieniania ich plików."
+  "cdcc6e097ad8c443": "Serwery z własnych konfiguracji Twoich agentów. Dodanie kopiuje serwer do LibraOS Next bez zmieniania ich plików.",
+  "91629bfab54233bf": "bramka tej sesji",
+  "872b47a2bd286c32": ["Twoja bramka (", ["name"], ")"],
+  "4e04f0940cd54b69": [
+    "Worker w chmurze używa ",
+    ["name"],
+    " z kluczem z tego komputera, trzymanym w pamięci tylko na czas tego zadania. LibraOS nalicza czas workera, a Twoja bramka inferencję."
+  ],
+  "d8127b39b2f24103": [
+    ["name"],
+    " nie używa https, więc worker w chmurze nie może wysłać do niej klucza. Wybierz inny dostęp do modeli albo uruchom zadanie na tym komputerze."
+  ],
+  "7c7bb4c90c53b93c": [
+    ["name"],
+    " nie działa na porcie 443, jedynym, do którego dociera worker w chmurze. Wybierz inny dostęp do modeli albo uruchom zadanie na tym komputerze."
+  ],
+  "70f6638d567acf9a": [
+    "URL bramki ",
+    ["name"],
+    " zawiera nazwę użytkownika, hasło lub zapytanie, których worker w chmurze nie może przenieść. Usuń je w sekcji Dostawcy albo wybierz inny dostęp do modeli."
+  ],
+  "24c1b0306d94b50b": [
+    ["name"],
+    " jest w sieci prywatnej, do której worker w chmurze nie dociera. Wybierz inny dostęp do modeli albo uruchom zadanie na tym komputerze."
+  ],
+  "71002ce801f9dfdb": [
+    ["name"],
+    " nie ma zapisanego klucza. Dodaj jej klucz w sekcji Dostawcy albo wybierz inny dostęp do modeli."
+  ],
+  "53e1067bfac18e44": "Bramki tej sesji nie ma już w sekcji Dostawcy. Wybierz inny dostęp do modeli.",
+  "93b81f20fdc13a83": [
+    "Worker w chmurze nie może użyć ",
+    ["name"],
+    ". Wybierz inny dostęp do modeli albo uruchom zadanie na tym komputerze."
+  ],
+  "2d9c6820fc3f5728": ["Twoja bramka ", ["name"]]
 }

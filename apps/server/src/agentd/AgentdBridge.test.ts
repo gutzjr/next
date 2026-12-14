@@ -5,6 +5,7 @@ import * as NodeServices from "@effect/platform-node/NodeServices";
 import { describe, expect, it } from "@effect/vitest";
 import {
   AgentdCloudSetup,
+  type AgentdCloudTaskInput,
   AgentdStartTaskInput,
   AgentdRetryStartInput,
   AgentdWorkerTool,
@@ -3321,6 +3322,92 @@ describe("AgentdBridge", () => {
         "/home/me/.secrets/claude-token",
       ]);
       expect(runs.some(({ args }) => args.join(" ") === "cloud subscription --json")).toBe(true);
+    }),
+  );
+
+  it.effect("runs a cloud task on a custom gateway's endpoint and key file, never the key", () =>
+    Effect.gen(function* () {
+      const runs: Array<ProcessRunner.ProcessRunInput> = [];
+      let help =
+        "usage: agentd handoff offer [--cloud] [--model-access console|byok|subscription] [--anthropic-key-file F] [--openai-key-file F] [--model-endpoint URL --model-format openai|anthropic|both --model-key-file F]";
+      const ledger = cloudLedger();
+      let handoff = 0;
+      const bridge = yield* makeBridge({ AGENTD_BIN: process.execPath }, (input) => {
+        runs.push(input);
+        const recorded = ledger.answer(input.args);
+        if (recorded !== null) return Effect.succeed(recorded);
+        switch (input.args.slice(0, 2).join(" ")) {
+          case "version":
+            return Effect.succeed(
+              output(help.includes("--model-endpoint") ? "agentd v0.1.36" : "agentd v0.1.35"),
+            );
+          case "remote get-url":
+            return Effect.succeed(output("git@github.com:acme/app.git"));
+          case "session join":
+            return Effect.succeed(output("{}"));
+          case "handoff offer": {
+            if (input.args.includes("--help")) return Effect.succeed(output(help));
+            const id = `hof-abc12${handoff++}`;
+            ledger.record(input.args, id, "queued");
+            return Effect.succeed(output(`{"handoff":"${id}","cloud":{"state":"queued"}}`));
+          }
+          default:
+            return Effect.die(`unexpected agentd ${input.args.join(" ")}`);
+        }
+      });
+      const cwd = "/work/app";
+      const endpoint = {
+        url: "https://gateway.example.com/v1",
+        format: "both",
+        keyFile: "/home/me/.t3/secrets/custom-gateway-key-acme.bin",
+      } as const;
+      const task = (goal: string, cloud: Partial<AgentdCloudTaskInput["cloud"]>) =>
+        bridge.startTask(
+          {
+            cwd,
+            goal,
+            accept: [],
+            check: null,
+            cloud: { budget: "$3", modelAccess: "byok", gateway: "acme", ...cloud },
+          },
+          endpoint,
+        );
+      const offers = () =>
+        runs
+          .filter(({ args }) => args.includes("--cloud") && !args.includes("--help"))
+          .map(({ args }) => args);
+
+      yield* task("On the gateway", {});
+      const offered = offers()[0] ?? [];
+      const at = offered.indexOf("--model-access");
+      expect(offered.slice(at, at + 8)).toEqual([
+        "--model-access",
+        "byok",
+        "--model-endpoint",
+        "https://gateway.example.com/v1",
+        "--model-format",
+        "both",
+        "--model-key-file",
+        "/home/me/.t3/secrets/custom-gateway-key-acme.bin",
+      ]);
+      expect(offered).not.toContain("--anthropic-key-file");
+      expect(offered).not.toContain("--openai-key-file");
+      // The gateway is the job's one credential: no key files or other model access beside it.
+      expect(
+        (yield* Effect.flip(task("Beside a key file", { anthropicKeyFile: "/home/me/a.key" })))
+          .message,
+      ).toBe(
+        "A cloud task on your own gateway uses the gateway’s key alone, with no other model access or key files.",
+      );
+      expect((yield* Effect.flip(task("On LibraOS", { modelAccess: "libraos" }))).message).toBe(
+        "A cloud task on your own gateway uses the gateway’s key alone, with no other model access or key files.",
+      );
+      // An Engine before --model-endpoint says it needs a newer one; nothing is offered.
+      help = "usage: agentd handoff offer [--cloud] [--model-access console|byok|subscription]";
+      expect((yield* Effect.flip(task("Too old", {}))).message).toBe(
+        "This version of LibraOS Engine can’t run a cloud task on your own gateway. It needs LibraOS Engine v0.1.36 or later: run libraos-engine upgrade, then try again.",
+      );
+      expect(offers()).toHaveLength(1);
     }),
   );
 

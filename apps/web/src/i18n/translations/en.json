@@ -25716,5 +25716,39 @@
   "ee27b75337a60e61": "Plain HTTP to another machine; LibraOS Next won't send it a sign-in.",
   "a0675c985121336e": "Agents stop getting it from LibraOS Next, and LibraOS Next signs out of it.",
   "101b3143560ef815": "Agents stop getting it from LibraOS Next.",
-  "cdcc6e097ad8c443": "Servers from your agents' own configs. Adding one copies it to LibraOS Next without changing their files."
+  "cdcc6e097ad8c443": "Servers from your agents' own configs. Adding one copies it to LibraOS Next without changing their files.",
+  "91629bfab54233bf": "this session’s gateway",
+  "872b47a2bd286c32": ["Your gateway (", ["name"], ")"],
+  "4e04f0940cd54b69": [
+    "The cloud worker uses ",
+    ["name"],
+    " with its key from this computer, kept in memory only for this task. LibraOS bills worker time; your gateway bills inference."
+  ],
+  "d8127b39b2f24103": [
+    ["name"],
+    " doesn’t use https, so a cloud worker can’t send its key to it. Choose other model access, or run the task on this computer."
+  ],
+  "7c7bb4c90c53b93c": [
+    ["name"],
+    " isn’t on port 443, the only port a cloud worker can reach. Choose other model access, or run the task on this computer."
+  ],
+  "70f6638d567acf9a": [
+    ["name"],
+    "’s URL holds a user name, password or query, which a cloud worker can’t carry. Remove it in Providers, or choose other model access."
+  ],
+  "24c1b0306d94b50b": [
+    ["name"],
+    " is on a private network, which a cloud worker can’t reach. Choose other model access, or run the task on this computer."
+  ],
+  "71002ce801f9dfdb": [
+    ["name"],
+    " has no key saved. Add its key in Providers, or choose other model access."
+  ],
+  "53e1067bfac18e44": "This session’s gateway is no longer in Providers. Choose other model access.",
+  "93b81f20fdc13a83": [
+    "A cloud worker can’t use ",
+    ["name"],
+    ". Choose other model access, or run the task on this computer."
+  ],
+  "2d9c6820fc3f5728": ["your gateway ", ["name"]]
 }
