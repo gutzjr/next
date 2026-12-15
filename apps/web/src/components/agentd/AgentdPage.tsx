@@ -5,7 +5,7 @@ import {
   AuthOrchestrationReadScope,
   type AgentdTaskRow,
 } from "@t3tools/contracts";
-import { useNavigate } from "@tanstack/react-router";
+import { Link, useNavigate } from "@tanstack/react-router";
 import * as Schema from "effect/Schema";
 import { T, useGT } from "gt-react";
 import { RefreshCwIcon } from "lucide-react";
@@ -33,7 +33,6 @@ import { AgentdNeedsYou, AgentdRead, AgentdSection, AgentdStatusDetails } from "
 import { TaskWaiting } from "./WorkerPermissionMode";
 import { AgentdCloudSummary } from "./AgentdPageCloud";
 import { AgentdPageWorkers } from "./AgentdPageWorkers";
-import { AgentdPageWorkspaces } from "./AgentdPageWorkspaces";
 import { openAgentdSetupDialog, useCanSetUpAgentd } from "./AgentdSetupDialog";
 import { AgentdTeamNodeSwitch } from "./AgentdTeamNodeSwitch";
 import { agentdTaskLink } from "./backgroundTasks.logic";
@@ -227,10 +226,6 @@ export function AgentdPage() {
               </AgentdSection>
               {activeEnvironmentId !== null ? (
                 <>
-                  <AgentdPageWorkspaces environmentId={activeEnvironmentId} />
-                  <AgentdSection id="agentd-cloud" title={<T>Cloud Workers</T>}>
-                    <AgentdCloudSummary environmentId={activeEnvironmentId} />
-                  </AgentdSection>
                   <AgentdSection id="agentd-needs-you" title={<T>Needs you</T>}>
                     <AgentdNeedsYou
                       environmentId={activeEnvironmentId}
@@ -240,6 +235,18 @@ export function AgentdPage() {
                   </AgentdSection>
                   <AgentdSection id="agentd-workers" title={<T>Workers</T>}>
                     <AgentdPageWorkers tasks={tasks} people={people} open={openTask} />
+                  </AgentdSection>
+                  <p className="text-sm text-muted-foreground">
+                    <T>
+                      Cloud workspaces are listed under{" "}
+                      <Link className="underline" to="/machines">
+                        Machines
+                      </Link>
+                      .
+                    </T>
+                  </p>
+                  <AgentdSection id="agentd-cloud" title={<T>Cloud Workers</T>}>
+                    <AgentdCloudSummary environmentId={activeEnvironmentId} />
                   </AgentdSection>
                 </>
               ) : null}

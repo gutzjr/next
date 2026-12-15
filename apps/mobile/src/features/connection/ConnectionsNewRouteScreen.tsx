@@ -24,10 +24,11 @@ import { useAppearancePreferences } from "../settings/appearance/AppearancePrefe
 import { SettingsScreen } from "../settings/components/SettingsScreen";
 import { AppText as Text, AppTextInput, type AppTextInputProps } from "../../components/ui/AppText";
 import { FrostedCutout } from "../../components/ui/FrostedCutout";
-import { extractPairingUrlFromQrPayload, parsePairingUrl } from "./pairing";
-import { pairingUrlKeepingRelayRoute } from "../agentd/relay/pairingLinkRelay";
+import { extractPairingUrlFromQrPayload, pairingUrlToSubmit, parsePairingUrl } from "./pairing";
 import { useRemoteConnections } from "../../state/use-remote-environment-registry";
 import { SymbolView } from "../../components/ui/AppSymbol";
+import { AccountSignInRow } from "../agentd/account/AccountSignInRow";
+import { useRelayPairingRefusal } from "../agentd/relay/useRelayPairingRefusal";
 import { hasCloudPublicConfig } from "../cloud/publicConfig";
 import { CloudEnvironmentRows } from "./CloudEnvironmentRows";
 import {
@@ -83,8 +84,8 @@ function PairingForm({
     useRemoteConnections();
   const navigation = useNavigation();
   const insets = useSafeAreaInsets();
-  const [sourceLink, setSourceLink] = useState(routePairingUrl || connectionPairingUrl);
-  const [initialPairing] = useState(() => parsePairingUrl(sourceLink));
+  const [sourcePairingUrl, setSourcePairingUrl] = useState(routePairingUrl || connectionPairingUrl);
+  const [initialPairing] = useState(() => parsePairingUrl(sourcePairingUrl));
   const [hostInput, setHostInput] = useState(linked?.host ?? initialPairing.host);
   const [codeInput, setCodeInput] = useState(initialPairing.code);
   const [isSubmitting, setIsSubmitting] = useState(false);
@@ -97,7 +98,9 @@ function PairingForm({
     ownAttempt,
   );
   const connecting = isSubmitting || autoConnect.connecting;
-  const pairingConnectionError = submitError ?? autoConnect.error;
+  const relayRefusal = useRelayPairingRefusal(sourcePairingUrl);
+  const pairingConnectionError =
+    submitError === null ? autoConnect.error : (relayRefusal ?? submitError);
   const [cameraPermission, requestCameraPermission] = useCameraPermissions();
   const screenFocused = useIsFocused();
   const mountedRef = useRef(true);
@@ -124,7 +127,7 @@ function PairingForm({
   const handleHostChange = (value: string) => {
     const pairing = parsePairingUrl(value);
     if (pairing.code) {
-      setSourceLink(value);
+      setSourcePairingUrl(value);
       setHostInput(pairing.host);
       setCodeInput(pairing.code);
     } else {
@@ -165,9 +168,9 @@ function PairingForm({
     try {
       const pairingUrl = extractPairingUrlFromQrPayload(data);
       const { host, code } = parsePairingUrl(pairingUrl);
-      setSourceLink(pairingUrl);
       setHostInput(host);
       setCodeInput(code);
+      setSourcePairingUrl(pairingUrl);
       onChangeConnectionPairingUrl(pairingUrl);
       setScanComplete(true);
       setScannerLocked(false);
@@ -186,7 +189,7 @@ function PairingForm({
   };
 
   const handleSubmit = async () => {
-    const pairingUrl = pairingUrlKeepingRelayRoute(sourceLink, hostInput, codeInput);
+    const pairingUrl = pairingUrlToSubmit(sourcePairingUrl, hostInput, codeInput);
     setOwnAttempt(true);
     setSubmitError(null);
     setIsSubmitting(true);
@@ -296,7 +299,7 @@ function PairingForm({
             </Text>
           </View>
 
-          {hasCloudPublicConfig() ? <T3ConnectSection /> : null}
+          {hasCloudPublicConfig() ? <T3ConnectSection /> : <AccountSignInRow />}
         </View>
       </ScrollView>
     </SettingsScreen>

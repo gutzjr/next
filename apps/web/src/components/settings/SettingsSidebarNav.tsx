@@ -9,6 +9,9 @@ import {
 } from "react";
 import {
   ArchiveIcon,
+  CircleUserRoundIcon,
+  UsersRoundIcon,
+  CloudIcon,
   FlaskConicalIcon,
   BotIcon,
   PlugIcon,
@@ -29,7 +32,7 @@ import {
   SearchIcon,
   ServerIcon,
   Settings2Icon,
-  RadioTowerIcon,
+  TabletSmartphoneIcon,
   ShieldCheckIcon,
   SmartphoneIcon,
   UsersIcon,
@@ -99,6 +102,8 @@ const T3ConnectSidebarAvatar = lazy(() =>
 const SETTINGS_SECTION_ICONS: Readonly<
   Record<SettingsPath, ComponentType<{ className?: string }>>
 > = {
+  "/settings/account": CircleUserRoundIcon,
+  "/settings/team": UsersRoundIcon,
   "/settings/general": Settings2Icon,
   "/settings/diagnostics": WrenchIcon,
   "/settings/voice": MicIcon,
@@ -110,6 +115,7 @@ const SETTINGS_SECTION_ICONS: Readonly<
   "/settings/snap-shot": SnapShotIcon,
   "/settings/providers": BotIcon,
   "/settings/workers": WorkflowIcon,
+  "/settings/workspaces": CloudIcon,
   "/settings/tools": PlugIcon,
   "/settings/threads": MessagesSquareIcon,
   "/settings/browser": GlobeIcon,
@@ -118,7 +124,7 @@ const SETTINGS_SECTION_ICONS: Readonly<
   "/settings/source-control": GitBranchIcon,
   "/settings/worktrees": FolderTreeIcon,
   "/settings/connections": ServerIcon,
-  "/settings/relay": RadioTowerIcon,
+  "/settings/relay": TabletSmartphoneIcon,
   "/settings/access": ShieldCheckIcon,
   "/settings/secrets": KeyRoundIcon,
   "/settings/maintenance": WrenchIcon,

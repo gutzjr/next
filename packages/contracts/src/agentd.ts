@@ -1,6 +1,7 @@
 import * as Schema from "effect/Schema";
 
 import { AgentdBackupFileName } from "./assets.ts";
+import { CustomGatewayId } from "./customGateway.ts";
 
 // agentd is the authority for tasks, approvals and workers; these are its `--json` answers as the
 // server reads them and the shapes it serves. Fields agentd may leave out are optional or null.
@@ -37,6 +38,14 @@ export class AgentdNotFoundError extends Schema.TaggedError<AgentdNotFoundError>
   { message: Schema.String, bundled: Schema.optionalKey(Schema.Boolean) },
 ) {}
 
+/** A dispatch Engine refused because the worker tool has no usable provider binding. */
+export const AgentdProviderRefusal = Schema.Struct({
+  tool: AgentdWorkerTool,
+  /** unbound: no gateway is bound; key: one is, but its key cannot be used. */
+  problem: Schema.Literals(["unbound", "key"]),
+});
+export type AgentdProviderRefusal = typeof AgentdProviderRefusal.Type;
+
 export class AgentdCommandError extends Schema.TaggedError<AgentdCommandError>()(
   "AgentdCommandError",
   {
@@ -50,6 +59,8 @@ export class AgentdCommandError extends Schema.TaggedError<AgentdCommandError>()
     /** A credential file of the user's that others can read; the app can make it private. */
     privateFile: Schema.optionalKey(Schema.String),
     cloudGitHubRefusal: Schema.optionalKey(AgentdCloudGitHubRefusal),
+    /** The worker tool needs a provider binding, which an owner sets in Settings. */
+    providerRefusal: Schema.optionalKey(AgentdProviderRefusal),
     /** The BYOK key field whose file holds the other provider's key; only to a host-file reader. */
     wrongKeyFile: Schema.optionalKey(Schema.Literals(["anthropic", "openai"])),
     /** The folder Claude Code hasn't been allowed to work in; Start asks before trusting it. */
@@ -462,6 +473,64 @@ export const AgentdWorkerGatewayInput = Schema.Struct({
 });
 export type AgentdWorkerGatewayInput = typeof AgentdWorkerGatewayInput.Type;
 
+/** A request, filed by anyone, to bind a tool's workers to a gateway; only an owner approves it. */
+export const AgentdWorkerProviderRequest = Schema.Struct({
+  approval: Schema.String,
+  /** As Engine holds it, sent back unchanged on Approve; shown as `origin`. */
+  url: Schema.String,
+  origin: Schema.String,
+  /** A path, never a key; sent back unchanged on Approve, not shown. */
+  keyFile: Schema.NullOr(Schema.String),
+  requester: Schema.NullOr(Schema.String),
+});
+export type AgentdWorkerProviderRequest = typeof AgentdWorkerProviderRequest.Type;
+
+/** Engine's `provider status` for one tool: the bound gateway's origin, never its key. */
+export const AgentdWorkerProvider = Schema.Struct({
+  tool: AgentdWorkerTool,
+  origin: Schema.NullOr(Schema.String),
+  hasKeyFile: Schema.Boolean,
+  usable: Schema.Boolean,
+  keyProblem: Schema.NullOr(Schema.String),
+  requests: Schema.Array(AgentdWorkerProviderRequest),
+});
+export type AgentdWorkerProvider = typeof AgentdWorkerProvider.Type;
+
+export const AgentdWorkerProviders = Schema.Struct({
+  /** False on an Engine without `provider status`. */
+  supported: Schema.Boolean,
+  tools: Schema.Array(AgentdWorkerProvider),
+});
+export type AgentdWorkerProviders = typeof AgentdWorkerProviders.Type;
+
+const ProviderUrl = Schema.String.check(Schema.isMinLength(1), Schema.isMaxLength(2048));
+/** Pasted into a password field and sent once to Engine; never stored, logged or shown. */
+const ProviderKey = Schema.String.check(Schema.isMinLength(1), Schema.isMaxLength(4096));
+
+/** Engine's Settings actions for worker providers, each the signed-in owner's own click. */
+export const AgentdWorkerProviderInput = Schema.Union([
+  Schema.Struct({
+    action: Schema.Literal("bind"),
+    tool: AgentdWorkerTool,
+    url: ProviderUrl,
+    key: Schema.optionalKey(ProviderKey),
+  }),
+  Schema.Struct({
+    action: Schema.Literal("approve"),
+    id: Schema.String.check(Schema.isMinLength(1), Schema.isMaxLength(128)),
+    tool: AgentdWorkerTool,
+    url: ProviderUrl,
+    shownKeyFile: Schema.NullOr(Schema.String.check(Schema.isMaxLength(4096))),
+    key: Schema.optionalKey(ProviderKey),
+  }),
+  Schema.Struct({
+    action: Schema.Literal("cancel"),
+    id: Schema.String.check(Schema.isMinLength(1), Schema.isMaxLength(128)),
+  }),
+  Schema.Struct({ action: Schema.Literal("revoke"), tool: AgentdWorkerTool }),
+]);
+export type AgentdWorkerProviderInput = typeof AgentdWorkerProviderInput.Type;
+
 export const AGENTD_MAX_WORKERS_LIMIT = 64;
 
 /** `dispatch.max_workers`: how many local workers may run at once. */
@@ -768,6 +837,8 @@ export const AgentdStartTaskResult = Schema.Struct({
   note: Schema.NullOr(Schema.String),
   blocking: Schema.optionalKey(AgentdBlockingTask),
   cloudGitHubRefusal: Schema.optionalKey(AgentdCloudGitHubRefusal),
+  /** The worker tool needs a provider binding; once bound, Start again dispatches the same task. */
+  providerRefusal: Schema.optionalKey(AgentdProviderRefusal),
   /** The task is an earlier cloud submission agentd found; nothing from this Start was sent. */
   earlier: Schema.optionalKey(Schema.Boolean),
   /** Where Engine placed an automatic task, and its code for why it stayed here. */
@@ -910,6 +981,8 @@ export const AgentdCloudTaskInput = Schema.Struct({
     modelAccess: AgentdCloudModelAccess,
     anthropicKeyFile: Schema.optionalKey(AgentdCloudKeyFile),
     openaiKeyFile: Schema.optionalKey(AgentdCloudKeyFile),
+    /** With byok instead of key files: the custom gateway whose URL, format and key the job uses. */
+    gateway: Schema.optionalKey(CustomGatewayId),
     /** With subscription: the plan, and the file that overrides its configured one for this task. */
     plan: Schema.optionalKey(AgentdCloudPlan),
     claudeTokenFile: Schema.optionalKey(AgentdCloudKeyFile),
@@ -1111,6 +1184,8 @@ export const AgentdWorkspaceGatewayKeyInput = Schema.Union([
     url: Schema.String.check(Schema.isMaxLength(2048)),
     key: Schema.String.check(Schema.isMaxLength(4096)),
   }),
+  /** A gateway saved in Providers: the server reads its address and key, so neither is typed twice. */
+  Schema.Struct({ action: Schema.Literal("use"), gatewayId: CustomGatewayId }),
   Schema.Struct({ action: Schema.Literal("clear") }),
 ]);
 export type AgentdWorkspaceGatewayKeyInput = typeof AgentdWorkspaceGatewayKeyInput.Type;
@@ -1130,6 +1205,26 @@ export const AgentdWorkspaceTasks = Schema.Struct({
 });
 export type AgentdWorkspaceTasks = typeof AgentdWorkspaceTasks.Type;
 
+/** One task in a workspace, as `workspace task NAME ID --json` gives it. */
+export const AgentdWorkspaceTaskInput = Schema.Struct({
+  name: AgentdWorkspaceName,
+  id: AgentdHandoffId,
+});
+export type AgentdWorkspaceTaskInput = typeof AgentdWorkspaceTaskInput.Type;
+
+export const AgentdWorkspaceTask = Schema.Union([
+  Schema.Struct({
+    kind: Schema.Literal("task"),
+    /** False: saved, unreachable or busy, so this is the workspace's last answer. */
+    reachable: Schema.Boolean,
+    updatedAt: Schema.NullOr(Schema.String),
+    /** Null until a read inside found it. */
+    task: Schema.NullOr(AgentdTask),
+  }),
+  Schema.Struct({ kind: Schema.Literal("error"), error: AgentdWorkspaceError }),
+]);
+export type AgentdWorkspaceTask = typeof AgentdWorkspaceTask.Type;
+
 /** What the person may spend on one workspace before the gateway saves it. */
 export const AgentdWorkspaceLimit = Schema.Struct({
   per: Schema.Literals(["day", "month"]),
@@ -1143,6 +1238,8 @@ export const AgentdWorkspaceActionInput = Schema.Struct({
   action: Schema.Literals(["open", "stop", "wake", "rm"]),
   /** With `open`, from the form; without it Engine uses its own configured limit. */
   limit: Schema.optionalKey(AgentdWorkspaceLimit),
+  /** With `open`: the GitHub repository Engine checks out inside (`--repo OWNER/REPO`). */
+  repo: Schema.optionalKey(AgentdGitHubRepository),
   /**
    * With `open`: the person ticked bringing this computer's GitHub sign-in in. It is copied only
    * once the open succeeded, and only when Engine still lists GitHub to set.
@@ -1246,8 +1343,16 @@ export const AgentdWorkspaceSession = Schema.Union([
     terminalId: Schema.String,
     cwd: Schema.String,
   }),
-  /** The dash's one-time sign-in link on this computer's loopback address. */
-  Schema.Struct({ kind: Schema.Literal("dash"), signInUrl: Schema.String }),
+  /**
+   * The dash on the loopback address (`host:port`) of the computer running the server. Its one-time
+   * sign-in link goes only to that computer's desktop app. Older servers send the link to every
+   * client and no address.
+   */
+  Schema.Struct({
+    kind: Schema.Literal("dash"),
+    address: Schema.optionalKey(Schema.String),
+    signInUrl: Schema.optionalKey(Schema.String),
+  }),
   Schema.Struct({ kind: Schema.Literal("closed") }),
   Schema.Struct({ kind: Schema.Literal("error"), error: AgentdWorkspaceError }),
 ]);
