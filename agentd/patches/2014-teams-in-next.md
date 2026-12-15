@@ -5,7 +5,7 @@ Console's team API for Next's key (`/v1/me/accounts`, `/v1/me/switch`, `/v1/me/t
 Ours (no upstream counterpart):
 
 - `packages/contracts/src/libraosTeams.ts` — The team schemas and `libraosNoModelsRefusal`.
-- `apps/server/src/gateway/consoleTeams.ts` (+ test) — The typed client over Console's team API; the test is a fake Console.
+- `apps/server/src/gateway/consoleTeams.ts` (+ test) — The typed client over Console's team API; the test is a fake Console, plus cloud A+B's own answers (libraos/cloud `572b8526`). Those answers add three fields to cloud#864's table: each account's `kind` (its group), `current: true` on the key's own account, and `key_id` beside `key` on a switch.
 - `apps/server/src/gateway/LibraosGateway.ts` (+ test) — Team reads and writes with the connected key; a switch connects the key Console makes.
 - `apps/web/src/lib/libraosGatewayState.ts`, `apps/web/src/lib/libraosTeamsState.ts` — Team queries and commands, the switch toast.
 - `apps/web/src/components/agentd/` — `SidebarTeamsMenu`, `TeamsAllTeams`, `TeamsTeamView`, `TeamInviteDialog`, `NewTeamDialog`, `LibraosNoModels`, `useSwitchTeamPaletteItem`, `useLibraosTeamWords`, `useAllTeamsOnFirstSignIn`, `libraosTeams.logic`, and `TeamSettings`, `SidebarAccountMenu` (+ browser tests, `Teams.browser.test.tsx`).

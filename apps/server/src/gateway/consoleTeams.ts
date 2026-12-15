@@ -83,6 +83,8 @@ const STATUSES: ReadonlyArray<LibraosTeamStatus> = [
   "overage_on",
 ];
 
+// Agreed with cloud A+B beyond cloud#864's table, and pinned by cloud's own tests: each account
+// names its group in `kind`, and only the key's own account carries `current: true`.
 function parseAccount(value: unknown): LibraosTeamAccount | null {
   if (!isRecord(value)) return null;
   const accountId = text(value.account_id);
@@ -256,7 +258,7 @@ function readInviteAnswer(
   return { effect: parseEffect(answer.effect, input.role), sent, refused };
 }
 
-/** POST /v1/me/switch: the new key (the secret, shown once) and the account it is for. */
+/** POST /v1/me/switch: the new key (the secret, shown once), its `key_id` and the account it is for. */
 export interface SwitchAnswer {
   readonly key: string;
   readonly keyId: string;

@@ -1,4 +1,5 @@
 import { assert, it } from "@effect/vitest";
+import type { LibraosTeamAccount } from "@t3tools/contracts";
 import * as Effect from "effect/Effect";
 
 import { type ConsoleSend, consoleTeamsClient } from "./consoleTeams.ts";
@@ -197,6 +198,145 @@ it.effect("reads the person's accounts, with Console's observer as a Viewer", ()
       ],
     );
   }),
+);
+
+// Cloud A+B's own answers (libraos/cloud 572b8526, captured from its handlers, the key's secret
+// replaced): Acme's owner opened Next Co from Next and switches to it. `current` is left out where
+// false, and `kind` and `key_id` are beyond cloud#864's table.
+const NEXT_CO = "ten_ca4a149194afc016322fa36c6db579c2";
+const cloudAccount = (current: "ten_acme" | typeof NEXT_CO) => [
+  {
+    account_id: "ten_acme",
+    name: "Acme",
+    role: "owner",
+    kind: "own",
+    billing_only: false,
+    can_use_models: true,
+    plan: "Team",
+    status: "ok",
+    ...(current === "ten_acme" ? { current: true } : {}),
+  },
+  {
+    account_id: NEXT_CO,
+    name: "Next Co",
+    role: "owner",
+    kind: "managed",
+    billing_only: true,
+    can_use_models: false,
+    plan: "Team",
+    status: "ok",
+    ...(current === NEXT_CO ? { current: true } : {}),
+  },
+];
+const cloudAnswers = (switched: boolean): ConsoleSend => {
+  const [acme, nextCo] = cloudAccount(switched ? NEXT_CO : "ten_acme");
+  return (method, path) =>
+    Effect.succeed(
+      method === "POST" && path === "/v1/me/switch"
+        ? {
+            status: 200,
+            body: {
+              account: { ...nextCo, current: true },
+              base_url: "https://api.libraos.com/v1",
+              hint: "lk__bGNLm",
+              key: "lk_fixture_switched_key",
+              key_id: "key_5bd5e753a3a6b0b7",
+              name: "LibraOS Next on Mac",
+            },
+          }
+        : path === "/v1/me/accounts"
+          ? { status: 200, body: [acme, nextCo] }
+          : path === "/v1/me/teams/summary"
+            ? {
+                status: 200,
+                body: {
+                  rows: [
+                    { ...acme, seats_used: 1, members: 0, viewers: 0, spend_usd: "0.00" },
+                    { ...nextCo, seats_used: 0, members: 0, viewers: 0, spend_usd: "0.00" },
+                  ].map((row) => ({ ...row, needs_attention: false })),
+                  totals: { teams: 2, spend_usd: "0.00", needs_attention: 0 },
+                },
+              }
+            : path === "/v1/team" && switched
+              ? {
+                  status: 200,
+                  body: {
+                    account: { ...nextCo, current: true },
+                    invites: [],
+                    people: [
+                      {
+                        id: "owner",
+                        email: "jo@acme.com",
+                        role: "owner",
+                        billing_only: true,
+                        spend_usd: "0.00",
+                      },
+                    ],
+                    seats: { used: 0, owner_takes_seat: false },
+                  },
+                }
+              : { status: 404, body: undefined },
+    );
+};
+
+it.effect(
+  "reads cloud's own answers: the key's account is current, a managed Team is its own group, a switch carries its key id",
+  () =>
+    Effect.gen(function* () {
+      const row = (a: LibraosTeamAccount) => [
+        a.accountId,
+        a.role,
+        a.group,
+        a.current,
+        a.canUseModels,
+      ];
+      const before = consoleTeamsClient(cloudAnswers(false));
+      assert.deepStrictEqual((yield* before.accounts)?.accounts.map(row), [
+        ["ten_acme", "owner", "own", true, true],
+        [NEXT_CO, "owner", "managed", false, false],
+      ]);
+      const summary = yield* before.summary;
+      assert.deepStrictEqual(summary?.rows.map(row), [
+        ["ten_acme", "owner", "own", true, true],
+        [NEXT_CO, "owner", "managed", false, false],
+      ]);
+      assert.deepStrictEqual(summary?.totals, { teams: 2, spendUsd: 0, needsAttention: 0 });
+
+      const switched = yield* before.switchTo(NEXT_CO);
+      assert.strictEqual(switched.key, "lk_fixture_switched_key");
+      assert.strictEqual(switched.keyId, "key_5bd5e753a3a6b0b7");
+      assert.deepStrictEqual(switched.account, {
+        accountId: NEXT_CO,
+        name: "Next Co",
+        role: "owner",
+        group: "managed",
+        billingOnly: true,
+        canUseModels: false,
+        plan: "Team",
+        status: "ok",
+        current: true,
+      });
+
+      const after = consoleTeamsClient(cloudAnswers(true));
+      assert.deepStrictEqual((yield* after.accounts)?.accounts.map(row), [
+        ["ten_acme", "owner", "own", false, true],
+        [NEXT_CO, "owner", "managed", true, false],
+      ]);
+      const team = yield* after.team;
+      assert.deepStrictEqual(team && row(team.account), [NEXT_CO, "owner", "managed", true, false]);
+      assert.deepStrictEqual(team?.seats, {
+        used: 0,
+        included: null,
+        extra: 0,
+        extraSeatUsd: null,
+        capped: false,
+        ownerTakesSeat: false,
+      });
+      assert.deepStrictEqual(
+        team?.people.map((p) => [p.id, p.role, p.billingOnly]),
+        [["owner", "owner", true]],
+      );
+    }),
 );
 
 it.effect("reads All teams' rows and totals, with dollar amounts as numbers", () =>
