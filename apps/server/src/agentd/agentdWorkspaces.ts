@@ -30,6 +30,7 @@ import * as Option from "effect/Option";
 import type * as Duration from "effect/Duration";
 import * as Effect from "effect/Effect";
 import * as Schema from "effect/Schema";
+import * as Semaphore from "effect/Semaphore";
 
 import type { ProcessRunner } from "../processRunner.ts";
 import { agentdTask, agentdTaskRow } from "./agentdJson.ts";
@@ -467,17 +468,27 @@ export const makeWorkspaces = ({
       ...(stdin === undefined ? {} : { stdin }),
     }).pipe(Effect.orElseSucceed((): Output => ({ stdout: "", stderr: "", code: null })));
   });
-  // Set by an action: the list read right after it asks the gateway again instead of answering
-  // from Engine's cache, which can still hold the state from before the action.
-  let listStale = false;
+  // An action bumps `acted`; until a refreshed read has caught up with it, a list read asks the
+  // gateway again instead of answering from Engine's cache, which can predate the action.
+  let acted = 0;
+  let refreshed = 0;
+  // One refresh at a time: a read that waited on another's refresh then reads the cache it wrote.
+  const refreshing = Semaphore.makeUnsafe(1);
+  const cachedList = () => engine(["workspace", "list", "--json"], "30 seconds");
   const list = Effect.fn("AgentdWorkspaces.list")(function* () {
-    if (listStale) {
-      listStale = false;
-      const fresh = yield* engine(["workspace", "list", "--json", "--refresh"], "30 seconds");
-      // An Engine without the flag refuses it; its list has no cache to skip.
-      if (fresh.code === 0) return workspacesOf(fresh);
-    }
-    return workspacesOf(yield* engine(["workspace", "list", "--json"], "30 seconds"));
+    if (refreshed === acted) return workspacesOf(yield* cachedList());
+    return yield* refreshing.withPermits(1)(
+      Effect.gen(function* () {
+        const wanted = acted;
+        if (refreshed >= wanted) return workspacesOf(yield* cachedList());
+        const fresh = yield* engine(["workspace", "list", "--json", "--refresh"], "30 seconds");
+        // An Engine without the flag refuses it; its list has no cache to skip.
+        const refused =
+          fresh.code !== 0 && (UNSUPPORTED.test(fresh.stderr) || UNSUPPORTED.test(fresh.stdout));
+        if (fresh.code === 0 || refused) refreshed = wanted;
+        return workspacesOf(refused ? yield* cachedList() : fresh);
+      }),
+    );
   });
   return {
     list,
@@ -595,7 +606,7 @@ export const makeWorkspaces = ({
       const answer = workspaceActionOf(
         yield* engine(["workspace", action, name, ...flags, "--json"], ACTION_TIMEOUT[action]),
       );
-      listStale = true;
+      acted += 1;
       return answer;
     }),
   };
