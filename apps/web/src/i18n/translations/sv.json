@@ -10010,6 +10010,7 @@
   "50d55d89adc66bde": "Don't suggest again",
   "01fbd3f68be13cc1": ["Arbetsyta ", ["name"]],
   "8ba8f98cd6ef40b9": ["Detaljer för ", ["name"]],
+  "a3fdd12da050f707": "Öppna My computers",
   "871625f40ba78a3d": "Stäng instrumentpanelen",
   "ec4f4829528daad0": "Stäng terminalen",
   "403a00a83147e8e3": "Startar terminalen…",
@@ -10071,6 +10072,21 @@
   "f0b1e0b1a8bcb0e6": "LibraOS Engine ber dig läsa det här innan du tillåter det:",
   "f3f106894260ac32": "Dina egna AI-sessioner på den här datorn kan då kontrollera den, starta och följa uppgifter, köra kommandon inuti den som kan läsa nycklarna du lagt där, vidarebefordra dess portar och spara eller väcka den; att ta bort den, dess utgiftsgräns och dess inloggningsuppgifter förblir dina.",
   "8edfbcfa6415dec8": "Tillåt",
+  "b284dd17f51b9bc0": [
+    "Den borttagna arbetsytan ",
+    {
+      "i": 1,
+      "v": "v"
+    },
+    " kan fortfarande ha fjärråtkomst. Ta bort ”Workspace ",
+    {
+      "i": 2,
+      "v": "v"
+    },
+    "” i My computers."
+  ],
+  "9ec433045537acfc": "Kontrollera igen",
+  "187070fd9940163c": "Den är borttagen",
   "4ecbe85f7c82f1e3": "Kontrollera",
   "cf7c73410315c8c6": "Rensa",
   "8f5e3aa9a5952dd7": "De stannar i arbetsytan när den sparas och väcks, tills du rensar dem. När de väl är sparade visas de aldrig igen.",
@@ -10123,6 +10139,40 @@
   "cfebf10d05a066bb": "Spara nyckeln",
   "f2594a09a1e3b285": "Använd den här gatewayen",
   "07080294a2b847f1": "Nyckeln går till LibraOS Engine och sparas inte här.",
+  "cd635a3e8ec0d421": [
+    "LibraOS bekräftade inte att workspace ",
+    ["name"],
+    " togs bort, och den här datorn kan inte längre fråga. Ta bort den under My computers i LibraOS."
+  ],
+  "4a05e9d44ba38a27": [
+    "Servern i arbetsytan ",
+    ["name"],
+    " startade, men appen kunde inte lägga till den (",
+    ["reason"],
+    "). Anslut igen."
+  ],
+  "4c5bfb953db25c7b": ["Arbetsytan ", ["name"], " är ansluten"],
+  "f96a8e578d003309": "Din telefon och dina andra datorer som är inloggade i LibraOS kan också öppna den, även när den här datorn är stängd.",
+  "2148967f8c3630ae": "LibraOS har inte bekräftat borttagningen än. Den här datorn fortsätter att fråga, även efter en omstart.",
+  "b7519ab2d5fc3661": [
+    "Godkänn arbetsytans inloggning i webbläsaren. Kontrollera att den visar",
+    " ",
+    {
+      "t": "span",
+      "i": 1,
+      "c": {
+        "i": 2,
+        "v": "v"
+      }
+    },
+    "."
+  ],
+  "43b6273a36bbbd78": "Ansluter igen…",
+  "c404674ac931b4cd": "Ansluter…",
+  "a0340a56f677bfff": "Kopplar från…",
+  "f2694c0153bde638": "Anslut igen",
+  "d356add77d113720": "Koppla från",
+  "85365e2abb26c3a0": "Anslut som maskin",
   "9bb081a75b4a9d37": ["Portar i ", ["name"]],
   "e72d3557c3f68772": "LibraOS Engine didn’t finish the command.",
   "6e7fc6e6f0914ae6": "Läser vad som lyssnar i arbetsytan…",
@@ -11336,7 +11386,6 @@
     " och försök sedan igen."
   ],
   "5e8c89ed36b770b3": "Åtgärda behörigheter",
-  "9ec433045537acfc": "Kontrollera igen",
   "8d77625135481223": [
     "Det gick inte att läsa ",
     {
@@ -16023,7 +16072,6 @@
   "e3f86f5ae50a590d": "I en chatt väljer du en agent märkt LibraOS i modellväljaren. Arbetare i LibraOS Engine använder också Gateway, så uppgifter tar budgetar i dollar.",
   "f43ad248f240cca1": "LibraOS Engine is set up to use the Gateway.",
   "371706fe6a158246": "LibraOS Engine did not take the key. What it said:",
-  "d356add77d113720": "Koppla från",
   "1a4cf344e8734873": "Logga in eller skapa ett LibraOS-konto i webbläsaren. Appen skapar sedan en nyckel för den här miljön. Användningen debiteras efter förbrukning.",
   "557f0b0d046d2ca9": "Logga in med LibraOS",
   "8eaf3aa64d26241f": "Använd en API-nyckel i stället",
@@ -25871,6 +25919,8 @@
   "4253a73232769b8e": "Fjärråtkomst ingår inte i din LibraOS-plan. Välj en plan som innehåller den under Planer.",
   "5712e81d0c51a3c4": "Öppna Planer",
   "386f58598ecc100f": "Den datorn har redan så många telefoner och webbläsare som din LibraOS-plan tillåter. Ta bort en under Inställningar → Telefon på den datorn, eller välj en plan med fler under Planer.",
+  "01c5a5eb6582153f": "Alla datorer i din LibraOS-plan används, så fjärråtkomst slogs inte på. Ta bort en under My computers och slå sedan på den igen.",
+  "832094f0b22246f1": "En annan dator på ditt LibraOS-konto har den här datorns id, så fjärråtkomst slogs inte på. Ta bort den under My computers och slå sedan på den igen.",
   "64b2bacf7df9fe6e": "Det gick inte att spara reläets nycklar i den här webbläsaren.",
   "56a5cfb01be8cac0": "Kod för att öppna den här tråden på en telefon",
   "e8a3c9f9d9c331a1": "Öppna den här tråden på webben",

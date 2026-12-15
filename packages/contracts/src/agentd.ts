@@ -1123,6 +1123,16 @@ export const AgentdWorkspaceErrorCode = Schema.Literals([
   "no_credential",
   "budget_exceeded",
   "folder_not_trusted",
+  /** LibraOS Engine isn't on this computer, or can't be started. */
+  "engine_missing",
+  /** The server archive a workspace downloaded isn't the one this app build pins. */
+  "archive_mismatch",
+  /** LibraOS refused another computer: the plan's computers are in use. */
+  "too_many_computers",
+  /** This computer isn't signed in to LibraOS, or the browser approved another account. */
+  "sign_in_needed",
+  /** The workspace's sign-in ran out before LibraOS confirmed its removal: My computers can. */
+  "revoke_stuck",
   "failed",
 ]);
 export type AgentdWorkspaceErrorCode = typeof AgentdWorkspaceErrorCode.Type;
@@ -1396,6 +1406,110 @@ export const AgentdWorkspacePorts = Schema.Union([
   Schema.Struct({ kind: Schema.Literal("error"), error: AgentdWorkspaceError }),
 ]);
 export type AgentdWorkspacePorts = typeof AgentdWorkspacePorts.Type;
+
+/**
+ * A running workspace as a machine: `connect` pairs through the workspace's relay,
+ * `disconnect` revokes its relay host and stops the server, and `status` reads its registration.
+ */
+export const AgentdWorkspaceRelayRoute = Schema.Struct({
+  environmentId: Schema.String,
+  relayHostId: Schema.String,
+});
+export type AgentdWorkspaceRelayRoute = typeof AgentdWorkspaceRelayRoute.Type;
+
+export const AgentdWorkspaceMachineInput = Schema.Union([
+  Schema.Struct({
+    name: AgentdWorkspaceName,
+    /** `await` finishes a connect that answered `signIn`, once the code is approved. */
+    action: Schema.Literals(["connect", "await", "disconnect", "status"]),
+  }),
+  /**
+   * The relay routes of removed or disconnected workspaces whose removal LibraOS confirmed, kept
+   * until the desktop app says it dropped them (`removed`), even across restarts.
+   */
+  Schema.Struct({
+    action: Schema.Literal("routes"),
+    removed: Schema.optionalKey(Schema.Array(AgentdWorkspaceRelayRoute)),
+  }),
+  /**
+   * Removed workspaces whose remote access only My computers can end, kept across restarts until
+   * the person or the account's list says the host is gone (`done`, by `key`).
+   */
+  Schema.Struct({
+    action: Schema.Literal("cleanup"),
+    done: Schema.optionalKey(Schema.Array(Schema.String.check(Schema.isMaxLength(200)))),
+  }),
+]);
+export type AgentdWorkspaceMachineInput = typeof AgentdWorkspaceMachineInput.Type;
+
+export const AgentdWorkspaceMachine = Schema.Union([
+  /** The workspace needs its own LibraOS sign-in, approved in a browser, to become a relay host. */
+  Schema.Struct({
+    kind: Schema.Literal("signIn"),
+    name: AgentdWorkspaceName,
+    userCode: Schema.String,
+    verificationUriComplete: Schema.String,
+    expiresAt: Schema.Number,
+  }),
+  /**
+   * The workspace is its own relay host. `pairingUrl` holds a one-time pairing code and the relay
+   * route, at the relay's own address: adding it as an environment reaches it through the relay.
+   */
+  Schema.Struct({
+    kind: Schema.Literal("connected"),
+    name: AgentdWorkspaceName,
+    pairingUrl: Schema.String,
+    environmentId: Schema.String,
+  }),
+  /**
+   * `environmentId` while this computer holds the workspace's relay registration, else null.
+   * `disconnecting`: a Disconnect still trying (`retrying`), or one only My computers can finish.
+   */
+  Schema.Struct({
+    kind: Schema.Literal("status"),
+    name: AgentdWorkspaceName,
+    environmentId: Schema.NullOr(Schema.String),
+    relayHostId: Schema.optionalKey(Schema.String),
+    disconnecting: Schema.optionalKey(Schema.Literals(["retrying", "stuck"])),
+  }),
+  /** Stopped inside; LibraOS hasn't confirmed the host's removal yet, and this computer retries. */
+  Schema.Struct({
+    kind: Schema.Literal("disconnecting"),
+    name: AgentdWorkspaceName,
+    environmentId: Schema.String,
+    relayHostId: Schema.optionalKey(Schema.String),
+  }),
+  /** The confirmed workspace relay route the client may remove. */
+  Schema.Struct({
+    kind: Schema.Literal("disconnected"),
+    name: AgentdWorkspaceName,
+    environmentId: Schema.NullOr(Schema.String),
+    relayHostId: Schema.optionalKey(Schema.String),
+  }),
+  /** `pending`: a revocation is still waiting for LibraOS, so more routes may follow. */
+  Schema.Struct({
+    kind: Schema.Literal("routes"),
+    routes: Schema.Array(AgentdWorkspaceRelayRoute),
+    pending: Schema.Boolean,
+  }),
+  Schema.Struct({
+    kind: Schema.Literal("cleanup"),
+    workspaces: Schema.Array(
+      Schema.Struct({
+        key: Schema.String,
+        name: Schema.String,
+        environmentId: Schema.String,
+        relayHostId: Schema.optionalKey(Schema.String),
+        /** The Console and account whose list can confirm removal. */
+        account: Schema.optionalKey(
+          Schema.Struct({ id: Schema.String, consoleUrl: Schema.String }),
+        ),
+      }),
+    ),
+  }),
+  Schema.Struct({ kind: Schema.Literal("error"), error: AgentdWorkspaceError }),
+]);
+export type AgentdWorkspaceMachine = typeof AgentdWorkspaceMachine.Type;
 
 export const AgentdWorkspaceCredentialItem = Schema.Literals([
   "git-identity",

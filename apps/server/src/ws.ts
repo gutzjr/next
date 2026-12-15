@@ -4874,7 +4874,7 @@ export const layerWsRpc = (
         [WS_METHODS.agentdWorkspaceTasks]: (_input) => agentd.workspaceTasks(),
         [WS_METHODS.agentdWorkspaceTask]: (input) => agentd.workspaceTask(input),
         [WS_METHODS.agentdWorkspaceDefaults]: (_input) => agentd.workspaceDefaults(),
-        [WS_METHODS.agentdWorkspaceAction]: (input) => agentd.workspaceAction(input),
+        [WS_METHODS.agentdWorkspaceAction]: (input) => workspaceSessions.act(input),
         [WS_METHODS.agentdWorkspaceAgentAccess]: (input) => agentd.workspaceAgentAccess(input),
         [WS_METHODS.agentdWorkspaceAgentAccessDisclosure]: (input) =>
           agentd.workspaceAgentAccessDisclosure(input),
@@ -4895,6 +4895,11 @@ export const layerWsRpc = (
             .session(input, currentSession.subject === "desktop-bootstrap")
             .pipe(Effect.provideService(TerminalManager.TerminalManager, terminalManager)),
         [WS_METHODS.agentdWorkspacePorts]: (input) => workspaceSessions.ports(input),
+        [WS_METHODS.agentdWorkspaceMachine]: (input) =>
+          workspaceSessions.machine(
+            input,
+            currentSession.subject === "desktop-bootstrap" ? currentSession.sessionId : null,
+          ),
         [WS_METHODS.agentdCloudReview]: (input) =>
           agentd.cloudReview(input, currentSession.scopes.includes(AuthFilesystemReadScope)),
         [WS_METHODS.agentdCloudConfigure]: (input) => agentd.cloudConfigure(input),

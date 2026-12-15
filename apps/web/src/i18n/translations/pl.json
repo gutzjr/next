@@ -11013,6 +11013,7 @@
   "50d55d89adc66bde": "Don't suggest again",
   "01fbd3f68be13cc1": ["Przestrzeń robocza ", ["name"]],
   "8ba8f98cd6ef40b9": ["Szczegóły ", ["name"]],
+  "a3fdd12da050f707": "Otwórz My computers",
   "871625f40ba78a3d": "Zamknij panel",
   "ec4f4829528daad0": "Zamknij terminal",
   "403a00a83147e8e3": "Uruchamianie terminala…",
@@ -11074,6 +11075,21 @@
   "f0b1e0b1a8bcb0e6": "LibraOS Engine prosi o przeczytanie tego przed zezwoleniem:",
   "f3f106894260ac32": "Twoje własne sesje AI na tym komputerze będą mogły sprawdzać jej stan, uruchamiać i śledzić zadania, wykonywać w niej polecenia, które mogą odczytać umieszczone tam klucze, przekierowywać jej porty oraz zapisywać ją lub wybudzać; usunięcie, limit wydatków i dane uwierzytelniające pozostają w twoich rękach.",
   "8edfbcfa6415dec8": "Zezwól",
+  "b284dd17f51b9bc0": [
+    "Usunięty obszar roboczy ",
+    {
+      "i": 1,
+      "v": "v"
+    },
+    " może nadal mieć dostęp zdalny. Usuń „Workspace ",
+    {
+      "i": 2,
+      "v": "v"
+    },
+    "” w My computers."
+  ],
+  "9ec433045537acfc": "Sprawdź ponownie",
+  "187070fd9940163c": "Usunięto",
   "4ecbe85f7c82f1e3": "Sprawdź",
   "cf7c73410315c8c6": "Wyczyść",
   "8f5e3aa9a5952dd7": "Zostają w przestrzeni roboczej przy zapisaniu i wybudzeniu, dopóki ich nie wyczyścisz. Po zapisaniu nie są już nigdy pokazywane.",
@@ -11126,6 +11142,40 @@
   "cfebf10d05a066bb": "Zapisz klucz",
   "f2594a09a1e3b285": "Użyj tej bramy",
   "07080294a2b847f1": "Klucz trafia do LibraOS Engine i nie jest tu przechowywany.",
+  "cd635a3e8ec0d421": [
+    "LibraOS nie potwierdził usunięcia workspace’u ",
+    ["name"],
+    ", a ten komputer nie może już o to zapytać. Usuń go w My computers w LibraOS."
+  ],
+  "4a05e9d44ba38a27": [
+    "Serwer w obszarze roboczym ",
+    ["name"],
+    " został uruchomiony, ale ta aplikacja nie mogła go dodać (",
+    ["reason"],
+    "). Połącz ponownie."
+  ],
+  "4c5bfb953db25c7b": ["Połączono obszar roboczy ", ["name"]],
+  "f96a8e578d003309": "Twój telefon i inne komputery zalogowane do LibraOS też mogą go otworzyć, nawet gdy ten komputer jest zamknięty.",
+  "2148967f8c3630ae": "LibraOS jeszcze nie potwierdził usunięcia. Ten komputer pyta dalej, także po ponownym uruchomieniu.",
+  "b7519ab2d5fc3661": [
+    "Zatwierdź logowanie workspace’u w przeglądarce. Sprawdź, czy widać kod",
+    " ",
+    {
+      "t": "span",
+      "i": 1,
+      "c": {
+        "i": 2,
+        "v": "v"
+      }
+    },
+    "."
+  ],
+  "43b6273a36bbbd78": "Ponowne łączenie…",
+  "c404674ac931b4cd": "Łączenie…",
+  "a0340a56f677bfff": "Rozłączanie…",
+  "f2694c0153bde638": "Połącz ponownie",
+  "d356add77d113720": "Rozłącz",
+  "85365e2abb26c3a0": "Połącz jako maszynę",
   "9bb081a75b4a9d37": ["Porty w ", ["name"]],
   "e72d3557c3f68772": "LibraOS Engine didn’t finish the command.",
   "6e7fc6e6f0914ae6": "Odczytywanie, co nasłuchuje w przestrzeni roboczej…",
@@ -12352,7 +12402,6 @@
     ", then try again."
   ],
   "5e8c89ed36b770b3": "Fix permissions",
-  "9ec433045537acfc": "Sprawdź ponownie",
   "8d77625135481223": [
     "Couldn’t read ",
     {
@@ -17190,7 +17239,6 @@
   "e3f86f5ae50a590d": "In a chat, choose an agent marked LibraOS in the model picker. LibraOS Engine workers use the Gateway too, so tasks accept dollar budgets.",
   "f43ad248f240cca1": "LibraOS Engine is set up to use the Gateway.",
   "371706fe6a158246": "LibraOS Engine did not take the key. What it said:",
-  "d356add77d113720": "Rozłącz",
   "1a4cf344e8734873": "Sign in, or create a LibraOS account, in your browser. The app then makes a key for this environment. Use is billed pay as you go.",
   "557f0b0d046d2ca9": "Sign in with LibraOS",
   "8eaf3aa64d26241f": "Use an API key instead",
@@ -27662,6 +27710,8 @@
   "4253a73232769b8e": "Dostęp zdalny nie jest objęty Twoim planem LibraOS. Wybierz plan, który go obejmuje, na stronie Plany.",
   "5712e81d0c51a3c4": "Otwórz Plany",
   "386f58598ecc100f": "Ten komputer ma już tyle telefonów i przeglądarek, ile pozwala Twój plan LibraOS. Usuń jeden w Ustawienia → Telefon na tym komputerze albo wybierz w Plans plan z większym limitem.",
+  "01c5a5eb6582153f": "Wszystkie komputery w Twoim planie LibraOS są w użyciu, więc dostęp zdalny nie został włączony. Usuń jeden w My computers, a potem włącz go ponownie.",
+  "832094f0b22246f1": "Inny komputer na Twoim koncie LibraOS ma identyfikator tego komputera, więc dostęp zdalny nie został włączony. Usuń go w My computers, a potem włącz dostęp ponownie.",
   "64b2bacf7df9fe6e": "Could not save the relay keys in this browser.",
   "56a5cfb01be8cac0": "Kod do otwarcia tego wątku na telefonie",
   "e8a3c9f9d9c331a1": "Otwórz ten wątek w sieci",

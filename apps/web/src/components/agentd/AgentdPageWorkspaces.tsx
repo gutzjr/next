@@ -45,12 +45,14 @@ import { Select, SelectItem, SelectPopup, SelectTrigger, SelectValue } from "../
 import { AgentdLoading, AgentdReadError, AgentdSection } from "./AgentdPageReads";
 import { LibraosAccountNeeded, useLibraosSignedOut } from "./LibraosSignIn";
 import {
+  AgentdSavedWorkspaceMachine,
   AgentdWorkspaceAccess,
   WorkspaceDetails,
   WorkspaceError,
   WorkspacesOffText,
 } from "./AgentdWorkspaceAccess";
 import { WorkspaceAgentAccessRow } from "./AgentdWorkspaceAgentAccess";
+import { AgentdWorkspaceCleanupNotice } from "./AgentdWorkspaceCleanupNotice";
 import { useWorkspaceSource, WorkspaceSourceLine } from "./AgentdWorkspaceSource";
 import { useModalReturnDirectory } from "./taskPlan";
 
@@ -140,10 +142,18 @@ export function AgentdPageWorkspaces({ environmentId }: { readonly environmentId
     );
   }
 
-  const opened = (name: string): OpenedOutcome | null =>
-    outcome?.result.kind === "workspace" && outcome.result.workspace.name === name
+  const opened =
+    outcome?.result.kind === "workspace"
       ? { action: outcome.action, result: outcome.result }
       : null;
+  const openedWorkspace =
+    opened === null
+      ? undefined
+      : workspaces.find(
+          (workspace) =>
+            workspace.name === opened.result.workspace.name &&
+            workspace.localKey === opened.result.workspace.localKey,
+        );
 
   return (
     <AgentdSection id="agentd-workspaces" title={<T>Cloud workspaces</T>}>
@@ -187,25 +197,26 @@ export function AgentdPageWorkspaces({ environmentId }: { readonly environmentId
             )
           ) : (
             <ul className="space-y-2">
-              {workspaces.map((workspace) => (
+              {workspaces.map((workspace, index) => (
                 <WorkspaceCard
-                  key={workspace.name}
+                  key={workspace.localKey ? workspace.name : `${workspace.name}:${index}`}
                   environmentId={environmentId}
                   workspace={workspace}
-                  acting={acting?.name === workspace.name ? acting.action : null}
+                  acting={
+                    workspace.localKey && acting?.name === workspace.name ? acting.action : null
+                  }
                   disabled={!allowed || acting !== null}
                   onAct={(action) =>
                     action === "rm" ? setRemoving(workspace.name) : void act(workspace.name, action)
                   }
                   onChanged={refresh}
                   onCredentialUpdated={(item) => credentialUpdated(workspace.name, item)}
-                  opened={opened(workspace.name)}
+                  opened={workspace === openedWorkspace ? opened : null}
                 />
               ))}
             </ul>
           )}
-          {outcome === null ||
-          workspaces.some((workspace) => opened(workspace.name) !== null) ? null : (
+          {outcome === null || openedWorkspace !== undefined ? null : (
             <WorkspaceOutcome outcome={outcome} />
           )}
           {allowed && source !== null ? (
@@ -241,6 +252,10 @@ export function AgentdPageWorkspaces({ environmentId }: { readonly environmentId
           )}
         </div>
       )}
+      <AgentdWorkspaceCleanupNotice
+        environmentId={environmentId}
+        workspaces={workspaces.map((workspace) => workspace.name)}
+      />
       <AlertDialog open={removing !== null} onOpenChange={(open) => !open && setRemoving(null)}>
         <AlertDialogPopup>
           <AlertDialogHeader>
@@ -487,10 +502,22 @@ function WorkspaceCard({
           onCredentialUpdated={onCredentialUpdated}
           open={open}
           details={details}
+          removing={acting === "rm"}
         />
-      ) : expandable && open ? (
-        <WorkspaceDetails name={workspace.name}>{details}</WorkspaceDetails>
-      ) : null}
+      ) : (
+        <>
+          {workspace.localKey ? (
+            <AgentdSavedWorkspaceMachine
+              environmentId={environmentId}
+              name={workspace.name}
+              removing={acting === "rm"}
+            />
+          ) : null}
+          {expandable && open ? (
+            <WorkspaceDetails name={workspace.name}>{details}</WorkspaceDetails>
+          ) : null}
+        </>
+      )}
     </li>
   );
 }

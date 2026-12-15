@@ -10147,6 +10147,7 @@
   "50d55d89adc66bde": "Don't suggest again",
   "01fbd3f68be13cc1": ["Espace de travail ", ["name"]],
   "8ba8f98cd6ef40b9": ["Détails de ", ["name"]],
+  "a3fdd12da050f707": "Ouvrir My computers",
   "871625f40ba78a3d": "Fermer le tableau de bord",
   "ec4f4829528daad0": "Fermer le terminal",
   "403a00a83147e8e3": "Démarrage du terminal…",
@@ -10208,6 +10209,21 @@
   "f0b1e0b1a8bcb0e6": "LibraOS Engine vous demande de lire ceci avant de l’autoriser :",
   "f3f106894260ac32": "Vos propres sessions d’IA sur cet ordinateur pourront alors le consulter, lancer et suivre des tâches, y exécuter des commandes capables de lire les clés que vous y avez placées, rediriger ses ports, et l’enregistrer ou le réveiller ; sa suppression, sa limite de dépenses et ses identifiants restent les vôtres.",
   "8edfbcfa6415dec8": "Autoriser",
+  "b284dd17f51b9bc0": [
+    "L’espace de travail supprimé ",
+    {
+      "i": 1,
+      "v": "v"
+    },
+    " a peut-être encore un accès à distance. Supprimez « Workspace ",
+    {
+      "i": 2,
+      "v": "v"
+    },
+    " » dans My computers."
+  ],
+  "9ec433045537acfc": "Vérifier à nouveau",
+  "187070fd9940163c": "C’est supprimé",
   "4ecbe85f7c82f1e3": "Vérifier",
   "cf7c73410315c8c6": "Retirer",
   "8f5e3aa9a5952dd7": "Ils restent dans l’espace de travail lors de la mise en veille et du réveil, jusqu’à ce que vous les retiriez. Une fois enregistrés, ils ne sont plus jamais affichés.",
@@ -10260,6 +10276,40 @@
   "cfebf10d05a066bb": "Enregistrer la clé",
   "f2594a09a1e3b285": "Utiliser cette passerelle",
   "07080294a2b847f1": "La clé est transmise à LibraOS Engine et n’est pas conservée ici.",
+  "cd635a3e8ec0d421": [
+    "LibraOS n’a pas confirmé que le workspace ",
+    ["name"],
+    " a été retiré, et cet ordinateur ne peut plus le demander. Retirez-le dans My computers sur LibraOS."
+  ],
+  "4a05e9d44ba38a27": [
+    "Le serveur de l’espace de travail ",
+    ["name"],
+    " a démarré, mais cette app n’a pas pu l’ajouter (",
+    ["reason"],
+    "). Reconnectez-vous."
+  ],
+  "4c5bfb953db25c7b": ["Espace de travail ", ["name"], " connecté"],
+  "f96a8e578d003309": "Votre téléphone et vos autres ordinateurs connectés à LibraOS peuvent aussi l’ouvrir, même quand cet ordinateur est fermé.",
+  "2148967f8c3630ae": "LibraOS n’a pas encore confirmé le retrait. Cet ordinateur continue de demander, même après un redémarrage.",
+  "b7519ab2d5fc3661": [
+    "Approuvez la connexion du workspace dans votre navigateur. Vérifiez qu’elle affiche",
+    " ",
+    {
+      "t": "span",
+      "i": 1,
+      "c": {
+        "i": 2,
+        "v": "v"
+      }
+    },
+    "."
+  ],
+  "43b6273a36bbbd78": "Reconnexion…",
+  "c404674ac931b4cd": "Connexion…",
+  "a0340a56f677bfff": "Déconnexion…",
+  "f2694c0153bde638": "Se connecter à nouveau",
+  "d356add77d113720": "Déconnecter",
+  "85365e2abb26c3a0": "Connecter comme machine",
   "9bb081a75b4a9d37": ["Ports dans ", ["name"]],
   "e72d3557c3f68772": "LibraOS Engine didn’t finish the command.",
   "6e7fc6e6f0914ae6": "Lecture de ce qui écoute dans l’espace de travail…",
@@ -11482,7 +11532,6 @@
     ", puis réessayez."
   ],
   "5e8c89ed36b770b3": "Corriger les autorisations",
-  "9ec433045537acfc": "Vérifier à nouveau",
   "8d77625135481223": [
     "Impossible de lire ",
     {
@@ -16220,7 +16269,6 @@
   "e3f86f5ae50a590d": "Dans un chat, choisissez un agent marqué LibraOS dans le sélecteur de modèle. Les workers de LibraOS Engine utilisent aussi le Gateway, donc les tâches acceptent des budgets en dollars.",
   "f43ad248f240cca1": "LibraOS Engine is set up to use the Gateway.",
   "371706fe6a158246": "LibraOS Engine did not take the key. What it said:",
-  "d356add77d113720": "Déconnecter",
   "1a4cf344e8734873": "Connectez-vous ou créez un compte LibraOS dans votre navigateur. L’app crée ensuite une clé pour cet environnement. L’utilisation est facturée à la consommation.",
   "557f0b0d046d2ca9": "Se connecter avec LibraOS",
   "8eaf3aa64d26241f": "Utiliser plutôt une clé API",
@@ -26181,6 +26229,8 @@
   "4253a73232769b8e": "L’accès à distance n’est pas inclus dans votre offre LibraOS. Choisissez une offre qui l’inclut dans Offres.",
   "5712e81d0c51a3c4": "Ouvrir Offres",
   "386f58598ecc100f": "Cet ordinateur a déjà autant de téléphones et de navigateurs que votre forfait LibraOS le permet. Retirez-en un dans Paramètres → Téléphone sur cet ordinateur, ou choisissez un forfait plus large dans Forfaits.",
+  "01c5a5eb6582153f": "Tous les ordinateurs de votre forfait LibraOS sont utilisés, l'accès à distance n'a donc pas été activé. Retirez-en un dans My computers, puis réactivez-le.",
+  "832094f0b22246f1": "Un autre ordinateur de votre compte LibraOS a l'identifiant de cet ordinateur, l'accès à distance n'a donc pas été activé. Retirez-le dans My computers, puis réactivez-le.",
   "64b2bacf7df9fe6e": "Impossible d'enregistrer les clés du relais dans ce navigateur.",
   "56a5cfb01be8cac0": "Code pour ouvrir ce fil sur un téléphone",
   "e8a3c9f9d9c331a1": "Ouvrir ce fil sur le web",

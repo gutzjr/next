@@ -23,6 +23,7 @@ import {
   relayEndpoint,
 } from "./relayApi.ts";
 import { readRelayOverview, revokeRelayDevice } from "./relayDevices.ts";
+import { workspaceHostCommand } from "./workspaceHostCli.ts";
 import {
   loadOrCreateHostKey,
   removeRelayConfig,
@@ -299,5 +300,6 @@ export const relayCommand = Command.make("relay").pipe(
     devicesCommand,
     revokeCommand,
     disconnectCommand,
+    workspaceHostCommand,
   ]),
 );
