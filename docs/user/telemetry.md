@@ -41,18 +41,19 @@ Each `LIBRAOS_NEXT_` variable on this page can also be written with the earlier
 
 Upstream's hosted relay, its relay connection traces and mobile crash reports are not
 part of LibraOS Next: the releases have no hosted relay configured, so none of these are
-sent.
+sent. Agent activity for phone notifications goes only to the LibraOS Console, and only
+from computers signed in to your LibraOS account with remote access on, as described
+below. For each thread it holds the project and thread titles, the model, its state and a
+short status line.
 
-When you sign in to LibraOS and remote access is on, the server tells the LibraOS
-Console what its agents are doing, so the phones signed in to your account can show it:
-for each thread, the project and thread titles, the model, its state and a short status
-line. A computer whose remote access is off sends the Console none of this.
-
-The LibraOS Next phone apps send nothing by default: no analytics, crash reports or
-traces. They talk only to the computers you pair them with and, once you sign in to
-LibraOS on the phone, to the LibraOS Console, which lists your computers and registers
-the phone for notifications. Without that sign-in, notifications arrive while the app is
-open.
+The LibraOS Next phone apps send no analytics, crash reports or traces. Signed out, they
+talk only to the computers you pair them with, and notifications arrive while the app is
+open. Signed in to your LibraOS account, the phone also talks to the LibraOS Console: to
+sign in, to find your computers and reach them through its relay, and to register the
+phone for notifications. Your computers signed in to the same account tell the Console
+when an agent needs you or finishes, and the Console sends the notification through Apple
+or Google. It carries the project and thread titles unless you turn on **Hide names in
+notifications**. Signing the phone out removes its registration.
 
 ## Export diagnostics to your own receiver
 
