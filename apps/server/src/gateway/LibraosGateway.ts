@@ -30,6 +30,7 @@ import * as FileSystem from "effect/FileSystem";
 import * as Layer from "effect/Layer";
 import * as Option from "effect/Option";
 import * as Path from "effect/Path";
+import * as PubSub from "effect/PubSub";
 import * as Ref from "effect/Ref";
 import * as Signature from "effect/crypto/Signature";
 import * as Schema from "effect/Schema";
@@ -69,6 +70,7 @@ import {
   readPlanResetsAnswer,
   readTeamUsageAnswer,
   readPlansAnswer,
+  type UsageRefusal,
 } from "./gatewayCredits.ts";
 import { askGatewayModels } from "./gatewayKeyModels.ts";
 import {
@@ -115,6 +117,8 @@ export class LibraosGateway extends Context.Service<
     readonly connect: (key: string) => Effect.Effect<LibraosGatewayStatus, LibraosGatewayError>;
     /** Removes the key, its agentd key file and the Gateway agents, here only. */
     readonly disconnect: Effect.Effect<LibraosGatewayStatus, LibraosGatewayError>;
+    /** Changes whenever a key is connected, replaced or removed, so a cached read can tell. */
+    readonly keyRevision: Effect.Effect<number>;
     /**
      * Asks the Gateway for the key's models again and gives the Gateway agents the new list; a
      * refused key leaves them none. An unreachable Gateway leaves the last list.
@@ -166,6 +170,8 @@ export class LibraosGateway extends Context.Service<
     readonly usePlanReset: (
       id: string,
     ) => Effect.Effect<LibraosPlanResetUseResult, LibraosGatewayError>;
+    /** Signals each time a connect replaces the stored key with a different one. */
+    readonly subscribeKeyChanges: Effect.Effect<PubSub.Subscription<void>, never, Scope.Scope>;
   }
 >()("t3/gateway/LibraosGateway") {}
 
@@ -197,6 +203,11 @@ class KeyFileError extends Schema.TaggedError<KeyFileError>()("KeyFileError", {
 }) {}
 
 const fail = (message: string) => new LibraosGatewayError({ message });
+const usageFailure = (read: UsageRefusal) =>
+  new LibraosGatewayError({
+    message: read.refusal,
+    ...(read.missingScope ? { reason: "missing_scope" as const } : {}),
+  });
 const relayFailure = (error: LibraosRelayError) =>
   new LibraosGatewayError({
     message: error.message,
@@ -247,6 +258,9 @@ export const make = Effect.fn("LibraosGateway.make")(function* () {
   const retrying = yield* Ref.make(false);
   const agentdSetup = yield* Ref.make<LibraosGatewayAgentdSetup | null>(null);
   const refusal = yield* Ref.make<string | null>(null);
+  const keyChanges = yield* PubSub.unbounded<void>();
+  yield* Effect.addFinalizer(() => PubSub.shutdown(keyChanges));
+  const keyRevision = yield* Ref.make(0);
   const gatewayMcp = yield* Effect.serviceOption(GatewayMcpService);
   const probeMcp = (key: string) =>
     Option.isNone(gatewayMcp) ? Effect.void : gatewayMcp.value.probe(libraosGatewayMcpTarget(key));
@@ -631,9 +645,17 @@ export const make = Effect.fn("LibraosGateway.make")(function* () {
         // A sign-in stands without the Gateway: its account, plan and workspaces are Console's.
         // A pasted key is the Gateway's alone, so it is still checked there first.
         if (answer.kind === "unavailable" && account === null) return yield* fail(answer.message);
+        // Unreadable counts as replaced: a rebuild costs a restart, a missed one a 401 per turn.
+        const replaced = yield* readKey.pipe(
+          Effect.map((previous) => Option.isSome(previous) && previous.value !== key),
+          Effect.orElseSucceed(() => true),
+        );
         yield* secrets
           .set(GATEWAY_KEY_SECRET, textEncoder.encode(key))
           .pipe(Effect.catch(storageFailure("store the LibraOS Gateway key")));
+        // Claude processes hold the key they launched with; the rest of connect may yet fail.
+        if (replaced) yield* PubSub.publish(keyChanges, undefined);
+        yield* Ref.update(keyRevision, (n) => n + 1);
         yield* writeKeyFile(key);
         if (answer.kind === "models") {
           yield* addAgents(key, answer.models);
@@ -691,6 +713,7 @@ export const make = Effect.fn("LibraosGateway.make")(function* () {
         yield* secrets
           .remove(GATEWAY_KEY_SECRET)
           .pipe(Effect.catch(storageFailure("remove the LibraOS Gateway key")));
+        yield* Ref.update(keyRevision, (n) => n + 1);
         yield* secrets
           .remove(ACCOUNT_SECRET_NAME)
           .pipe(Effect.catch(storageFailure("remove the LibraOS account")));
@@ -1112,8 +1135,9 @@ export const make = Effect.fn("LibraosGateway.make")(function* () {
 
   // The balance is read on focus, so a key revoked while the app runs shows as refused then,
   // not at the next start: the Gateway's answer decides, as at startup.
-  const recheckRefusedKey = (status: number) =>
-    status === 401 || status === 403 ? refreshModels : Effect.void;
+  // A key only short of the `budget` scope still serves models: nothing to recheck.
+  const recheckRefusedKey = (status: number, read: object) =>
+    (status === 401 || status === 403) && !("missingScope" in read) ? refreshModels : Effect.void;
 
   const credits: LibraosGateway["Service"]["credits"] = Effect.gen(function* () {
     const key = yield* readKey;
@@ -1122,9 +1146,9 @@ export const make = Effect.fn("LibraosGateway.make")(function* () {
       HttpClientRequest.acceptJson,
     );
     const answer = yield* cloudCall(request, key.value);
-    yield* recheckRefusedKey(answer.status);
     const read = readCreditsAnswer(answer.status, answer.body, consoleOrigin);
-    if ("refusal" in read) return yield* fail(read.refusal);
+    yield* recheckRefusedKey(answer.status, read);
+    if ("refusal" in read) return yield* usageFailure(read);
     return read.credits;
   }).pipe(Effect.withSpan("LibraosGateway.credits"));
 
@@ -1150,9 +1174,9 @@ export const make = Effect.fn("LibraosGateway.make")(function* () {
       HttpClientRequest.acceptJson,
     );
     const answer = yield* cloudCall(request, key.value);
-    yield* recheckRefusedKey(answer.status);
     const read = readPlansAnswer(answer.status, answer.body, consoleOrigin);
-    if ("refusal" in read) return yield* fail(read.refusal);
+    yield* recheckRefusedKey(answer.status, read);
+    if ("refusal" in read) return yield* usageFailure(read);
     return read.plans;
   }).pipe(Effect.withSpan("LibraosGateway.plans"));
 
@@ -1209,9 +1233,9 @@ export const make = Effect.fn("LibraosGateway.make")(function* () {
       HttpClientRequest.acceptJson,
     );
     const answer = yield* cloudCall(request, key.value);
-    yield* recheckRefusedKey(answer.status);
     const read = readPlanResetsAnswer(answer.status, answer.body);
-    if ("refusal" in read) return yield* fail(read.refusal);
+    yield* recheckRefusedKey(answer.status, read);
+    if ("refusal" in read) return yield* usageFailure(read);
     return read.resets;
   }).pipe(Effect.withSpan("LibraosGateway.planResets"));
 
@@ -1222,9 +1246,9 @@ export const make = Effect.fn("LibraosGateway.make")(function* () {
       HttpClientRequest.acceptJson,
     );
     const answer = yield* cloudCall(request, key.value);
-    yield* recheckRefusedKey(answer.status);
     const read = readTeamUsageAnswer(answer.status, answer.body);
-    if ("refusal" in read) return yield* fail(read.refusal);
+    yield* recheckRefusedKey(answer.status, read);
+    if ("refusal" in read) return yield* usageFailure(read);
     return read.team;
   }).pipe(Effect.withSpan("LibraosGateway.teamUsage"));
 
@@ -1246,6 +1270,7 @@ export const make = Effect.fn("LibraosGateway.make")(function* () {
     status,
     connect,
     disconnect,
+    keyRevision: Ref.get(keyRevision),
     refreshModels,
     backfillPi,
     shortenNames,
@@ -1261,6 +1286,7 @@ export const make = Effect.fn("LibraosGateway.make")(function* () {
     planResets,
     teamUsage,
     usePlanReset,
+    subscribeKeyChanges: PubSub.subscribe(keyChanges),
   });
 });
 

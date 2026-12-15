@@ -11,6 +11,7 @@ import { libraosBalance } from "./libraosAccount.logic";
 import { libraosConsoleUrl } from "./libraosConsole";
 import { formatCreditsUsd, isLowLibraosBalance } from "./libraosCredits.logic";
 import { useLibraosMemberLines } from "./useLibraosMemberLines";
+import { useMissingUsageScopeLine } from "./useMissingUsageScopeLine";
 
 export function ExternalLink({
   href,
@@ -47,6 +48,7 @@ export function LibraosCreditsPanel({
   const credits = useLibraosCredits(target);
   const buying = useBuyLibraosCredits(credits.environmentId);
   const member = useLibraosMemberLines(credits.data);
+  const missingScope = useMissingUsageScopeLine();
   const money = (amount: number) => formatCreditsUsd(amount, locale);
 
   if (member !== null) {
@@ -72,7 +74,11 @@ export function LibraosCreditsPanel({
     if (credits.isPending) return null;
     return (
       <div className="space-y-1 text-sm">
-        {credits.error === null ? null : <p className="text-muted-foreground">{credits.error}</p>}
+        {credits.error === null ? null : (
+          <p className="text-muted-foreground">
+            {credits.missingScope ? missingScope : credits.error}
+          </p>
+        )}
         <p>
           <ExternalLink href={libraosConsoleUrl("/credits")}>{gt`Buy credits`}</ExternalLink>
         </p>
@@ -201,7 +207,23 @@ export function LibraosCreditsUsageRow() {
   const locale = useLocale();
   const credits = useLibraosCredits();
   const member = useLibraosMemberLines(credits.data);
+  const missingScope = useMissingUsageScopeLine();
   if (!credits.connected) return null;
+  if (credits.missingScope) {
+    return (
+      <section
+        aria-label={gt`LibraOS Gateway balance`}
+        className="space-y-0.5 rounded-lg border border-border px-4 py-3 text-sm"
+      >
+        <p className="font-medium text-foreground">
+          <T>LibraOS Gateway</T>
+        </p>
+        <p role="status" className="text-xs text-warning-foreground">
+          {missingScope}
+        </p>
+      </section>
+    );
+  }
   if (member !== null) {
     return (
       <section

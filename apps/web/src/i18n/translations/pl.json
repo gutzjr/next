@@ -13041,6 +13041,7 @@
   ],
   "12d688acc4f1ab45": "Wylogowano z LibraOS",
   "db904a276d83f6c0": "Nie udało się wylogować z LibraOS",
+  "5e616378a03aae32": "Ten klucz LibraOS nie może odczytać użycia. Wyloguj się i zaloguj ponownie albo połącz klucz z zakresem budget.",
   "6299380f954608f7": "Nie udało się dotrzeć do tego środowiska. Spróbuj ponownie.",
   "697606d455431465": "Ten link logowania jest niekompletny",
   "f3232d0fa98c4014": "Zamknij tę stronę i rozpocznij logowanie ponownie ze swojego agenta.",
