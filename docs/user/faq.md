@@ -24,7 +24,7 @@ The repository includes iOS and Android clients. LibraOS Next does not use the u
 
 ## Can I use an API key or a custom gateway?
 
-Yes. Configure the agent that uses the key in **Settings → Providers**, or use the fork's [custom gateway](./providers-claude.md#openrouter-and-local-routers). Model access stays in that agent. See [OpenRouter for Claude](./providers-claude.md#openrouter-and-local-routers).
+Yes. Configure the agent that uses the key in **Settings → Providers**, or use a [custom gateway](./welcome-page.md#api-keys-and-gateways). Model access stays in that agent. See [OpenRouter for Claude](./providers-claude.md#openrouter-and-local-routers).
 
 ## Does my code leave my machine?
 

@@ -84,7 +84,7 @@ is installed, it becomes the default.
 
 Your own Claude Code stays apart from **Claude Code · LibraOS**, and the model
 picker names what it signs in with, such as **Claude Code · Claude Pro**. A
-LibraOS Gateway address and key in the environment AgentD Next starts from are
+LibraOS Gateway address and key in the environment LibraOS Next starts from are
 left out, so your Claude login is used. If it reads **Claude Code · Claude API
 Key**, a key of your own (`ANTHROPIC_API_KEY`) wins over your Claude login:
 remove it from your shell profile to use your subscription. **Claude Code ·
