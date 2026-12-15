@@ -26306,5 +26306,7 @@
     ["name"],
     " entfernt wurde, und dieser Computer kann nicht mehr nachfragen. Entferne ihn unter My computers in LibraOS."
   ],
-  "2148967f8c3630ae": "LibraOS hat das Entfernen noch nicht bestätigt. Dieser Computer fragt weiter nach, auch nach einem Neustart."
+  "2148967f8c3630ae": "LibraOS hat das Entfernen noch nicht bestätigt. Dieser Computer fragt weiter nach, auch nach einem Neustart.",
+  "01c5a5eb6582153f": "Alle Computer deines LibraOS-Tarifs sind belegt, daher wurde der Fernzugriff nicht eingeschaltet. Entferne einen unter My computers und schalte ihn dann erneut ein.",
+  "832094f0b22246f1": "Ein anderer Computer in deinem LibraOS-Konto hat die ID dieses Computers, daher wurde der Fernzugriff nicht eingeschaltet. Entferne ihn unter My computers und schalte ihn dann erneut ein."
 }

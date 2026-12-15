@@ -26234,5 +26234,7 @@
     ["name"],
     " foi removido, e este computador não pode mais perguntar. Remova-o em My computers no LibraOS."
   ],
-  "2148967f8c3630ae": "O LibraOS ainda não confirmou a remoção. Este computador continua perguntando, mesmo depois de reiniciar."
+  "2148967f8c3630ae": "O LibraOS ainda não confirmou a remoção. Este computador continua perguntando, mesmo depois de reiniciar.",
+  "01c5a5eb6582153f": "Todos os computadores do seu plano LibraOS estão em uso, então o acesso remoto não foi ativado. Remova um em My computers e ative de novo.",
+  "832094f0b22246f1": "Outro computador da sua conta LibraOS tem o id deste computador, então o acesso remoto não foi ativado. Remova-o em My computers e ative de novo."
 }

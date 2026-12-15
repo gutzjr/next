@@ -27860,5 +27860,7 @@
     ["name"],
     ", a ten komputer nie może już o to zapytać. Usuń go w My computers w LibraOS."
   ],
-  "2148967f8c3630ae": "LibraOS jeszcze nie potwierdził usunięcia. Ten komputer pyta dalej, także po ponownym uruchomieniu."
+  "2148967f8c3630ae": "LibraOS jeszcze nie potwierdził usunięcia. Ten komputer pyta dalej, także po ponownym uruchomieniu.",
+  "01c5a5eb6582153f": "Wszystkie komputery w Twoim planie LibraOS są w użyciu, więc dostęp zdalny nie został włączony. Usuń jeden w My computers, a potem włącz go ponownie.",
+  "832094f0b22246f1": "Inny komputer na Twoim koncie LibraOS ma identyfikator tego komputera, więc dostęp zdalny nie został włączony. Usuń go w My computers, a potem włącz dostęp ponownie."
 }

@@ -43,6 +43,8 @@ export class LibraosRelayError extends Schema.TaggedError<LibraosRelayError>()(
     message: Schema.String,
     /** The Console answered 403 relay_not_allowed: the account's plan has no remote access. */
     notAllowed: Schema.Boolean,
+    /** The Console's 409: the plan's computers are used up, or another computer has this id. */
+    conflict: Schema.optionalKey(Schema.Literals(["too_many_computers", "environment_in_use"])),
   },
 ) {}
 
@@ -128,6 +130,17 @@ const registerLibraosHost = Effect.fn("LibraosRelay.register")(function* (input:
   );
   if (answer.status === 403 && relayErrorCode(answer.body) === "relay_not_allowed") {
     return yield* fail(LIBRAOS_RELAY_NOT_ALLOWED_MESSAGE, true);
+  }
+  const conflict = answer.status === 409 ? relayErrorCode(answer.body) : "";
+  if (conflict === "too_many_computers" || conflict === "environment_in_use") {
+    return yield* new LibraosRelayError({
+      message:
+        conflict === "too_many_computers"
+          ? "Your LibraOS plan's computers are all in use, so remote access wasn't turned on. Remove one on My computers, then turn it on again."
+          : "Another computer on your LibraOS account has this computer's id, so remote access wasn't turned on. Remove it on My computers, then turn it on again.",
+      notAllowed: false,
+      conflict,
+    });
   }
   if (answer.status === 404 || answer.status === 501) {
     return yield* fail("LibraOS can't turn on remote access for this computer yet.");

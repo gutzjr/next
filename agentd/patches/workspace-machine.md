@@ -9,6 +9,8 @@
 - `apps/server/vite.config.ts`: the server build carries the release source and the archive hashes, as the desktop build does since #500.
 - `apps/web/src/i18n/translations/*.json`: the button's, the sign-in's and Disconnecting's copy.
 - `apps/server/src/cloud/environmentKeys.ts`: a way to forget the signing key pair, for a copied workspace's new identity.
+- `packages/contracts/src/libraosGateway.ts`: the gateway error names a 409 `too_many_computers` or `environment_in_use` from turning on remote access, so Settings → Phone says why and links to My computers.
+- `apps/server/src/gateway/LibraosGateway.ts`: carry that reason from the relay registration's error.
 
 The action is on a running workspace's row on the Machines page (and wherever else the workspace card's actions show). A workspace's sshd forces `workspace _launch` and allows no forwarding, so the SSH host path cannot reach it. Connect as machine runs, through LibraOS Engine on this computer, the SSH host's own launch script with `workspace exec NAME -- sh …` (the script on stdin): it installs this app version's server archive inside, checked against the build's pin, and starts or reuses the server on the workspace's loopback. The server uses the workspace's own `libraos-engine` as `AGENTD_BIN` when it has one, so tasks started there reach the workspace's own ledger. A workspace that cannot download the archive is told to; the app does not send it over `workspace exec`.
 

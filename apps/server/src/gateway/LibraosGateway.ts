@@ -198,7 +198,11 @@ const fail = (message: string) => new LibraosGatewayError({ message });
 const relayFailure = (error: LibraosRelayError) =>
   new LibraosGatewayError({
     message: error.message,
-    ...(error.notAllowed ? { reason: "relay_not_allowed" as const } : {}),
+    ...(error.notAllowed
+      ? { reason: "relay_not_allowed" as const }
+      : error.conflict === undefined
+        ? {}
+        : { reason: error.conflict }),
   });
 const causeText = (cause: Cause.Cause<unknown>) => {
   const error = Cause.squash(cause);

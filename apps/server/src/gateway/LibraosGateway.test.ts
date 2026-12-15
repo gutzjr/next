@@ -1672,6 +1672,27 @@ it.effect("turning on remote access registers this computer with Console's relay
   }).pipe(Effect.provide(layer));
 });
 
+it.effect("a plan whose computers are used up says so, with its own reason", () => {
+  const { secrets, layer } = setup({
+    relayHost: {
+      status: 409,
+      body: { error: "too_many_computers", message: "three computers", plan_needed: "pro" },
+    },
+  });
+  return Effect.gen(function* () {
+    const exit = yield* signIn("relay");
+    assert.isTrue(Exit.isFailure(exit));
+    if (Exit.isFailure(exit)) {
+      const error = Cause.squash(exit.cause) as { reason?: string; message?: string };
+      assert.strictEqual(error.reason, "too_many_computers");
+      assert.include(error.message, "My computers");
+      // The Console's own words are not quoted.
+      assert.notInclude(error.message, "three computers");
+    }
+    assert.isFalse(secrets.has("libraos-relay-host-token"));
+  }).pipe(Effect.provide(layer));
+});
+
 it.effect("a plan without remote access says so, and nothing is kept", () => {
   const { secrets, layer } = setup({
     relayHost: {

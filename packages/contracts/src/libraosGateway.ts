@@ -475,7 +475,13 @@ export class LibraosGatewayError extends Schema.TaggedError<LibraosGatewayError>
   {
     /** The Gateway's own message for a refused key, or what went wrong on this host. */
     message: Schema.String,
-    /** relay_not_allowed: turning on remote access failed because the plan does not include it. */
-    reason: Schema.optionalKey(Schema.Literal("relay_not_allowed")),
+    /**
+     * Why turning on remote access failed: relay_not_allowed, the plan does not include it;
+     * too_many_computers, the plan's computers are used up; environment_in_use, another computer
+     * of the account has this one's environment id.
+     */
+    reason: Schema.optionalKey(
+      Schema.Literals(["relay_not_allowed", "too_many_computers", "environment_in_use"]),
+    ),
   },
 ) {}

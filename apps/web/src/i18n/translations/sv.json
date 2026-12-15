@@ -26059,5 +26059,7 @@
     ["name"],
     " togs bort, och den här datorn kan inte längre fråga. Ta bort den under My computers i LibraOS."
   ],
-  "2148967f8c3630ae": "LibraOS har inte bekräftat borttagningen än. Den här datorn fortsätter att fråga, även efter en omstart."
+  "2148967f8c3630ae": "LibraOS har inte bekräftat borttagningen än. Den här datorn fortsätter att fråga, även efter en omstart.",
+  "01c5a5eb6582153f": "Alla datorer i din LibraOS-plan används, så fjärråtkomst slogs inte på. Ta bort en under My computers och slå sedan på den igen.",
+  "832094f0b22246f1": "En annan dator på ditt LibraOS-konto har den här datorns id, så fjärråtkomst slogs inte på. Ta bort den under My computers och slå sedan på den igen."
 }

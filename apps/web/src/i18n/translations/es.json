@@ -26234,5 +26234,7 @@
     ["name"],
     " se quitó, y este equipo ya no puede preguntar. Quítalo en My computers en LibraOS."
   ],
-  "2148967f8c3630ae": "LibraOS aún no ha confirmado que se quitó. Este equipo sigue preguntando, incluso después de reiniciar."
+  "2148967f8c3630ae": "LibraOS aún no ha confirmado que se quitó. Este equipo sigue preguntando, incluso después de reiniciar.",
+  "01c5a5eb6582153f": "Todos los ordenadores de tu plan de LibraOS están en uso, así que no se activó el acceso remoto. Quita uno en My computers y vuelve a activarlo.",
+  "832094f0b22246f1": "Otro ordenador de tu cuenta de LibraOS tiene el id de este ordenador, así que no se activó el acceso remoto. Quítalo en My computers y vuelve a activarlo."
 }

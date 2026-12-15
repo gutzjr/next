@@ -25922,5 +25922,7 @@
     ["name"],
     " was removed, and this computer can no longer ask. Remove it on My computers in LibraOS."
   ],
-  "2148967f8c3630ae": "LibraOS hasn’t confirmed the removal yet. This computer keeps asking, even after a restart."
+  "2148967f8c3630ae": "LibraOS hasn’t confirmed the removal yet. This computer keeps asking, even after a restart.",
+  "01c5a5eb6582153f": "Your LibraOS plan's computers are all in use, so remote access wasn't turned on. Remove one on My computers, then turn it on again.",
+  "832094f0b22246f1": "Another computer on your LibraOS account has this computer's id, so remote access wasn't turned on. Remove it on My computers, then turn it on again."
 }

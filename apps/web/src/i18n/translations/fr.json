@@ -26370,5 +26370,7 @@
     ["name"],
     " a été retiré, et cet ordinateur ne peut plus le demander. Retirez-le dans My computers sur LibraOS."
   ],
-  "2148967f8c3630ae": "LibraOS n’a pas encore confirmé le retrait. Cet ordinateur continue de demander, même après un redémarrage."
+  "2148967f8c3630ae": "LibraOS n’a pas encore confirmé le retrait. Cet ordinateur continue de demander, même après un redémarrage.",
+  "01c5a5eb6582153f": "Tous les ordinateurs de votre forfait LibraOS sont utilisés, l'accès à distance n'a donc pas été activé. Retirez-en un dans My computers, puis réactivez-le.",
+  "832094f0b22246f1": "Un autre ordinateur de votre compte LibraOS a l'identifiant de cet ordinateur, l'accès à distance n'a donc pas été activé. Retirez-le dans My computers, puis réactivez-le."
 }
