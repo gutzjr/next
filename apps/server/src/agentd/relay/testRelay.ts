@@ -111,7 +111,7 @@ export const startTestRelay = async () => {
   const controlWaiters: Array<(socket: WsSocket) => void> = [];
   let control: WsSocket | undefined;
   // The account's computers, as the Console keeps them: each tied to the sign-in that registered
-  // it. The workspace's registration always gets TEST_HOST_ID and TEST_HOST_TOKEN.
+  // it. Each registration gets a new host id and token, the first TEST_HOST_ID and TEST_HOST_TOKEN.
   type Host = {
     id: string;
     token: string;
@@ -122,6 +122,8 @@ export const startTestRelay = async () => {
     devices: Array<string>;
     /** Listed to this person: false for another member's computer. */
     listed: boolean;
+    /** Made by POST /v1/relay/hosts here, not put on the account by `addComputer`. */
+    registered: boolean;
   };
   const hosts: Array<Host> = [];
   // Device sign-ins by access token; the first is TEST_SIGN_IN_TOKEN, later ones add a suffix.
@@ -139,8 +141,9 @@ export const startTestRelay = async () => {
   let signOutIgnored = false;
   // Sign-outs answered 503 {error: unavailable} with Retry-After, as libraos/cloud#858 does.
   let signOutUnavailable = 0;
-  // libraos/cloud#858: another sign-in's environment id with a different key is a 409.
-  let refuseInUse = false;
+  // Another sign-in's environment id with a different key is a 409; off, as an older Console, the
+  // registration replaces that computer.
+  let refuseInUse = true;
   // The plan's computers; null is no limit.
   let computerLimit: number | null = null;
   // Called as a registration is accepted, before it answers.
@@ -151,7 +154,10 @@ export const startTestRelay = async () => {
   let notAllowed = false;
   let nextId = 0;
   const id = () => `id${String((nextId += 1))}`;
-  const workspaceHost = () => hosts.findLast((host) => host.id === TEST_HOST_ID);
+  // The Console answers each registration a new host id and token, as when a computer registers
+  // again: the first is TEST_HOST_ID and TEST_HOST_TOKEN.
+  let hostCount = 0;
+  const workspaceHost = () => hosts.findLast((host) => host.registered);
   // A host added by hand with its token (`relay connect`), until a registration takes its id.
   const manualHost: Host = {
     id: TEST_HOST_ID,
@@ -162,10 +168,17 @@ export const startTestRelay = async () => {
     revoked: false,
     devices: [],
     listed: false,
+    registered: false,
   };
   const activeHost = (token: string) =>
     hosts.find((host) => host.token === token && !host.revoked) ??
     (token === TEST_HOST_TOKEN && workspaceHost() === undefined ? manualHost : undefined);
+  // The workspace's host, or this computer's, by its token; a revoked one's is refused with 4403.
+  const hostOf = (token: string) => {
+    const host = activeHost(token);
+    if (host !== undefined) return host.registered || host === manualHost ? host : undefined;
+    return hosts.some((each) => each.token === token) ? ("revoked" as const) : undefined;
+  };
   const signInOf = (request: NodeHttp.IncomingMessage) => {
     const found = signIns.get(bearer(request));
     return found === undefined || found.signedOut ? undefined : found;
@@ -176,9 +189,9 @@ export const startTestRelay = async () => {
         host.revoked = true;
         for (const deviceId of host.devices) revoked.push(deviceId);
       }
-    // As the Console does: every connection of a revoked host and its devices closes.
+    // As the Console does: every connection of a revoked host and its devices closes with 4403.
     if (workspaceHost()?.revoked !== false) {
-      for (const client of wss.clients) client.close(4401, "revoked");
+      for (const client of wss.clients) client.close(4403, "revoked");
       control = undefined;
     }
   };
@@ -216,9 +229,12 @@ export const startTestRelay = async () => {
         if (signIn === undefined || signIn.signedOut || signIn.refreshRevoked)
           return json(response, 400, { error: "invalid_grant" });
         refreshTrades += 1;
+        // The Console answers a new refresh token with each trade.
+        const next = `${form.get("refresh_token") ?? ""}-r${String(refreshTrades)}`;
+        refreshTokens.set(next, accessToken);
         return json(response, 200, {
           access_token: accessToken,
-          refresh_token: form.get("refresh_token"),
+          refresh_token: next,
           expires_in: 3600,
           email: TEST_ACCOUNT_EMAIL,
         });
@@ -245,8 +261,10 @@ export const startTestRelay = async () => {
     }
     // Signing a device out revokes the host it registered, as on the Console's Devices page.
     if (request.method === "POST" && request.url === "/v1/device/sign-out") {
-      const signIn = signInOf(request);
+      // A sign-in already out is answered 204 again, as the Console does; an unknown token is 401.
+      const signIn = signIns.get(bearer(request));
       if (signIn === undefined) return json(response, 401, { error: "unauthorized" });
+      if (signIn.signedOut) return response.writeHead(204).end();
       signIn.refreshRevoked = true;
       if (signOutUnavailable > 0) {
         signOutUnavailable -= 1;
@@ -262,11 +280,20 @@ export const startTestRelay = async () => {
     }
     // The account's computers; a signed-out sign-in's token is refused.
     if (request.method === "GET" && request.url === "/v1/environments") {
-      if (signInOf(request) === undefined) return json(response, 401, { error: "invalid_bearer" });
+      if (signInOf(request) === undefined)
+        return json(response, 401, {
+          error: "unauthorized",
+          code: "auth_invalid",
+          reason: "invalid_bearer",
+        });
       return json(response, 200, {
         environments: hosts
           .filter((host) => !host.revoked && host.listed)
-          .map((host) => ({ environmentId: host.environmentId, label: host.session })),
+          .map((host) => ({
+            environmentId: host.environmentId,
+            label: host.session,
+            kind: "computer",
+          })),
       });
     }
     // The Console's registration: a signed-in computer gets its host id and token, the token once.
@@ -286,12 +313,6 @@ export const startTestRelay = async () => {
           host.session !== signIn.session &&
           host.environmentId !== spec.environment_id,
       );
-      if (computerLimit !== null && others.length >= computerLimit)
-        return json(response, 409, {
-          error: "too_many_computers",
-          message: "your plan's computers are in use",
-          plan_needed: "pro",
-        });
       const clash = hosts.find(
         (host) =>
           !host.revoked &&
@@ -305,26 +326,37 @@ export const startTestRelay = async () => {
           message: "another computer uses it",
           computer: { id: clash.id, name: clash.session },
         });
+      // The Console decides an id in use before the plan's cap.
+      if (computerLimit !== null && others.length >= computerLimit)
+        return json(response, 409, {
+          error: "too_many_computers",
+          message: "your plan's computers are in use",
+          plan_needed: "pro",
+        });
       registrations.push(text);
       onRegistration?.();
       // Today's Console: an earlier host of the same sign-in, or with the same id, is replaced.
       revokeHosts(
         (host) => host.session === signIn.session || host.environmentId === spec.environment_id,
       );
-      hosts.push({
-        id: TEST_HOST_ID,
-        token: TEST_HOST_TOKEN,
+      hostCount += 1;
+      const n = hostCount === 1 ? "" : String(hostCount);
+      const made: Host = {
+        id: `${TEST_HOST_ID.slice(0, TEST_HOST_ID.length - n.length)}${n}`,
+        token: `${TEST_HOST_TOKEN}${n}`,
         session: signIn.session,
         environmentId: spec.environment_id,
         hostKey: spec.host_key,
         revoked: false,
         devices: [],
         listed: true,
-      });
+        registered: true,
+      };
+      hosts.push(made);
       if (registrationAnswer !== null) return json(response, 201, registrationAnswer);
       response.writeHead(201, { "content-type": "application/json", "cache-control": "no-store" });
       return response.end(
-        JSON.stringify({ host_id: TEST_HOST_ID, host_token: TEST_HOST_TOKEN, name: "computer" }),
+        JSON.stringify({ host_id: made.id, host_token: made.token, name: "computer" }),
       );
     }
     const host = activeHost(bearer(request));
@@ -357,10 +389,12 @@ export const startTestRelay = async () => {
       upgrades.push({ url: request.url ?? "", selected: ws.protocol });
       if (notAllowed) return ws.close(RELAY_CLOSE_NOT_ALLOWED, "not allowed");
       if (url.pathname === "/relay/v1/host") {
-        if (activeHost(bearer(request))?.id !== TEST_HOST_ID) return ws.close(4401, "bad token");
+        const host = hostOf(bearer(request));
+        if (host === "revoked") return ws.close(4403, "revoked");
+        if (host === undefined) return ws.close(4401, "bad token");
         control?.close(1000, "replaced");
         control = ws;
-        ws.send(JSON.stringify({ type: "hello", hostId: TEST_HOST_ID }));
+        ws.send(JSON.stringify({ type: "hello", hostId: host.id }));
         controlWaiters.splice(0).forEach((resolve) => resolve(ws));
         return;
       }
@@ -385,8 +419,9 @@ export const startTestRelay = async () => {
       }
       const match = /^\/relay\/v1\/host\/sessions\/(.+)$/.exec(url.pathname);
       const entry = match ? pending.get(match[1]!) : undefined;
-      if (entry === undefined || activeHost(bearer(request))?.id !== TEST_HOST_ID)
-        return ws.close(4404, "unknown");
+      const host = hostOf(bearer(request));
+      if (host === "revoked") return ws.close(4403, "revoked");
+      if (entry === undefined || host === undefined) return ws.close(4404, "unknown");
       pending.delete(match![1]!);
       const { device } = entry;
       device.removeAllListeners("message");
@@ -433,6 +468,7 @@ export const startTestRelay = async () => {
         revoked: false,
         devices: [deviceId],
         listed: input.listed ?? true,
+        registered: false,
       });
       return deviceId;
     },
@@ -440,7 +476,7 @@ export const startTestRelay = async () => {
     ignoreSignOuts: (value: boolean) => void (signOutIgnored = value),
     /** Answers the next `count` sign-outs 503 with Retry-After. */
     failSignOuts: (count: number) => void (signOutUnavailable = count),
-    /** Refuses another sign-in's environment id with a 409, as libraos/cloud#858 does. */
+    /** Off: replaces another sign-in's computer with the same id, as an older Console does. */
     refuseEnvironmentInUse: (value: boolean) => void (refuseInUse = value),
     /** The plan's computers; null is no limit. */
     limitComputers: (value: number | null) => void (computerLimit = value),
