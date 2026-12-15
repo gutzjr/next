@@ -12398,6 +12398,7 @@
   "99d18c196f32dd0e": ["Hide ", ["tab"]],
   "93e4cb5e21ff0d3c": ["Move ", ["tab"], " up"],
   "4f64e3b547e31a00": ["Move ", ["tab"], " down"],
+  "23a5550362cf1ab2": ["Notifications arrive while ", ["product"], " is open."],
   "e39ff25073710a4c": "Turn notifications from your computers on or off on your LibraOS account page.",
   "707efc4d8ddae748": [
     "Sign in to your LibraOS account to get notifications when ",

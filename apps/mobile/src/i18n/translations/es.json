@@ -12595,6 +12595,7 @@
   "99d18c196f32dd0e": ["Ocultar ", ["tab"]],
   "93e4cb5e21ff0d3c": ["Subir ", ["tab"]],
   "4f64e3b547e31a00": ["Bajar ", ["tab"]],
+  "23a5550362cf1ab2": ["Las notificaciones llegan mientras ", ["product"], " está abierto."],
   "e39ff25073710a4c": "Activa o desactiva las notificaciones de tus ordenadores en la página de tu cuenta de LibraOS.",
   "707efc4d8ddae748": [
     "Inicia sesión en tu cuenta de LibraOS para recibir notificaciones cuando ",
