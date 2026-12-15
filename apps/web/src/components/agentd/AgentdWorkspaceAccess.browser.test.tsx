@@ -51,6 +51,7 @@ vi.mock("~/components/ThreadTerminalDrawer", () => ({
 }));
 
 import { AgentdSavedWorkspaceMachine, AgentdWorkspaceAccess } from "./AgentdWorkspaceAccess";
+import { AgentdWorkspaceRoutesCleanup } from "./AgentdWorkspaceRoutesCleanup";
 
 const here = EnvironmentId.make("env-here");
 
@@ -354,6 +355,27 @@ it("offers Disconnect for a saved workspace, shows Disconnecting until LibraOS c
   await vi.advanceTimersByTimeAsync(10_000);
   await expect.element(page.getByRole("button", { name: /Disconnect/ })).not.toBeInTheDocument();
   expect(fake.run).toHaveBeenCalledWith(REMOVED_ROUTE);
+});
+
+it("removes a confirmed workspace's relay route the server kept while the app was closed", async () => {
+  using _bridge = desktop();
+  const route = { environmentId: "env-ws", relayHostId: RELAY_HOST_ID };
+  const told = Promise.withResolvers<void>();
+  fake.run.mockReset().mockImplementation(async (call: Record<string, unknown>) => {
+    if ("routeId" in call) return { _tag: "Success", value: undefined };
+    const input = call.input as { removed?: unknown };
+    if (input.removed !== undefined) told.resolve();
+    const routes = input.removed === undefined ? [route] : [];
+    return { _tag: "Success", value: { kind: "routes", routes, pending: false } };
+  });
+  await using _screen = await render(<AgentdWorkspaceRoutesCleanup />);
+  await told.promise;
+  // Only the relay route by its host: the environment's other routes stay.
+  expect(fake.run).toHaveBeenCalledWith(REMOVED_ROUTE);
+  expect(fake.run).toHaveBeenLastCalledWith({
+    environmentId: here,
+    input: { action: "routes", removed: [route] },
+  });
 });
 
 it("links to My computers when the plan's computers are in use", async () => {

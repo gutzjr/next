@@ -1,5 +1,7 @@
 import type {
   AgentdError,
+  AgentdWorkspaceActionInput,
+  AgentdWorkspaceActionResult,
   AgentdWorkspaceError,
   AgentdWorkspaceMachine,
   AgentdWorkspaceMachineInput,
@@ -14,6 +16,7 @@ import * as HostProcess from "@t3tools/shared/HostProcess";
 import type { RemoteT3RunnerOptions } from "@t3tools/ssh/tunnel";
 import { resolveSpawnCommand } from "@t3tools/shared/shell";
 // @effect-diagnostics nodeBuiltinImport:off - reads this computer's own environment id file.
+import * as NodeCrypto from "node:crypto";
 import * as NodeFSP from "node:fs/promises";
 
 import * as Context from "effect/Context";
@@ -77,13 +80,16 @@ import {
   type Registration,
   registerWorkspaceHost,
   removeWorkspaceHost,
+  retiredKey,
   revokeAttempt,
   type RevokeAttempt,
   signOutWorkspaceSignIn,
   startWorkspaceSignIn,
   type WorkspaceHostRecord,
   type WorkspaceSignIn,
+  updateConfirmedRoutes,
   workspaceHostNames,
+  workspaceOfKey,
   writeWorkspaceHost,
 } from "./workspaceRelay.ts";
 import { workspaceErrorOf, type Output } from "./agentdWorkspaces.ts";
@@ -253,6 +259,13 @@ export class AgentdWorkspaceSessions extends Context.Service<
       input: AgentdWorkspaceMachineInput,
       localSessionId: string | null,
     ) => Effect.Effect<AgentdWorkspaceMachine>;
+    /**
+     * Engine's workspace actions. Remove first sets a connected workspace's relay host to be
+     * revoked, which goes on without the workspace, after a restart too.
+     */
+    readonly act: (
+      input: AgentdWorkspaceActionInput,
+    ) => Effect.Effect<AgentdWorkspaceActionResult, AgentdError>;
   }
 >()("t3/agentd/AgentdWorkspaceSessions") {}
 
@@ -289,8 +302,10 @@ const make = Effect.fn("AgentdWorkspaceSessions.make")(function* (given?: Remote
   const serverConfig = yield* ServerConfig.ServerConfig;
   // Registering and revoking a workspace's host run one at a time per workspace, so a late finish
   // can't write a registration a Disconnect just removed, nor the other way round.
+  // A removed workspace's record (`retiredKey`) takes its workspace's lock.
   const locks = new Map<string, Semaphore.Semaphore>();
-  const lockOf = (name: string) => {
+  const lockOf = (key: string) => {
+    const name = workspaceOfKey(key);
     let lock = locks.get(name);
     if (lock === undefined) locks.set(name, (lock = Semaphore.makeUnsafe(1)));
     return <A, E, R>(effect: Effect.Effect<A, E, R>) => lock.withPermit(effect);
@@ -904,9 +919,16 @@ const make = Effect.fn("AgentdWorkspaceSessions.make")(function* (given?: Remote
       Effect.orElseSucceed((): RevokeAttempt => ({ kind: "retry", afterSeconds: 0 })),
     );
     if (attempt.kind === "revoked" || attempt.kind === "stuck") {
+      // The saved route goes once confirmed, also when no window is open to see it: kept first.
+      const route =
+        attempt.kind === "revoked" && record.hostId !== "" && record.environmentId !== ""
+          ? [{ environmentId: record.environmentId, relayHostId: record.hostId }]
+          : [];
       const saved = yield* (
         attempt.kind === "revoked"
-          ? withRelay(removeWorkspaceHost(name))
+          ? withRelay(
+              updateConfirmedRoutes({ add: route }).pipe(Effect.andThen(removeWorkspaceHost(name))),
+            )
           : withRelay(writeWorkspaceHost(name, { ...attempt.record, revoke: "stuck" }))
       ).pipe(Effect.result);
       if (saved._tag === "Failure") return { kind: "retry", afterSeconds: 0 } as const;
@@ -1010,6 +1032,62 @@ const make = Effect.fn("AgentdWorkspaceSessions.make")(function* (given?: Remote
     return failure.code === "not_running" ? done : machineError(failure);
   });
 
+  const removeFailed = (name: string): AgentdWorkspaceActionResult => ({
+    kind: "error",
+    error: {
+      code: "failed",
+      message: `Couldn’t keep workspace ${name}’s LibraOS sign-in on this computer to end its remote access, so nothing was removed. Remove it again.`,
+    },
+  });
+
+  /**
+   * Remove: the registration moves to a record of its own and is revoked from there, since LibraOS
+   * needs nothing from the workspace for it. Offline, the revocation retries; the removal goes on.
+   */
+  const remove = Effect.fn("AgentdWorkspaceSessions.remove")(function* (
+    input: AgentdWorkspaceActionInput,
+  ) {
+    const { name } = input;
+    signIns.delete(name);
+    const read = yield* withRelay(readWorkspaceHost(name)).pipe(Effect.result);
+    if (read._tag === "Failure") return removeFailed(name);
+    const record = read.success;
+    if (record !== null) {
+      // A stuck sign-in can't ask LibraOS anything more: only My computers can end its host.
+      const key = record.revoke === "stuck" ? null : retiredKey(name, NodeCrypto.randomUUID());
+      const retired = { ...record, revoke: "pending" } as const;
+      const moved = yield* withRelay(
+        (key === null ? Effect.void : writeWorkspaceHost(key, retired)).pipe(
+          Effect.andThen(removeWorkspaceHost(name)),
+        ),
+      ).pipe(Effect.result);
+      if (moved._tag === "Failure") {
+        if (key !== null) yield* withRelay(removeWorkspaceHost(key)).pipe(Effect.ignore);
+        return removeFailed(name);
+      }
+      // Remove holds the workspace's lock already.
+      if (key !== null) yield* startRevoke(key, retired);
+      // As Disconnect does, so a workspace Engine then fails to remove is left disconnected.
+      yield* exec(forgetCommand(name), "1 minute");
+      yield* exec(stopCommand(name), "1 minute");
+    }
+    // Engine's refusal leaves the workspace listed and disconnected; Connect works again.
+    return yield* bridge.workspaceAction(input);
+  });
+
+  /** The confirmed routes still to remove; `removed` are those the desktop app dropped. */
+  const confirmedRoutes = Effect.fn("AgentdWorkspaceSessions.confirmedRoutes")(function* (
+    removed: ReadonlyArray<{ readonly environmentId: string; readonly relayHostId: string }>,
+  ) {
+    const routes = yield* withRelay(updateConfirmedRoutes({ removed })).pipe(Effect.result);
+    if (routes._tag === "Failure") return relayFailure(routes.failure);
+    return {
+      kind: "routes",
+      routes: routes.success,
+      pending: (yield* FiberMap.size(revokers)) > 0,
+    } satisfies AgentdWorkspaceMachine;
+  });
+
   // Revocations a restart cut short go on from where they were.
   const resumeRevocations = Effect.gen(function* () {
     for (const name of yield* withRelay(workspaceHostNames())) {
@@ -1043,7 +1121,13 @@ const make = Effect.fn("AgentdWorkspaceSessions.make")(function* (given?: Remote
         ? { kind: "ports", ports: withForwards(input.name, listed.ports, forwards) }
         : listed;
     }),
-    machine: Effect.fn("AgentdWorkspaceSessions.machine")(function* ({ name, action }, sessionId) {
+    act: Effect.fn("AgentdWorkspaceSessions.act")(function* (input) {
+      if (input.action !== "rm") return yield* bridge.workspaceAction(input);
+      return yield* lockOf(input.name)(remove(input));
+    }),
+    machine: Effect.fn("AgentdWorkspaceSessions.machine")(function* (input, sessionId) {
+      if (input.action === "routes") return yield* confirmedRoutes(input.removed ?? []);
+      const { name, action } = input;
       if (action === "connect" || action === "await") {
         if (sessionId === null)
           return machineError({

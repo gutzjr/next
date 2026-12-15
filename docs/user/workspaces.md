@@ -133,7 +133,7 @@ its own when you connect it, so the other computer and the phones paired with it
 **Disconnect** removes the workspace from your account's machines, signs it out, and stops LibraOS
 Next inside. Its disk and work stay. It shows on a saved workspace too, so you can remove one you
 can't wake. The button says **Disconnecting…** until LibraOS confirms the removal; the app keeps
-asking, even after it restarts. If it can no longer ask, it says so: remove the workspace on My
+asking, even after it restarts, and then removes the workspace from this app's machines. If it can no longer ask, it says so: remove the workspace on My
 computers in LibraOS.
 
 ## Allow AI sessions
@@ -154,7 +154,9 @@ setting itself.
 - **Wake**, on a saved workspace's row, starts it again.
 - **Remove**, on the row, asks first. "Its machine and disk are deleted, with any work not pushed.
   Saved snapshots, pushed branches and pull requests, usage records, and credentials copied into it
-  until you revoke them stay."
+  until you revoke them stay." A workspace connected as a machine is disconnected first. If
+  LibraOS can't be reached at that moment, the workspace is still removed and the app keeps asking
+  LibraOS to remove it from your machines, even after it restarts.
 
 ## Costs and limits
 

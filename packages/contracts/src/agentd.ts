@@ -1411,11 +1411,27 @@ export type AgentdWorkspacePorts = typeof AgentdWorkspacePorts.Type;
  * A running workspace as a machine: `connect` pairs through the workspace's relay,
  * `disconnect` revokes its relay host and stops the server, and `status` reads its registration.
  */
-export const AgentdWorkspaceMachineInput = Schema.Struct({
-  name: AgentdWorkspaceName,
-  /** `await` finishes a connect that answered `signIn`, once the code is approved. */
-  action: Schema.Literals(["connect", "await", "disconnect", "status"]),
+export const AgentdWorkspaceRelayRoute = Schema.Struct({
+  environmentId: Schema.String,
+  relayHostId: Schema.String,
 });
+export type AgentdWorkspaceRelayRoute = typeof AgentdWorkspaceRelayRoute.Type;
+
+export const AgentdWorkspaceMachineInput = Schema.Union([
+  Schema.Struct({
+    name: AgentdWorkspaceName,
+    /** `await` finishes a connect that answered `signIn`, once the code is approved. */
+    action: Schema.Literals(["connect", "await", "disconnect", "status"]),
+  }),
+  /**
+   * The relay routes of removed or disconnected workspaces whose removal LibraOS confirmed, kept
+   * until the desktop app says it dropped them (`removed`), even across restarts.
+   */
+  Schema.Struct({
+    action: Schema.Literal("routes"),
+    removed: Schema.optionalKey(Schema.Array(AgentdWorkspaceRelayRoute)),
+  }),
+]);
 export type AgentdWorkspaceMachineInput = typeof AgentdWorkspaceMachineInput.Type;
 
 export const AgentdWorkspaceMachine = Schema.Union([
@@ -1461,6 +1477,12 @@ export const AgentdWorkspaceMachine = Schema.Union([
     name: AgentdWorkspaceName,
     environmentId: Schema.NullOr(Schema.String),
     relayHostId: Schema.optionalKey(Schema.String),
+  }),
+  /** `pending`: a revocation is still waiting for LibraOS, so more routes may follow. */
+  Schema.Struct({
+    kind: Schema.Literal("routes"),
+    routes: Schema.Array(AgentdWorkspaceRelayRoute),
+    pending: Schema.Boolean,
   }),
   Schema.Struct({ kind: Schema.Literal("error"), error: AgentdWorkspaceError }),
 ]);

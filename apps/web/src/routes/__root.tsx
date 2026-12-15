@@ -19,6 +19,7 @@ import { AppSidebarLayout } from "../components/AppSidebarLayout";
 import { CommandPalette } from "../components/CommandPalette";
 import { CustomSnoozeDialogHost, UseInAnotherAppDialogHost } from "../components/LazyRootDialogs";
 import { AgentdSetupDialogHost } from "../components/agentd/AgentdSetupDialog";
+import { AgentdWorkspaceRoutesCleanup } from "../components/agentd/AgentdWorkspaceRoutesCleanup";
 import { AddProjectToMachineDialogHost } from "../components/AddProjectToMachineDialog";
 import { ThreadHandoffDialogHost } from "../components/chat/ThreadHandoffDialog";
 import { ThreadGroupDialogHost } from "../components/ThreadGroupDialog";
@@ -225,6 +226,7 @@ function RootRouteBranch() {
       <AddProjectToMachineDialogHost />
       <UseInAnotherAppDialogHost />
       {primaryEnvironmentAuthenticated ? <AgentdSetupDialogHost /> : null}
+      {primaryEnvironmentAuthenticated ? <AgentdWorkspaceRoutesCleanup /> : null}
       {import.meta.env.DEV && primaryEnvironmentAuthenticated ? <DevReplayHost /> : null}
     </>
   );

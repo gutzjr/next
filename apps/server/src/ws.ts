@@ -4866,7 +4866,7 @@ export const layerWsRpc = (
         [WS_METHODS.agentdWorkspaceTasks]: (_input) => agentd.workspaceTasks(),
         [WS_METHODS.agentdWorkspaceTask]: (input) => agentd.workspaceTask(input),
         [WS_METHODS.agentdWorkspaceDefaults]: (_input) => agentd.workspaceDefaults(),
-        [WS_METHODS.agentdWorkspaceAction]: (input) => agentd.workspaceAction(input),
+        [WS_METHODS.agentdWorkspaceAction]: (input) => workspaceSessions.act(input),
         [WS_METHODS.agentdWorkspaceAgentAccess]: (input) => agentd.workspaceAgentAccess(input),
         [WS_METHODS.agentdWorkspaceAgentAccessDisclosure]: (input) =>
           agentd.workspaceAgentAccessDisclosure(input),

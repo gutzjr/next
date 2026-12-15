@@ -9,6 +9,7 @@ import { vi } from "vite-plus/test";
 import {
   AgentdNotFoundError,
   type AgentdWorkspace,
+  type AgentdWorkspaceActionInput,
   type AgentdWorkspaceMachine,
   type AgentdWorkspaceMachineInput,
   type TerminalAttachStreamEvent,
@@ -341,6 +342,8 @@ process.stdin.on("end", () => {
 });
 `;
 
+type MachineAction = Exclude<AgentdWorkspaceMachineInput, { action: "routes" }>["action"];
+
 const PIN = "a".repeat(64);
 const RELEASE = {
   archiveVersion: "0.7.2",
@@ -410,7 +413,17 @@ describe("AgentdWorkspaceSessions machine", () => {
       if (options.here?.hostKey !== undefined)
         NodeFS.writeFileSync(NodePath.join(stateDir, "relay", "host-key"), options.here.hostKey);
       const missing = new AgentdNotFoundError({ message: "LibraOS Engine was not found on PATH." });
+      // Engine's `workspace rm`: what it was asked, and whether it removes the workspace.
+      const actions: Array<AgentdWorkspaceActionInput> = [];
+      let removes = true;
       const bridge = {
+        workspaceAction: (input: AgentdWorkspaceActionInput) =>
+          Effect.sync(() => {
+            actions.push(input);
+            return removes
+              ? { kind: "removed", name: input.name, gatewayConfirmed: true, remains: [] }
+              : { kind: "error", error: { code: "failed", message: "Engine refused." } };
+          }),
         binary: options.engine === false ? Effect.fail(missing) : Effect.succeed(process.execPath),
         workspaces: () =>
           options.engine === false
@@ -469,8 +482,13 @@ describe("AgentdWorkspaceSessions machine", () => {
           : [];
       };
       return {
-        run: (action: AgentdWorkspaceMachineInput["action"], local: boolean | string = true) =>
+        run: (action: MachineAction, local: boolean | string = true) =>
           service.machine({ name: "dev", action }, local === true ? "desktop" : local || null),
+        remove: () => service.act({ name: "dev", action: "rm" }),
+        routes: (removed?: ReadonlyArray<{ environmentId: string; relayHostId: string }>) =>
+          service.machine({ action: "routes", ...(removed ? { removed } : {}) }, null),
+        actions,
+        engineRefusesRemove: () => void (removes = false),
         calls,
         consoleRelay,
         secrets,
@@ -479,8 +497,10 @@ describe("AgentdWorkspaceSessions machine", () => {
         restart: () =>
           build.pipe(
             Effect.map((restarted) => ({
-              run: (action: AgentdWorkspaceMachineInput["action"], local = true) =>
+              run: (action: MachineAction, local = true) =>
                 restarted.machine({ name: "dev", action }, local ? "desktop" : null),
+              routes: (removed?: ReadonlyArray<{ environmentId: string; relayHostId: string }>) =>
+                restarted.machine({ action: "routes", ...(removed ? { removed } : {}) }, null),
               secrets,
             })),
           ),
@@ -488,9 +508,7 @@ describe("AgentdWorkspaceSessions machine", () => {
     });
 
   /** Connect, approve at once, and finish: what the desktop app does around the browser. */
-  const connectApproved = (
-    run: (action: AgentdWorkspaceMachineInput["action"]) => Effect.Effect<AgentdWorkspaceMachine>,
-  ) =>
+  const connectApproved = (run: (action: MachineAction) => Effect.Effect<AgentdWorkspaceMachine>) =>
     Effect.gen(function* () {
       const started = yield* run("connect");
       expect(started).toMatchObject({ kind: "signIn", name: "dev", userCode: TEST_USER_CODE });
@@ -737,6 +755,126 @@ describe("AgentdWorkspaceSessions machine", () => {
       expect(yield* restarted.run("status", false)).toMatchObject({ environmentId: null });
       expect(consoleRelay.hostRevoked()).toBe(true);
       expect(record(secrets)).toBeNull();
+    }).pipe(Effect.scoped),
+  );
+
+  const ROUTE = { environmentId: "env-ws", relayHostId: TEST_HOST_ID };
+  const retiredKeys = (secrets: Map<string, Uint8Array>) =>
+    [...secrets.keys()].filter((key) => key.startsWith("libraos-workspace-host-dev."));
+
+  it.effect("removing a connected workspace revokes its host, then removes it", () =>
+    Effect.gen(function* () {
+      const { run, remove, routes, actions, consoleRelay, secrets, calls } = yield* machines({});
+      expect((yield* connectApproved(run)).kind).toBe("connected");
+      expect(yield* remove()).toMatchObject({ kind: "removed", name: "dev" });
+      expect(consoleRelay.hostRevoked()).toBe(true);
+      expect(actions).toEqual([{ name: "dev", action: "rm" }]);
+      expect(String(calls().at(-2)?.stdin)).toContain("relay workspace forget");
+      expect(record(secrets)).toBeNull();
+      expect(retiredKeys(secrets)).toEqual([]);
+      // The saved route goes once the desktop app reads it, then never again.
+      expect(yield* routes()).toEqual({ kind: "routes", routes: [ROUTE], pending: false });
+      expect(yield* routes([ROUTE])).toEqual({ kind: "routes", routes: [], pending: false });
+    }).pipe(Effect.scoped),
+  );
+
+  it.effect(
+    "removes a workspace while LibraOS can't be reached, and revokes its host after a restart",
+    () =>
+      Effect.gen(function* () {
+        const first = yield* machines({});
+        expect((yield* connectApproved(first.run)).kind).toBe("connected");
+        const fetchSpy = vi
+          .spyOn(globalThis, "fetch")
+          .mockRejectedValue(new TypeError("fetch failed"));
+        expect((yield* first.remove()).kind).toBe("removed");
+        expect(first.actions).toHaveLength(1);
+        expect(first.consoleRelay.hostRevoked()).toBe(false);
+        expect(record(first.secrets)).toBeNull();
+        expect(retiredKeys(first.secrets)).toHaveLength(1);
+        expect(yield* first.routes()).toEqual({ kind: "routes", routes: [], pending: true });
+        fetchSpy.mockRestore();
+        // The app closed before LibraOS answered: a new service goes on and keeps the route.
+        const restarted = yield* first.restart();
+        // Status takes the workspace's lock, which the old record's try holds.
+        yield* restarted.run("status", false);
+        const confirmed = yield* restarted.routes();
+        expect(first.consoleRelay.hostRevoked()).toBe(true);
+        expect(retiredKeys(first.secrets)).toEqual([]);
+        expect(confirmed).toEqual({ kind: "routes", routes: [ROUTE], pending: false });
+      }).pipe(Effect.scoped),
+  );
+
+  it.effect("stops a removal whose sign-in can't be kept, with a plain reason", () =>
+    Effect.gen(function* () {
+      const { run, remove, actions, secrets } = yield* machines({});
+      expect((yield* connectApproved(run)).kind).toBe("connected");
+      secrets.set("libraos-workspace-hosts", new TextEncoder().encode("{not json"));
+      const answer = yield* remove();
+      expect(answer.kind === "error" && answer.error.message).toContain("nothing was removed");
+      expect(actions).toEqual([]);
+      expect(record(secrets)).toMatchObject({ revoke: "none" });
+    }).pipe(Effect.scoped),
+  );
+
+  it.effect("leaves a workspace Engine didn't remove disconnected, and Connect works again", () =>
+    Effect.gen(function* () {
+      const { run, remove, engineRefusesRemove, consoleRelay } = yield* machines({});
+      expect((yield* connectApproved(run)).kind).toBe("connected");
+      engineRefusesRemove();
+      expect((yield* remove()).kind).toBe("error");
+      expect(consoleRelay.hostRevoked()).toBe(true);
+      expect(yield* run("status", false)).toEqual({
+        kind: "status",
+        name: "dev",
+        environmentId: null,
+      });
+      expect((yield* connectApproved(run)).kind).toBe("connected");
+    }).pipe(Effect.scoped),
+  );
+
+  it.effect(
+    "connects a new workspace of the removed one's name while the old revocation is pending",
+    () =>
+      Effect.gen(function* () {
+        const { run, remove, routes, consoleRelay, secrets } = yield* machines({});
+        expect((yield* connectApproved(run)).kind).toBe("connected");
+        consoleRelay.ignoreSignOuts(true);
+        expect((yield* remove()).kind).toBe("removed");
+        const [old] = retiredKeys(secrets);
+        expect(old).toBeDefined();
+        // A new workspace "dev": its own sign-in and host, with nothing of the old record.
+        expect((yield* connectApproved(run)).kind).toBe("connected");
+        const created = record(secrets);
+        expect(created).toMatchObject({ revoke: "none" });
+        expect(created?.hostId).not.toBe(TEST_HOST_ID);
+        expect(retiredKeys(secrets)).toEqual([old]);
+        // The old one is confirmed; the new one stays registered and its record is untouched.
+        consoleRelay.ignoreSignOuts(false);
+        // Past the backoff the retries reached, in steps under LibraOS's 20-second call timeout.
+        for (let step = 0; step < 8; step += 1) yield* retryAt(run, "15 seconds");
+        const after = yield* routes();
+        expect(after).toEqual({ kind: "routes", routes: [ROUTE], pending: false });
+        expect(retiredKeys(secrets)).toEqual([]);
+        expect(record(secrets)).toEqual(created);
+        expect(consoleRelay.activeHosts().map((host) => host.id)).toEqual([created?.hostId]);
+      }).pipe(Effect.scoped),
+  );
+
+  it.effect("keeps a disconnected workspace's confirmed route until the desktop app drops it", () =>
+    Effect.gen(function* () {
+      const first = yield* machines({});
+      expect((yield* connectApproved(first.run)).kind).toBe("connected");
+      first.consoleRelay.ignoreSignOuts(true);
+      expect((yield* first.run("disconnect")).kind).toBe("disconnecting");
+      first.consoleRelay.ignoreSignOuts(false);
+      // Confirmed by a restarted server, with no window open to remove the route.
+      const restarted = yield* first.restart();
+      yield* restarted.run("status", false);
+      expect(first.consoleRelay.hostRevoked()).toBe(true);
+      const again = yield* first.restart();
+      expect(yield* again.routes()).toEqual({ kind: "routes", routes: [ROUTE], pending: false });
+      expect(yield* again.routes([ROUTE])).toMatchObject({ routes: [] });
     }).pipe(Effect.scoped),
   );
 

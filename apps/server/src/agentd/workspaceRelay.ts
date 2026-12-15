@@ -126,6 +126,57 @@ export const removeWorkspaceHost = Effect.fn("WorkspaceRelay.remove")(function* 
   yield* setIndex((names) => names.filter((entry) => entry !== name)).pipe(Effect.ignore);
 });
 
+/**
+ * A removed workspace's record moves to a key of its own, so its revocation goes on without the
+ * workspace, and a new workspace given the same name neither revokes it nor overwrites it.
+ * Workspace names hold no dot.
+ */
+export const retiredKey = (name: string, suffix: string) => `${name}.${suffix}`;
+/** The workspace a record's key belongs to. */
+export const workspaceOfKey = (key: string) => key.split(".", 1)[0] ?? key;
+
+// The relay routes of workspaces whose removal LibraOS confirmed, until the desktop app drops them.
+const ROUTES_NAME = "libraos-workspace-routes";
+const RelayRoute = Schema.Struct({ environmentId: Schema.String, relayHostId: Schema.String });
+export type RelayRoute = typeof RelayRoute.Type;
+const RelayRoutes = Schema.fromJsonString(Schema.Array(RelayRoute));
+const decodeRoutes = Schema.decodeUnknownOption(RelayRoutes);
+const encodeRoutes = Schema.encodeSync(RelayRoutes);
+const routesLock = Semaphore.makeUnsafe(1);
+const routesError = new WorkspaceRelayError({
+  message: "Could not keep the list of removed workspace connections on this computer.",
+});
+const sameRoute = (a: RelayRoute, b: RelayRoute) =>
+  a.environmentId === b.environmentId && a.relayHostId === b.relayHostId;
+
+const readRoutes = Effect.fn("WorkspaceRelay.readRoutes")(function* () {
+  const secrets = yield* ServerSecretStore.ServerSecretStore;
+  const raw = yield* secrets.get(ROUTES_NAME).pipe(Effect.mapError(() => routesError));
+  if (Option.isNone(raw)) return [] as ReadonlyArray<RelayRoute>;
+  const decoded = decodeRoutes(new TextDecoder().decode(raw.value));
+  if (Option.isNone(decoded)) return yield* routesError;
+  return decoded.value;
+});
+
+/** Adds the confirmed routes and drops the `removed` ones; answers the routes still to remove. */
+export const updateConfirmedRoutes = Effect.fn("WorkspaceRelay.updateRoutes")(function* (change: {
+  readonly add?: ReadonlyArray<RelayRoute>;
+  readonly removed?: ReadonlyArray<RelayRoute>;
+}) {
+  const secrets = yield* ServerSecretStore.ServerSecretStore;
+  const before = yield* readRoutes();
+  const kept = before.filter((route) => !change.removed?.some((gone) => sameRoute(gone, route)));
+  const after = [...kept];
+  for (const route of change.add ?? [])
+    if (!after.some((each) => sameRoute(each, route)))
+      after.push({ environmentId: route.environmentId, relayHostId: route.relayHostId });
+  if (after.length !== before.length || after.some((route, i) => !sameRoute(route, before[i]!)))
+    yield* secrets
+      .set(ROUTES_NAME, new TextEncoder().encode(encodeRoutes(after)))
+      .pipe(Effect.mapError(() => routesError));
+  return after as ReadonlyArray<RelayRoute>;
+}, routesLock.withPermit);
+
 type Answer = { readonly status: number; readonly body: unknown; readonly retryAfter: number };
 
 /** One Console call; null when LibraOS couldn't be reached. Never puts a body in a message. */

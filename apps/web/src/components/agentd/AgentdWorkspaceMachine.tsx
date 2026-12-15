@@ -23,7 +23,8 @@ import { useAtomCommand } from "../../state/use-atom-command";
 import { Button } from "../ui/button";
 import { toastManager } from "../ui/toast";
 
-function workspaceRoute(environmentId: string | null, relayHostId: string | undefined) {
+/** The saved relay route a workspace's confirmed removal takes away; never an SSH or other one. */
+export function workspaceRoute(environmentId: string | null, relayHostId: string | undefined) {
   if (environmentId === null || !relayHostId || relayHostLabel(relayHostId) === null) return null;
   const id = EnvironmentId.make(environmentId);
   return {
