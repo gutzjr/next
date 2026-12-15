@@ -15,3 +15,4 @@ The desktop installs its own version's server archive on an SSH host. Each relea
 - `packages/ssh/src/tunnel.ts`: the runner checks a pinned archive, asks for an upload when it cannot download, and names the archive's engine; the app downloads and sends the archive.
 - `packages/ssh/src/archiveInstall.test.ts`: runs the generated runner against fake host commands, and the upload path.
 - `scripts/build-cli-archive.ts`: the macOS archive signs the engine too.
+- `scripts/smoke-cli-archive.ts`: the service launcher check expects our `LIBRAOS_NEXT_HOME` message, which replaced upstream's.
