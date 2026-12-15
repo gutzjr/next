@@ -65,6 +65,12 @@ vi.mock("../../lib/libraosGatewayState", async () => {
   };
 });
 
+// From a Console without Teams: the menu is as it was before them.
+vi.mock("../../lib/libraosTeamsState", () => ({
+  useLibraosTeamAccounts: () => ({ accounts: null, current: null }),
+  useSwitchLibraosTeam: () => ({ canSwitch: false, switching: null, switchTo: async () => false }),
+}));
+
 vi.mock("../../state/environments", () => ({
   usePullRequestsSupported: () => state.pullRequestsSupported,
   useIssuesSupported: () => state.issuesSupported,

@@ -1,0 +1,510 @@
+import { createMemoryHistory } from "@tanstack/react-router";
+import {
+  WS_METHODS,
+  type LibraosGatewayCredits,
+  type LibraosGatewayPlans,
+  type LibraosTeam,
+  type LibraosTeamAccount,
+  type LibraosTeamInviteInput,
+  type LibraosTeamInviteResult,
+  type LibraosTeamMemberLimitInput,
+  type LibraosTeamsSummary,
+  type LibraosTeamSwitchInput,
+} from "@t3tools/contracts";
+import { DEFAULT_CLIENT_SETTINGS } from "@t3tools/contracts/settings";
+import type * as Context from "effect/Context";
+import * as Effect from "effect/Effect";
+import { expect, it, vi } from "vite-plus/test";
+import { page, userEvent } from "vite-plus/test/browser";
+
+import "../../index.css";
+import { AppRoot } from "~/AppRoot";
+import { __setClientSettingsForTests } from "~/hooks/useSettings";
+import { libraosTeamQueries } from "~/lib/libraosGatewayState";
+import { getRouter } from "~/router";
+import { appAtomRegistry } from "~/rpc/atomRegistry";
+import {
+  answerRpc,
+  ENVIRONMENT_ID,
+  installFakeEnvironment,
+  type FakeDriver,
+} from "../../../test/fakeEnvironment";
+import { render } from "../../../test/render";
+
+// The socket is the only fake layer: the server's answers stand for Console's team API.
+vi.mock(
+  "../../../../../packages/client-runtime/src/connection/driver.ts",
+  async (importOriginal) => {
+    const [actual, { fakeDriver }, Layer] = await Promise.all([
+      importOriginal<{ readonly ConnectionDriver: Context.Key<unknown, FakeDriver> }>(),
+      import("../../../test/fakeEnvironment"),
+      import("effect/Layer"),
+    ]);
+    return { ...actual, layer: Layer.succeed(actual.ConnectionDriver, fakeDriver) };
+  },
+);
+
+vi.mock(import("~/rpc/requestLatencyState"), async (original) => ({
+  ...(await original()),
+  trackRpcRequestSent: () => {},
+}));
+
+const owner: LibraosGatewayCredits = {
+  availableUsd: 10,
+  heldUsd: 0,
+  enforced: true,
+  amountsUsd: [],
+  creditsUrl: "https://console.libraos.com/credits",
+  plan: { name: "Team", overage: false },
+  route: null,
+};
+const plans: LibraosGatewayPlans = {
+  plans: [
+    {
+      id: "team",
+      name: "Team",
+      priceUsd: 297,
+      interval: "month",
+      summary: "",
+      state: "available",
+    },
+  ],
+  current: null,
+  manageUrl: "https://console.libraos.com/plans",
+};
+
+const account = (
+  accountId: string,
+  name: string,
+  role: LibraosTeamAccount["role"],
+  group: LibraosTeamAccount["group"],
+  extra: Partial<LibraosTeamAccount> = {},
+): LibraosTeamAccount => ({
+  accountId,
+  name,
+  role,
+  group,
+  billingOnly: group === "managed",
+  canUseModels: group === "own" || group === "member",
+  plan: "Team",
+  status: "ok",
+  current: false,
+  ...extra,
+});
+
+/** A fake Console with the team API: the person's accounts, All teams, one Team and its changes. */
+function fakeConsole(list: ReadonlyArray<LibraosTeamAccount>, currentId: string) {
+  const state = {
+    accounts: list.map((a) => ({ ...a, current: a.accountId === currentId })),
+    limits: new Map<string, number | null>([["m_ann", 20]]),
+    switches: [] as LibraosTeamSwitchInput[],
+    invites: [] as LibraosTeamInviteInput[],
+    limitChanges: [] as LibraosTeamMemberLimitInput[],
+    newTeams: [] as string[],
+  };
+  const current = () => state.accounts.find((a) => a.current)!;
+  const summary = (): LibraosTeamsSummary => {
+    const rows = state.accounts.map((a, i) => ({
+      ...a,
+      seatsUsed: a.role === "member" ? null : 1 + (i % 3),
+      seatsIncluded: a.role === "member" ? null : 3,
+      members: a.role === "member" ? null : i % 4,
+      viewers: a.role === "member" ? null : i % 2,
+      spendUsd: a.role === "member" ? null : [12.5, 30, 0, 7.25][i % 4]!,
+      weeklyUsedPercent: a.role === "member" ? null : [40, 85, 100, 10][i % 4]!,
+      needsAttention: a.status !== "ok",
+    }));
+    return {
+      rows: rows.toSorted(
+        (x, y) =>
+          Number(y.needsAttention) - Number(x.needsAttention) || x.name.localeCompare(y.name),
+      ),
+      totals: {
+        teams: rows.length,
+        spendUsd: rows.reduce((sum, row) => sum + (row.spendUsd ?? 0), 0),
+        needsAttention: rows.filter((row) => row.needsAttention).length,
+      },
+    };
+  };
+  const team = (): LibraosTeam | null => {
+    const now = current();
+    if (now.role === "member") return null;
+    return {
+      account: now,
+      seats: {
+        used: 3,
+        included: 3,
+        extra: 0,
+        extraSeatUsd: 99,
+        capped: false,
+        ownerTakesSeat: !now.billingOnly,
+      },
+      people: [
+        {
+          id: "owner",
+          email: "inv@example.com",
+          role: "owner",
+          billingOnly: now.billingOnly,
+          spendUsd: 0,
+          usedPercent: 0,
+          limitPercent: null,
+          limitDefault: false,
+        },
+        {
+          id: "m_ann",
+          email: "ann@example.com",
+          role: "member",
+          billingOnly: false,
+          spendUsd: 12.5,
+          usedPercent: 10,
+          limitPercent: state.limits.get("m_ann") ?? null,
+          limitDefault: false,
+        },
+        {
+          id: "v_bob",
+          email: "bob@example.com",
+          role: "viewer",
+          billingOnly: false,
+          spendUsd: null,
+          usedPercent: null,
+          limitPercent: null,
+          limitDefault: false,
+        },
+      ],
+      invites: [],
+    };
+  };
+  const answers = [
+    answerRpc(WS_METHODS.libraosGatewayStatus, () =>
+      Effect.sync(() => ({
+        connected: true,
+        models: [],
+        agentd: null,
+        account: { email: "inv@example.com", workspace: current().name },
+        signIn: null,
+        notice: null,
+      })),
+    ),
+    answerRpc(WS_METHODS.libraosGatewayCredits, () => Effect.succeed(owner)),
+    answerRpc(WS_METHODS.libraosGatewayPlans, () => Effect.succeed(plans)),
+    answerRpc(WS_METHODS.libraosGatewayTeamUsage, () => Effect.succeed(null)),
+    answerRpc(WS_METHODS.libraosGatewayTeamAccounts, () =>
+      Effect.sync(() => ({ accounts: state.accounts })),
+    ),
+    answerRpc(WS_METHODS.libraosGatewayTeamsSummary, () => Effect.sync(summary)),
+    answerRpc(WS_METHODS.libraosGatewayTeam, () => Effect.sync(team)),
+    answerRpc(WS_METHODS.libraosGatewaySwitchTeam, (input: LibraosTeamSwitchInput) =>
+      Effect.sync(() => {
+        state.switches.push(input);
+        state.accounts = state.accounts.map((a) => ({
+          ...a,
+          current: a.accountId === input.accountId,
+        }));
+        return { account: current() };
+      }),
+    ),
+    answerRpc(WS_METHODS.libraosGatewayTeamSetMemberLimit, (input: LibraosTeamMemberLimitInput) =>
+      Effect.sync(() => {
+        state.limitChanges.push(input);
+        state.limits.set(input.id, input.limitPercent);
+        return { id: input.id, limitPercent: input.limitPercent };
+      }),
+    ),
+    answerRpc(WS_METHODS.libraosGatewayTeamInvite, (input: LibraosTeamInviteInput) =>
+      Effect.sync((): LibraosTeamInviteResult => {
+        state.invites.push(input);
+        const extra = input.role === "member" ? Math.max(input.emails.length, 1) : 0;
+        return {
+          effect: {
+            role: input.role,
+            seatsLeft: input.role === "member" ? 0 : null,
+            seatsIncluded: input.role === "member" ? 3 : null,
+            seatsAdded: extra,
+            extraSeats: extra,
+            extraSeatUsd: 99,
+            monthlyChangeUsd: 99 * extra,
+            needsConfirm: extra > 0,
+            refusal: null,
+          },
+          sent: input.dryRun
+            ? []
+            : input.emails.map((email, i) => ({
+                id: `inv_${i}`,
+                email,
+                role: input.role,
+                expiresAt: "2027-01-01T00:00:00Z",
+              })),
+          refused: [],
+        };
+      }),
+    ),
+    answerRpc(WS_METHODS.libraosGatewayNewTeam, (input: { readonly name: string }) =>
+      Effect.sync(() => {
+        state.newTeams.push(input.name);
+        return {
+          accountId: "acc_new",
+          name: input.name,
+          checkoutUrl: "https://checkout.stripe.com/c/pay/cs_test_1",
+        };
+      }),
+    ),
+  ];
+  return Object.assign(state, {
+    /** Stripe says it is paid: Console lists the Team. */
+    pay: (name: string) => {
+      state.accounts = [...state.accounts, account("acc_new", name, "owner", "managed")];
+    },
+    [Symbol.dispose]: () => {
+      for (const answer of answers) answer[Symbol.dispose]();
+    },
+  });
+}
+
+/** The app's reads outlive one test: each test's Console is read afresh. */
+function forgetTeams() {
+  const target = { environmentId: ENVIRONMENT_ID, input: {} };
+  appAtomRegistry.refresh(libraosTeamQueries.teamAccounts(target));
+  appAtomRegistry.refresh(libraosTeamQueries.teamsSummary(target));
+  appAtomRegistry.refresh(libraosTeamQueries.team(target));
+}
+
+async function openApp(path: string) {
+  await page.viewport(1280, 900);
+  forgetTeams();
+  __setClientSettingsForTests({
+    ...DEFAULT_CLIENT_SETTINGS,
+    onboardingCompletedAt: "2026-01-01T00:00:00.000Z",
+  });
+  const router = getRouter(createMemoryHistory({ initialEntries: [path] }));
+  await router.load();
+  const app = await render(<AppRoot router={router} />, { router: false });
+  return Object.assign(app, { router });
+}
+
+const button = () => page.getByTestId("sidebar-account-button");
+
+/** Waits for the text to be in the element (regex text matchers misread here). */
+async function expectText(locator: { query(): Element | null }, text: string) {
+  await expect.poll(() => locator.query()?.textContent ?? "").toContain(text);
+}
+const menuItem = (name: string) => page.getByRole("menuitem", { name, exact: true });
+
+const portfolio = (count: number) => [
+  account("acc_own", "Lab", "owner", "own"),
+  ...Array.from({ length: count - 1 }, (_, i) =>
+    i === count - 2 && count > 2
+      ? account("acc_view", `Viewed ${i}`, "viewer", "viewer")
+      : account(`acc_${i}`, `Portfolio ${String(i + 1).padStart(2, "0")}`, "owner", "managed"),
+  ),
+];
+
+it("the account button and menu with one, two and twelve teams", async () => {
+  using _environment = installFakeEnvironment([]);
+  {
+    using _console = fakeConsole(portfolio(1), "acc_own");
+    await using _app = await openApp("/");
+    await expectText(button(), "INLab");
+    expect(page.getByTestId("sidebar-team-count").query()).toBeNull();
+    await button().click();
+    await expect.element(menuItem("New team")).toBeVisible();
+    expect(menuItem("All teams").query()).toBeNull();
+    expect(page.getByTestId("sidebar-team-list").query()).toBeNull();
+    await userEvent.keyboard("{Escape}");
+  }
+  {
+    using _console = fakeConsole(portfolio(2), "acc_own");
+    await using _app = await openApp("/");
+    await expectText(button(), "Lab · Owner");
+    await expectText(page.getByTestId("sidebar-team-count"), "2 teams");
+    await button().click();
+    const list = page.getByTestId("sidebar-team-list");
+    await expect.element(list.getByText("Your account")).toBeVisible();
+    await expect.element(list.getByText("Teams you manage")).toBeVisible();
+    await expect.element(menuItem("Portfolio 01 Owner (billing only)")).toBeVisible();
+    expect(page.getByRole("textbox", { name: "Search teams" }).query()).toBeNull();
+    await expect.element(menuItem("All teams")).toBeVisible();
+    await expect.element(menuItem("Invite people")).toBeVisible();
+    await expect.element(menuItem("New team")).toBeVisible();
+    await userEvent.keyboard("{Escape}");
+  }
+  using _console = fakeConsole(portfolio(12), "acc_own");
+  await using _app = await openApp("/");
+  await expectText(page.getByTestId("sidebar-team-count"), "12 teams");
+  await button().click();
+  await expect.element(page.getByText("Teams you view")).toBeVisible();
+  const search = page.getByRole("textbox", { name: "Search teams" });
+  await expect.element(search).toBeVisible();
+  await search.fill("portfolio 1");
+  await expect.element(menuItem("Portfolio 10 Owner (billing only)")).toBeVisible();
+  expect(menuItem("Portfolio 02 Owner (billing only)").query()).toBeNull();
+  expect(menuItem("Lab Owner").query()).toBeNull();
+});
+
+it("switching from the menu says which team is in use, and the button follows", async () => {
+  using _environment = installFakeEnvironment([]);
+  using console = fakeConsole(portfolio(3), "acc_own");
+  await using _app = await openApp("/");
+  await button().click();
+  await menuItem("Portfolio 01 Owner (billing only)").click();
+  await expect.element(page.getByText("Now using Portfolio 01")).toBeVisible();
+  expect(console.switches).toEqual([{ accountId: "acc_0" }]);
+  await expectText(button(), "Portfolio 01 · Owner (billing only)");
+  await button().click();
+  await expect
+    .element(page.getByText("This account doesn't use LibraOS models").first())
+    .toBeVisible();
+});
+
+it("All teams totals the month and sorts by attention, name or spend", async () => {
+  using _environment = installFakeEnvironment([]);
+  const list = portfolio(4);
+  list[2] = { ...list[2]!, status: "payment_failed" };
+  using _console = fakeConsole(list, "acc_own");
+  await using _app = await openApp("/settings/team");
+  // Two or more teams open on All teams.
+  await expect.element(page.getByTestId("all-teams-totals")).toBeVisible();
+  await expectText(
+    page.getByTestId("all-teams-totals"),
+    "4 teams · $49.75 this month · 1 needs attention",
+  );
+  const names = () =>
+    Array.from(
+      document.querySelectorAll('[data-testid="all-teams-row"] button'),
+      (node) => node.textContent,
+    );
+  expect(names()).toEqual(["Portfolio 02", "Lab", "Portfolio 01", "Viewed 2"]);
+  await expect.element(page.getByText("Payment failed")).toBeVisible();
+  const bars = Array.from(document.querySelectorAll('[data-testid="weekly-bar"]'), (bar) =>
+    bar.getAttribute("data-tone"),
+  );
+  expect(bars).toContain("warning");
+  expect(bars).toContain("used");
+
+  await page.getByRole("button", { name: "Spend", exact: true }).click();
+  expect(names()).toEqual(["Portfolio 01", "Lab", "Viewed 2", "Portfolio 02"]);
+  await page.getByRole("button", { name: "Name", exact: true }).click();
+  expect(names()).toEqual(["Lab", "Portfolio 01", "Portfolio 02", "Viewed 2"]);
+  await page.getByRole("searchbox", { name: "Search teams" }).fill("view");
+  expect(names()).toEqual(["Viewed 2"]);
+});
+
+it("the owner changes a member's limit in place", async () => {
+  using _environment = installFakeEnvironment([]);
+  using console = fakeConsole(portfolio(2), "acc_0");
+  await using _app = await openApp("/settings/team?view=team");
+  await expectText(
+    page.getByTestId("team-heading"),
+    "Portfolio 01 · you're the Owner (billing only)",
+  );
+  await expectText(page.getByTestId("team-seats"), "3 of 3 seats used");
+  const ann = page.getByTestId("team-person").filter({ hasText: "ann@example.com" });
+  await expect.element(ann.getByText("Limit of 20%")).toBeVisible();
+  await page.getByRole("button", { name: "Change the limit of ann@example.com" }).click();
+  const field = page.getByRole("textbox", { name: "Limit of ann@example.com, in percent" });
+  await field.fill("35");
+  await ann.getByRole("button", { name: "Save" }).click();
+  await expect.element(ann.getByText("Limit of 35%")).toBeVisible();
+  expect(console.limitChanges).toEqual([{ id: "m_ann", limitPercent: 35 }]);
+  // A Viewer uses no models: no limit to change.
+  const bob = page.getByTestId("team-person").filter({ hasText: "bob@example.com" });
+  expect(bob.getByRole("button", { name: /Change the limit/ }).query()).toBeNull();
+  await expectText(page.getByTestId("your-seat"), "You manage Portfolio 01");
+});
+
+it("Invite prices the seats before sending, and a Viewer is free", async () => {
+  using _environment = installFakeEnvironment([]);
+  using console = fakeConsole(portfolio(2), "acc_0");
+  await using _app = await openApp("/settings/team?view=team&invite=1");
+  const dialog = page.getByRole("dialog", { name: "Invite people to Portfolio 01" });
+  await expect.element(dialog).toBeVisible();
+  await expectText(
+    dialog.getByTestId("invite-role-member"),
+    "Uses models. Takes a seat (0 of 3 left).",
+  );
+  await expectText(
+    dialog.getByTestId("invite-role-viewer"),
+    "Sees usage and billing. Can't change anything. Free, no seat.",
+  );
+  await dialog.getByRole("textbox", { name: "Email addresses" }).fill("a@x.com, b@x.com");
+  await expectText(dialog.getByTestId("invite-effect"), "Adds 2 extra seats: +$198/month.");
+  await expect
+    .element(dialog.getByRole("button", { name: "Invite and pay +$198/month" }))
+    .toBeVisible();
+  expect(console.invites.every((invite) => invite.dryRun)).toBe(true);
+
+  await dialog.getByTestId("invite-role-viewer").click();
+  await expectText(
+    dialog.getByTestId("invite-effect"),
+    "Viewers take no seat, so nothing changes on the bill.",
+  );
+  await dialog.getByRole("button", { name: "Invite as Viewers" }).click();
+  await expect.element(page.getByText("Invited 2 people to Portfolio 01")).toBeVisible();
+  expect(console.invites.filter((invite) => !invite.dryRun)).toEqual([
+    {
+      emails: ["a@x.com", "b@x.com"],
+      role: "viewer",
+      dryRun: false,
+      confirmExtraSeat: false,
+    },
+  ]);
+});
+
+it("a Viewer sees the team with one banner line and no controls", async () => {
+  using _environment = installFakeEnvironment([]);
+  using _console = fakeConsole(portfolio(3), "acc_view");
+  await using _app = await openApp("/settings/team?view=team");
+  await expectText(
+    page.getByTestId("viewer-banner"),
+    "You're viewing Viewed 1 as a Viewer. Only its owner can make changes.",
+  );
+  await expectText(page.getByTestId("team-people"), "ann@example.com");
+  for (const name of [/Invite people/, /Change the limit/, /^Remove$/, /^Revoke$/]) {
+    expect(page.getByRole("button", { name }).query()).toBeNull();
+  }
+  expect(page.getByTestId("your-seat").query()).toBeNull();
+});
+
+it("New team opens Stripe's checkout, then switches to the paid team and opens Invite", async () => {
+  using _environment = installFakeEnvironment([]);
+  using console = fakeConsole(portfolio(2), "acc_own");
+  const tab = { opener: {} as unknown, location: { href: "" }, close: vi.fn() };
+  const open = vi.spyOn(window, "open").mockReturnValue(tab as unknown as Window);
+  await using app = await openApp("/");
+  await button().click();
+  await menuItem("New team").click();
+  const dialog = page.getByRole("dialog", { name: "New team" });
+  await expectText(
+    dialog.getByTestId("new-team-price"),
+    "Team: $297/month, 3 seats included; you don't use a seat.",
+  );
+  await dialog.getByRole("textbox", { name: "Team name" }).fill("Gamma");
+  await dialog.getByRole("button", { name: "Continue to checkout" }).click();
+  await expect.element(dialog.getByText(/Finish paying for Gamma in your browser/)).toBeVisible();
+  expect(console.newTeams).toEqual(["Gamma"]);
+  expect(open).toHaveBeenCalledOnce();
+  expect(tab.location.href).toBe("https://checkout.stripe.com/c/pay/cs_test_1");
+
+  console.pay("Gamma");
+  window.dispatchEvent(new Event("focus"));
+  window.dispatchEvent(new Event("focus"));
+  await expect.element(page.getByText("Now using Gamma")).toBeVisible();
+  expect(console.switches).toEqual([{ accountId: "acc_new" }]);
+  await expect.element(page.getByRole("dialog", { name: "Invite people to Gamma" })).toBeVisible();
+  expect(app.router.state.location.pathname).toBe("/settings/team");
+  open.mockRestore();
+});
+
+it("speaks Chinese in a zh session", async () => {
+  using _environment = installFakeEnvironment([]);
+  using _console = fakeConsole(portfolio(3), "acc_view");
+  __setClientSettingsForTests({
+    ...DEFAULT_CLIENT_SETTINGS,
+    onboardingCompletedAt: "2026-01-01T00:00:00.000Z",
+  });
+  forgetTeams();
+  const router = getRouter(createMemoryHistory({ initialEntries: ["/settings/team?view=team"] }));
+  await router.load();
+  await using _app = await render(<AppRoot router={router} />, { router: false, locale: "zh" });
+  await expectText(page.getByTestId("viewer-banner"), "查看者");
+  await expectText(page.getByTestId("sidebar-team-count"), "3 个团队");
+});

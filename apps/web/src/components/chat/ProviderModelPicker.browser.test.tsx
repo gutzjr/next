@@ -38,6 +38,18 @@ function withLibraosPlan(plan: boolean | null, keyFromSignIn: boolean | null = t
   };
 }
 
+// agentd: the LibraOS account in use; null as from a Console without Teams.
+const libraosTeam = vi.hoisted(() => ({
+  current: null as null | {
+    readonly name: string;
+    readonly role: "owner" | "viewer";
+    readonly canUseModels: boolean;
+  },
+}));
+vi.mock("../../lib/libraosTeamsState", () => ({
+  useLibraosTeamAccounts: () => ({ current: libraosTeam.current }),
+}));
+
 const environmentId = EnvironmentId.make("picker-test");
 const decodeServerConfig = Schema.decodeUnknownSync(ServerConfig);
 
@@ -782,4 +794,52 @@ it("marks a Claude model served by a third-party relay", async () => {
     ],
   );
   expect(relayBadges).toEqual([["relay.example.com", true]]);
+});
+
+it("shows LibraOS models as unavailable for a billing-only team, with why and Switch team", async () => {
+  libraosTeam.current = { name: "Acme", role: "owner", canUseModels: false };
+  using _team = {
+    [Symbol.dispose]() {
+      libraosTeam.current = null;
+    },
+  };
+  const entries = deriveProviderInstanceEntries([
+    provider("libraosCodex", "codex", {
+      displayName: "Codex · LibraOS",
+      models: [{ slug: "gateway-model", name: "Gateway model", isCustom: false, capabilities: {} }],
+    }),
+    provider("codex", "codex", {
+      displayName: "Codex",
+      auth: { status: "authenticated", type: "chatgpt", label: "ChatGPT Pro Subscription" },
+      models: [{ slug: "own-model", name: "Own model", isCustom: false, capabilities: {} }],
+    }),
+  ]);
+  const onChange = vi.fn();
+  await using screen = await render(
+    <ProviderModelPicker
+      environmentId={null}
+      activeInstanceId={ProviderInstanceId.make("codex")}
+      model="own-model"
+      lockedProvider={null}
+      instanceEntries={entries}
+      modelOptionsByInstance={new Map(entries.map((entry) => [entry.instanceId, entry.models]))}
+      triggerAriaLabel="Choose model"
+      onInstanceModelChange={onChange}
+    />,
+  );
+  await screen.getByRole("button", { name: "Choose model" }).click();
+  const notice = page.getByTestId("libraos-no-models");
+  await expect.element(notice).toBeVisible();
+  expect(notice.element().textContent).toContain(
+    "Acme is billing only, so LibraOS models aren't available here. Use your own Claude or ChatGPT subscription, or switch to a team where you have a seat.",
+  );
+  const folded = page.getByRole("option", { name: /: \d+ models?$/ });
+  while ((await folded.all()).length > 0) await folded.first().click();
+  const gateway = page.getByRole("option", { name: /^Gateway model/ });
+  await expect.element(gateway).toHaveAttribute("aria-disabled", "true");
+  await gateway.click({ force: true });
+  expect(onChange).not.toHaveBeenCalled();
+  await notice.getByRole("button", { name: "Switch team" }).click();
+  expect(screen.router?.state.location.pathname).toBe("/settings/team");
+  expect(screen.router?.state.location.search).toEqual({ view: "all" });
 });

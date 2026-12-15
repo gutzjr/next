@@ -24,6 +24,11 @@ vi.mock("../../lib/libraosGatewayState", () => ({
       ? { data: null, error: "refused", missingScope: true }
       : { data: state.team, error: null, missingScope: false },
 }));
+// A Console without Teams: Settings → Teams shows each person's use as before them.
+vi.mock("../../lib/libraosTeamsState", () => ({
+  useLibraosTeamAccounts: () => ({ accounts: null, current: null, isPending: false }),
+  useLibraosTeamsSummary: () => ({ data: null }),
+}));
 vi.mock("./LibraosSignIn", () => ({
   LibraosAccountNeeded: () => <p>This needs a LibraOS account</p>,
 }));
