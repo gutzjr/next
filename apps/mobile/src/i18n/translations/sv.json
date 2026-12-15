@@ -12480,7 +12480,13 @@
   "93e4cb5e21ff0d3c": ["Flytta upp ", ["tab"]],
   "4f64e3b547e31a00": ["Flytta ned ", ["tab"]],
   "23a5550362cf1ab2": ["Aviseringar kommer medan ", ["product"], " är öppet."],
-  "2e6a07a7d9171845": ["Aviseringar kräver ", ["product"], " i den här appversionen."],
+  "e39ff25073710a4c": "Slå på eller av aviseringar från dina datorer på sidan för ditt LibraOS-konto.",
+  "707efc4d8ddae748": [
+    "Logga in på ditt LibraOS-konto för att få aviseringar när ",
+    ["product"],
+    " är stängd. Tills dess kommer de bara medan appen är öppen."
+  ],
+  "f06736f577b23af6": "Logga in på LibraOS",
   "ef321515d35aa916": "Installera en nyare appversion för att aktivera aviseringar",
   "a4003c18149ab034": "Agentaviseringar är inte tillgängliga på den här plattformen.",
   "d54834c9ff78cc32": "Kunde inte stänga av uppdateringar av agentaktivitet.",
@@ -13836,7 +13842,6 @@
   "174b19f6aab1b13f": "Inloggningen godkändes inte.",
   "adaecc6c9109dcb7": "Den här enheten loggades ut från ditt LibraOS-konto. Logga in igen.",
   "821e6fcdec84ff7e": "LibraOS kunde inte slutföra inloggningen. Försök igen.",
-  "f06736f577b23af6": "Logga in på LibraOS",
   "a053db9b0952e00b": "Öppna LibraOS igen",
   "10455d86a7958f3d": "Dina datorer",
   "3afd82f38c67ae75": "Alla dina datorer finns i appen",

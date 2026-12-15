@@ -4,7 +4,7 @@ Run LibraOS Next as a background user service on Linux, macOS, or Windows so you
 
 ## Manage the service
 
-Install the `lnext` CLI first ([Command line](./install.md#command-line)), then run these commands on the host machine:
+Install the `lnext` CLI first ([Command line](./install.md#the-lnext-command)), then run these commands on the host machine. Installing the service (`lnext up`, `lnext service install`) and `lnext update` need a release mirror in `LIBRAOS_NEXT_RELEASE_BASE_URL` ([Update a server](./updating.md#update-a-server)):
 
 | Task                                    | Command                                                                  |
 | --------------------------------------- | ------------------------------------------------------------------------ |

@@ -71,6 +71,7 @@ LibraOS Next is an open-source control plane for coding agents. It gives the cod
 - [Plugin catalogues](./plugin-catalogues.md) — Project plugins and their MCP servers.
 
 - [Workers](./workers.md) — LibraOS Next integrations.
+- [Cloud workspaces](./workspaces.md) — Preview: open a cloud machine, use its terminal and ports, start tasks in it, and set its spending limit.
 
 - [Settings and project overrides](./project-settings.md) — Scope inheritance, pinning/archiving projects, and worktree cleanup.
 - [Project configuration (`t3.json`) and actions](./t3-json.md) — Checked-in repo config, setup/dev/settle scripts, and schema reference.
