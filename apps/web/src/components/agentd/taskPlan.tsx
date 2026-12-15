@@ -72,6 +72,8 @@ import {
   type Placement,
 } from "./cloudRouting.logic";
 import { useAgentdState, useWorkerReadinessText, WorkerReadinessNotice } from "./WorkerReadiness";
+import { getAppModalReturnThreadTarget } from "../sidebar/mainAppLocation";
+import { modalReturnThreadRef } from "./AgentdPage.logic";
 import { libraosTeamOwner } from "./libraosAccount.logic";
 import { memberLimitKind } from "./threadTaskCard.logic";
 
@@ -88,6 +90,15 @@ export function useTaskDirectory(threadRef: ScopedThreadRef | null) {
     source ? scopeProjectRef(source.environmentId, source.projectId) : null,
   );
   return { thread, cwd: source?.worktreePath ?? project?.workspaceRoot ?? null };
+}
+
+/** The project directory of the thread or unsent chat the Engine page opened over, if in `environmentId`. */
+export function useModalReturnDirectory(environmentId: EnvironmentId): string | null {
+  const previous = getAppModalReturnThreadTarget();
+  const draft = useComposerDraftStore((store) =>
+    previous?.kind === "draft" ? store.getDraftSession(previous.draftId) : null,
+  );
+  return useTaskDirectory(modalReturnThreadRef(previous, draft, environmentId)).cwd;
 }
 
 export function useTaskDefaults(

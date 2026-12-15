@@ -19,8 +19,11 @@ opencode (its MCP registration, hooks or approval settings), **Fix** writes that
 tool's settings again and checks once more; the command it stands for is under **Fix by hand**.
 Pi workers get their link from Engine for each run, so a failing **pi-mcp** check stops no worker;
 it is your interactive Pi's link, which you fix with `libraos-engine connect pi`. After fixing
-something in a terminal, choose **Refresh** there to check again. **Hand to a worker** makes the
-same check and starts nothing until it passes. Missing LibraOS Engine Skills only show a warning.
+something in a terminal, choose **Refresh** there to check again. For a worker on your machine,
+**Hand to a worker** makes the same check and starts nothing until it passes. A task for Cloud
+Workers or a workspace runs that place's own worker, so only LibraOS Engine's own checks hold it
+back: this machine's worker sign-in and its link to the tool don't, and a workspace task doesn't
+need the open folder to be a Git repository. Missing LibraOS Engine Skills only show a warning.
 
 For a worker on your machine, the working directory must be a Git repository on a named branch.
 From `main` or `master`, the worker runs on a new branch in its own worktree and leaves your
