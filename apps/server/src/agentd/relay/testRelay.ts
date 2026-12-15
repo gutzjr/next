@@ -226,7 +226,12 @@ export const startTestRelay = async () => {
         // A refresh token is traded only while its sign-in stands and it isn't revoked.
         const accessToken = refreshTokens.get(form.get("refresh_token") ?? "");
         const signIn = accessToken === undefined ? undefined : signIns.get(accessToken);
-        if (signIn === undefined || signIn.signedOut || signIn.refreshRevoked)
+        if (
+          accessToken === undefined ||
+          signIn === undefined ||
+          signIn.signedOut ||
+          signIn.refreshRevoked
+        )
           return json(response, 400, { error: "invalid_grant" });
         refreshTrades += 1;
         // The Console answers a new refresh token with each trade.
