@@ -405,4 +405,7 @@ it("speaks Chinese in a zh session", async () => {
   await expect.element(item("账户与额度")).toBeVisible();
   await expect.element(item("退出登录")).toBeVisible();
   await expect.element(item("设置")).toBeVisible();
+  for (const name of ["PR", "Issue", "用量", "机器"]) {
+    await expect.element(item(name)).toBeVisible();
+  }
 });
