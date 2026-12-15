@@ -493,18 +493,3 @@ it("New team opens Stripe's checkout, then switches to the paid team and opens I
   expect(app.router.state.location.pathname).toBe("/settings/team");
   open.mockRestore();
 });
-
-it("speaks Chinese in a zh session", async () => {
-  using _environment = installFakeEnvironment([]);
-  using _console = fakeConsole(portfolio(3), "acc_view");
-  __setClientSettingsForTests({
-    ...DEFAULT_CLIENT_SETTINGS,
-    onboardingCompletedAt: "2026-01-01T00:00:00.000Z",
-  });
-  forgetTeams();
-  const router = getRouter(createMemoryHistory({ initialEntries: ["/settings/team?view=team"] }));
-  await router.load();
-  await using _app = await render(<AppRoot router={router} />, { router: false, locale: "zh" });
-  await expectText(page.getByTestId("viewer-banner"), "查看者");
-  await expectText(page.getByTestId("sidebar-team-count"), "3 个团队");
-});

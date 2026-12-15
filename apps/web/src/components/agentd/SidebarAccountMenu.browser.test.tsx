@@ -65,9 +65,15 @@ vi.mock("../../lib/libraosGatewayState", async () => {
   };
 });
 
-// From a Console without Teams: the menu is as it was before them.
+// From a Console without Teams (null): the menu is as it was before them.
+const teams = vi.hoisted(() => ({
+  accounts: null as ReadonlyArray<import("@t3tools/contracts").LibraosTeamAccount> | null,
+}));
 vi.mock("../../lib/libraosTeamsState", () => ({
-  useLibraosTeamAccounts: () => ({ accounts: null, current: null }),
+  useLibraosTeamAccounts: () => ({
+    accounts: teams.accounts,
+    current: teams.accounts?.find((account) => account.current) ?? null,
+  }),
   useSwitchLibraosTeam: () => ({ canSwitch: false, switching: null, switchTo: async () => false }),
 }));
 
@@ -414,4 +420,43 @@ it("speaks Chinese in a zh session", async () => {
   for (const name of ["PR", "Issue", "用量", "机器"]) {
     await expect.element(item(name)).toBeVisible();
   }
+});
+
+it("names the Team, the role and who pays in Chinese", async () => {
+  await reset();
+  signIn({ email: "inv@example.com", workspace: "Acme" }, ownerCredits);
+  const account = (
+    accountId: string,
+    name: string,
+    role: "owner" | "viewer",
+    group: "own" | "managed" | "viewer",
+    current = false,
+  ) => ({
+    accountId,
+    name,
+    role,
+    group,
+    billingOnly: group === "managed",
+    canUseModels: group === "own",
+    plan: "Team",
+    status: "ok" as const,
+    current,
+  });
+  teams.accounts = [
+    account("a1", "Lab", "owner", "own"),
+    account("a2", "Acme", "owner", "managed"),
+    account("a3", "Beta", "viewer", "viewer", true),
+  ];
+  await using _screen = await render(<Footer />, { locale: "zh" });
+  expect(button().element().textContent).toContain("Beta · 查看者");
+  expect(button().element().textContent).toContain("3 个团队");
+  await button().click();
+  const menu = page.getByRole("menu");
+  await expect.element(menu.getByText("你管理的团队")).toBeVisible();
+  await expect.element(menu.getByText("你查看的团队")).toBeVisible();
+  await expect.element(menu.getByText("这个账户不使用 LibraOS 模型")).toBeVisible();
+  await expect.element(item("全部团队")).toBeVisible();
+  await expect.element(item("新建团队")).toBeVisible();
+  expect(item("邀请成员").all()).toHaveLength(0);
+  teams.accounts = null;
 });
