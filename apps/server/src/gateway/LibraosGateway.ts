@@ -755,7 +755,7 @@ export const make = Effect.fn("LibraosGateway.make")(function* () {
     connectKey(raw, null).pipe(Effect.withSpan("LibraosGateway.connect"));
 
   const refreshConnectedModels = Effect.fn("LibraosGateway.refreshConnectedModels")(
-    function* (retryRevision?: number) {
+    function* (retryRevision: number | undefined) {
       const current = yield* lock.withPermits(1)(
         Effect.gen(function* () {
           const revision = yield* Ref.get(keyRevision);
@@ -826,7 +826,7 @@ export const make = Effect.fn("LibraosGateway.make")(function* () {
   );
 
   const refreshModels: LibraosGateway["Service"]["refreshModels"] = Effect.gen(function* () {
-    const revision = yield* refreshConnectedModels();
+    const revision = yield* refreshConnectedModels(undefined);
     if (revision !== undefined) {
       yield* lock.withPermits(1)(
         Effect.gen(function* () {

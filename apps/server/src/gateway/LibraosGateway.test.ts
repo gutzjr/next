@@ -95,14 +95,14 @@ interface CloudRequest {
 type ConsoleScript = Array<{
   readonly status: number;
   readonly body: unknown;
-  readonly headers?: HeadersInit;
+  readonly headers?: Readonly<Record<string, string>>;
 }>;
 
 const nextResponse = (script: ConsoleScript) => {
   const next = script.length > 1 ? script.shift()! : script[0]!;
   return next.status === 204
     ? new Response(null, { status: next.status })
-    : Response.json(next.body, { status: next.status, headers: next.headers });
+    : Response.json(next.body, { status: next.status, headers: next.headers ?? {} });
 };
 
 const pending = { status: 400, body: { error: "authorization_pending" } };
