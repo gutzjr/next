@@ -4,6 +4,7 @@ import { describe, expect, it } from "vite-plus/test";
 import {
   connectFixFor,
   agentdIndicatorState,
+  machineFailingCheck,
   offerAccountLink,
   OFFER_AFTER_MS,
   parseDefaultBudget,
@@ -255,6 +256,29 @@ describe("connectFixFor", () => {
     expect(connectFixFor("config")).toBeNull();
     expect(connectFixFor("claude-login")).toBeNull();
     expect(connectFixFor("toString")).toBeNull();
+  });
+});
+
+describe("machineFailingCheck", () => {
+  const fail = (id: string) => ({ id, status: "fail", detail: null, fix: null });
+  const piMcp = fail("pi-mcp");
+
+  it("names a check the default worker needs before one only another worker needs", () => {
+    const hooks = fail("claude-hooks");
+    const login = fail("claude-login");
+    const of = (checks: ReadonlyArray<ReturnType<typeof fail>>) =>
+      machineFailingCheck({ checks, defaultWorker: "claude" });
+    expect(of([piMcp, hooks])).toEqual({ check: hooks, needed: true });
+    expect(of([piMcp, login])).toEqual({ check: login, needed: true });
+    expect(of([piMcp, fail("codex-login")])).toEqual({ check: piMcp, needed: false });
+    expect(of([])).toBeNull();
+  });
+
+  it("leaves interactive Pi's registration out of what a Pi worker needs", () => {
+    expect(machineFailingCheck({ checks: [piMcp], defaultWorker: "pi" })).toEqual({
+      check: piMcp,
+      needed: false,
+    });
   });
 });
 

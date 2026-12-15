@@ -71,6 +71,24 @@ export function blocksLocalWorker(
   return owner === null || (owner === worker && check.id !== "pi-mcp");
 }
 
+/**
+ * The failing check the machine's status line names: one that stops the default worker first;
+ * else one only another worker (or interactive Pi) needs, with `needed` false so it is not
+ * worded as the reason workers cannot start.
+ */
+export function machineFailingCheck(
+  status: Pick<AgentdStatus, "checks" | "defaultWorker">,
+): { readonly check: AgentdDoctorCheck; readonly needed: boolean } | null {
+  const worker = status.defaultWorker ?? null;
+  const signIn = worker === null ? null : WORKER_SIGN_IN_CHECK[worker];
+  const needed = status.checks.find(
+    (check) => blocksLocalWorker(check, worker) || (check.status === "fail" && check.id === signIn),
+  );
+  if (needed) return { check: needed, needed: true };
+  const other = status.checks.find((check) => check.status === "fail");
+  return other ? { check: other, needed: false } : null;
+}
+
 /** Where a task would run: a worker on this machine, Cloud Workers, or a workspace's own Engine. */
 export type TaskPlacementKind = "local" | "cloud" | "workspace";
 
