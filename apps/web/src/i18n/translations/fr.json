@@ -10254,7 +10254,20 @@
     "). Reconnectez-vous."
   ],
   "4c5bfb953db25c7b": ["Espace de travail ", ["name"], " connecté"],
-  "1ceae980b4fa2287": "C’est maintenant un environnement que vous pouvez choisir pour vos projets et fils.",
+  "f96a8e578d003309": "Votre téléphone et vos autres ordinateurs connectés à LibraOS peuvent aussi l’ouvrir, même quand cet ordinateur est fermé.",
+  "b7519ab2d5fc3661": [
+    "Approuvez la connexion du workspace dans votre navigateur. Vérifiez qu’elle affiche",
+    " ",
+    {
+      "t": "span",
+      "i": 1,
+      "c": {
+        "i": 2,
+        "v": "v"
+      }
+    },
+    "."
+  ],
   "c404674ac931b4cd": "Connexion…",
   "a0340a56f677bfff": "Déconnexion…",
   "d356add77d113720": "Déconnecter",

@@ -10117,7 +10117,20 @@
     "). Anslut igen."
   ],
   "4c5bfb953db25c7b": ["Arbetsytan ", ["name"], " är ansluten"],
-  "1ceae980b4fa2287": "Den är nu en miljö du kan välja för projekt och trådar.",
+  "f96a8e578d003309": "Din telefon och dina andra datorer som är inloggade i LibraOS kan också öppna den, även när den här datorn är stängd.",
+  "b7519ab2d5fc3661": [
+    "Godkänn arbetsytans inloggning i webbläsaren. Kontrollera att den visar",
+    " ",
+    {
+      "t": "span",
+      "i": 1,
+      "c": {
+        "i": 2,
+        "v": "v"
+      }
+    },
+    "."
+  ],
   "c404674ac931b4cd": "Ansluter…",
   "a0340a56f677bfff": "Kopplar från…",
   "d356add77d113720": "Koppla från",

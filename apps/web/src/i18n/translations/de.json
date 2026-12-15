@@ -10262,7 +10262,20 @@
     "). Verbinde dich erneut."
   ],
   "4c5bfb953db25c7b": ["Workspace ", ["name"], " verbunden"],
-  "1ceae980b4fa2287": "Er ist jetzt eine Umgebung, die du für Projekte und Threads auswählen kannst.",
+  "f96a8e578d003309": "Auch dein Handy und deine anderen bei LibraOS angemeldeten Computer können ihn öffnen, selbst wenn dieser Computer zugeklappt ist.",
+  "b7519ab2d5fc3661": [
+    "Bestätige die Anmeldung des Workspaces in deinem Browser. Prüfe, dass dort",
+    " ",
+    {
+      "t": "span",
+      "i": 1,
+      "c": {
+        "i": 2,
+        "v": "v"
+      }
+    },
+    " angezeigt wird."
+  ],
   "c404674ac931b4cd": "Verbinden…",
   "a0340a56f677bfff": "Trennen…",
   "d356add77d113720": "Trennen",

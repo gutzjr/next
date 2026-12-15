@@ -3,26 +3,28 @@ import {
   isAtomCommandInterrupted,
   squashAtomCommandFailure,
 } from "@t3tools/client-runtime/state/runtime";
-import type {
-  AgentdWorkspaceError,
-  AgentdWorkspaceMachineInput,
+import {
+  type AgentdWorkspaceError,
+  type AgentdWorkspaceMachineInput,
   EnvironmentId,
 } from "@t3tools/contracts";
 import { useAtomValue } from "@effect/atom-react";
-import { T, useGT } from "gt-react";
+import { T, useGT, Var } from "gt-react";
 import { useEffect, useRef, useState } from "react";
 
+import { environmentCatalog } from "~/connection/catalog";
 import { connectPairing } from "~/connection/onboarding";
 import { m } from "~/i18n/messages";
 import { agentdEnvironment } from "../../lib/agentdState";
+import { openLibraosSignInPage } from "../../lib/libraosGatewayState";
 import { useAtomCommand } from "../../state/use-atom-command";
 import { Button } from "../ui/button";
 import { toastManager } from "../ui/toast";
 
 /**
- * Connect: Engine starts the LibraOS Next server inside the running workspace and forwards it to
- * this computer, and the workspace is added as an environment. Disconnect ends both. Offered only
- * in the desktop app on the computer running Engine, where the forward listens.
+ * Connect: the server inside the workspace becomes a relay host of the account, with a sign-in of
+ * its own approved in the browser, and is added here through the relay. Disconnect revokes the host
+ * and removes the environment. Only the desktop app beside Engine runs the commands inside.
  */
 export function AgentdWorkspaceMachine({
   environmentId,
@@ -37,8 +39,10 @@ export function AgentdWorkspaceMachine({
   const allowed = useAtomValue(agentdEnvironment.workspaceMachine.permissionAtom(environmentId));
   const run = useAtomCommand(agentdEnvironment.workspaceMachine, { reportFailure: false });
   const pair = useAtomCommand(connectPairing, { reportFailure: false });
+  const remove = useAtomCommand(environmentCatalog.remove, { reportFailure: false });
   const [connected, setConnected] = useState(false);
   const [busy, setBusy] = useState<"connect" | "disconnect" | null>(null);
+  const [userCode, setUserCode] = useState<string | null>(null);
 
   const unanswered: AgentdWorkspaceError = {
     code: "failed",
@@ -59,7 +63,7 @@ export function AgentdWorkspaceMachine({
     read.current = key;
     void run({ environmentId, input: { name, action: "status" } }).then((result) => {
       if (read.current !== key || result._tag !== "Success") return;
-      if (result.value.kind === "status") setConnected(result.value.httpBaseUrl !== null);
+      if (result.value.kind === "status") setConnected(result.value.environmentId !== null);
     });
   }, [run, allowed, environmentId, name]);
 
@@ -68,13 +72,19 @@ export function AgentdWorkspaceMachine({
   async function connect() {
     onError(null);
     setBusy("connect");
-    const answer = await send("connect");
+    let answer = await send("connect");
+    if (answer?.kind === "signIn") {
+      setUserCode(answer.userCode);
+      openLibraosSignInPage(answer.verificationUriComplete);
+      answer = await send("await");
+      setUserCode(null);
+    }
     if (answer?.kind !== "connected") {
       setBusy(null);
       return onError(answer?.kind === "error" ? answer.error : unanswered);
     }
     setConnected(true);
-    const added = await pair({ host: answer.httpBaseUrl, pairingCode: answer.pairingToken });
+    const added = await pair({ pairingUrl: answer.pairingUrl });
     setBusy(null);
     if (added._tag === "Failure") {
       if (isAtomCommandInterrupted(added)) return;
@@ -89,7 +99,7 @@ export function AgentdWorkspaceMachine({
     toastManager.add({
       type: "success",
       title: gt`Workspace ${{ name }} connected`,
-      description: gt`It is now an environment you can pick for projects and threads.`,
+      description: gt`Your phone and other computers signed in to LibraOS can open it too, even with this computer closed.`,
     });
   }
 
@@ -97,28 +107,43 @@ export function AgentdWorkspaceMachine({
     onError(null);
     setBusy("disconnect");
     const answer = await send("disconnect");
+    if (answer?.kind === "disconnected" && answer.environmentId !== null)
+      await remove(EnvironmentId.make(answer.environmentId));
     setBusy(null);
     if (answer?.kind === "disconnected") return setConnected(false);
     onError(answer?.kind === "error" ? answer.error : unanswered);
   }
 
   return (
-    <Button
-      type="button"
-      size="xs"
-      variant="outline"
-      disabled={busy !== null}
-      onClick={() => void (connected ? disconnect() : connect())}
-    >
-      {busy === "connect" ? (
-        <T>Connecting…</T>
-      ) : busy === "disconnect" ? (
-        <T>Disconnecting…</T>
-      ) : connected ? (
-        <T>Disconnect</T>
-      ) : (
-        <T>Connect as machine</T>
-      )}
-    </Button>
+    <>
+      {userCode !== null ? (
+        <span className="text-muted-foreground text-xs">
+          <T>
+            Approve the workspace’s sign-in in your browser. Check that it shows{" "}
+            <span className="font-mono">
+              <Var>{userCode}</Var>
+            </span>
+            .
+          </T>
+        </span>
+      ) : null}
+      <Button
+        type="button"
+        size="xs"
+        variant="outline"
+        disabled={busy !== null}
+        onClick={() => void (connected ? disconnect() : connect())}
+      >
+        {busy === "connect" ? (
+          <T>Connecting…</T>
+        ) : busy === "disconnect" ? (
+          <T>Disconnecting…</T>
+        ) : connected ? (
+          <T>Disconnect</T>
+        ) : (
+          <T>Connect as machine</T>
+        )}
+      </Button>
+    </>
   );
 }

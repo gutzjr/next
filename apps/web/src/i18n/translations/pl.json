@@ -11120,7 +11120,20 @@
     "). Połącz ponownie."
   ],
   "4c5bfb953db25c7b": ["Połączono obszar roboczy ", ["name"]],
-  "1ceae980b4fa2287": "To teraz środowisko, które możesz wybrać dla projektów i wątków.",
+  "f96a8e578d003309": "Twój telefon i inne komputery zalogowane do LibraOS też mogą go otworzyć, nawet gdy ten komputer jest zamknięty.",
+  "b7519ab2d5fc3661": [
+    "Zatwierdź logowanie workspace’u w przeglądarce. Sprawdź, czy widać kod",
+    " ",
+    {
+      "t": "span",
+      "i": 1,
+      "c": {
+        "i": 2,
+        "v": "v"
+      }
+    },
+    "."
+  ],
   "c404674ac931b4cd": "Łączenie…",
   "a0340a56f677bfff": "Rozłączanie…",
   "d356add77d113720": "Rozłącz",

@@ -10205,7 +10205,20 @@
     "). Conecte novamente."
   ],
   "4c5bfb953db25c7b": ["Espaço de trabalho ", ["name"], " conectado"],
-  "1ceae980b4fa2287": "Agora ele é um ambiente que você pode escolher para projetos e threads.",
+  "f96a8e578d003309": "Seu celular e seus outros computadores conectados ao LibraOS também podem abri-lo, mesmo com este computador fechado.",
+  "b7519ab2d5fc3661": [
+    "Aprove o login do workspace no seu navegador. Confira se ele mostra",
+    " ",
+    {
+      "t": "span",
+      "i": 1,
+      "c": {
+        "i": 2,
+        "v": "v"
+      }
+    },
+    "."
+  ],
   "c404674ac931b4cd": "Conectando…",
   "a0340a56f677bfff": "Desconectando…",
   "d356add77d113720": "Desconectar",

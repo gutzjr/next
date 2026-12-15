@@ -2,7 +2,6 @@ import type { AgentdWorkspaceError, AgentdWorkspaces } from "@t3tools/contracts"
 import { CLI_RELEASE_BASE_URL_ENV, cliArchiveChecksumsFor } from "@t3tools/shared/cliRelease";
 import {
   buildRemoteLaunchScript,
-  buildRemotePairingScript,
   buildRemoteStopScript,
   type RemoteT3RunnerOptions,
 } from "@t3tools/ssh/tunnel";
@@ -79,12 +78,37 @@ export function launchCommand(name: string, release: RemoteT3RunnerOptions) {
   };
 }
 
-/** Mints a pairing code on the server inside; its last line is `{credential}`. */
-export function pairingCommand(name: string, release: RemoteT3RunnerOptions) {
+// The CLI the launch left inside, against the server's own home.
+const insideCli = (name: string, words: string) =>
+  `"$HOME/.t3/ssh-launch/${workspaceStateKey(name)}/run-t3.sh" relay workspace ${words} --base-dir "$HOME/.t3"`;
+
+/** The inside server's environment id and public keys; its last line is that JSON. */
+export function identityCommand(name: string) {
+  return { args: exec(name, loginShell("")), stdin: `set -eu\n${insideCli(name, "identity")}\n` };
+}
+
+/**
+ * Hands the inside server its relay host registration. The grant is in the script, which reaches
+ * the workspace on stdin, and goes on to the CLI's stdin: never an argument or a file.
+ */
+export function adoptCommand(
+  name: string,
+  grant: { consoleUrl: string; hostId: string; hostToken: string },
+) {
   return {
     args: exec(name, loginShell("")),
-    stdin: buildRemotePairingScript(workspaceStateKey(name), release),
+    stdin: `set -eu\n${insideCli(name, "adopt")} <<'LIBRAOS_GRANT'\n${JSON.stringify(grant)}\nLIBRAOS_GRANT\n`,
   };
+}
+
+/** A one-time pairing code and a link that carries the relay route; its last line is that JSON. */
+export function pairingCommand(name: string) {
+  return { args: exec(name, loginShell("")), stdin: `set -eu\n${insideCli(name, "pair")}\n` };
+}
+
+/** Removes the inside server's relay registration and its host token. */
+export function forgetCommand(name: string) {
+  return { args: exec(name, loginShell("")), stdin: `set -eu\n${insideCli(name, "forget")}\n` };
 }
 
 /** Stops the server this computer started inside; one another launcher started is left. */
@@ -115,11 +139,36 @@ export function launchedPortOf(output: Output): number | null {
     : null;
 }
 
-export function pairingTokenOf(output: Output): string | null {
-  const credential = output.code === 0 ? lastJson(output.stdout)?.credential : undefined;
-  return typeof credential === "string" && /^[\x21-\x7e]{1,512}$/.test(credential.trim())
-    ? credential.trim()
+export interface InsideIdentity {
+  readonly environmentId: string;
+  readonly environmentKey: string;
+  readonly hostKey: string;
+  /** The inside server is already a LibraOS relay host. */
+  readonly relay: boolean;
+}
+
+export function identityOf(output: Output): InsideIdentity | null {
+  const read = output.code === 0 ? lastJson(output.stdout) : null;
+  if (read === null) return null;
+  const { environmentId, environmentKey, hostKey, relay } = read;
+  return typeof environmentId === "string" &&
+    environmentId !== "" &&
+    typeof environmentKey === "string" &&
+    environmentKey !== "" &&
+    typeof hostKey === "string" &&
+    hostKey !== ""
+    ? { environmentId, environmentKey, hostKey, relay: relay === true }
     : null;
+}
+
+export const adoptedOf = (output: Output) =>
+  output.code === 0 && lastJson(output.stdout)?.adopted === true;
+
+/** The pairing link through the relay; null when the inside server has no relay route yet. */
+export function pairingUrlOf(output: Output): string | null {
+  const read = output.code === 0 ? lastJson(output.stdout) : null;
+  const url = read?.pairingUrl;
+  return typeof url === "string" && url.length <= 4096 && URL.canParse(url) ? url : null;
 }
 
 export const stoppedOf = (output: Output) =>
@@ -167,7 +216,7 @@ const said = (text: string) => text.trim().split("\n").at(-1)?.trim().slice(0, 3
  */
 export function execFailureOf(
   name: string,
-  stage: "launch" | "pairing" | "stop",
+  stage: "launch" | "pairing" | "relay" | "stop",
   output: Output,
 ): AgentdWorkspaceError {
   const text = `${output.stderr}\n${output.stdout}`;
@@ -216,6 +265,11 @@ export function execFailureOf(
     return fault(
       "failed",
       `The LibraOS Next server in workspace ${name} may still be running. Disconnect again to stop it.${suffix}`,
+    );
+  if (stage === "relay")
+    return fault(
+      "failed",
+      `The LibraOS Next server in workspace ${name} couldn’t turn on remote access. Connect again.${suffix}`,
     );
   if (stage === "pairing")
     return fault(

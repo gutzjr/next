@@ -20,6 +20,8 @@ export const TEST_HOST_TOKEN = "host-token";
 export const TEST_HOST_ID = "0123456789abcdef0123456789abcdef";
 /** A LibraOS device sign-in's access token, which POST /v1/relay/hosts takes as the Console does. */
 export const TEST_SIGN_IN_TOKEN = "device-sign-in-token";
+/** The refresh token the sign-in answers with, which the Console trades for a new access token. */
+export const TEST_REFRESH_TOKEN = "device-refresh-token";
 export const TEST_USER_CODE = "ABCD-EFGH";
 export const TEST_ACCOUNT_EMAIL = "person@example.test";
 
@@ -107,6 +109,9 @@ export const startTestRelay = async () => {
   const pending = new Map<string, { device: WsSocket; queued: Array<Buffer> }>();
   const controlWaiters: Array<(socket: WsSocket) => void> = [];
   let control: WsSocket | undefined;
+  // The sign-in that registered the host was signed out: the host and its token are revoked.
+  let hostRevoked = false;
+  let signOuts = 0;
   // The person's plans don't include remote access: every socket closes with 4405.
   let notAllowed = false;
   let nextId = 0;
@@ -131,14 +136,41 @@ export const startTestRelay = async () => {
       return;
     }
     if (request.method === "POST" && request.url === "/v1/device/token") {
-      response.writeHead(200, { "content-type": "application/json" });
-      response.end(
-        JSON.stringify({
-          access_token: TEST_SIGN_IN_TOKEN,
-          email: TEST_ACCOUNT_EMAIL,
-          workspace: "Personal",
-        }),
-      );
+      const chunks: Array<Buffer> = [];
+      request.on("data", (chunk: Buffer) => chunks.push(chunk));
+      request.on("end", () => {
+        const form = new URLSearchParams(Buffer.concat(chunks).toString("utf8"));
+        // A refresh token is traded only while its sign-in stands.
+        if (
+          form.get("grant_type") === "refresh_token" &&
+          (form.get("refresh_token") !== TEST_REFRESH_TOKEN || hostRevoked)
+        ) {
+          response.writeHead(400, { "content-type": "application/json" });
+          response.end(JSON.stringify({ error: "invalid_grant" }));
+          return;
+        }
+        response.writeHead(200, { "content-type": "application/json" });
+        response.end(
+          JSON.stringify({
+            access_token: TEST_SIGN_IN_TOKEN,
+            refresh_token: TEST_REFRESH_TOKEN,
+            email: TEST_ACCOUNT_EMAIL,
+            workspace: "Personal",
+          }),
+        );
+      });
+      return;
+    }
+    // Signing a device out revokes the host it registered, as on the Console's Devices page.
+    if (request.method === "POST" && request.url === "/v1/device/sign-out") {
+      if (bearer(request) === TEST_SIGN_IN_TOKEN) {
+        signOuts += 1;
+        hostRevoked = true;
+        // As the Console does: every connection of the host and its devices closes.
+        for (const client of wss.clients) client.close(4401, "revoked");
+        control = undefined;
+      }
+      response.writeHead(204).end();
       return;
     }
     // The Console's registration: a signed-in computer gets its host id and token, the token once.
@@ -159,6 +191,7 @@ export const startTestRelay = async () => {
           return;
         }
         registrations.push(Buffer.concat(chunks).toString("utf8"));
+        hostRevoked = false;
         response.writeHead(201, {
           "content-type": "application/json",
           "cache-control": "no-store",
@@ -169,7 +202,7 @@ export const startTestRelay = async () => {
       });
       return;
     }
-    if (bearer(request) !== TEST_HOST_TOKEN) {
+    if (bearer(request) !== TEST_HOST_TOKEN || hostRevoked) {
       response.writeHead(401).end();
       return;
     }
@@ -205,7 +238,7 @@ export const startTestRelay = async () => {
       upgrades.push({ url: request.url ?? "", selected: ws.protocol });
       if (notAllowed) return ws.close(RELAY_CLOSE_NOT_ALLOWED, "not allowed");
       if (url.pathname === "/relay/v1/host") {
-        if (bearer(request) !== TEST_HOST_TOKEN) return ws.close(4401, "bad token");
+        if (bearer(request) !== TEST_HOST_TOKEN || hostRevoked) return ws.close(4401, "bad token");
         control?.close(1000, "replaced");
         control = ws;
         ws.send(JSON.stringify({ type: "hello", hostId: TEST_HOST_ID }));
@@ -233,7 +266,7 @@ export const startTestRelay = async () => {
       }
       const match = /^\/relay\/v1\/host\/sessions\/(.+)$/.exec(url.pathname);
       const entry = match ? pending.get(match[1]!) : undefined;
-      if (entry === undefined || bearer(request) !== TEST_HOST_TOKEN)
+      if (entry === undefined || bearer(request) !== TEST_HOST_TOKEN || hostRevoked)
         return ws.close(4404, "unknown");
       pending.delete(match![1]!);
       const { device } = entry;
@@ -256,6 +289,9 @@ export const startTestRelay = async () => {
     revoked,
     /** The body of each accepted POST /v1/relay/hosts. */
     registrations,
+    /** Whether a sign-out revoked the registered host, and how many sign-outs came. */
+    hostRevoked: () => hostRevoked,
+    signOuts: () => signOuts,
     /** The method and path of every HTTP request, answered or not. */
     requests,
     /** Each WebSocket upgrade's request URL and the subprotocol the relay selected. */

@@ -1408,29 +1408,42 @@ export type AgentdWorkspacePorts = typeof AgentdWorkspacePorts.Type;
  */
 export const AgentdWorkspaceMachineInput = Schema.Struct({
   name: AgentdWorkspaceName,
-  action: Schema.Literals(["connect", "disconnect", "status"]),
+  /** `await` finishes a connect that answered `signIn`, once the code is approved. */
+  action: Schema.Literals(["connect", "await", "disconnect", "status"]),
 });
 export type AgentdWorkspaceMachineInput = typeof AgentdWorkspaceMachineInput.Type;
 
 export const AgentdWorkspaceMachine = Schema.Union([
+  /** The workspace needs its own LibraOS sign-in, approved in a browser, to become a relay host. */
+  Schema.Struct({
+    kind: Schema.Literal("signIn"),
+    name: AgentdWorkspaceName,
+    userCode: Schema.String,
+    verificationUriComplete: Schema.String,
+    expiresAt: Schema.Number,
+  }),
   /**
-   * `httpBaseUrl` is on the loopback of the computer running Engine; `pairingToken` is the inside
-   * server's one-time pairing code for adding it as an environment.
+   * The workspace is its own relay host. `pairingUrl` holds a one-time pairing code and the relay
+   * route, at the relay's own address: adding it as an environment reaches it through the relay.
    */
   Schema.Struct({
     kind: Schema.Literal("connected"),
     name: AgentdWorkspaceName,
-    httpBaseUrl: Schema.String,
-    pairingToken: Schema.String,
-    remotePort: AgentdWorkspacePortNumber,
+    pairingUrl: Schema.String,
+    environmentId: Schema.String,
   }),
-  /** `httpBaseUrl` while this server holds the forward, else null. */
+  /** `environmentId` while this computer holds the workspace's relay registration, else null. */
   Schema.Struct({
     kind: Schema.Literal("status"),
     name: AgentdWorkspaceName,
-    httpBaseUrl: Schema.NullOr(Schema.String),
+    environmentId: Schema.NullOr(Schema.String),
   }),
-  Schema.Struct({ kind: Schema.Literal("disconnected"), name: AgentdWorkspaceName }),
+  /** `environmentId`: the saved environment to remove, when one was registered. */
+  Schema.Struct({
+    kind: Schema.Literal("disconnected"),
+    name: AgentdWorkspaceName,
+    environmentId: Schema.NullOr(Schema.String),
+  }),
   Schema.Struct({ kind: Schema.Literal("error"), error: AgentdWorkspaceError }),
 ]);
 export type AgentdWorkspaceMachine = typeof AgentdWorkspaceMachine.Type;

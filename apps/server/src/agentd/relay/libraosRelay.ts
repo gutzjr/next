@@ -83,40 +83,30 @@ export const ensureRemoteClientsAllowed = Effect.gen(function* () {
 });
 
 /**
- * Registers this computer with the Console's relay and keeps what it answers: the host token in
- * the secret store, the relay and host id in relay.json. The relay host connects within seconds.
- * Never logs or returns the token.
+ * `POST {console}/v1/relay/hosts` with a device sign-in's access token: the Console answers the
+ * host's id and its token, the token once. The caller keeps it; nothing here logs or stores it.
  */
-export const turnOnLibraosRelay = Effect.fn("LibraosRelay.turnOn")(function* (input: {
-  readonly stateDir: string;
+export const registerLibraosHost = Effect.fn("LibraosRelay.register")(function* (input: {
   readonly consoleUrl: string;
   /** The device sign-in's access token, used for this request only. */
   readonly accessToken: string;
   readonly deviceName: string;
-  /** This server's environment id: phones list and open the computer by it. */
+  /** The host's static Noise public key, base64url. */
+  readonly hostKey: string;
+  /** The host server's environment id: phones list and open the computer by it. */
   readonly environmentId: string;
-  /** The SPKI PEM of the key this server signs agent-activity proofs with. */
+  /** The SPKI PEM of the key the host server signs agent-activity proofs with. */
   readonly environmentKey: string;
 }) {
-  yield* ensureRemoteClientsAllowed;
   const relayUrl = parseRelayUrl(input.consoleUrl);
   if (typeof relayUrl === "string") return yield* fail(relayUrl);
-  yield* ensureNoOtherRelay(input.stateDir);
-  const hostKey = yield* Effect.tryPromise({
-    try: () => loadOrCreateHostKey(input.stateDir),
-    catch: () =>
-      new LibraosRelayError({
-        message: "Could not read this computer's relay key.",
-        notAllowed: false,
-      }),
-  });
   const http = yield* HttpClient.HttpClient;
   const request = HttpClientRequest.post(relayEndpoint(input.consoleUrl, "/v1/relay/hosts")).pipe(
     HttpClientRequest.acceptJson,
     HttpClientRequest.bearerToken(input.accessToken),
     HttpClientRequest.bodyJsonUnsafe({
       device_name: input.deviceName,
-      host_key: toBase64Url(hostKey.publicKey),
+      host_key: input.hostKey,
       environment_id: input.environmentId,
       environment_key: input.environmentKey,
     }),
@@ -158,7 +148,20 @@ export const turnOnLibraosRelay = Effect.fn("LibraosRelay.turnOn")(function* (in
   if (typeof hostId !== "string" || hostId === "" || typeof hostToken !== "string" || !hostToken) {
     return yield* fail("LibraOS answered with an unreadable relay registration.");
   }
+  return { hostId, hostToken };
+});
 
+/**
+ * Keeps a host registration with the Console's relay: the host token in the secret store, the
+ * relay and host id in relay.json. The relay host connects within seconds. Never logs the token.
+ */
+export const adoptLibraosHost = Effect.fn("LibraosRelay.adopt")(function* (input: {
+  readonly stateDir: string;
+  readonly consoleUrl: string;
+  readonly hostId: string;
+  readonly hostToken: string;
+}) {
+  const { hostId, hostToken } = input;
   const secrets = yield* ServerSecretStore.ServerSecretStore;
   yield* secrets
     .set(LIBRAOS_RELAY_TOKEN_SECRET, new TextEncoder().encode(hostToken))
@@ -193,6 +196,48 @@ export const turnOnLibraosRelay = Effect.fn("LibraosRelay.turnOn")(function* (in
       new LibraosRelayError({ message: "Could not save the relay settings.", notAllowed: false }),
   });
   return { hostId };
+});
+
+/**
+ * Registers this computer with the Console's relay and keeps what it answers. Never logs or
+ * returns the token.
+ */
+export const turnOnLibraosRelay = Effect.fn("LibraosRelay.turnOn")(function* (input: {
+  readonly stateDir: string;
+  readonly consoleUrl: string;
+  /** The device sign-in's access token, used for this request only. */
+  readonly accessToken: string;
+  readonly deviceName: string;
+  /** This server's environment id: phones list and open the computer by it. */
+  readonly environmentId: string;
+  /** The SPKI PEM of the key this server signs agent-activity proofs with. */
+  readonly environmentKey: string;
+}) {
+  yield* ensureRemoteClientsAllowed;
+  const relayUrl = parseRelayUrl(input.consoleUrl);
+  if (typeof relayUrl === "string") return yield* fail(relayUrl);
+  yield* ensureNoOtherRelay(input.stateDir);
+  const hostKey = yield* Effect.tryPromise({
+    try: () => loadOrCreateHostKey(input.stateDir),
+    catch: () =>
+      new LibraosRelayError({
+        message: "Could not read this computer's relay key.",
+        notAllowed: false,
+      }),
+  });
+  const registered = yield* registerLibraosHost({
+    consoleUrl: input.consoleUrl,
+    accessToken: input.accessToken,
+    deviceName: input.deviceName,
+    hostKey: toBase64Url(hostKey.publicKey),
+    environmentId: input.environmentId,
+    environmentKey: input.environmentKey,
+  });
+  return yield* adoptLibraosHost({
+    stateDir: input.stateDir,
+    consoleUrl: input.consoleUrl,
+    ...registered,
+  });
 });
 
 /** Whether the person turned remote access off here; signing in leaves it off then. */

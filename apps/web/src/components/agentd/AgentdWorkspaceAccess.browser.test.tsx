@@ -35,6 +35,7 @@ vi.mock("~/lib/agentdState", async () => {
 });
 vi.mock("~/state/use-atom-command", () => ({ useAtomCommand: () => fake.run }));
 vi.mock("~/connection/onboarding", () => ({ connectPairing: {} }));
+vi.mock("~/connection/catalog", () => ({ environmentCatalog: { remove: {} } }));
 vi.mock("~/state/environments", () => ({ usePrimaryEnvironmentId: () => fake.primary }));
 vi.mock("~/state/server", async () => {
   const { Atom } = await import("effect/reactivity");
@@ -60,17 +61,15 @@ function setup(
   fake.primary = primary;
   fake.answers = answers;
   fake.openExternal.mockReset().mockResolvedValue(true);
-  fake.run
-    .mockReset()
-    .mockImplementation(
-      async (call: { input?: { action?: string }; host?: string; pairingCode?: string }) => {
-        // The machine button's read on mount, and adding the environment it connects.
-        if (call.input?.action === "status")
-          return { _tag: "Success", value: { kind: "status", name: "dev", httpBaseUrl: null } };
-        if (call.host !== undefined) return { _tag: "Success", value: "env-workspace" };
-        return { _tag: "Success", value: fake.answers.shift() ?? { kind: "closed" } };
-      },
-    );
+  fake.run.mockReset().mockImplementation(async (call: unknown) => {
+    // The machine button's read on mount, adding the environment it connects, removing it.
+    if (typeof call === "string") return { _tag: "Success", value: undefined };
+    const { input, pairingUrl } = call as { input?: { action?: string }; pairingUrl?: string };
+    if (input?.action === "status")
+      return { _tag: "Success", value: { kind: "status", name: "dev", environmentId: null } };
+    if (pairingUrl !== undefined) return { _tag: "Success", value: "env-workspace" };
+    return { _tag: "Success", value: fake.answers.shift() ?? { kind: "closed" } };
+  });
 }
 
 const ADDRESS = "127.0.0.1:41234";
@@ -271,33 +270,49 @@ it("offers no Ports where the forward would listen on another computer", async (
   await expect.element(page.getByRole("button", { name: "Ports" })).not.toBeInTheDocument();
 });
 
-it("connects the workspace as a machine in the desktop app, adds it, and disconnects", async () => {
+const RELAY_PAIRING_URL =
+  "https://0123456789abcdef0123456789abcdef.relay.invalid/pair#token=PAIRCODE123&relay=https%3A%2F%2Fconsole.example";
+
+it("signs the workspace in, adds it through its relay, and disconnect removes it", async () => {
   using _bridge = desktop();
   setup([
     {
-      kind: "connected",
+      kind: "signIn",
       name: "dev",
-      httpBaseUrl: "http://127.0.0.1:45678",
-      pairingToken: "PAIRCODE123",
-      remotePort: 3773,
+      userCode: "WXYZ-1234",
+      verificationUriComplete: "https://console.example/device?code=WXYZ-1234",
+      expiresAt: 0,
     },
-    { kind: "disconnected", name: "dev" },
+    { kind: "connected", name: "dev", pairingUrl: RELAY_PAIRING_URL, environmentId: "env-ws" },
+    { kind: "disconnected", name: "dev", environmentId: "env-ws" },
   ]);
+  let approve = () => {};
+  const approved = new Promise<void>((resolve) => (approve = resolve));
+  const run = fake.run.getMockImplementation()!;
+  fake.run.mockImplementation(async (call: { input?: { action?: string } }) => {
+    if (call.input?.action === "await") await approved;
+    return run(call);
+  });
   await using _screen = await render(<AgentdWorkspaceAccess environmentId={here} name="dev" />);
   await page.getByRole("button", { name: "Connect as machine" }).click();
+  // The person approves the workspace's own sign-in in the browser this app opened.
+  await expect.element(page.getByText("WXYZ-1234")).toBeVisible();
+  expect(fake.openExternal).toHaveBeenCalledWith("https://console.example/device?code=WXYZ-1234");
+  approve();
+  await expect.element(page.getByRole("button", { name: "Disconnect" })).toBeVisible();
   expect(fake.run).toHaveBeenCalledWith({
     environmentId: here,
-    input: { name: "dev", action: "connect" },
+    input: { name: "dev", action: "await" },
   });
-  expect(fake.run).toHaveBeenLastCalledWith({
-    host: "http://127.0.0.1:45678",
-    pairingCode: "PAIRCODE123",
-  });
+  // Through the relay alone: no loopback forward is added.
+  expect(fake.run).toHaveBeenLastCalledWith({ pairingUrl: RELAY_PAIRING_URL });
+  await expect.element(page.getByText("WXYZ-1234")).not.toBeInTheDocument();
   await page.getByRole("button", { name: "Disconnect" }).click();
-  expect(fake.run).toHaveBeenLastCalledWith({
+  expect(fake.run).toHaveBeenCalledWith({
     environmentId: here,
     input: { name: "dev", action: "disconnect" },
   });
+  expect(fake.run).toHaveBeenLastCalledWith("env-ws");
   await expect.element(page.getByRole("button", { name: "Connect as machine" })).toBeVisible();
 });
 
@@ -308,5 +323,5 @@ it("shows why a workspace couldn't be connected", async () => {
   await using _screen = await render(<AgentdWorkspaceAccess environmentId={here} name="dev" />);
   await page.getByRole("button", { name: "Connect as machine" }).click();
   await expect.element(page.getByRole("alert")).toHaveTextContent(message);
-  expect(fake.run.mock.calls.some(([call]) => call.host !== undefined)).toBe(false);
+  expect(fake.run.mock.calls.some(([call]) => call.pairingUrl !== undefined)).toBe(false);
 });

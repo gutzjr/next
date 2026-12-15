@@ -10179,7 +10179,20 @@
     "). Vuelve a conectar."
   ],
   "4c5bfb953db25c7b": ["Espacio de trabajo ", ["name"], " conectado"],
-  "1ceae980b4fa2287": "Ahora es un entorno que puedes elegir para proyectos e hilos.",
+  "f96a8e578d003309": "Tu teléfono y tus otros ordenadores con sesión en LibraOS también pueden abrirlo, incluso con este ordenador cerrado.",
+  "b7519ab2d5fc3661": [
+    "Aprueba el inicio de sesión del workspace en tu navegador. Comprueba que muestre",
+    " ",
+    {
+      "t": "span",
+      "i": 1,
+      "c": {
+        "i": 2,
+        "v": "v"
+      }
+    },
+    "."
+  ],
   "c404674ac931b4cd": "Conectando…",
   "a0340a56f677bfff": "Desconectando…",
   "d356add77d113720": "Desconectar",
