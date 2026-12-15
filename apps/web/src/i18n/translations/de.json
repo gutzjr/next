@@ -9593,8 +9593,13 @@
   "7ecfd641e85ffecf": "Loading task details…",
   "60e98e01fb533d14": "LibraOS Engine is not installed",
   "ab266bba1e8164d1": "not set up",
-  "b14fcebfc7b3665c": ["check failing: ", ["check"]],
   "b2e25c78fb2cd6bf": "LibraOS Engine did not answer",
+  "b14fcebfc7b3665c": ["check failing: ", ["check"]],
+  "8aaef3382767969b": [
+    "eingerichtet; ",
+    ["check"],
+    " schlägt fehl, wird aber vom Standard-Worker nicht benötigt"
+  ],
   "bb16de8243cfb6cb": ["set up, default worker ", ["worker"]],
   "4fcff4b5c3b2ca2b": "set up",
   "0079eaf1a2f50730": "checking…",
@@ -11343,10 +11348,6 @@
   "24f3a93ea2355f59": "Member",
   "4501644623791441": "Owner",
   "bb8a90bdc277bbab": "Gateway key rejected",
-  "7cd1a63c099bd1fc": "Bezahlt von deinem Team",
-  "a0fdfbf1aa1ca30c": [["plan"], " · paid by your team"],
-  "35cf54c5ce93bf54": ["Paid by ", ["owner"]],
-  "9a4d2985ebb4c03b": [["plan"], " · paid by ", ["owner"]],
   "94b8db48b59edc9e": "LibraOS API key",
   "b43369896fedcf92": ["LibraOS account: ", ["account"]],
   "4508d3546b3e7c06": "Account & credits",
@@ -12168,7 +12169,6 @@
   "4184b4a52ce4d67a": "Prüffehler werden behoben",
   "12c4d12bbe17daba": "Wird gepusht",
   "dc75e09d4c1baa84": "Wird abgeschlossen",
-  "48812360678da7a9": ["Bezahlt von deinem Team (Inhaber: ", ["owner"], ")"],
   "c4ff9f68eb2cf5e7": [
     "Dein Limit: ",
     ["limit"],

@@ -214,18 +214,19 @@ const member = (usedPercent: number): LibraosGatewayCredits => ({
   },
 });
 
-it("for a team member shows who pays, the plan and their own limit, with no Buy credits or Plans", async () => {
+it("for a team member shows the plan and their own limit, not who pays, with no Buy credits or Plans", async () => {
   setup(true, member(40), null);
   await using screen = await render(<LibraosAccountCard environmentId={environmentId} />);
   await expect
     .element(
       screen.getByText(
-        "Paid by your team (owner: owner@example.com) · Plan: Team · Your limit: 25% of the monthly allowance, 40% used, resets Jan 1, 2027",
+        "Plan: Team · Your limit: 25% of the monthly allowance, 40% used, resets Jan 1, 2027",
+        { exact: true },
       ),
     )
     .toBeVisible();
   expect(screen.getByRole("button").all()).toHaveLength(0);
-  expect(screen.getByText(/\$|available|owner can raise/).all()).toHaveLength(0);
+  expect(screen.getByText(/\$|available|owner can raise|paid by/i).all()).toHaveLength(0);
 });
 
 it("tells a team member at their limit that the team's owner can raise it", async () => {
@@ -234,17 +235,19 @@ it("tells a team member at their limit that the team's owner can raise it", asyn
   await expect
     .element(
       screen.getByText(
-        "Paid by your team (owner: owner@example.com) · Plan: Team · Your limit: 25% of the monthly allowance, 100% used, resets Jan 1, 2027 · Your team’s owner can raise your limit.",
+        "Plan: Team · Your limit: 25% of the monthly allowance, 100% used, resets Jan 1, 2027 · Your team’s owner can raise your limit.",
       ),
     )
     .toBeVisible();
   expect(screen.getByRole("button").all()).toHaveLength(0);
 });
 
-it("for a team member whose owner set no limit and whose team has no plan, says only who pays", async () => {
+it("for a team member whose owner set no limit and whose team has no plan, adds no line", async () => {
   setup(true, { member: true, admin: { name: null, email: null }, plan: null }, null);
   await using screen = await render(<LibraosAccountCard environmentId={environmentId} />);
-  await expect.element(screen.getByText("Paid by your team", { exact: true })).toBeVisible();
+  await expect.element(screen.getByRole("heading", { name: "LibraOS" })).toBeVisible();
+  expect(screen.getByRole("status").element().textContent).toBe("");
+  expect(screen.getByText(/paid by/i).all()).toHaveLength(0);
   expect(screen.getByRole("button").all()).toHaveLength(0);
 });
 
@@ -483,7 +486,7 @@ it("offers no switch without a plan, or to a team member", async () => {
   }
   setup(true, member(40), null);
   await using screen = await render(<LibraosAccountCard environmentId={environmentId} />);
-  await expect.element(screen.getByText(/Paid by your team/)).toBeVisible();
+  await expect.element(screen.getByText(/Plan: Team/)).toBeVisible();
   expect(screen.getByRole("switch").all()).toHaveLength(0);
 });
 

@@ -37,7 +37,7 @@ const quotePosix = (value: string) => `'${value.replaceAll("'", `'\\''`)}'`;
 // Home, then the screen and its scrollback: what the shell showed before the SSH session.
 const CLEAR_POSIX = String.raw`printf '\033[H\033[2J\033[3J'`;
 /** The clear the typed line prints when it runs, never in the shell's echo of it. */
-const CLEARED = /\u001b\[[23]J/;
+const CLEARED = /\u001b\[[23]J/g;
 const CLEAR_TIMEOUT = Duration.seconds(5);
 
 /**
@@ -57,9 +57,9 @@ export function sshCommandLine(binary: string, name: string, shell: string): str
 type TerminalSession = { readonly threadId: string; readonly terminalId: string };
 
 /**
- * Types the line and returns once its clear has run (or after a while, if no clear is seen), with
- * the terminal's history before it dropped: a page attaching then never sees the prompt, user,
- * host or Engine path the shell echoed.
+ * Types the line and, once its clear has run (or after a while), drops the history before it, so
+ * a page never sees the shell's prompt or Engine path. The manager keeps it when text (an SSH or
+ * Engine error) follows the clear, deciding under its lock so undrained output counts.
  */
 export const typeBehindClear = Effect.fn("AgentdWorkspaceSessions.typeBehindClear")(function* (
   terminals: Pick<TerminalManager.TerminalManager["Service"], "observeStream" | "write" | "clear">,
@@ -67,11 +67,16 @@ export const typeBehindClear = Effect.fn("AgentdWorkspaceSessions.typeBehindClea
   line: string,
 ) {
   const cleared = yield* Deferred.make<void>();
-  const stop = yield* terminals.observeStream(session, (event) =>
-    event.type === "output" && CLEARED.test(event.data)
-      ? Deferred.succeed(cleared, undefined).pipe(Effect.asVoid)
-      : Effect.void,
-  );
+  // The end of the last chunk, for a clear sequence a chunk boundary cuts.
+  let tail = "";
+  const stop = yield* terminals.observeStream(session, (event) => {
+    if (event.type !== "output") return Effect.void;
+    const seen = tail + event.data;
+    tail = seen.slice(-3);
+    return seen.search(CLEARED) === -1
+      ? Effect.void
+      : Deferred.succeed(cleared, undefined).pipe(Effect.asVoid);
+  });
   yield* terminals
     .write({ ...session, data: `${line}\r` })
     .pipe(
@@ -82,7 +87,7 @@ export const typeBehindClear = Effect.fn("AgentdWorkspaceSessions.typeBehindClea
       ),
       Effect.ensuring(Effect.sync(stop)),
     );
-  yield* terminals.clear(session);
+  yield* terminals.clear(session, { unlessShownAfter: CLEARED });
 });
 
 /** `workspace dash --json`'s first line: the sign-in link, Engine's refusal, or nothing usable. */

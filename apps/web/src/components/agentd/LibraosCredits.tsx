@@ -35,7 +35,7 @@ export function ExternalLink({
 /**
  * The connected key's balance, Console's amounts to buy, and Manage billing. With no balance to
  * show (an older Console, or nothing connected) it is a single Buy credits link to Console. A team
- * member's key shows who pays and their own limit, with nothing to buy.
+ * member's key shows the plan and their own limit, with nothing to buy.
  */
 export function LibraosCreditsPanel({
   environmentId: target,
@@ -54,8 +54,7 @@ export function LibraosCreditsPanel({
   if (member !== null) {
     return (
       <div className="space-y-1 text-sm" role="status">
-        <p className="font-medium text-foreground">{member.paidBy}</p>
-        {member.plan === null ? null : <p className="text-muted-foreground">{member.plan}</p>}
+        {member.plan === null ? null : <p className="font-medium text-foreground">{member.plan}</p>}
         {member.limit === null ? null : (
           <p className={member.reached ? "text-warning-foreground" : "text-muted-foreground"}>
             {member.limit}
@@ -233,7 +232,6 @@ export function LibraosCreditsUsageRow() {
         <p className="font-medium text-foreground">
           <T>LibraOS Gateway</T>
         </p>
-        <p className="text-xs text-muted-foreground">{member.paidBy}</p>
         {member.limit === null ? null : (
           <p
             className={cn(

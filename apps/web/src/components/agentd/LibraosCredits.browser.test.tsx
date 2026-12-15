@@ -62,7 +62,7 @@ function setup(credits: Partial<typeof state.credits>, buying: Partial<typeof st
   return buy;
 }
 
-it("shows a team member who pays and their own limit, with nothing to buy and no billing link", async () => {
+it("shows a team member the plan and their own limit, not who pays, with nothing to buy and no billing link", async () => {
   setup({
     data: {
       member: true,
@@ -74,10 +74,8 @@ it("shows a team member who pays and their own limit, with nothing to buy and no
     },
   });
   await using screen = await render(<LibraosCreditsPanel environmentId={environmentId} />);
-  await expect
-    .element(page.getByText("Paid by your team (owner: owner@example.com)"))
-    .toBeVisible();
   await expect.element(page.getByText("Plan: Team")).toBeVisible();
+  expect(screen.container.textContent).not.toMatch(/paid by|owner@example\.com/i);
   await expect
     .element(
       page.getByText("Your limit: 25% of the monthly allowance, 100% used, resets Jan 1, 2027"),

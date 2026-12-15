@@ -38,7 +38,7 @@ import { useMissingUsageScopeLine } from "./useMissingUsageScopeLine";
 /**
  * Settings → Providers' LibraOS card: whose key it is, balance and plan, Buy credits and Plans, an
  * owner's "Use credits after the plan limit" switch, and the plan's usage limit resets. A team
- * member sees who pays, their own limit and the team's resets; signed out, Sign in. Nothing it has
+ * member sees the plan, their own limit and the team's resets; signed out, Sign in. Nothing it has
  * not read is stated: a read still out or failed says so.
  */
 export function LibraosAccountCard({
@@ -124,7 +124,6 @@ export function LibraosAccountCard({
       if (member !== null) {
         warn = member.reached;
         line = [
-          member.paidBy,
           member.plan,
           member.limit,
           member.reached ? gt`Your team’s owner can raise your limit.` : null,

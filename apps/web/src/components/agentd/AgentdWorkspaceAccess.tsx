@@ -27,6 +27,26 @@ import { dashShown } from "@t3tools/client-runtime/agentd/workspaces";
 
 type Terminal = Extract<AgentdWorkspaceSession, { kind: "terminal" }>;
 type DashShown = ReturnType<typeof dashShown>;
+type SessionKind = AgentdWorkspaceSessionInput["kind"];
+
+// The server holds one terminal and one dash per workspace, and a newer open replaces an older
+// one: so only the latest open from this page, by any card, may close it.
+const latestOpen = new Map<string, object>();
+const openKey = (environmentId: EnvironmentId, name: string, kind: SessionKind) =>
+  JSON.stringify([environmentId, name, kind]);
+
+/** True, forgetting it, when `opened` is still the latest open: its session is then to close. */
+function takeLatest(
+  environmentId: EnvironmentId,
+  name: string,
+  kind: SessionKind,
+  opened: object | null,
+) {
+  const key = openKey(environmentId, name, kind);
+  if (opened === null || latestOpen.get(key) !== opened) return false;
+  latestOpen.delete(key);
+  return true;
+}
 
 const LOOPBACK = new Set(["localhost", "127.0.0.1", "[::1]", "::1"]);
 
@@ -69,9 +89,15 @@ export function AgentdWorkspaceAccess({
   const [shown, setShown] = useState<DashShown | null>(null);
   const [starting, setStarting] = useState(false);
   const [error, setError] = useState<AgentdWorkspaceError | null>(null);
-  const live = useRef({ terminal: false, dash: false });
+  // Each kind's open this card holds; `generation` moves when the card leaves its workspace, so an
+  // answer that comes later ends what it started, unseen.
+  const live = useRef<{ terminal: object | null; dash: object | null; generation: number }>({
+    terminal: null,
+    dash: null,
+    generation: 0,
+  });
 
-  async function session(kind: AgentdWorkspaceSessionInput["kind"], open: boolean) {
+  async function session(kind: SessionKind, open: boolean) {
     const result = await run({ environmentId, input: { name, kind, open } });
     return result._tag === "Success"
       ? result.value
@@ -82,13 +108,33 @@ export function AgentdWorkspaceAccess({
   }
 
   // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- leaving the page ends the server's SSH terminal and dash process for this workspace.
-  useEffect(
-    () => () => {
-      for (const kind of ["terminal", "dash"] as const)
-        if (live.current[kind]) void run({ environmentId, input: { name, kind, open: false } });
-    },
-    [run, environmentId, name],
-  );
+  useEffect(() => {
+    const held = live.current;
+    return () => {
+      held.generation += 1;
+      for (const kind of ["terminal", "dash"] as const) {
+        if (takeLatest(environmentId, name, kind, held[kind]))
+          void run({ environmentId, input: { name, kind, open: false } });
+        held[kind] = null;
+      }
+    };
+  }, [run, environmentId, name]);
+
+  function end(kind: SessionKind, opened: object | null) {
+    if (takeLatest(environmentId, name, kind, opened))
+      void run({ environmentId, input: { name, kind, open: false } });
+  }
+
+  /** Opens `kind`; null when the card left its workspace before the answer, which ends it. */
+  async function start(kind: SessionKind) {
+    const generation = live.current.generation;
+    const opened = {};
+    latestOpen.set(openKey(environmentId, name, kind), opened);
+    const result = await session(kind, true);
+    if (live.current.generation === generation) return { result, opened };
+    if (result.kind === kind) end(kind, opened);
+    return null;
+  }
 
   if (!allowed)
     return (
@@ -105,15 +151,17 @@ export function AgentdWorkspaceAccess({
     setError(null);
     if (terminal !== null) {
       setTerminal(null);
-      live.current.terminal = false;
-      await session("terminal", false);
+      end("terminal", live.current.terminal);
+      live.current.terminal = null;
       return;
     }
     setStarting(true);
-    const result = await session("terminal", true);
+    const started = await start("terminal");
     setStarting(false);
+    if (started === null) return;
+    const { result, opened } = started;
     if (result.kind === "terminal") {
-      live.current.terminal = true;
+      live.current.terminal = opened;
       setEnded(false);
       setTerminal(result);
     } else if (result.kind === "error") setError(result.error);
@@ -124,18 +172,23 @@ export function AgentdWorkspaceAccess({
     if (dash === "open") {
       setDash(null);
       setShown(null);
-      live.current.dash = false;
-      await session("dash", false);
+      end("dash", live.current.dash);
+      live.current.dash = null;
       return;
     }
     setDash("opening");
-    const result = await session("dash", true);
+    const started = await start("dash");
+    if (started === null) {
+      setDash(null);
+      return;
+    }
+    const { result, opened } = started;
     if (result.kind !== "dash") {
       setDash(null);
       if (result.kind === "error") setError(result.error);
       return;
     }
-    live.current.dash = true;
+    live.current.dash = opened;
     setDash("open");
     const next = dashShown(result, {
       desktop: Boolean(window.desktopBridge),

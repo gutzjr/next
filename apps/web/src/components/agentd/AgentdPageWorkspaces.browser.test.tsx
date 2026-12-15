@@ -87,7 +87,7 @@ vi.mock("~/lib/libraosGatewayState", () => ({
   }),
   openLibraosSignInPage: () => {},
 }));
-vi.mock("./taskPlan", () => ({ useTaskDirectory: () => ({ cwd: "/repo" }) }));
+vi.mock("./taskPlan", () => ({ useModalReturnDirectory: () => "/repo" }));
 // Stubbed whole: it and AgentdWorkspaceAccess import each other, and a partial mock of one in a
 // cycle hangs the run.
 vi.mock("./AgentdWorkspaceCredentials", () => ({ AgentdWorkspaceCredentials: () => null }));

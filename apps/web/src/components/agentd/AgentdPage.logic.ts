@@ -1,4 +1,13 @@
-import type { AgentdNode, AgentdTaskRow } from "@t3tools/contracts";
+import { scopeThreadRef } from "@t3tools/client-runtime/environment";
+import type {
+  AgentdNode,
+  AgentdTaskRow,
+  EnvironmentId,
+  ScopedThreadRef,
+  ThreadId,
+} from "@t3tools/contracts";
+
+import type { ThreadRouteTarget } from "../../threadRoutes";
 
 interface TeamActivity {
   name: string | null;
@@ -27,4 +36,22 @@ export function groupWorkerActivity(rows: readonly AgentdTaskRow[], nodes: reado
     }
   }
   return { local, team: [...team.values()], cloud };
+}
+
+/**
+ * The thread the Engine page opened over, in this environment: a sent thread, or an unsent chat
+ * (a draft, found by its route's id) whose project a task or workspace would use.
+ */
+export function modalReturnThreadRef(
+  target: ThreadRouteTarget | null,
+  draft: { readonly environmentId: EnvironmentId; readonly threadId: ThreadId } | null,
+  environmentId: EnvironmentId,
+): ScopedThreadRef | null {
+  const threadRef =
+    target?.kind === "server"
+      ? target.threadRef
+      : target?.kind === "draft" && draft !== null
+        ? scopeThreadRef(draft.environmentId, draft.threadId)
+        : null;
+  return threadRef?.environmentId === environmentId ? threadRef : null;
 }
