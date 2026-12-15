@@ -143,6 +143,8 @@ export const startTestRelay = async () => {
   let refuseInUse = false;
   // The plan's computers; null is no limit.
   let computerLimit: number | null = null;
+  // Called as a registration is accepted, before it answers.
+  let onRegistration: (() => void) | undefined;
   // What the next registrations answer instead of the host's id and token.
   let registrationAnswer: Record<string, unknown> | null = null;
   // The person's plans don't include remote access: every socket closes with 4405.
@@ -291,6 +293,7 @@ export const startTestRelay = async () => {
           computer: { id: clash.id, name: clash.session },
         });
       registrations.push(text);
+      onRegistration?.();
       // Today's Console: an earlier host of the same sign-in, or with the same id, is replaced.
       revokeHosts(
         (host) => host.session === signIn.session || host.environmentId === spec.environment_id,
@@ -428,6 +431,8 @@ export const startTestRelay = async () => {
     refuseEnvironmentInUse: (value: boolean) => void (refuseInUse = value),
     /** The plan's computers; null is no limit. */
     limitComputers: (value: number | null) => void (computerLimit = value),
+    /** Runs `check` as each registration is accepted, before its answer goes out. */
+    onRegistration: (check: () => void) => void (onRegistration = check),
     /** Answers the next registrations with this body. */
     answerRegistration: (body: Record<string, unknown> | null) => void (registrationAnswer = body),
     /** The method and path of every HTTP request, answered or not. */

@@ -832,11 +832,15 @@ describe("AgentdWorkspaceSessions machine", () => {
     () =>
       Effect.gen(function* () {
         const { run, consoleRelay, secrets } = yield* machines({});
+        // The way to revoke is kept before LibraOS is asked: a crash then loses nothing.
+        let keptFirst: unknown = null;
+        consoleRelay.onRegistration(() => (keptFirst = record(secrets)));
         // Registered at the Console, but the answer is lost.
         consoleRelay.answerRegistration({ unexpected: true });
         const answer = yield* connectApproved(run);
         expect(answer.kind === "error" && answer.error.code).toBe("unreachable");
         expect(consoleRelay.registrations).toHaveLength(1);
+        expect(keptFirst).toMatchObject({ refreshToken: TEST_REFRESH_TOKEN, hostId: "" });
         // The record outlived the registration, and the host was revoked through it.
         expect(consoleRelay.hostRevoked()).toBe(true);
         expect(record(secrets)).toBeNull();
