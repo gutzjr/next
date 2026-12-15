@@ -24,6 +24,8 @@ import { Button } from "../ui/button";
 import { AgentdWorkspaceCredentials } from "./AgentdWorkspaceCredentials";
 import { AgentdWorkspaceMachine } from "./AgentdWorkspaceMachine";
 import { AgentdWorkspacePorts } from "./AgentdWorkspacePorts";
+import { libraosConsoleUrl } from "./libraosConsole";
+import { ExternalLink } from "./LibraosCredits";
 import { dashShown } from "@t3tools/client-runtime/agentd/workspaces";
 
 type Terminal = Extract<AgentdWorkspaceSession, { kind: "terminal" }>;
@@ -455,6 +457,16 @@ function RefusalText({ error }: { readonly error: AgentdWorkspaceError }): React
       );
     case "not_workspace_person":
       return <T>Only the person who opened this workspace can change that.</T>;
+    case "too_many_computers":
+    case "revoke_stuck":
+      return (
+        <>
+          {error.message}{" "}
+          <ExternalLink href={libraosConsoleUrl("/computers")}>
+            <T>Open My computers</T>
+          </ExternalLink>
+        </>
+      );
     default:
       return error.message;
   }

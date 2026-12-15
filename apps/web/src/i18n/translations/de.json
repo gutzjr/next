@@ -26299,5 +26299,12 @@
   "8a7fde7c3ead39fc": "Review-Leitfaden bereit",
   "6d7f7e9d1c304fbf": "Review-Leitfaden fehlgeschlagen",
   "3c0251c48f1b09b1": "Leitfaden öffnen",
-  "f105ebba00bd4f07": "Review-Leitfaden konnte nicht gestartet werden"
+  "f105ebba00bd4f07": "Review-Leitfaden konnte nicht gestartet werden",
+  "9abdd2ef4806bd88": "My computers öffnen",
+  "cd635a3e8ec0d421": [
+    "LibraOS hat nicht bestätigt, dass Workspace ",
+    ["name"],
+    " entfernt wurde, und dieser Computer kann nicht mehr nachfragen. Entferne ihn unter My computers in LibraOS."
+  ],
+  "2148967f8c3630ae": "LibraOS hat das Entfernen noch nicht bestätigt. Dieser Computer fragt weiter nach, auch nach einem Neustart."
 }

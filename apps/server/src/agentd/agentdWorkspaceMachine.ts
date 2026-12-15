@@ -107,6 +107,14 @@ export function pairingCommand(name: string) {
   return { args: exec(name, loginShell("")), stdin: `set -eu\n${insideCli(name, "pair")}\n` };
 }
 
+/** A new environment id and keys for the stopped server inside, when its own are another's. */
+export function renewCommand(name: string) {
+  return { args: exec(name, loginShell("")), stdin: `set -eu\n${insideCli(name, "renew")}\n` };
+}
+
+export const renewedOf = (output: Output) =>
+  output.code === 0 && lastJson(output.stdout)?.renewed === true;
+
 /** Removes the inside server's relay registration and its host token. */
 export function forgetCommand(name: string) {
   return { args: exec(name, loginShell("")), stdin: `set -eu\n${insideCli(name, "forget")}\n` };
@@ -146,19 +154,27 @@ export interface InsideIdentity {
   readonly hostKey: string;
   /** The inside server is already a LibraOS relay host. */
   readonly relay: boolean;
+  /** The relay host it is, when it is one. */
+  readonly hostId: string | null;
 }
 
 export function identityOf(output: Output): InsideIdentity | null {
   const read = output.code === 0 ? lastJson(output.stdout) : null;
   if (read === null) return null;
-  const { environmentId, environmentKey, hostKey, relay } = read;
+  const { environmentId, environmentKey, hostKey, relay, hostId } = read;
   return typeof environmentId === "string" &&
     environmentId !== "" &&
     typeof environmentKey === "string" &&
     environmentKey !== "" &&
     typeof hostKey === "string" &&
     hostKey !== ""
-    ? { environmentId, environmentKey, hostKey, relay: relay === true }
+    ? {
+        environmentId,
+        environmentKey,
+        hostKey,
+        relay: relay === true,
+        hostId: typeof hostId === "string" && hostId !== "" ? hostId : null,
+      }
     : null;
 }
 

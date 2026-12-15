@@ -1,5 +1,6 @@
 import * as Clock from "effect/Clock";
 import * as Console from "effect/Console";
+import * as SecureRandom from "effect/crypto/SecureRandom";
 import * as DateTime from "effect/DateTime";
 import * as Effect from "effect/Effect";
 import * as Layer from "effect/Layer";
@@ -17,11 +18,19 @@ import {
   type CliAuthLocationFlags,
   resolveCliAuthConfig,
 } from "../../cli/config.ts";
-import { getOrCreateEnvironmentKeyPairFromSecretStore } from "../../cloud/environmentKeys.ts";
+import {
+  getOrCreateEnvironmentKeyPairFromSecretStore,
+  removeEnvironmentKeyPairFromSecretStore,
+} from "../../cloud/environmentKeys.ts";
 import * as ServerConfig from "../../config.ts";
 import * as ServerEnvironment from "../../environment/ServerEnvironment.ts";
 import { forgetLibraosRelay } from "./libraosRelay.ts";
-import { adoptWorkspaceHost, workspaceHostIdentity, workspacePairingUrl } from "./workspaceHost.ts";
+import {
+  adoptWorkspaceHost,
+  renewWorkspaceIdentity,
+  workspaceHostIdentity,
+  workspacePairingUrl,
+} from "./workspaceHost.ts";
 
 // `lnext relay workspace …`: what the computer that runs LibraOS Engine has run inside a cloud
 // workspace, through `workspace exec`, to make the workspace's server its own relay host. Each
@@ -67,6 +76,30 @@ const identityCommand = Command.make("identity", authLocationFlags).pipe(
           environmentKey: keys.publicKey,
         });
         yield* printJson(answer);
+      }),
+    ),
+  ),
+);
+
+const renewCommand = Command.make("renew", authLocationFlags).pipe(
+  Command.withDescription(
+    "Give this stopped server a new environment id and keys, when its own are another computer's.",
+  ),
+  Command.withHandler((flags) =>
+    run(flags, (stateDir) =>
+      Effect.gen(function* () {
+        const secrets = yield* ServerSecretStore.ServerSecretStore;
+        const config = yield* ServerConfig.ServerConfig;
+        yield* forgetLibraosRelay(stateDir).pipe(Effect.mapError(userError));
+        yield* renewWorkspaceIdentity({
+          stateDir,
+          environmentIdPath: config.environmentIdPath,
+          newEnvironmentId: yield* SecureRandom.SecureRandom.pipe(
+            Effect.flatMap((random) => random.uuidV4()),
+          ),
+          removeEnvironmentKey: removeEnvironmentKeyPairFromSecretStore(secrets),
+        }).pipe(Effect.mapError(userError));
+        yield* printJson({ renewed: true });
       }),
     ),
   ),
@@ -132,5 +165,11 @@ export const workspaceHostCommand = Command.make("workspace").pipe(
   Command.withDescription(
     "Make a cloud workspace's server its own relay host; run inside the workspace by LibraOS Next.",
   ),
-  Command.withSubcommands([identityCommand, adoptCommand, pairCommand, forgetCommand]),
+  Command.withSubcommands([
+    identityCommand,
+    renewCommand,
+    adoptCommand,
+    pairCommand,
+    forgetCommand,
+  ]),
 );

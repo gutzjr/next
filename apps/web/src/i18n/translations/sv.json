@@ -26052,5 +26052,12 @@
   "8a7fde7c3ead39fc": "Granskningsguiden är klar",
   "6d7f7e9d1c304fbf": "Granskningsguiden misslyckades",
   "3c0251c48f1b09b1": "Öppna guiden",
-  "f105ebba00bd4f07": "Kunde inte starta en granskningsguide"
+  "f105ebba00bd4f07": "Kunde inte starta en granskningsguide",
+  "9abdd2ef4806bd88": "Öppna My computers",
+  "cd635a3e8ec0d421": [
+    "LibraOS bekräftade inte att workspace ",
+    ["name"],
+    " togs bort, och den här datorn kan inte längre fråga. Ta bort den under My computers i LibraOS."
+  ],
+  "2148967f8c3630ae": "LibraOS har inte bekräftat borttagningen än. Den här datorn fortsätter att fråga, även efter en omstart."
 }

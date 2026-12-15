@@ -23,8 +23,9 @@ import * as ServerSecretStore from "../../auth/ServerSecretStore.ts";
 import * as ServerConfig from "../../config.ts";
 import * as ManagedPolicy from "../../policy/ManagedPolicy.ts";
 import {
+  readWorkspaceHost,
   registerWorkspaceHost,
-  revokeWorkspaceHost,
+  revokeAttempt,
   writeWorkspaceHost,
 } from "../workspaceRelay.ts";
 import { forgetLibraosRelay } from "./libraosRelay.ts";
@@ -135,12 +136,14 @@ describe("a cloud workspace as its own relay host", () => {
             }),
           ),
         );
-        const host = yield* registerWorkspaceHost({
+        const registered = yield* registerWorkspaceHost({
           consoleUrl: relay.url,
           accessToken: TEST_SIGN_IN_TOKEN,
           name: "dev",
           identity,
         }).pipe(Effect.provide(outside));
+        if (registered.kind !== "registered") throw new Error(registered.kind);
+        const host = { hostId: registered.hostId, hostToken: registered.hostToken };
         expect(JSON.parse(relay.registrations[0]!)).toEqual({
           device_name: "Workspace dev",
           host_key: identity.hostKey,
@@ -152,6 +155,10 @@ describe("a cloud workspace as its own relay host", () => {
           hostId: host.hostId,
           environmentId: "env-ws",
           refreshToken: TEST_REFRESH_TOKEN,
+          accessToken: TEST_SIGN_IN_TOKEN,
+          accessExpiresAt: Number.MAX_SAFE_INTEGER,
+          signOutSent: false,
+          revoke: "none",
         }).pipe(Effect.provide(outside));
 
         // Inside again: the grant arrives as stdin text and is kept as a signed-in computer keeps it.
@@ -248,10 +255,10 @@ describe("a cloud workspace as its own relay host", () => {
 
         // Disconnect: this computer signs the workspace out, the Console revokes the host and
         // closes its connections, and the workspace forgets its registration.
-        const revoked = yield* revokeWorkspaceHost("dev").pipe(Effect.provide(outside));
-        expect(revoked).toEqual({ revoked: true, retry: false, environmentId: "env-ws" });
+        const kept = yield* readWorkspaceHost("dev").pipe(Effect.provide(outside));
+        const revoked = yield* revokeAttempt("dev", kept!).pipe(Effect.provide(outside));
+        expect(revoked).toEqual({ kind: "revoked" });
         expect(relay.hostRevoked()).toBe(true);
-        expect(outsideSecrets.size).toBe(0);
         expect(yield* Effect.promise(() => session.closed)).toBeGreaterThan(0);
         const after = yield* Effect.promise(() =>
           connectDevice({

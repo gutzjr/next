@@ -1127,6 +1127,12 @@ export const AgentdWorkspaceErrorCode = Schema.Literals([
   "engine_missing",
   /** The server archive a workspace downloaded isn't the one this app build pins. */
   "archive_mismatch",
+  /** LibraOS refused another computer: the plan's computers are in use. */
+  "too_many_computers",
+  /** This computer isn't signed in to LibraOS, or the browser approved another account. */
+  "sign_in_needed",
+  /** The workspace's sign-in ran out before LibraOS confirmed its removal: My computers can. */
+  "revoke_stuck",
   "failed",
 ]);
 export type AgentdWorkspaceErrorCode = typeof AgentdWorkspaceErrorCode.Type;
@@ -1432,11 +1438,21 @@ export const AgentdWorkspaceMachine = Schema.Union([
     pairingUrl: Schema.String,
     environmentId: Schema.String,
   }),
-  /** `environmentId` while this computer holds the workspace's relay registration, else null. */
+  /**
+   * `environmentId` while this computer holds the workspace's relay registration, else null.
+   * `disconnecting`: a Disconnect still trying (`retrying`), or one only My computers can finish.
+   */
   Schema.Struct({
     kind: Schema.Literal("status"),
     name: AgentdWorkspaceName,
     environmentId: Schema.NullOr(Schema.String),
+    disconnecting: Schema.optionalKey(Schema.Literals(["retrying", "stuck"])),
+  }),
+  /** Stopped inside; LibraOS hasn't confirmed the host's removal yet, and this computer retries. */
+  Schema.Struct({
+    kind: Schema.Literal("disconnecting"),
+    name: AgentdWorkspaceName,
+    environmentId: Schema.String,
   }),
   /** `environmentId`: the saved environment to remove, when one was registered. */
   Schema.Struct({

@@ -26363,5 +26363,12 @@
   "8a7fde7c3ead39fc": "Guide de revue prêt",
   "6d7f7e9d1c304fbf": "Échec du guide de revue",
   "3c0251c48f1b09b1": "Ouvrir le guide",
-  "f105ebba00bd4f07": "Impossible de démarrer un guide de revue"
+  "f105ebba00bd4f07": "Impossible de démarrer un guide de revue",
+  "9abdd2ef4806bd88": "Ouvrir My computers",
+  "cd635a3e8ec0d421": [
+    "LibraOS n’a pas confirmé que le workspace ",
+    ["name"],
+    " a été retiré, et cet ordinateur ne peut plus le demander. Retirez-le dans My computers sur LibraOS."
+  ],
+  "2148967f8c3630ae": "LibraOS n’a pas encore confirmé le retrait. Cet ordinateur continue de demander, même après un redémarrage."
 }

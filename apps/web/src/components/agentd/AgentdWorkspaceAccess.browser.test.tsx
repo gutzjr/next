@@ -8,7 +8,7 @@ import { expect, it, vi } from "vite-plus/test";
 import { page } from "vite-plus/test/browser";
 
 import "../../index.css";
-import { render, stubGlobal } from "../../../test/render";
+import { fakeTimers, render, stubGlobal } from "../../../test/render";
 
 const LINK = "http://127.0.0.1:41234/login?code=0123456789abcdef0123456789abcdef";
 
@@ -320,13 +320,14 @@ it("signs the workspace in, adds it through its relay, and disconnect removes it
   await expect.element(page.getByRole("button", { name: "Connect as machine" })).toBeVisible();
 });
 
-it("offers Disconnect for a saved workspace that is still connected, and nothing once it isn't", async () => {
+it("offers Disconnect for a saved workspace, shows Disconnecting until LibraOS confirms, then nothing", async () => {
   using _bridge = desktop();
-  setup([{ kind: "disconnected", name: "dev", environmentId: "env-ws" }]);
+  setup([{ kind: "disconnecting", name: "dev", environmentId: "env-ws" }]);
+  let status: Record<string, unknown> = { environmentId: "env-ws" };
   const run = fake.run.getMockImplementation()!;
   fake.run.mockImplementation(async (call: { input?: { action?: string } }) =>
     call.input?.action === "status"
-      ? { _tag: "Success", value: { kind: "status", name: "dev", environmentId: "env-ws" } }
+      ? { _tag: "Success", value: { kind: "status", name: "dev", ...status } }
       : run(call),
   );
   await using _screen = await render(
@@ -337,10 +338,26 @@ it("offers Disconnect for a saved workspace that is still connected, and nothing
     environmentId: here,
     input: { name: "dev", action: "disconnect" },
   });
+  // Never "disconnected" early: the environment stays until LibraOS confirms.
+  await expect.element(page.getByRole("button", { name: "Disconnecting…" })).toBeDisabled();
+  expect(fake.run).not.toHaveBeenCalledWith("env-ws");
+  using _timers = fakeTimers();
+  status = { environmentId: null };
+  await vi.advanceTimersByTimeAsync(10_000);
+  await expect.element(page.getByRole("button", { name: /Disconnect/ })).not.toBeInTheDocument();
+  expect(fake.run).toHaveBeenCalledWith("env-ws");
+});
+
+it("links to My computers when the plan's computers are in use", async () => {
+  using _bridge = desktop();
+  const message = "Your LibraOS plan’s computers are all in use, so workspace dev wasn’t added.";
+  setup([{ kind: "error", error: { code: "too_many_computers", message } }]);
+  await using _screen = await render(<AgentdWorkspaceAccess environmentId={here} name="dev" />);
+  await page.getByRole("button", { name: "Connect as machine" }).click();
+  await expect.element(page.getByRole("alert")).toHaveTextContent(`${message} Open My computers`);
   await expect
-    .element(page.getByRole("button", { name: "Connect as machine" }))
-    .not.toBeInTheDocument();
-  await expect.element(page.getByRole("button", { name: "Disconnect" })).not.toBeInTheDocument();
+    .element(page.getByRole("link", { name: "Open My computers" }))
+    .toHaveAttribute("href", expect.stringMatching(/\/computers$/));
 });
 
 it("shows why a workspace couldn't be connected", async () => {

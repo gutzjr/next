@@ -117,16 +117,24 @@ workspace: the list then shows what the workspace last reported, and says so.
 ## Use a workspace from your phone and other computers
 
 **Connect as machine**, on a running workspace's row in the desktop app, starts LibraOS Next inside
-the workspace and adds it as one of your machines. The first time, your browser opens to approve
-the workspace's own LibraOS sign-in: check that it shows the same code as the app, and approve it
-with the LibraOS account this computer is signed in to. After that, every
-phone and computer signed in to your LibraOS account lists the workspace and opens it, even with
-this computer closed. A saved workspace shows as offline there until you wake it and connect again.
+the workspace and adds it as one of your machines. Sign in to LibraOS in this app first: the
+workspace joins the same account. The first time, your browser opens to approve the workspace's own
+LibraOS sign-in: check that it shows the same code as the app, and approve it with the account this
+computer is signed in to. After that, every phone and computer signed in to your LibraOS account
+lists the workspace and opens it, even with this computer closed. A saved workspace shows as offline
+there until you wake it and connect again.
+
+Each connected workspace counts as one of your plan's computers. When they are all in use, the app
+says so and links to My computers in LibraOS, where you can remove one.
+
+A workspace whose home was copied from another computer (this one included) gets a new identity of
+its own when you connect it, so the other computer and the phones paired with it keep working.
 
 **Disconnect** removes the workspace from your account's machines, signs it out, and stops LibraOS
 Next inside. Its disk and work stay. It shows on a saved workspace too, so you can remove one you
-can't wake. If LibraOS can't confirm the removal, the app says so: disconnect again later, or remove
-it on My computers in LibraOS.
+can't wake. The button says **Disconnecting…** until LibraOS confirms the removal; the app keeps
+asking, even after it restarts. If it can no longer ask, it says so: remove the workspace on My
+computers in LibraOS.
 
 ## Allow AI sessions
 

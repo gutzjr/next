@@ -2,6 +2,8 @@ import { readRelayRouteFromUrl, relayBaseUrl, relayHostLabel } from "@t3tools/re
 import * as Effect from "effect/Effect";
 import * as Schema from "effect/Schema";
 
+import type * as ServerSecretStore from "../../auth/ServerSecretStore.ts";
+
 import {
   adoptLibraosHost,
   ensureNoOtherRelay,
@@ -9,7 +11,13 @@ import {
 } from "./libraosRelay.ts";
 import { parseRelayUrl } from "./relayApi.ts";
 import { addRelayToPairingUrl } from "./relayPairing.ts";
-import { loadOrCreateHostKey, readRelayConfig, toBase64Url } from "./relayStore.ts";
+import {
+  loadOrCreateHostKey,
+  readRelayConfig,
+  removeRelayState,
+  toBase64Url,
+  writePrivateFile,
+} from "./relayStore.ts";
 
 // A cloud workspace's server as its own relay host (libraos/core#1941). The computer that runs
 // LibraOS Engine signs the workspace in and registers it with the workspace's public keys; the
@@ -30,7 +38,32 @@ export const workspaceHostIdentity = Effect.fn("WorkspaceHost.identity")(functio
     hostKey: toBase64Url(hostKey.publicKey),
     /** Already a LibraOS relay host: no sign-in is needed to reach it through the relay. */
     relay: config?.source === "libraos" && config.hostId !== null,
+    /** The relay host it is, which this computer matches against the one it registered. */
+    hostId: config?.source === "libraos" ? config.hostId : null,
   };
+});
+
+/**
+ * A new identity for a server whose environment id or host key is another computer's, as when
+ * a workspace's home was copied from one: a new environment id, signing key and host key, and no
+ * relay registration, host token or paired device (all copied with the identity). The server
+ * must be stopped: it reads them at start.
+ */
+export const renewWorkspaceIdentity = Effect.fn("WorkspaceHost.renew")(function* (input: {
+  readonly stateDir: string;
+  readonly environmentIdPath: string;
+  readonly newEnvironmentId: string;
+  readonly removeEnvironmentKey: Effect.Effect<void, ServerSecretStore.SecretStoreError>;
+}) {
+  const failed = () => new WorkspaceHostError({ message: "Could not make a new identity." });
+  yield* input.removeEnvironmentKey.pipe(Effect.mapError(failed));
+  yield* Effect.tryPromise({
+    try: async () => {
+      await removeRelayState(input.stateDir);
+      await writePrivateFile(input.environmentIdPath, `${input.newEnvironmentId}\n`);
+    },
+    catch: failed,
+  });
 });
 
 export const WorkspaceHostGrant = Schema.Struct({

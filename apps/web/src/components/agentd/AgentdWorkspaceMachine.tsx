@@ -44,6 +44,8 @@ export function AgentdWorkspaceMachine({
   const pair = useAtomCommand(connectPairing, { reportFailure: false });
   const remove = useAtomCommand(environmentCatalog.remove, { reportFailure: false });
   const [connected, setConnected] = useState(false);
+  // LibraOS hasn't confirmed the removal yet; the server keeps retrying, even after a restart.
+  const [disconnecting, setDisconnecting] = useState<string | null>(null);
   const [busy, setBusy] = useState<"connect" | "disconnect" | null>(null);
   const [userCode, setUserCode] = useState<string | null>(null);
 
@@ -51,24 +53,47 @@ export function AgentdWorkspaceMachine({
     code: "failed",
     message: gt`LibraOS Engine didn’t finish the command.`,
   };
+  const stuckMessage = gt`LibraOS didn’t confirm that workspace ${{ name }} was removed, and this computer can no longer ask. Remove it on My computers in LibraOS.`;
 
   async function send(action: AgentdWorkspaceMachineInput["action"]) {
     const result = await run({ environmentId, input: { name, action } });
     return result._tag === "Success" ? result.value : null;
   }
 
-  // Only reads whether this server holds the forward; it opens no connection to the workspace.
+  // The saved environment a Disconnect still waiting for LibraOS removes once it confirms.
+  const pendingRemoval = useRef<string | null>(null);
+  /** Reads whether this server holds the registration; it opens no connection to the workspace. */
+  async function readStatus() {
+    const result = await run({ environmentId, input: { name, action: "status" } });
+    if (result._tag !== "Success" || result.value.kind !== "status") return;
+    const status = result.value;
+    setConnected(status.environmentId !== null);
+    if (status.disconnecting === "retrying" && status.environmentId !== null) {
+      pendingRemoval.current = status.environmentId;
+      return setDisconnecting(status.environmentId);
+    }
+    // Confirmed (or only My computers can now): the saved environment goes only then.
+    const pending = pendingRemoval.current;
+    pendingRemoval.current = null;
+    setDisconnecting(null);
+    if (status.disconnecting === "stuck")
+      return onError({ code: "revoke_stuck", message: stuckMessage });
+    if (pending !== null) await remove(EnvironmentId.make(pending));
+  }
   const read = useRef<string | null>(null);
   // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- shows a connection the server already holds when the card mounts.
   useEffect(() => {
     const key = `${environmentId}:${name}`;
     if (!allowed || read.current === key) return;
     read.current = key;
-    void run({ environmentId, input: { name, action: "status" } }).then((result) => {
-      if (read.current !== key || result._tag !== "Success") return;
-      if (result.value.kind === "status") setConnected(result.value.environmentId !== null);
-    });
-  }, [run, allowed, environmentId, name]);
+    void readStatus();
+  });
+  // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- reads the server's retries again while it hasn't confirmed a Disconnect; one read per 10 seconds, no animation.
+  useEffect(() => {
+    if (disconnecting === null) return;
+    const timer = window.setInterval(() => void readStatus(), 10_000);
+    return () => window.clearInterval(timer);
+  }, [disconnecting, readStatus]);
 
   if (!allowed || (disconnectOnly && !connected)) return null;
 
@@ -117,12 +142,24 @@ export function AgentdWorkspaceMachine({
     if (answer?.kind === "disconnected" && answer.environmentId !== null)
       await remove(EnvironmentId.make(answer.environmentId));
     setBusy(null);
+    if (answer?.kind === "disconnecting") {
+      pendingRemoval.current = answer.environmentId;
+      return setDisconnecting(answer.environmentId);
+    }
     if (answer?.kind === "disconnected") return setConnected(false);
     onError(answer?.kind === "error" ? answer.error : unanswered);
   }
 
   return (
     <>
+      {disconnecting === null ? null : (
+        <span className="text-muted-foreground text-xs">
+          <T>
+            LibraOS hasn’t confirmed the removal yet. This computer keeps asking, even after a
+            restart.
+          </T>
+        </span>
+      )}
       {userCode !== null ? (
         <span className="text-muted-foreground text-xs">
           <T>
@@ -138,12 +175,12 @@ export function AgentdWorkspaceMachine({
         type="button"
         size="xs"
         variant="outline"
-        disabled={busy !== null}
+        disabled={busy !== null || disconnecting !== null}
         onClick={() => void (connected ? disconnect() : connect())}
       >
         {busy === "connect" ? (
           <T>Connecting…</T>
-        ) : busy === "disconnect" ? (
+        ) : busy === "disconnect" || disconnecting !== null ? (
           <T>Disconnecting…</T>
         ) : connected ? (
           <T>Disconnect</T>

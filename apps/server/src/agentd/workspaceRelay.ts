@@ -14,31 +14,36 @@ import {
   readTokenAnswer,
   SLOW_DOWN_SECONDS,
 } from "../gateway/deviceSignIn.ts";
-import { registerLibraosHost } from "./relay/libraosRelay.ts";
+import { relayEndpoint, relayErrorCode } from "./relay/relayApi.ts";
 
 // The Console ties a relay host to the device sign-in that registered it, and a second registration
 // from one sign-in replaces the first: so each workspace gets a sign-in of its own (core#1941).
-// This computer keeps its refresh token, never the workspace; signing it out revokes the host.
+// This computer keeps its tokens, never the workspace; signing it out revokes the host.
 
 const CONSOLE_TIMEOUT = Duration.seconds(20);
 
 export class WorkspaceRelayError extends Schema.TaggedError<WorkspaceRelayError>()(
   "WorkspaceRelayError",
-  {
-    message: Schema.String,
-    /** The account's plan has no remote access. */
-    notAllowed: Schema.optional(Schema.Boolean),
-  },
+  { message: Schema.String },
 ) {}
 
 const fail = (message: string) => Effect.fail(new WorkspaceRelayError({ message }));
 
-/** What this computer keeps for a workspace it registered, in its own secret store. */
+/**
+ * What this computer keeps for a workspace's sign-in, in its own secret store, from before the
+ * registration until LibraOS confirms the host is gone. `hostId` is empty until registered.
+ * `revoke`: Disconnect asked for it (`pending`), or the token ran out first (`stuck`).
+ */
 export const WorkspaceHostRecord = Schema.Struct({
   consoleUrl: Schema.String,
   hostId: Schema.String,
   environmentId: Schema.String,
   refreshToken: Schema.String,
+  accessToken: Schema.String,
+  accessExpiresAt: Schema.Number,
+  /** A sign-out was sent: the Console revokes the refresh token then, whatever else failed. */
+  signOutSent: Schema.Boolean,
+  revoke: Schema.Literals(["none", "pending", "stuck"]),
 });
 export type WorkspaceHostRecord = typeof WorkspaceHostRecord.Type;
 
@@ -46,20 +51,41 @@ const recordName = (name: string) => `libraos-workspace-host-${name}`;
 const decodeRecord = Schema.decodeUnknownOption(Schema.fromJsonString(WorkspaceHostRecord));
 const encodeRecord = Schema.encodeSync(Schema.fromJsonString(WorkspaceHostRecord));
 
-/** Fails when the secret store can't be read: that is not "no registration". */
+/** Fails when the secret store can't be read, or the record there can't: neither is "none". */
 export const readWorkspaceHost = Effect.fn("WorkspaceRelay.read")(function* (name: string) {
   const secrets = yield* ServerSecretStore.ServerSecretStore;
-  const raw = yield* secrets.get(recordName(name)).pipe(
-    Effect.mapError(
-      () =>
-        new WorkspaceRelayError({
-          message: "Could not read the workspace's sign-in on this computer.",
-        }),
-    ),
-  );
-  return Option.isNone(raw)
-    ? null
-    : Option.getOrNull(decodeRecord(new TextDecoder().decode(raw.value)));
+  const unreadable = new WorkspaceRelayError({
+    message: "Could not read the workspace's sign-in on this computer.",
+  });
+  const raw = yield* secrets.get(recordName(name)).pipe(Effect.mapError(() => unreadable));
+  if (Option.isNone(raw)) return null;
+  const record = decodeRecord(new TextDecoder().decode(raw.value));
+  if (Option.isNone(record)) return yield* unreadable;
+  return record.value;
+});
+
+// The workspaces with a record, so revocations go on after a restart: the store can't list.
+const INDEX_NAME = "libraos-workspace-hosts";
+const decodeIndex = Schema.decodeUnknownOption(Schema.fromJsonString(Schema.Array(Schema.String)));
+
+/** The names of the workspaces that have a record; empty when the index can't be read. */
+export const workspaceHostNames = Effect.fn("WorkspaceRelay.names")(function* () {
+  const secrets = yield* ServerSecretStore.ServerSecretStore;
+  const raw = yield* secrets.get(INDEX_NAME).pipe(Effect.orElseSucceed(() => Option.none()));
+  if (Option.isNone(raw)) return [] as ReadonlyArray<string>;
+  return Option.getOrElse(decodeIndex(new TextDecoder().decode(raw.value)), () => []);
+});
+
+const setIndex = Effect.fn("WorkspaceRelay.setIndex")(function* (
+  change: (names: ReadonlyArray<string>) => ReadonlyArray<string>,
+) {
+  const secrets = yield* ServerSecretStore.ServerSecretStore;
+  const before = yield* workspaceHostNames();
+  const after = change(before);
+  if (after.length === before.length && after.every((name, i) => name === before[i])) return;
+  yield* secrets
+    .set(INDEX_NAME, new TextEncoder().encode(JSON.stringify(after)))
+    .pipe(Effect.ignore);
 });
 
 export const writeWorkspaceHost = Effect.fn("WorkspaceRelay.write")(function* (
@@ -67,6 +93,7 @@ export const writeWorkspaceHost = Effect.fn("WorkspaceRelay.write")(function* (
   record: WorkspaceHostRecord,
 ) {
   const secrets = yield* ServerSecretStore.ServerSecretStore;
+  yield* setIndex((names) => (names.includes(name) ? names : [...names, name]));
   yield* secrets.set(recordName(name), new TextEncoder().encode(encodeRecord(record))).pipe(
     Effect.mapError(
       () =>
@@ -77,11 +104,15 @@ export const writeWorkspaceHost = Effect.fn("WorkspaceRelay.write")(function* (
   );
 });
 
-const removeWorkspaceHost = Effect.fn("WorkspaceRelay.remove")(function* (name: string) {
+export const removeWorkspaceHost = Effect.fn("WorkspaceRelay.remove")(function* (name: string) {
   const secrets = yield* ServerSecretStore.ServerSecretStore;
   yield* secrets.remove(recordName(name)).pipe(Effect.ignore);
+  yield* setIndex((names) => names.filter((entry) => entry !== name));
 });
 
+type Answer = { readonly status: number; readonly body: unknown; readonly retryAfter: number };
+
+/** One Console call; null when LibraOS couldn't be reached. Never puts a body in a message. */
 const consoleCall = Effect.fn("WorkspaceRelay.consoleCall")(function* (
   request: HttpClientRequest.HttpClientRequest,
 ) {
@@ -94,10 +125,14 @@ const consoleCall = Effect.fn("WorkspaceRelay.consoleCall")(function* (
     Effect.flatMap((response) =>
       response.json.pipe(
         Effect.orElseSucceed((): unknown => undefined),
-        Effect.map((body) => ({ status: response.status, body })),
+        Effect.map((body): Answer => ({
+          status: response.status,
+          body,
+          retryAfter: Number(response.headers["retry-after"] ?? "") || 0,
+        })),
       ),
     ),
-    Effect.catch(() => fail("Couldn't reach LibraOS. Check your connection, then connect again.")),
+    Effect.orElseSucceed(() => null),
   );
 });
 
@@ -107,17 +142,17 @@ const form = (consoleUrl: string, route: string, params: Record<string, string>)
     HttpClientRequest.bodyUrlParams(params),
   );
 
-/** The text with every given secret replaced, for a message that quotes LibraOS or the workspace. */
-export const redact = (text: string, secrets: ReadonlyArray<string>) =>
-  secrets.reduce(
-    (out, secret) => (secret === "" ? out : out.replaceAll(secret, "[redacted]")),
-    text,
-  );
+const isRecord = (value: unknown): value is Record<string, unknown> =>
+  typeof value === "object" && value !== null && !Array.isArray(value);
 
 const refreshOf = (body: unknown) =>
-  typeof body === "object" && body !== null && "refresh_token" in body
-    ? String((body as { refresh_token: unknown }).refresh_token ?? "")
-    : "";
+  isRecord(body) && typeof body.refresh_token === "string" ? body.refresh_token : "";
+
+/** When the access token stops working; Console's `expires_in`, or an hour when it named none. */
+const expiresAtOf = (body: unknown, now: number) => {
+  const seconds = isRecord(body) ? Number(body.expires_in) : Number.NaN;
+  return now + (Number.isFinite(seconds) && seconds > 0 ? seconds : 3600) * 1000;
+};
 
 /** Starts the workspace's own device sign-in; the person approves the code in a browser. */
 export const startWorkspaceSignIn = Effect.fn("WorkspaceRelay.startSignIn")(function* (
@@ -127,7 +162,9 @@ export const startWorkspaceSignIn = Effect.fn("WorkspaceRelay.startSignIn")(func
     form(consoleUrl, "/v1/device/code", { client_id: LIBRAOS_DEVICE_CLIENT_ID }),
   );
   const code =
-    answer.status >= 200 && answer.status < 300 ? parseDeviceCode(answer.body, consoleUrl) : null;
+    answer !== null && answer.status >= 200 && answer.status < 300
+      ? parseDeviceCode(answer.body, consoleUrl)
+      : null;
   // The page the app opens for the approval is the Console's own, never one an answer names.
   const consoleOrigin = new URL(consoleUrl).origin;
   if (
@@ -139,7 +176,14 @@ export const startWorkspaceSignIn = Effect.fn("WorkspaceRelay.startSignIn")(func
   return { code, expiresAt: (yield* Clock.currentTimeMillis) + code.expiresInSeconds * 1000 };
 });
 
-/** Waits for the approval; the access token is used once, the refresh token kept here. */
+export interface WorkspaceSignIn {
+  readonly accessToken: string;
+  readonly refreshToken: string;
+  readonly accessExpiresAt: number;
+  readonly email: string;
+}
+
+/** Waits for the approval. Its failures are fixed texts: none quotes LibraOS's answer. */
 export const awaitWorkspaceSignIn = Effect.fn("WorkspaceRelay.awaitSignIn")(function* (
   consoleUrl: string,
   code: DeviceCode,
@@ -148,7 +192,8 @@ export const awaitWorkspaceSignIn = Effect.fn("WorkspaceRelay.awaitSignIn")(func
   let interval = code.intervalSeconds;
   while (true) {
     yield* Effect.sleep(Duration.seconds(interval));
-    if ((yield* Clock.currentTimeMillis) >= expiresAt)
+    const now = yield* Clock.currentTimeMillis;
+    if (now >= expiresAt)
       return yield* fail("The sign-in code expired before it was approved. Connect again.");
     const answer = yield* consoleCall(
       form(consoleUrl, "/v1/device/token", {
@@ -156,45 +201,51 @@ export const awaitWorkspaceSignIn = Effect.fn("WorkspaceRelay.awaitSignIn")(func
         device_code: code.deviceCode,
         client_id: LIBRAOS_DEVICE_CLIENT_ID,
       }),
-    ).pipe(Effect.option);
-    if (Option.isNone(answer)) continue;
-    const read = readTokenAnswer(answer.value.status, answer.value.body);
+    );
+    if (answer === null) continue;
+    const read = readTokenAnswer(answer.status, answer.body);
     switch (read._tag) {
       case "Token":
         return {
           accessToken: read.token,
-          refreshToken: refreshOf(answer.value.body),
+          refreshToken: refreshOf(answer.body),
+          accessExpiresAt: expiresAtOf(answer.body, now),
           email: read.account.email,
-        };
+        } satisfies WorkspaceSignIn;
       case "Pending":
         continue;
       case "SlowDown":
         interval += SLOW_DOWN_SECONDS;
         continue;
       case "Ended":
-        return yield* fail(redact(read.message, [code.deviceCode]));
+        return yield* fail(
+          read.reason === "denied"
+            ? "The workspace's sign-in was denied in the browser. Connect again."
+            : read.reason === "expired"
+              ? "The sign-in code expired before it was approved. Connect again."
+              : "LibraOS didn't finish the workspace's sign-in. Connect again.",
+        );
     }
   }
 });
 
-/** Signs a sign-in out with its access token; true once LibraOS answered that it did. */
+/** A sign-out with the sign-in's access token; null when LibraOS couldn't be reached. */
 export const signOutWorkspaceSignIn = Effect.fn("WorkspaceRelay.signOut")(function* (
   consoleUrl: string,
   accessToken: string,
 ) {
-  const out = yield* consoleCall(
+  return yield* consoleCall(
     HttpClientRequest.post(`${consoleUrl}/v1/device/sign-out`).pipe(
       HttpClientRequest.bearerToken(accessToken),
     ),
-  ).pipe(Effect.option);
-  return Option.isSome(out) && out.value.status >= 200 && out.value.status < 300;
+  );
 });
 
 /**
- * The environment ids of the computers already on the sign-in's account, from the Console's own
- * list; null when it couldn't be read. A 401 answers "signed-out" (the sign-in no longer stands).
+ * The computers on the sign-in's account, by environment id, from the Console's own list (the
+ * same one phones list). Null when it couldn't be read; "signed-out" once the token is refused.
  */
-export const accountEnvironmentIds = Effect.fn("WorkspaceRelay.accountEnvironments")(function* (
+export const accountComputers = Effect.fn("WorkspaceRelay.accountComputers")(function* (
   consoleUrl: string,
   accessToken: string,
 ) {
@@ -203,19 +254,15 @@ export const accountEnvironmentIds = Effect.fn("WorkspaceRelay.accountEnvironmen
       HttpClientRequest.acceptJson,
       HttpClientRequest.bearerToken(accessToken),
     ),
-  ).pipe(Effect.option);
-  if (Option.isNone(answer)) return null;
-  if (answer.value.status === 401) return "signed-out" as const;
-  const { body, status } = answer.value;
-  if (status < 200 || status >= 300 || typeof body !== "object" || body === null) return null;
-  const environments = (body as { environments?: unknown }).environments;
-  if (!Array.isArray(environments)) return null;
-  return new Set(
+  );
+  if (answer === null) return null;
+  if (answer.status === 401) return "signed-out" as const;
+  const environments = isRecord(answer.body) ? answer.body.environments : undefined;
+  if (answer.status < 200 || answer.status >= 300 || !Array.isArray(environments)) return null;
+  return new Map(
     environments.flatMap((entry: unknown) =>
-      typeof entry === "object" &&
-      entry !== null &&
-      typeof (entry as { environmentId?: unknown }).environmentId === "string"
-        ? [(entry as { environmentId: string }).environmentId]
+      isRecord(entry) && typeof entry.environmentId === "string"
+        ? [[entry.environmentId, typeof entry.label === "string" ? entry.label : ""] as const]
         : [],
     ),
   );
@@ -226,7 +273,31 @@ export const accountEnvironmentIds = Effect.fn("WorkspaceRelay.accountEnvironmen
 const HOST_TOKEN = /^lrh_[A-Za-z0-9_-]{16,256}$/;
 const HOST_ID = /^[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?$/;
 
-/** Registers the workspace with its own public keys and answers the one host token for it. */
+/** A name LibraOS gives a computer, fit to quote in one line. */
+const computerName = (value: unknown) =>
+  typeof value === "string"
+    ? value
+        .replace(/[\u0000-\u001f\u007f]/g, "")
+        .trim()
+        .slice(0, 80)
+    : "";
+
+export type Registration =
+  | { readonly kind: "registered"; readonly hostId: string; readonly hostToken: string }
+  /** Another sign-in's computer has this environment id (Console's 409 environment_in_use). */
+  | { readonly kind: "in_use"; readonly computer: string }
+  /** The plan's computers are used up (409 too_many_computers). */
+  | { readonly kind: "too_many"; readonly planNeeded: string }
+  /** The account's plan has no remote access (403 relay_not_allowed). */
+  | { readonly kind: "not_allowed" }
+  /** The sign-in no longer stands (401): it registered nothing. */
+  | { readonly kind: "signed_out" }
+  /** No answer, a 5xx, or one that isn't readable: it may have registered. */
+  | { readonly kind: "unclear" }
+  /** Any other refusal: nothing was registered. */
+  | { readonly kind: "refused" };
+
+/** Registers the workspace with its own public keys; never returns LibraOS's own words. */
 export const registerWorkspaceHost = Effect.fn("WorkspaceRelay.register")(function* (input: {
   readonly consoleUrl: string;
   readonly accessToken: string;
@@ -237,66 +308,108 @@ export const registerWorkspaceHost = Effect.fn("WorkspaceRelay.register")(functi
     readonly environmentKey: string;
   };
 }) {
-  const host = yield* registerLibraosHost({
-    consoleUrl: input.consoleUrl,
-    accessToken: input.accessToken,
-    deviceName: `Workspace ${input.name}`,
-    ...input.identity,
-  }).pipe(
-    Effect.mapError(
-      (error) =>
-        new WorkspaceRelayError({
-          message: redact(error.message, [input.accessToken]),
-          notAllowed: error.notAllowed,
-        }),
+  const answer = yield* consoleCall(
+    HttpClientRequest.post(relayEndpoint(input.consoleUrl, "/v1/relay/hosts")).pipe(
+      HttpClientRequest.acceptJson,
+      HttpClientRequest.bearerToken(input.accessToken),
+      HttpClientRequest.bodyJsonUnsafe({
+        device_name: `Workspace ${input.name}`,
+        host_key: input.identity.hostKey,
+        environment_id: input.identity.environmentId,
+        environment_key: input.identity.environmentKey,
+      }),
     ),
   );
+  if (answer === null || answer.status >= 500) return { kind: "unclear" } satisfies Registration;
+  const code = relayErrorCode(answer.body);
+  const body = isRecord(answer.body) ? answer.body : {};
+  if (answer.status === 409 && code === "environment_in_use")
+    return {
+      kind: "in_use",
+      computer: computerName(isRecord(body.computer) ? body.computer.name : undefined),
+    } satisfies Registration;
+  if (answer.status === 409 && code === "too_many_computers")
+    return { kind: "too_many", planNeeded: computerName(body.plan_needed) } satisfies Registration;
+  if (answer.status === 403 && code === "relay_not_allowed")
+    return { kind: "not_allowed" } satisfies Registration;
+  if (answer.status === 401) return { kind: "signed_out" } satisfies Registration;
+  if (answer.status < 200 || answer.status >= 300)
+    return { kind: "refused" } satisfies Registration;
+  const { host_id: hostId, host_token: hostToken } = body;
   if (
-    !HOST_TOKEN.test(host.hostToken) ||
-    host.hostToken === input.accessToken ||
-    !HOST_ID.test(host.hostId)
+    typeof hostId !== "string" ||
+    typeof hostToken !== "string" ||
+    !HOST_TOKEN.test(hostToken) ||
+    hostToken === input.accessToken ||
+    !HOST_ID.test(hostId)
   )
-    return yield* fail("LibraOS answered with an unreadable relay registration.");
-  return host;
+    return { kind: "unclear" } satisfies Registration;
+  return { kind: "registered", hostId, hostToken } satisfies Registration;
 });
 
-/**
- * Signs the workspace's sign-in out, which revokes its host and every device paired with it.
- * `revoked`: LibraOS confirmed it. The record stays while LibraOS could not be reached, with the
- * refresh token the trade rotated to, so Disconnect can try again; it goes once LibraOS answered.
- */
-export const revokeWorkspaceHost = Effect.fn("WorkspaceRelay.revoke")(function* (name: string) {
-  const kept = yield* readWorkspaceHost(name).pipe(Effect.result);
-  // Unreadable is not absent: nothing is dropped, and Disconnect says to try again.
-  if (kept._tag === "Failure") return { revoked: false, retry: true, environmentId: null };
-  const record = kept.success;
-  if (record === null) return null;
-  const outcome = yield* Effect.gen(function* () {
-    if (record.refreshToken === "") return "refused" as const;
-    const traded = yield* consoleCall(
-      form(record.consoleUrl, "/v1/device/token", {
-        grant_type: "refresh_token",
-        refresh_token: record.refreshToken,
-        client_id: LIBRAOS_DEVICE_CLIENT_ID,
-      }),
-    );
-    const read = readTokenAnswer(traded.status, traded.body);
-    // Refused: the sign-in is gone or the token expired; only My computers can revoke it now.
-    if (read._tag !== "Token")
-      return traded.status >= 500 ? ("unreachable" as const) : ("refused" as const);
-    // Each trade uses the token up; keep the next one before anything else can fail.
-    yield* writeWorkspaceHost(name, { ...record, refreshToken: refreshOf(traded.body) });
-    if (!(yield* signOutWorkspaceSignIn(record.consoleUrl, read.token)))
-      return "unreachable" as const;
-    // A 204 alone isn't proof: the sign-in is out only once its token is refused. While it still
-    // works, the record (with the rotated refresh token) stays for the next try.
-    const after = yield* accountEnvironmentIds(record.consoleUrl, read.token);
-    return after === "signed-out" ? ("revoked" as const) : ("unreachable" as const);
-  }).pipe(Effect.orElseSucceed(() => "unreachable" as const));
-  if (outcome !== "unreachable") yield* removeWorkspaceHost(name);
-  return {
-    revoked: outcome === "revoked",
-    retry: outcome === "unreachable",
-    environmentId: record.environmentId,
+/** A token for the record's sign-in: the kept one while it lasts, else a refresh trade. */
+export const recordToken = Effect.fn("WorkspaceRelay.recordToken")(function* (
+  name: string,
+  record: WorkspaceHostRecord,
+) {
+  const now = yield* Clock.currentTimeMillis;
+  // A minute's margin, so a call doesn't start with a token about to be refused.
+  if (record.accessToken !== "" && record.accessExpiresAt - 60_000 > now)
+    return { token: record.accessToken, record };
+  // After a sign-out the refresh token is revoked; a new one never comes.
+  if (record.signOutSent || record.refreshToken === "") return "expired" as const;
+  const traded = yield* consoleCall(
+    form(record.consoleUrl, "/v1/device/token", {
+      grant_type: "refresh_token",
+      refresh_token: record.refreshToken,
+      client_id: LIBRAOS_DEVICE_CLIENT_ID,
+    }),
+  );
+  if (traded === null || traded.status >= 500) return "unreachable" as const;
+  const read = readTokenAnswer(traded.status, traded.body);
+  if (read._tag !== "Token") return "expired" as const;
+  // Each trade uses the refresh token up; keep the next one before anything else can fail.
+  const next = {
+    ...record,
+    accessToken: read.token,
+    accessExpiresAt: expiresAtOf(traded.body, now),
+    refreshToken: refreshOf(traded.body),
   };
+  yield* writeWorkspaceHost(name, next);
+  return { token: read.token, record: next };
+});
+
+export type RevokeAttempt =
+  | { readonly kind: "revoked" }
+  /** Try again, not before `afterSeconds` when LibraOS named a time. */
+  | { readonly kind: "retry"; readonly afterSeconds: number }
+  /** The sign-in's token ran out with the host maybe still listed: only My computers can now. */
+  | { readonly kind: "stuck" };
+
+/**
+ * One try at signing the workspace's sign-in out, which revokes its host and the devices paired
+ * with it. Safe to repeat. A 204 alone isn't proof: the sign-in is out once its token is refused,
+ * or its computer is gone from the account's list.
+ */
+export const revokeAttempt = Effect.fn("WorkspaceRelay.revokeAttempt")(function* (
+  name: string,
+  record: WorkspaceHostRecord,
+) {
+  const token = yield* recordToken(name, record);
+  if (token === "unreachable") return { kind: "retry", afterSeconds: 0 } satisfies RevokeAttempt;
+  if (token === "expired") return { kind: "stuck" } satisfies RevokeAttempt;
+  if (!token.record.signOutSent)
+    yield* writeWorkspaceHost(name, { ...token.record, signOutSent: true });
+  const out = yield* signOutWorkspaceSignIn(record.consoleUrl, token.token);
+  // 401: the sign-in was already out (signed out on My computers or Devices); confirmed below.
+  if (out === null || (out.status !== 204 && out.status !== 401))
+    return {
+      kind: "retry",
+      afterSeconds: out?.status === 503 ? out.retryAfter : 0,
+    } satisfies RevokeAttempt;
+  const after = yield* accountComputers(record.consoleUrl, token.token);
+  if (after === "signed-out") return { kind: "revoked" } satisfies RevokeAttempt;
+  if (after !== null && !after.has(record.environmentId))
+    return { kind: "revoked" } satisfies RevokeAttempt;
+  return { kind: "retry", afterSeconds: 0 } satisfies RevokeAttempt;
 });

@@ -15,19 +15,23 @@ import {
 } from "@t3tools/contracts";
 import * as HostProcess from "@t3tools/shared/HostProcess";
 import * as Context from "effect/Context";
+import type * as Duration from "effect/Duration";
 import * as Effect from "effect/Effect";
 import * as Fiber from "effect/Fiber";
 import * as Layer from "effect/Layer";
 import * as Option from "effect/Option";
 import { FetchHttpClient } from "effect/http";
 import * as TestClock from "effect/testing/TestClock";
+import { generateKeyPair } from "@t3tools/relay-session/noise";
 
 import * as ServerSecretStore from "../auth/ServerSecretStore.ts";
+import * as ServerConfig from "../config.ts";
 import * as ProcessRunner from "../processRunner.ts";
 import * as TerminalManager from "../terminal/Manager.ts";
 import { AgentdBridge } from "./AgentdBridge.ts";
 import {
   startTestRelay,
+  TEST_ACCOUNT_EMAIL,
   TEST_HOST_ID,
   TEST_HOST_TOKEN,
   TEST_REFRESH_TOKEN,
@@ -180,7 +184,12 @@ describe("AgentdWorkspaceSessions dash", () => {
       Effect.sync(() => NodeFS.rmSync(home, { recursive: true, force: true })),
     );
     NodeFS.writeFileSync(NodePath.join(home, "workspace"), FAKE_ENGINE);
-    const context = yield* Layer.build(layer.pipe(Layer.provide(ProcessRunner.layer))).pipe(
+    const context = yield* Layer.build(
+      layer.pipe(
+        Layer.provide(ProcessRunner.layer),
+        Layer.provide(ServerConfig.layerTest(home, NodePath.join(home, "t3"))),
+      ),
+    ).pipe(
       Effect.provideService(AgentdBridge, { binary: Effect.succeed(process.execPath) } as never),
       Effect.provideService(ServerSecretStore.ServerSecretStore, {} as never),
       Effect.provideService(HostProcess.HomeDirectory, home),
@@ -294,10 +303,20 @@ process.stdin.on("end", () => {
     process.exit(1);
   }
   const relay = fs.existsSync("adopted");
+  // The inside server's identity: env-ws and HOSTKEY, or what a test (a copied home) wrote.
+  const identity = fs.existsSync("identity")
+    ? JSON.parse(fs.readFileSync("identity", "utf8"))
+    : { environmentId: "env-ws", hostKey: "HOSTKEY" };
   if (launch) console.log(JSON.stringify({ remotePort: 3773, serverKind: "managed" }));
-  else if (stdin.includes("relay workspace identity"))
-    console.log(JSON.stringify({ environmentId: "env-ws", environmentKey: "PEM", hostKey: "HOSTKEY", relay }));
-  else if (stdin.includes("relay workspace adopt")) {
+  else if (stdin.includes("relay workspace identity")) {
+    const hostId = relay ? JSON.parse(fs.readFileSync("adopted", "utf8")).hostId : null;
+    console.log(JSON.stringify({ ...identity, environmentKey: "PEM", relay, hostId }));
+  } else if (stdin.includes("relay workspace renew")) {
+    const n = (identity.renewed ?? 0) + 1;
+    fs.writeFileSync("identity", JSON.stringify({ environmentId: "env-new-" + n, hostKey: "HOSTKEY-NEW-" + n, renewed: n }));
+    fs.rmSync("adopted", { force: true });
+    console.log('{"renewed":true}');
+  } else if (stdin.includes("relay workspace adopt")) {
     const grant = JSON.parse(stdin.split("\\n").find((line) => line.startsWith("{")));
     if (scenario === "adopt_fails") { process.stderr.write("cannot keep " + grant.hostToken + "\\n"); process.exit(1); }
     fs.writeFileSync("adopted", JSON.stringify(grant));
@@ -305,7 +324,8 @@ process.stdin.on("end", () => {
   } else if (stdin.includes("relay workspace pair")) {
     const grant = JSON.parse(fs.readFileSync("adopted", "utf8"));
     const host = scenario === "other_host" ? "fedcba9876543210fedcba9876543210" : grant.hostId;
-    const fragment = new URLSearchParams({ token: "PAIRCODE123", relay: grant.consoleUrl, host, hk: "HOSTKEY", dt: "device-token" });
+    const fragment = new URLSearchParams({ token: "PAIRCODE123", relay: grant.consoleUrl, host, hk: identity.hostKey, dt: "device-token" });
+    if (scenario === "pair_fails") { process.stderr.write("pairing " + fragment + "\\n"); process.exit(1); }
     console.log(JSON.stringify({ credential: "PAIRCODE123", pairingUrl: "https://" + host + ".relay.invalid/pair#" + fragment }));
   }
   else if (stdin.includes("relay workspace forget")) { fs.rmSync("adopted", { force: true }); console.log('{"forgotten":true}'); }
@@ -341,6 +361,12 @@ describe("AgentdWorkspaceSessions machine", () => {
     readonly scenario?: string;
     readonly state?: AgentdWorkspace["state"];
     readonly engine?: boolean;
+    /** Signed in to LibraOS on this computer, as the account that approves (the default). */
+    readonly signedIn?: string | null;
+    /** The inside server's identity, as when its home was copied from another computer. */
+    readonly identity?: { readonly environmentId: string; readonly hostKey: string };
+    /** This computer's own environment id and relay host key. */
+    readonly here?: { readonly environmentId: string; readonly hostKey?: string };
   }) =>
     Effect.gen(function* () {
       const home = NodeFS.mkdtempSync(NodePath.join(NodeOS.tmpdir(), "agentd-machine-"));
@@ -355,6 +381,17 @@ describe("AgentdWorkspaceSessions machine", () => {
       NodeFS.writeFileSync(NodePath.join(home, "workspace"), FAKE_MACHINE_ENGINE);
       if (options.scenario !== undefined)
         NodeFS.writeFileSync(NodePath.join(home, "scenario"), options.scenario);
+      if (options.identity !== undefined)
+        NodeFS.writeFileSync(NodePath.join(home, "identity"), JSON.stringify(options.identity));
+      // This computer's server state: its environment id and, when it is a relay host, its key.
+      const stateDir = NodePath.join(home, "t3", "userdata");
+      NodeFS.mkdirSync(NodePath.join(stateDir, "relay"), { recursive: true });
+      NodeFS.writeFileSync(
+        NodePath.join(stateDir, "environment-id"),
+        `${options.here?.environmentId ?? "env-here"}\n`,
+      );
+      if (options.here?.hostKey !== undefined)
+        NodeFS.writeFileSync(NodePath.join(stateDir, "relay", "host-key"), options.here.hostKey);
       const missing = new AgentdNotFoundError({ message: "LibraOS Engine was not found on PATH." });
       const bridge = {
         binary: options.engine === false ? Effect.fail(missing) : Effect.succeed(process.execPath),
@@ -367,6 +404,12 @@ describe("AgentdWorkspaceSessions machine", () => {
               }),
       };
       const secrets = new Map<string, Uint8Array>();
+      const signedIn = options.signedIn === undefined ? TEST_ACCOUNT_EMAIL : options.signedIn;
+      if (signedIn !== null)
+        secrets.set(
+          ACCOUNT_SECRET_NAME,
+          new TextEncoder().encode(JSON.stringify({ keyId: "k", email: signedIn, workspace: "" })),
+        );
       const secretStore = ServerSecretStore.ServerSecretStore.of({
         get: (name) => Effect.sync(() => Option.fromUndefinedOr(secrets.get(name))),
         set: (name, value) => Effect.sync(() => void secrets.set(name, value)),
@@ -374,18 +417,24 @@ describe("AgentdWorkspaceSessions machine", () => {
         create: (name, value) => Effect.sync(() => void secrets.set(name, value)),
         getOrCreateRandom: () => Effect.die("unused"),
       });
-      const context = yield* Layer.build(
-        layerWithRelease(RELEASE).pipe(Layer.provide(ProcessRunner.layer)),
-      ).pipe(
-        Effect.provideService(AgentdBridge, bridge as never),
-        Effect.provideService(HostProcess.HomeDirectory, home),
-        Effect.provideService(HostProcess.Environment, {
-          LIBRAOS_DEV_CONSOLE_ORIGIN: consoleRelay.url,
-        }),
-        Effect.provideService(ServerSecretStore.ServerSecretStore, secretStore),
-        Effect.provide(Layer.mergeAll(FetchHttpClient.layer, NodeServices.layer)),
-      );
-      const service = Context.get(context, AgentdWorkspaceSessions);
+      const build = Effect.gen(function* () {
+        const context = yield* Layer.build(
+          layerWithRelease(RELEASE).pipe(
+            Layer.provide(ProcessRunner.layer),
+            Layer.provide(ServerConfig.layerTest(home, NodePath.join(home, "t3"))),
+          ),
+        ).pipe(
+          Effect.provideService(AgentdBridge, bridge as never),
+          Effect.provideService(HostProcess.HomeDirectory, home),
+          Effect.provideService(HostProcess.Environment, {
+            LIBRAOS_DEV_CONSOLE_ORIGIN: consoleRelay.url,
+          }),
+          Effect.provideService(ServerSecretStore.ServerSecretStore, secretStore),
+          Effect.provide(Layer.mergeAll(FetchHttpClient.layer, NodeServices.layer)),
+        );
+        return Context.get(context, AgentdWorkspaceSessions);
+      });
+      const service = yield* build;
       const calls = () => {
         const file = NodePath.join(home, "calls");
         return NodeFS.existsSync(file)
@@ -401,6 +450,16 @@ describe("AgentdWorkspaceSessions machine", () => {
         calls,
         consoleRelay,
         secrets,
+        home,
+        /** A new service over the same home and secret store, as after an app restart. */
+        restart: () =>
+          build.pipe(
+            Effect.map((restarted) => ({
+              run: (action: AgentdWorkspaceMachineInput["action"], local = true) =>
+                restarted.machine({ name: "dev", action }, local),
+              secrets,
+            })),
+          ),
       };
     });
 
@@ -480,6 +539,19 @@ describe("AgentdWorkspaceSessions machine", () => {
       }).pipe(Effect.scoped),
   );
 
+  /** Advances the clock to the next retry, then waits for its try: status takes the same lock. */
+  const retryAt = (
+    run: (action: "status", local: boolean) => Effect.Effect<AgentdWorkspaceMachine>,
+    duration: Duration.Input,
+  ) => TestClock.adjust(duration).pipe(Effect.andThen(run("status", false)));
+
+  const record = (secrets: Map<string, Uint8Array>) => {
+    const raw = secrets.get("libraos-workspace-host-dev");
+    return raw === undefined
+      ? null
+      : (JSON.parse(new TextDecoder().decode(raw)) as Record<string, unknown>);
+  };
+
   it.effect(
     "disconnecting signs the workspace out, which revokes its host, and stops the server",
     () =>
@@ -493,7 +565,7 @@ describe("AgentdWorkspaceSessions machine", () => {
         });
         expect(consoleRelay.signOuts()).toBe(1);
         expect(consoleRelay.hostRevoked()).toBe(true);
-        expect(secrets.has("libraos-workspace-host-dev")).toBe(false);
+        expect(record(secrets)).toBeNull();
         const after = calls();
         expect(String(after.at(-2)?.stdin)).toContain("relay workspace forget");
         expect(String(after.at(-1)?.stdin)).toContain('{"stopped":true}');
@@ -501,31 +573,89 @@ describe("AgentdWorkspaceSessions machine", () => {
       }).pipe(Effect.scoped),
   );
 
+  // Finding 2: a 204 is not proof, and Disconnect retries on its own until LibraOS confirms.
   it.effect(
-    "keeps the way to revoke while LibraOS can't be reached, and revokes on the next try",
+    "shows Disconnecting until LibraOS confirms, retrying a 204 that ended nothing and a 503",
     () =>
       Effect.gen(function* () {
         const { run, consoleRelay, secrets } = yield* machines({});
         expect((yield* connectApproved(run)).kind).toBe("connected");
-        // The Console is down: the sign-in can't be signed out, so nothing is forgotten here.
-        const fetchSpy = vi
-          .spyOn(globalThis, "fetch")
-          .mockRejectedValue(new TypeError("fetch failed"));
-        const failed = yield* run("disconnect");
-        fetchSpy.mockRestore();
-        expect(failed.kind === "error" && failed.error.code).toBe("unreachable");
-        expect(secrets.has("libraos-workspace-host-dev")).toBe(true);
-        expect(yield* run("status")).toEqual({
+        // As the Console does when its store fails: 204, the refresh token revoked, nothing ended.
+        consoleRelay.ignoreSignOuts(true);
+        const first = yield* run("disconnect");
+        expect(first).toEqual({ kind: "disconnecting", name: "dev", environmentId: "env-ws" });
+        expect(consoleRelay.hostRevoked()).toBe(false);
+        // The kept access token is reused: the refresh token is revoked now.
+        expect(record(secrets)).toMatchObject({
+          revoke: "pending",
+          accessToken: TEST_SIGN_IN_TOKEN,
+        });
+        expect(yield* run("status", false)).toMatchObject({ disconnecting: "retrying" });
+        consoleRelay.ignoreSignOuts(false);
+        consoleRelay.failSignOuts(1);
+        // The first retry gets a 503 with Retry-After; the next one succeeds.
+        yield* retryAt(run, "2 seconds");
+        expect(consoleRelay.hostRevoked()).toBe(false);
+        yield* retryAt(run, "10 seconds");
+        expect(consoleRelay.hostRevoked()).toBe(true);
+        expect(consoleRelay.refreshTrades()).toBe(0);
+        expect(record(secrets)).toBeNull();
+        expect(yield* run("status", false)).toEqual({
           kind: "status",
           name: "dev",
-          environmentId: "env-ws",
+          environmentId: null,
         });
-        expect(consoleRelay.hostRevoked()).toBe(false);
-        // Back online, Disconnect again revokes it.
-        expect((yield* run("disconnect")).kind).toBe("disconnected");
-        expect(consoleRelay.hostRevoked()).toBe(true);
-        expect(secrets.has("libraos-workspace-host-dev")).toBe(false);
       }).pipe(Effect.scoped),
+  );
+
+  it.effect("keeps retrying while LibraOS can't be reached, without a second click", () =>
+    Effect.gen(function* () {
+      const { run, consoleRelay, secrets } = yield* machines({});
+      expect((yield* connectApproved(run)).kind).toBe("connected");
+      const fetchSpy = vi
+        .spyOn(globalThis, "fetch")
+        .mockRejectedValue(new TypeError("fetch failed"));
+      expect((yield* run("disconnect")).kind).toBe("disconnecting");
+      yield* retryAt(run, "2 seconds");
+      expect(record(secrets)).toMatchObject({ revoke: "pending" });
+      fetchSpy.mockRestore();
+      yield* retryAt(run, "4 seconds");
+      expect(consoleRelay.hostRevoked()).toBe(true);
+      expect(record(secrets)).toBeNull();
+    }).pipe(Effect.scoped),
+  );
+
+  it.effect("says to use My computers once the sign-in ran out with the host still listed", () =>
+    Effect.gen(function* () {
+      const { run, consoleRelay, secrets } = yield* machines({});
+      expect((yield* connectApproved(run)).kind).toBe("connected");
+      consoleRelay.ignoreSignOuts(true);
+      expect((yield* run("disconnect")).kind).toBe("disconnecting");
+      // The kept access token expires; the refresh token was revoked with the sign-out.
+      yield* retryAt(run, "2 hours");
+      expect(record(secrets)).toMatchObject({ revoke: "stuck" });
+      expect(yield* run("status", false)).toMatchObject({ disconnecting: "stuck" });
+      const again = yield* run("disconnect");
+      expect(again.kind === "error" && again.error.code).toBe("revoke_stuck");
+      expect(again.kind === "error" && again.error.message).toContain("My computers");
+      // Nothing claims it is gone: the record stays until the person removes it there.
+      expect(record(secrets)).not.toBeNull();
+    }).pipe(Effect.scoped),
+  );
+
+  it.effect("goes on with a revocation a restart cut short", () =>
+    Effect.gen(function* () {
+      const first = yield* machines({});
+      expect((yield* connectApproved(first.run)).kind).toBe("connected");
+      first.consoleRelay.ignoreSignOuts(true);
+      expect((yield* first.run("disconnect")).kind).toBe("disconnecting");
+      first.consoleRelay.ignoreSignOuts(false);
+      // A new service over the same secret store starts where the old one stopped.
+      const restarted = yield* first.restart();
+      yield* restarted.run("status", false);
+      expect(first.consoleRelay.hostRevoked()).toBe(true);
+      expect(record(restarted.secrets)).toBeNull();
+    }).pipe(Effect.scoped),
   );
 
   it.effect("revokes the host at once when the workspace couldn't keep it", () =>
@@ -535,64 +665,211 @@ describe("AgentdWorkspaceSessions machine", () => {
       expect(answer.kind === "error" && answer.error.message).toContain(
         "couldn’t turn on remote access",
       );
-      // The workspace printed the token it was handed; the answer never carries it.
-      expect(answer.kind === "error" && answer.error.message).toContain("[redacted]");
+      // The workspace printed the token it was handed; the answer quotes none of it.
       expect(JSON.stringify(answer)).not.toContain(TEST_HOST_TOKEN);
+      expect(JSON.stringify(answer)).not.toContain("cannot keep");
       expect(consoleRelay.hostRevoked()).toBe(true);
-      expect(secrets.size).toBe(0);
+      expect(record(secrets)).toBeNull();
+    }).pipe(Effect.scoped),
+  );
+
+  it.effect("never quotes a failed pairing, which carries a one-time code and a device token", () =>
+    Effect.gen(function* () {
+      const { run } = yield* machines({ scenario: "pair_fails" });
+      const answer = yield* connectApproved(run);
+      expect(answer.kind).toBe("error");
+      expect(JSON.stringify(answer)).not.toContain("PAIRCODE123");
+      expect(JSON.stringify(answer)).not.toContain("device-token");
+    }).pipe(Effect.scoped),
+  );
+
+  // Finding 1 and the acceptance criteria: a copied home never replaces another computer.
+  it.effect(
+    "gives a workspace copied from this computer a new id and keys, and this computer's host and devices stay",
+    () =>
+      Effect.gen(function* () {
+        const here = generateKeyPair();
+        const hostKey = Buffer.from(here.publicKey).toString("base64url");
+        const { run, calls, consoleRelay } = yield* machines({
+          identity: { environmentId: "env-here", hostKey },
+          here: {
+            environmentId: "env-here",
+            hostKey: Buffer.from(here.secretKey).toString("base64url"),
+          },
+        });
+        // This computer's own host, registered by its own sign-in, with a phone paired.
+        const phone = consoleRelay.addComputer({ environmentId: "env-here", hostKey });
+        const connected = yield* connectApproved(run);
+        expect(connected).toMatchObject({ kind: "connected", environmentId: "env-new-1" });
+        expect(calls().some((call) => String(call.stdin).includes("relay workspace renew"))).toBe(
+          true,
+        );
+        const registered = consoleRelay.registrations.map((body) => JSON.parse(body));
+        expect(registered).toEqual([
+          expect.objectContaining({ environment_id: "env-new-1", host_key: "HOSTKEY-NEW-1" }),
+        ]);
+        expect(consoleRelay.activeHosts()).toEqual([
+          expect.objectContaining({ environmentId: "env-here", hostKey }),
+          expect.objectContaining({ id: TEST_HOST_ID, environmentId: "env-new-1" }),
+        ]);
+        expect(consoleRelay.revoked).not.toContain(phone);
+      }).pipe(Effect.scoped),
+  );
+
+  it.effect("gives a workspace with another computer's id on the account a new id too", () =>
+    Effect.gen(function* () {
+      const { run, consoleRelay } = yield* machines({});
+      const phone = consoleRelay.addComputer({ environmentId: "env-ws", hostKey: "OTHER" });
+      const connected = yield* connectApproved(run);
+      expect(connected).toMatchObject({ kind: "connected", environmentId: "env-new-1" });
+      expect(consoleRelay.activeHosts().map((host) => host.environmentId)).toEqual([
+        "env-ws",
+        "env-new-1",
+      ]);
+      expect(consoleRelay.revoked).not.toContain(phone);
     }).pipe(Effect.scoped),
   );
 
   it.effect(
-    "refuses a workspace that reports a computer already on the account, and signs its sign-in out",
+    "with LibraOS refusing an id in use that the list doesn't show, renews once, then names the computer",
     () =>
       Effect.gen(function* () {
-        const { run, calls, consoleRelay, secrets } = yield* machines({});
-        // This computer's own environment, which the Console would replace by id.
-        consoleRelay.addEnvironment("env-ws");
-        const answer = yield* connectApproved(run);
-        expect(answer.kind === "error" && answer.error.message).toContain(
-          "names a computer already on your LibraOS account",
-        );
-        expect(consoleRelay.registrations).toEqual([]);
-        expect(consoleRelay.signOuts()).toBe(1);
-        expect(secrets.has("libraos-workspace-host-dev")).toBe(false);
-        expect(calls().some((call) => String(call.stdin).includes("relay workspace adopt"))).toBe(
-          false,
-        );
+        const { run, consoleRelay, secrets } = yield* machines({});
+        consoleRelay.refuseEnvironmentInUse(true);
+        // Another member's computers: not on this person's list, so only the 409 tells.
+        consoleRelay.addComputer({ environmentId: "env-ws", hostKey: "OTHER", listed: false });
+        expect(yield* connectApproved(run)).toMatchObject({
+          kind: "connected",
+          environmentId: "env-new-1",
+        });
+        expect(record(secrets)).toMatchObject({ environmentId: "env-new-1" });
+
+        const twice = yield* machines({});
+        twice.consoleRelay.refuseEnvironmentInUse(true);
+        for (const environmentId of ["env-ws", "env-new-1"])
+          twice.consoleRelay.addComputer({ environmentId, hostKey: "OTHER", listed: false });
+        const answer = yield* connectApproved(twice.run);
+        expect(answer.kind === "error" && answer.error.message).toContain("the same machine as");
+        expect(twice.consoleRelay.registrations).toEqual([]);
+        expect(record(twice.secrets)).toBeNull();
       }).pipe(Effect.scoped),
   );
 
-  it.effect("refuses a sign-in approved by another account than this computer's", () =>
+  it.effect("reconnecting the same workspace keeps its id and leaves one host", () =>
     Effect.gen(function* () {
-      const { run, consoleRelay, secrets } = yield* machines({});
-      secrets.set(
-        ACCOUNT_SECRET_NAME,
-        new TextEncoder().encode(
-          JSON.stringify({ keyId: "k", email: "owner@example.test", workspace: "" }),
-        ),
+      const { run, consoleRelay, calls } = yield* machines({});
+      expect((yield* connectApproved(run)).kind).toBe("connected");
+      // Its server restarted (a wake): the relay registration is still there inside.
+      expect(yield* run("connect")).toMatchObject({ kind: "connected", environmentId: "env-ws" });
+      expect(consoleRelay.registrations).toHaveLength(1);
+      expect(consoleRelay.activeHosts()).toEqual([
+        expect.objectContaining({ id: TEST_HOST_ID, environmentId: "env-ws" }),
+      ]);
+      expect(calls().some((call) => String(call.stdin).includes("relay workspace renew"))).toBe(
+        false,
       );
-      const answer = yield* connectApproved(run);
-      expect(answer.kind === "error" && answer.error.message).toContain("owner@example.test");
-      expect(consoleRelay.registrations).toEqual([]);
-      expect(consoleRelay.signOuts()).toBe(1);
     }).pipe(Effect.scoped),
   );
 
+  it.effect(
+    "a workspace that lost its registration inside signs in again and keeps its id, one host",
+    () =>
+      Effect.gen(function* () {
+        const { run, consoleRelay, home } = yield* machines({});
+        expect((yield* connectApproved(run)).kind).toBe("connected");
+        NodeFS.rmSync(NodePath.join(home, "adopted"));
+        expect(yield* connectApproved(run)).toMatchObject({
+          kind: "connected",
+          environmentId: "env-ws",
+        });
+        expect(consoleRelay.activeHosts()).toEqual([
+          expect.objectContaining({ environmentId: "env-ws" }),
+        ]);
+      }).pipe(Effect.scoped),
+  );
+
+  // Item 9: the plan's computers are used up.
+  it.effect("says the plan's computers are in use, and leaves nothing behind", () =>
+    Effect.gen(function* () {
+      const { run, consoleRelay, secrets } = yield* machines({});
+      consoleRelay.addComputer({ environmentId: "env-laptop", hostKey: "LAPTOP" });
+      consoleRelay.limitComputers(1);
+      const answer = yield* connectApproved(run);
+      expect(answer.kind === "error" && answer.error.code).toBe("too_many_computers");
+      expect(answer.kind === "error" && answer.error.message).toContain("My computers");
+      expect(consoleRelay.signOuts()).toBe(1);
+      expect(record(secrets)).toBeNull();
+    }).pipe(Effect.scoped),
+  );
+
+  // Finding 3: the workspace joins the account this computer is signed in to.
+  it.effect("refuses a sign-in approved by another account than this computer's", () =>
+    Effect.gen(function* () {
+      const { run, consoleRelay, secrets } = yield* machines({ signedIn: "owner@example.test" });
+      const answer = yield* connectApproved(run);
+      expect(answer.kind === "error" && answer.error.code).toBe("sign_in_needed");
+      expect(answer.kind === "error" && answer.error.message).toContain("owner@example.test");
+      // The approving account is not named back: it came from the browser.
+      expect(JSON.stringify(answer)).not.toContain(TEST_ACCOUNT_EMAIL);
+      expect(consoleRelay.registrations).toEqual([]);
+      expect(consoleRelay.signOuts()).toBe(1);
+      expect(record(secrets)).toBeNull();
+    }).pipe(Effect.scoped),
+  );
+
+  it.effect("asks to sign in to LibraOS first, before any browser opens", () =>
+    Effect.gen(function* () {
+      const { run, consoleRelay } = yield* machines({ signedIn: null });
+      const answer = yield* run("connect");
+      expect(answer.kind === "error" && answer.error.code).toBe("sign_in_needed");
+      expect(consoleRelay.requests.filter((line) => line.includes("/v1/device"))).toEqual([]);
+    }).pipe(Effect.scoped),
+  );
+
+  // Finding 4: the revocation record is kept before registering, and an unclear answer keeps it.
+  it.effect(
+    "keeps the record from before the registration, and revokes after an unclear answer",
+    () =>
+      Effect.gen(function* () {
+        const { run, consoleRelay, secrets } = yield* machines({});
+        // Registered at the Console, but the answer is lost.
+        consoleRelay.answerRegistration({ unexpected: true });
+        const answer = yield* connectApproved(run);
+        expect(answer.kind === "error" && answer.error.code).toBe("unreachable");
+        expect(consoleRelay.registrations).toHaveLength(1);
+        // The record outlived the registration, and the host was revoked through it.
+        expect(consoleRelay.hostRevoked()).toBe(true);
+        expect(record(secrets)).toBeNull();
+      }).pipe(Effect.scoped),
+  );
+
+  it.effect("an unreadable secret store is no answer, not 'nothing to revoke'", () =>
+    Effect.gen(function* () {
+      const { run, consoleRelay, secrets } = yield* machines({});
+      expect((yield* connectApproved(run)).kind).toBe("connected");
+      secrets.set("libraos-workspace-host-dev", new TextEncoder().encode("{not json"));
+      const answer = yield* run("disconnect");
+      expect(answer.kind).toBe("error");
+      expect(consoleRelay.hostRevoked()).toBe(false);
+      expect(secrets.has("libraos-workspace-host-dev")).toBe(true);
+    }).pipe(Effect.scoped),
+  );
+
+  // Finding 7: a reply that isn't a host grant never reaches the workspace.
   it.effect("hands nothing in when LibraOS answers a registration that isn't a host token", () =>
     Effect.gen(function* () {
       const { run, calls, consoleRelay, secrets } = yield* machines({});
       // A reply that reflects the sign-in's own token as the host's.
       consoleRelay.answerRegistration({ host_id: TEST_HOST_ID, host_token: TEST_SIGN_IN_TOKEN });
       const answer = yield* connectApproved(run);
-      expect(answer.kind === "error" && answer.error.message).toContain("unreadable");
       expect(JSON.stringify(answer)).not.toContain(TEST_SIGN_IN_TOKEN);
       expect(JSON.stringify(calls())).not.toContain(TEST_SIGN_IN_TOKEN);
       expect(consoleRelay.hostRevoked()).toBe(true);
-      expect(secrets.has("libraos-workspace-host-dev")).toBe(false);
+      expect(record(secrets)).toBeNull();
     }).pipe(Effect.scoped),
   );
 
+  // Finding 6.
   it.effect("refuses a pairing link for another host than the one registered", () =>
     Effect.gen(function* () {
       const { run } = yield* machines({ scenario: "other_host" });
@@ -600,21 +877,6 @@ describe("AgentdWorkspaceSessions machine", () => {
       expect(answer.kind === "error" && answer.error.message).toContain(
         "pairing link for another computer",
       );
-    }).pipe(Effect.scoped),
-  );
-
-  it.effect("keeps the way to revoke while LibraOS answers a sign-out it didn't do", () =>
-    Effect.gen(function* () {
-      const { run, consoleRelay, secrets } = yield* machines({});
-      expect((yield* connectApproved(run)).kind).toBe("connected");
-      consoleRelay.ignoreSignOuts(true);
-      const failed = yield* run("disconnect");
-      expect(failed.kind === "error" && failed.error.code).toBe("unreachable");
-      expect(consoleRelay.hostRevoked()).toBe(false);
-      expect(secrets.has("libraos-workspace-host-dev")).toBe(true);
-      consoleRelay.ignoreSignOuts(false);
-      expect((yield* run("disconnect")).kind).toBe("disconnected");
-      expect(consoleRelay.hostRevoked()).toBe(true);
     }).pipe(Effect.scoped),
   );
 
@@ -630,7 +892,7 @@ describe("AgentdWorkspaceSessions machine", () => {
       expect(answer.kind === "error" && answer.error.message).toContain("was disconnected");
       expect(consoleRelay.registrations).toEqual([]);
       expect(consoleRelay.signOuts()).toBe(1);
-      expect(secrets.has("libraos-workspace-host-dev")).toBe(false);
+      expect(record(secrets)).toBeNull();
     }).pipe(Effect.scoped),
   );
 
