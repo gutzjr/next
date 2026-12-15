@@ -86,7 +86,7 @@ export const ensureRemoteClientsAllowed = Effect.gen(function* () {
  * `POST {console}/v1/relay/hosts` with a device sign-in's access token: the Console answers the
  * host's id and its token, the token once. The caller keeps it; nothing here logs or stores it.
  */
-export const registerLibraosHost = Effect.fn("LibraosRelay.register")(function* (input: {
+const registerLibraosHost = Effect.fn("LibraosRelay.register")(function* (input: {
   readonly consoleUrl: string;
   /** The device sign-in's access token, used for this request only. */
   readonly accessToken: string;
