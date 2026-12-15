@@ -97,6 +97,8 @@ const state = vi.hoisted(() => ({
   setGitIdentity: vi.fn(),
   // Console's balance with its route block; null reads as no Console balance.
   credits: null as LibraosGatewayCredits | null,
+  creditsPending: false,
+  connectionPending: false,
   // The LibraOS key lacks the budget scope, so Console refused the credits read.
   missingScope: false,
   // More of the checkout's Git status: its local and unpushed changes.
@@ -263,11 +265,12 @@ vi.mock("~/lib/libraosGatewayState", () => ({
   openLibraosSignInPage: state.openSignInPage,
   useLibraosCredits: () => ({
     environmentId: null,
-    connected: state.credits !== null || state.missingScope,
+    connected: state.credits !== null || state.missingScope || state.creditsPending,
     data: state.credits,
     missingScope: state.missingScope,
     error: state.missingScope ? "no budget scope" : null,
-    isPending: false,
+    isPending: state.creditsPending,
+    isConnectionPending: state.connectionPending,
     refresh: () => {},
   }),
   useLibraosPlans: () => ({ environmentId: null, connected: false, data: null }),
@@ -362,6 +365,8 @@ function setup(
   state.draft = false;
   state.identity = { name: "Ada Lovelace", email: "ada@example.com" };
   state.credits = null;
+  state.creditsPending = false;
+  state.connectionPending = false;
   state.missingScope = false;
   state.git = {};
   state.cloudEstimates = {};
@@ -1194,23 +1199,50 @@ it("fills where and with what budget a task runs from Settings → Workers", asy
   }
 });
 
+const cloudSetupWithCredit = {
+  supported: true,
+  project: "acme/app",
+  balanceUsd: 20,
+  balanceText: null,
+  defaultBudget: null,
+  problem: null,
+};
+
+it.each(["connectionPending", "creditsPending"] as const)(
+  "waits before using the saved Cloud Workers preference while %s",
+  async (pending) => {
+    setup("feature/export", drafted, { agentdRunTasksOn: "cloud" });
+    state[pending] = true;
+    state.cloud = cloudSetupWithCredit;
+    await using _screen = await renderDialog();
+    const start = page.getByRole("button", { name: "Start", exact: true });
+    await expect.element(start).toBeDisabled();
+    await expect.element(page.getByText("Checking your LibraOS account…")).toBeVisible();
+    await page.getByRole("button", { name: "Edit" }).click();
+    const option = page.getByRole("checkbox", { name: "Run in the cloud" });
+    await expect.element(option).not.toBeChecked();
+    await option.click();
+    await expect.element(start).toBeEnabled();
+  },
+);
+
 it("starts on this machine for a LibraOS key without the budget scope, whatever Settings keeps", async () => {
-  setup("feature/export", true, { agentdRunTasksOn: "cloud" });
+  setup("feature/export", drafted, { agentdRunTasksOn: "cloud" });
   state.missingScope = true;
-  state.cloud = {
-    supported: true,
-    project: "acme/app",
-    balanceUsd: 20,
-    balanceText: null,
-    defaultBudget: null,
-    problem: null,
-  };
+  state.cloud = cloudSetupWithCredit;
+  state.start.mockResolvedValue(
+    AsyncResult.success({ id: "hof-local", started: true, note: null }),
+  );
   await using _screen = await renderDialog();
-  const option = page.getByRole("checkbox", { name: "Run in the cloud" });
-  await expect.element(option).not.toBeChecked();
-  // The person can still choose the cloud for this task.
-  await option.click();
-  await expect.element(option).toBeChecked();
+  await page.getByRole("button", { name: "Start", exact: true }).click();
+  await expect.element(page.getByRole("dialog")).not.toBeInTheDocument();
+  expect(state.start).toHaveBeenCalledExactlyOnceWith({
+    environmentId: threadRef.environmentId,
+    input: expect.objectContaining({ goal: drafted.goal, worker: "opencode" }),
+  });
+  const input = state.start.mock.calls[0]?.[0]?.input;
+  expect(input).not.toHaveProperty("cloud");
+  expect(input).not.toHaveProperty("where");
 });
 
 it("takes an Engine key whose balance is withheld as signed in to LibraOS", async () => {
@@ -1224,6 +1256,9 @@ it("takes an Engine key whose balance is withheld as signed in to LibraOS", asyn
     defaultBudget: null,
     problem: null,
   };
+  state.start.mockResolvedValue(
+    AsyncResult.success({ id: "hof-cloud", started: true, note: null }),
+  );
   await using _screen = await renderDialog();
   await page.getByRole("button", { name: "Edit" }).click();
   await page.getByRole("checkbox", { name: "Run in the cloud" }).click();
@@ -1236,7 +1271,11 @@ it("takes an Engine key whose balance is withheld as signed in to LibraOS", asyn
     )
     .not.toBeInTheDocument();
   await expect.element(page.getByText(/Available LibraOS credit/)).not.toBeInTheDocument();
-  await expect.element(page.getByRole("button", { name: "Start", exact: true })).toBeEnabled();
+  await page.getByRole("button", { name: "Start", exact: true }).click();
+  expect(state.start).toHaveBeenCalledExactlyOnceWith({
+    environmentId: threadRef.environmentId,
+    input: expect.objectContaining({ cloud: expect.objectContaining({ modelAccess: "libraos" }) }),
+  });
 });
 
 it("checks an unknown cloud outcome before retrying and can replace an earlier submission", async () => {

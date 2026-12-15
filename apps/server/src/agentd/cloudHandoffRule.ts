@@ -127,14 +127,15 @@ const make = Effect.gen(function* () {
 
   const forTurn: CloudHandoffRule["Service"]["forTurn"] = Effect.fn("CloudHandoffRule.forTurn")(
     function* ({ threadId, cwd }) {
-      const mode =
-        cwd === null
-          ? "local"
-          : handoffRuleMode(handoffRuleInput(yield* account(cwd), yield* signedInSetting()));
+      const setup = cwd === null ? null : yield* account(cwd);
+      const setting = cwd === null ? null : yield* signedInSetting();
+      const mode = handoffRuleMode(handoffRuleInput(setup, setting));
       const before = told.get(threadId);
       told.set(threadId, mode);
-      if (mode === "local" || cwd === null)
-        return before === "cloud" ? runTasksOnInstructions({ mode: "local-again" }) : undefined;
+      // A resumed provider thread can remember a cloud instruction from before Next restarted.
+      if (setting === "missing_scope" || (before === "cloud" && mode === "local"))
+        return runTasksOnInstructions({ mode: "local-again" });
+      if (mode === "local" || cwd === null) return undefined;
       const budget = yield* settings.getSettings.pipe(
         Effect.map((value) => value.agentdDefaultBudget),
         Effect.orElseSucceed(() => undefined),

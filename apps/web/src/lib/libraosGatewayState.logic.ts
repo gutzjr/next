@@ -5,17 +5,17 @@ import {
   type ServerProvider,
 } from "@t3tools/contracts";
 
-/**
- * Console refused a usage read because the connected key lacks the `budget` scope: the key still
- * serves models, it only can't read usage.
- */
-export function isMissingBudgetScope(failure: unknown): boolean {
-  return (
+import type { EnvironmentQueryView } from "../state/query";
+
+export function gatewayUsageQuery<A, E>(query: EnvironmentQueryView<A, E>) {
+  const { failure } = query;
+  const missingScope =
     typeof failure === "object" &&
     failure !== null &&
     "reason" in failure &&
-    failure.reason === "missing_scope"
-  );
+    failure.reason === "missing_scope";
+  // A failed query can carry the last successful read, possibly from a different key.
+  return { ...query, missingScope, data: missingScope ? null : query.data };
 }
 
 /** A key the Gateway refuses cannot pay for a worker, though it is still stored. */

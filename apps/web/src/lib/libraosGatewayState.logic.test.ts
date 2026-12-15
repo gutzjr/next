@@ -2,8 +2,8 @@ import { ProviderInstanceId, type LibraosGatewaySignIn } from "@t3tools/contract
 import { describe, expect, it } from "vite-plus/test";
 
 import {
+  gatewayUsageQuery,
   isLibraosGatewayUsable,
-  isMissingBudgetScope,
   libraosGatewayAgentsChecked,
   libraosSignInView,
 } from "./libraosGatewayState.logic";
@@ -20,12 +20,31 @@ describe("isLibraosGatewayUsable", () => {
   });
 });
 
-describe("isMissingBudgetScope", () => {
-  it("is only Console's missing_scope refusal of a usage read", () => {
-    expect(isMissingBudgetScope({ message: "x", reason: "missing_scope" })).toBe(true);
-    expect(isMissingBudgetScope({ message: "x", reason: "relay_not_allowed" })).toBe(false);
-    expect(isMissingBudgetScope({ message: "x" })).toBe(false);
-    expect(isMissingBudgetScope(null)).toBe(false);
+describe("gatewayUsageQuery", () => {
+  const query = {
+    data: { availableUsd: 42 },
+    dataUpdatedAt: 1,
+    error: "refused",
+    isPending: false,
+    isSuccess: false,
+    refresh: () => {},
+  };
+
+  it("hides the previous successful read when Console now refuses the budget scope", () => {
+    expect(gatewayUsageQuery({ ...query, failure: { reason: "missing_scope" } })).toMatchObject({
+      data: null,
+      error: "refused",
+      missingScope: true,
+    });
+  });
+
+  it("keeps the previous successful read for other failures", () => {
+    for (const failure of [null, { reason: "relay_not_allowed" }, { message: "unavailable" }]) {
+      expect(gatewayUsageQuery({ ...query, failure })).toMatchObject({
+        data: query.data,
+        missingScope: false,
+      });
+    }
   });
 });
 

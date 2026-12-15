@@ -7,6 +7,7 @@ import {
 } from "@t3tools/contracts";
 import * as Effect from "effect/Effect";
 import * as Layer from "effect/Layer";
+import * as TestClock from "effect/testing/TestClock";
 
 import * as LibraosGateway from "../gateway/LibraosGateway.ts";
 import * as ServerSettings from "../serverSettings.ts";
@@ -138,15 +139,22 @@ it.effect("keeps today's text for a thread with no checkout", () =>
   }).pipe(Effect.provide(layerFor())),
 );
 
-it.effect(
-  "keeps tasks here for a signed-in key without the budget scope, not for another failure",
-  () =>
-    Effect.gen(function* () {
+it.effect("keeps a resumed thread local when the key no longer has the budget scope", () =>
+  Effect.gen(function* () {
+    const turn = { threadId: ThreadId.make("thread:s1"), cwd: "/a" };
+    const forTurn = Effect.gen(function* () {
       const rule = yield* CloudHandoffRule;
-      world.signedIn = "missing_scope";
-      assert.isUndefined(yield* rule.forTurn({ threadId: ThreadId.make("thread:s1"), cwd: "/a" }));
-      world.signedIn = "auto";
-    }).pipe(Effect.provide(layerFor())),
+      return yield* rule.forTurn(turn);
+    });
+    world.signedIn = "auto";
+    assert.include(yield* forTurn.pipe(Effect.provide(layerFor())), "where=auto");
+    // The provider still has the earlier turn after Next restarted and lost its in-memory state.
+    world.signedIn = "missing_scope";
+    const resumed = yield* forTurn.pipe(Effect.provide(layerFor()));
+    world.signedIn = "auto";
+    assert.include(resumed, "earlier hand-off notes no longer apply");
+    assert.notInclude(resumed, "where=auto");
+  }),
 );
 
 it.effect("still hands off when the signed-in read fails for another reason", () =>
@@ -165,16 +173,18 @@ it.effect("reads the signed-in setting again at once after the key changes or is
   Effect.gen(function* () {
     const rule = yield* CloudHandoffRule;
     world.signedIn = "auto";
-    const app = (n: string) => ({ threadId: ThreadId.make(`thread:k${n}`), cwd: "/k" });
-    assert.include(yield* rule.forTurn(app("1")), "where=auto");
+    const turn = { threadId: ThreadId.make("thread:k"), cwd: "/k" };
+    assert.include(yield* rule.forTurn(turn), "where=auto");
     // Replaced with a key without the budget scope, inside the cache window.
     world.signedIn = "missing_scope";
     world.keyRevision += 1;
-    assert.isUndefined(yield* rule.forTurn(app("2")));
+    const local = yield* rule.forTurn(turn);
+    assert.include(local, "This machine");
+    assert.notInclude(local, "where=auto");
     // Signed out: no key, so the rule is as before any sign-in.
     world.signedIn = "signed_out";
     world.keyRevision += 1;
-    assert.include(yield* rule.forTurn(app("3")), "where=auto");
+    assert.include(yield* rule.forTurn(turn), "where=auto");
     world.signedIn = "auto";
   }).pipe(Effect.provide(layerFor())),
 );
@@ -188,10 +198,15 @@ it.effect("keeps the same key's setting for the cache window", () =>
       "where=auto",
     );
     world.signedIn = "missing_scope";
+    yield* TestClock.adjust("29 seconds");
     assert.include(
       yield* rule.forTurn({ threadId: ThreadId.make("thread:t2"), cwd: "/t" }),
       "where=auto",
     );
+    yield* TestClock.adjust("1 second");
+    const local = yield* rule.forTurn({ threadId: ThreadId.make("thread:t3"), cwd: "/t" });
     world.signedIn = "auto";
+    assert.include(local, "This machine");
+    assert.notInclude(local, "where=auto");
   }).pipe(Effect.provide(layerFor())),
 );

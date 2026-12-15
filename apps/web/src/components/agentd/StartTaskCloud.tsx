@@ -132,11 +132,15 @@ export function useStartTaskCloud(
       : [];
   const [chosenWorkspace, chooseWorkspace] = useState<string | null>(null);
   const workspace = workspaces.find((entry) => entry.name === chosenWorkspace) ?? null;
-  const where =
+  const selectedWhere =
     workspace !== null
       ? "local"
       : (chosenWhere ??
         defaultTaskWhere(routing.mode, workerDefaults.runTasksOn, undefined, routing.missingScope));
+  const checkingPlacement =
+    routing.checkingCredits &&
+    (selectedWhere === "auto" || (selectedWhere === "cloud" && chosenWhere === null));
+  const where = checkingPlacement ? "local" : selectedWhere;
   const auto = routing.mode === "routing" && where === "auto";
   const requested = where === "cloud";
   const setWhere = (next: TaskWhere) => {
@@ -411,6 +415,7 @@ export function useStartTaskCloud(
     enabled,
     waiting,
     signedIn,
+    checkingPlacement,
     checkingBalance,
     github,
     githubProblem,

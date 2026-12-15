@@ -465,6 +465,7 @@ describe("Console usage limit resets", () => {
 
   it("reads a use, and each refusal as its code", () => {
     expect(readPlanResetUseAnswer(200, { windows: [] })).toEqual({ used: true });
+    expect(readPlanResetUseAnswer(200, {})).toEqual({ used: true });
     for (const code of ["used", "expired", "revoked", "nothing_to_reset", "month_used_up"]) {
       expect(readPlanResetUseAnswer(409, { error: { type: code, message: "No." } })).toEqual({
         refused: code,

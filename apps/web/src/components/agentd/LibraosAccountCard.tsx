@@ -227,7 +227,7 @@ export function LibraosAccountCard({
       {overageOwner === null ? null : (
         <PlanOverageSwitch environmentId={environmentId} credits={overageOwner} />
       )}
-      {connection.kind === "connected" ? (
+      {connection.kind === "connected" && !credits.missingScope ? (
         <LibraosPlanResets
           environmentId={environmentId}
           hasPlan={credits.data !== null && credits.data.plan !== null}

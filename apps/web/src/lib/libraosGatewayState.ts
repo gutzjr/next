@@ -30,8 +30,8 @@ import { serverEnvironment } from "../state/server";
 import { useAtomCommand } from "../state/use-atom-command";
 import { agentdEnvironment } from "./agentdState";
 import {
+  gatewayUsageQuery,
   isLibraosGatewayUsable,
-  isMissingBudgetScope,
   libraosGatewayAgentsChecked,
   type LibraosSignInAttempt,
   libraosSignInView,
@@ -131,6 +131,7 @@ const refreshStatus = (
     registry.refresh(credits({ environmentId: target.environmentId, input: {} }));
     registry.refresh(plans({ environmentId: target.environmentId, input: {} }));
     registry.refresh(planResets({ environmentId: target.environmentId, input: {} }));
+    registry.refresh(teamUsage({ environmentId: target.environmentId, input: {} }));
   });
 
 // A reset moves the plan's windows, which the balance carries, and the grant into History.
@@ -281,7 +282,12 @@ export function useLibraosCredits(target?: EnvironmentId | null) {
       registry.refresh(credits({ environmentId, input: {} })),
     );
   }, [connected, environmentId, registry]);
-  return { environmentId, connected, missingScope: isMissingBudgetScope(query.failure), ...query };
+  return {
+    environmentId,
+    connected,
+    isConnectionPending: gateway.isPending,
+    ...gatewayUsageQuery(query),
+  };
 }
 
 /**
@@ -304,7 +310,7 @@ export function useLibraosPlans(target?: EnvironmentId | null) {
       registry.refresh(plans({ environmentId, input: {} })),
     );
   }, [connected, environmentId, registry]);
-  return { environmentId, connected, missingScope: isMissingBudgetScope(query.failure), ...query };
+  return { environmentId, connected, ...gatewayUsageQuery(query) };
 }
 
 /**
@@ -319,7 +325,7 @@ export function useLibraosPlanResets(target?: EnvironmentId | null) {
     connected && environmentId !== null ? planResets({ environmentId, input: {} }) : null,
     useMessages(),
   );
-  return { environmentId, connected, ...query };
+  return { environmentId, connected, ...gatewayUsageQuery(query) };
 }
 
 /**
@@ -342,7 +348,7 @@ export function useLibraosTeamUsage(target?: EnvironmentId | null) {
       registry.refresh(teamUsage({ environmentId, input: {} })),
     );
   }, [connected, environmentId, registry]);
-  return { environmentId, connected, missingScope: isMissingBudgetScope(query.failure), ...query };
+  return { environmentId, connected, ...gatewayUsageQuery(query) };
 }
 
 /**
