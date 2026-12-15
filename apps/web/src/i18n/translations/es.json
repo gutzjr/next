@@ -12095,6 +12095,7 @@
   ],
   "12d688acc4f1ab45": "Sesión de LibraOS cerrada",
   "db904a276d83f6c0": "No se pudo cerrar la sesión de LibraOS",
+  "5e616378a03aae32": "Esta clave de LibraOS no puede leer el uso. Cierra sesión y vuelve a iniciarla, o conecta una clave con el ámbito budget.",
   "6299380f954608f7": "No se pudo acceder a este entorno. Vuelve a intentarlo.",
   "697606d455431465": "Este enlace de inicio de sesión está incompleto",
   "f3232d0fa98c4014": "Cierra esta página y vuelve a iniciar sesión desde tu agente.",

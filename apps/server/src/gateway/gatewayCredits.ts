@@ -167,21 +167,6 @@ function parseCredits(body: unknown, origin: string): LibraosGatewayCredits | nu
   };
 }
 
-export type CreditsAnswer =
-  | { readonly credits: LibraosGatewayCredits | null }
-  | { readonly refusal: string };
-
-export function readCreditsAnswer(
-  status: number,
-  body: unknown,
-  origin: string = LIBRAOS_CLOUD_ORIGIN,
-): CreditsAnswer {
-  if (status >= 200 && status < 300) return { credits: parseCredits(body, origin) };
-  if (status === 404 || status === 501) return { credits: null };
-  return { refusal: cloudRefusal(status, body, "read the balance") };
-}
-
-/** PATCH /v1/account/settings: a team member's 403 says the owner decides. */
 // Console's refusal code: `error.code` (missing_scope), else `error.type` (owner_only).
 function refusalCode(body: unknown): string | null {
   if (!isRecord(body)) return null;
@@ -190,6 +175,40 @@ function refusalCode(body: unknown): string | null {
   return typeof code === "string" && /^[\w.-]{1,64}$/.test(code) ? code : null;
 }
 
+/** A usage read refused; `missingScope`: the key lacks the `budget` scope every usage read needs. */
+export interface UsageRefusal {
+  readonly refusal: string;
+  readonly missingScope?: true;
+}
+
+const MISSING_BUDGET_SCOPE =
+  "This LibraOS key can't read usage. Sign out and sign in again, or connect a key that has the budget scope.";
+
+/** Console's 403 missing_scope for the `budget` scope (an answer naming no scope is taken as it). */
+function missingBudgetScope(status: number, body: unknown): UsageRefusal | null {
+  if (status !== 403 || refusalCode(body) !== "missing_scope") return null;
+  const error = isRecord(body) && isRecord(body.error) ? body.error : body;
+  const scope = isRecord(error) ? error.scope : undefined;
+  return scope === undefined || scope === "budget"
+    ? { refusal: MISSING_BUDGET_SCOPE, missingScope: true }
+    : null;
+}
+
+export type CreditsAnswer = { readonly credits: LibraosGatewayCredits | null } | UsageRefusal;
+
+export function readCreditsAnswer(
+  status: number,
+  body: unknown,
+  origin: string = LIBRAOS_CLOUD_ORIGIN,
+): CreditsAnswer {
+  if (status >= 200 && status < 300) return { credits: parseCredits(body, origin) };
+  if (status === 404 || status === 501) return { credits: null };
+  return (
+    missingBudgetScope(status, body) ?? { refusal: cloudRefusal(status, body, "read the balance") }
+  );
+}
+
+/** PATCH /v1/account/settings: a team member's 403 says the owner decides. */
 export function readCloudRouteAnswer(status: number, body: unknown): { readonly refusal?: string } {
   if (status >= 200 && status < 300) return {};
   if (status === 403) {
@@ -317,9 +336,7 @@ function parsePlans(body: unknown, origin: string): LibraosGatewayPlans | null {
   };
 }
 
-export type PlansAnswer =
-  | { readonly plans: LibraosGatewayPlans | null }
-  | { readonly refusal: string };
+export type PlansAnswer = { readonly plans: LibraosGatewayPlans | null } | UsageRefusal;
 
 export function readPlansAnswer(
   status: number,
@@ -328,7 +345,9 @@ export function readPlansAnswer(
 ): PlansAnswer {
   if (status >= 200 && status < 300) return { plans: parsePlans(body, origin) };
   if (status === 404 || status === 501) return { plans: null };
-  return { refusal: cloudRefusal(status, body, "read the plans") };
+  return (
+    missingBudgetScope(status, body) ?? { refusal: cloudRefusal(status, body, "read the plans") }
+  );
 }
 
 const isTime = (value: unknown): value is string =>
@@ -364,15 +383,17 @@ function parsePlanResets(body: unknown): LibraosPlanResets | null {
   };
 }
 
-export type PlanResetsAnswer =
-  | { readonly resets: LibraosPlanResets | null }
-  | { readonly refusal: string };
+export type PlanResetsAnswer = { readonly resets: LibraosPlanResets | null } | UsageRefusal;
 
 /** GET /v1/plan/resets: a Console from before resets answers 404, and the app shows none. */
 export function readPlanResetsAnswer(status: number, body: unknown): PlanResetsAnswer {
   if (status >= 200 && status < 300) return { resets: parsePlanResets(body) };
   if (status === 404 || status === 501) return { resets: null };
-  return { refusal: cloudRefusal(status, body, "read the usage limit resets") };
+  return (
+    missingBudgetScope(status, body) ?? {
+      refusal: cloudRefusal(status, body, "read the usage limit resets"),
+    }
+  );
 }
 
 function parseTeamMember(value: unknown): LibraosTeamMemberUsage | null {
@@ -392,13 +413,12 @@ function parseTeamMember(value: unknown): LibraosTeamMemberUsage | null {
   };
 }
 
-export type TeamUsageAnswer =
-  | { readonly team: LibraosTeamUsage | null }
-  | { readonly refusal: string };
+export type TeamUsageAnswer = { readonly team: LibraosTeamUsage | null } | UsageRefusal;
 
 /**
  * GET /v1/plan/members: a Console from before it answers 404, and a team member's key 403
- * owner_only, as the team's use is its owner's to see. Both show nothing.
+ * owner_only, as the team's use is its owner's to see. Both show nothing. A key without the
+ * `budget` scope (403 missing_scope) is no sign of a member: it fails as such.
  */
 export function readTeamUsageAnswer(status: number, body: unknown): TeamUsageAnswer {
   if (status >= 200 && status < 300) {
@@ -413,7 +433,11 @@ export function readTeamUsageAnswer(status: number, body: unknown): TeamUsageAns
   }
   if (status === 404 || status === 501) return { team: null };
   if (status === 403 && refusalCode(body) === "owner_only") return { team: null };
-  return { refusal: cloudRefusal(status, body, "read your team's use") };
+  return (
+    missingBudgetScope(status, body) ?? {
+      refusal: cloudRefusal(status, body, "read your team's use"),
+    }
+  );
 }
 
 const RESET_REFUSALS: ReadonlyArray<LibraosPlanResetRefusal> = [

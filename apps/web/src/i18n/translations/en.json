@@ -11933,6 +11933,7 @@
   ],
   "12d688acc4f1ab45": "Signed out of LibraOS",
   "db904a276d83f6c0": "Could not sign out of LibraOS",
+  "5e616378a03aae32": "This LibraOS key can't read usage. Sign out and sign in again, or connect a key that has the budget scope.",
   "6299380f954608f7": "Could not reach this environment. Try again.",
   "697606d455431465": "This sign-in link is incomplete",
   "f3232d0fa98c4014": "Close this page and start the sign-in again from your agent.",

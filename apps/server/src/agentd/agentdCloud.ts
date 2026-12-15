@@ -371,6 +371,8 @@ function readBalance(stdout: string) {
   );
   return {
     ...emptySetup,
+    // Read with the key: a null balance here is Console's to withhold, not a missing sign-in.
+    ...(details._tag === "Some" ? { accountRead: true } : {}),
     balanceUsd,
     plan: details._tag === "Some" ? planUsage(details.value.plan) : null,
     routeSetting: details._tag === "Some" ? routeSettingOf(details.value.route) : null,

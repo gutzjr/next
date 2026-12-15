@@ -465,6 +465,7 @@ describe("Console usage limit resets", () => {
 
   it("reads a use, and each refusal as its code", () => {
     expect(readPlanResetUseAnswer(200, { windows: [] })).toEqual({ used: true });
+    expect(readPlanResetUseAnswer(200, {})).toEqual({ used: true });
     for (const code of ["used", "expired", "revoked", "nothing_to_reset", "month_used_up"]) {
       expect(readPlanResetUseAnswer(409, { error: { type: code, message: "No." } })).toEqual({
         refused: code,
@@ -545,5 +546,40 @@ describe("Console team usage answer", () => {
     expect(readTeamUsageAnswer(403, ownerOnly)).toEqual({ team: null });
     expect(readTeamUsageAnswer(404, null)).toEqual({ team: null });
     expect(readTeamUsageAnswer(500, null)).toHaveProperty("refusal");
+  });
+});
+
+describe("a key without the budget scope", () => {
+  const missingScope = {
+    error: {
+      type: "missing_scope",
+      code: "missing_scope",
+      scope: "budget",
+      message: "This key lacks the budget scope.",
+    },
+  };
+
+  it("fails every usage read as such, and Team does not take it for a member's key", () => {
+    for (const read of [
+      readCreditsAnswer(403, missingScope, ORIGIN),
+      readPlansAnswer(403, missingScope, ORIGIN),
+      readPlanResetsAnswer(403, missingScope),
+      readTeamUsageAnswer(403, missingScope),
+    ]) {
+      expect(read).toEqual({
+        refusal: expect.stringContaining("can't read usage"),
+        missingScope: true,
+      });
+    }
+  });
+
+  it("leaves another scope or another 403 as before", () => {
+    const otherScope = { error: { code: "missing_scope", scope: "workers", message: "No." } };
+    expect(readCreditsAnswer(403, otherScope, ORIGIN)).toEqual({
+      refusal: "LibraOS could not read the balance: No.",
+    });
+    expect(readCreditsAnswer(403, { error: { code: "forbidden" } }, ORIGIN)).not.toHaveProperty(
+      "missingScope",
+    );
   });
 });

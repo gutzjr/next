@@ -376,8 +376,12 @@ it.effect("connect keeps the key for agentd and the agents; disconnect removes i
       "libraos-gateway-key",
     );
 
+    const before = yield* gateway.keyRevision;
     const connected = yield* gateway.connect(`  ${GOOD_KEY}\n`);
     assert.isTrue(connected.connected);
+    // A cached read of the old key (the chat's handoff rule) sees the key changed.
+    const afterConnect = yield* gateway.keyRevision;
+    assert.notStrictEqual(afterConnect, before);
     assert.deepStrictEqual(
       connected.models.map((model) => model.id),
       ["anthropic/claude-opus-5-5", "openai/gpt-5.5"],
@@ -428,6 +432,7 @@ it.effect("connect keeps the key for agentd and the agents; disconnect removes i
     });
 
     const disconnected = yield* gateway.disconnect;
+    assert.notStrictEqual(yield* gateway.keyRevision, afterConnect);
     assert.deepStrictEqual(disconnected, {
       connected: false,
       models: [],
@@ -1325,6 +1330,26 @@ it.effect("a Console without the balance endpoint or without credits answers no 
       }).pipe(Effect.provide(layer));
     }
   }),
+);
+
+it.effect(
+  "a key without the budget scope fails credits with missing_scope and stays usable",
+  () => {
+    const { layer } = setup({
+      credits: {
+        status: 403,
+        body: { error: { type: "missing_scope", code: "missing_scope", scope: "budget" } },
+      },
+    });
+    return Effect.gen(function* () {
+      const gateway = yield* LibraosGateway.LibraosGateway;
+      yield* gateway.connect(GOOD_KEY);
+      const error = yield* Effect.flip(gateway.credits);
+      assert.strictEqual(error.reason, "missing_scope");
+      assert.include(error.message, "can't read usage");
+      assert.isNull((yield* gateway.status).refusal);
+    }).pipe(Effect.provide(layer));
+  },
 );
 
 it.effect("a key Console refuses fails credits with Console's message", () => {
