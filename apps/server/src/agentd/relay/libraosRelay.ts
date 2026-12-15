@@ -11,6 +11,7 @@ import {
 } from "../../cloud/config.ts";
 import * as ManagedLimits from "../../policy/managedLimits.ts";
 import * as ManagedPolicy from "../../policy/ManagedPolicy.ts";
+import { retryConsoleRateLimit } from "../consoleRateLimit.ts";
 import { parseRelayUrl, relayEndpoint, relayErrorCode } from "./relayApi.ts";
 import {
   LIBRAOS_RELAY_TOKEN_SECRET,
@@ -97,6 +98,8 @@ export const turnOnLibraosRelay = Effect.fn("LibraosRelay.turnOn")(function* (in
   readonly environmentId: string;
   /** The SPKI PEM of the key this server signs agent-activity proofs with. */
   readonly environmentKey: string;
+  /** Automatic registration respects the local Off preference even while retrying. */
+  readonly automatic?: boolean;
 }) {
   yield* ensureRemoteClientsAllowed;
   const relayUrl = parseRelayUrl(input.consoleUrl);
@@ -121,21 +124,32 @@ export const turnOnLibraosRelay = Effect.fn("LibraosRelay.turnOn")(function* (in
       environment_key: input.environmentKey,
     }),
   );
-  const answer = yield* http.execute(request).pipe(
+  const send = http.execute(request).pipe(
     // The token must not follow a redirect elsewhere.
     Effect.provideService(FetchHttpClient.RequestInit, { redirect: "error" }),
     Effect.provideService(HttpClient.TracerPropagationEnabled, false),
-    Effect.timeout(REGISTER_TIMEOUT),
     Effect.flatMap((response) =>
       response.json.pipe(
         Effect.orElseSucceed((): unknown => undefined),
-        Effect.map((body) => ({ status: response.status, body })),
+        Effect.map((body) => ({
+          status: response.status,
+          retryAfter: response.headers["retry-after"],
+          body,
+        })),
       ),
     ),
+    Effect.timeout(REGISTER_TIMEOUT),
     Effect.catch(() =>
       fail("Couldn't reach LibraOS to turn on remote access. Check your connection."),
     ),
   );
+  const checkRegistration = Effect.gen(function* () {
+    if (input.automatic && (yield* relayTurnedOff(input.stateDir))) {
+      return yield* fail("Remote access is turned off on this computer.");
+    }
+    yield* ensureNoOtherRelay(input.stateDir);
+  });
+  const answer = yield* retryConsoleRateLimit(checkRegistration.pipe(Effect.andThen(send)));
   if (answer.status === 403 && relayErrorCode(answer.body) === "relay_not_allowed") {
     return yield* fail(LIBRAOS_RELAY_NOT_ALLOWED_MESSAGE, true);
   }
@@ -159,6 +173,19 @@ export const turnOnLibraosRelay = Effect.fn("LibraosRelay.turnOn")(function* (in
     return yield* fail("LibraOS answered with an unreadable relay registration.");
   }
 
+  return yield* persistLibraosRelay(input, hostId, hostToken).pipe(Effect.uninterruptible);
+});
+
+// Sign-out waits for a local write already in progress before deleting the relay settings.
+const persistLibraosRelay = Effect.fn("LibraosRelay.persist")(function* (
+  input: { readonly stateDir: string; readonly consoleUrl: string; readonly automatic?: boolean },
+  hostId: string,
+  hostToken: string,
+) {
+  yield* ensureNoOtherRelay(input.stateDir);
+  if (input.automatic && (yield* relayTurnedOff(input.stateDir))) {
+    return yield* fail("Remote access is turned off on this computer.");
+  }
   const secrets = yield* ServerSecretStore.ServerSecretStore;
   yield* secrets
     .set(LIBRAOS_RELAY_TOKEN_SECRET, new TextEncoder().encode(hostToken))
@@ -187,11 +214,13 @@ export const turnOnLibraosRelay = Effect.fn("LibraosRelay.turnOn")(function* (in
     Effect.catch(() => Effect.logWarning("LibraOS relay: could not set up phone notifications")),
   );
   // Turning it on is the person's choice too: an earlier "off" no longer holds.
-  yield* Effect.tryPromise({
-    try: () => writeRelayPreferences(input.stateDir, { off: false }),
-    catch: () =>
-      new LibraosRelayError({ message: "Could not save the relay settings.", notAllowed: false }),
-  });
+  if (!input.automatic) {
+    yield* Effect.tryPromise({
+      try: () => writeRelayPreferences(input.stateDir, { off: false }),
+      catch: () =>
+        new LibraosRelayError({ message: "Could not save the relay settings.", notAllowed: false }),
+    });
+  }
   return { hostId };
 });
 

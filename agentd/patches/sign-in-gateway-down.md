@@ -12,6 +12,14 @@ server adds the Gateway agents for every provider, and the person does not need 
 in again. A refused key (401/403) still fails the sign-in and revokes the key. A pasted key still
 has to be checked at the Gateway before it is kept.
 
+The server checks the key revision again before using a model response. Signing out or changing
+keys can proceed while a model request waits. Replacing a key still restarts the Gateway Claude
+agent, including when the new key's models are unknown. The next turn launches with the new key.
+
+Console can rate-limit registering this computer for remote access or revoking an unused Cloud
+Workers key. Those operations retry in the background on sign-in with up to three retries and
+honor `Retry-After` up to 30 seconds per wait. Signing out or shutting down cancels the retries.
+
 `LIBRAOS_DEV_CONSOLE_ORIGIN` moved the Console only. A development sign-in therefore sent its test
 key to `https://api.libraos.com`, which refused it, so the sign-in always failed. A run from source
 now also reads `LIBRAOS_DEV_GATEWAY_ORIGIN`, and the Vite dev server reads

@@ -71,6 +71,11 @@ The relay is the same one as in production, so pairing and end-to-end encryption
    them. If the Gateway does not answer, signing in still works: Settings says the Gateway did not
    answer, and the Gateway agents appear once it does.
 
+   For an isolated sign-in test, start Next with `--home-dir` pointing at scratch state and use a
+   scratch user home. Point both `AGENTD_ROOT` and `LIBRAOS_CORE_ROOT` at the same scratch Engine
+   directory. Sign-in invokes `libraos-engine init`, which can update shell and agent client
+   settings in the user home as well as files under the Engine root.
+
 4. **Turn on remote access** with **Settings → Phone → Turn on remote access**. The browser opens
    `http://localhost:8080/device?user_code=…`. After you approve the code, the computer registers with
    the local Console. `relay.json` in the dev state directory then names `http://localhost:8080`, and

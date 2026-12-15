@@ -91,8 +91,19 @@ interface CloudRequest {
   readonly body: string;
 }
 
-/** What Cloud answers each /v1/device/token poll, in turn; the last one repeats. */
-type TokenScript = Array<{ readonly status: number; readonly body: unknown }>;
+/** What Console answers in turn; the last response repeats. */
+type ConsoleScript = Array<{
+  readonly status: number;
+  readonly body: unknown;
+  readonly headers?: HeadersInit;
+}>;
+
+const nextResponse = (script: ConsoleScript) => {
+  const next = script.length > 1 ? script.shift()! : script[0]!;
+  return next.status === 204
+    ? new Response(null, { status: next.status })
+    : Response.json(next.body, { status: next.status, headers: next.headers });
+};
 
 const pending = { status: 400, body: { error: "authorization_pending" } };
 const granted = {
@@ -112,7 +123,7 @@ function setup(
     readonly found?: ReadonlyArray<string>;
     /** Settings never ready, so the startup refresh and backfill wait for the test to run them. */
     readonly holdStartup?: boolean;
-    readonly tokenScript?: TokenScript;
+    readonly tokenScript?: ConsoleScript;
     readonly createdKey?: string;
     /** What Console answers GET /v1/credits and POST /v1/credits/checkout; 404 when absent. */
     readonly credits?: { readonly status: number; readonly body: unknown };
@@ -129,6 +140,8 @@ function setup(
     readonly cloudKey?: { readonly status: number; readonly body: unknown };
     /** What Console answers POST /v1/relay/hosts; 404 when absent. */
     readonly relayHost?: { readonly status: number; readonly body: unknown };
+    readonly relayScript?: ConsoleScript;
+    readonly cloudDeleteScript?: ConsoleScript;
     /** The administrator's managed policy; unmanaged when absent. */
     readonly policy?: ManagedPolicyDocument;
     /** What agentd says of Cloud Workers; by default LibraOS's Job API with no key set up. */
@@ -141,6 +154,7 @@ function setup(
     readonly env?: Record<string, string>;
     /** Runs after each provider instance the gateway adds or replaces. */
     readonly onUpsert?: (instanceId: string) => Effect.Effect<unknown>;
+    readonly beforeModels?: (key: string | undefined) => Effect.Effect<unknown>;
     /** Where the fake Console answers; LibraOS's own when absent. */
     readonly consoleOrigin?: string;
   } = {},
@@ -162,10 +176,21 @@ function setup(
   const tokenScript = options.tokenScript ?? [granted];
   const cloud: CloudRequest[] = [];
   const secrets = new Map<string, Uint8Array>();
+  const relayEnabled = Deferred.makeUnsafe<void>();
+  const relayLimited = Deferred.makeUnsafe<void>();
+  const cloudDeleteLimited = Deferred.makeUnsafe<void>();
+  const cloudKeyRevoked = Deferred.makeUnsafe<void>();
   const runs: Array<{ readonly command: string; readonly args: ReadonlyArray<string> }> = [];
   const secretStore = ServerSecretStore.ServerSecretStore.of({
     get: (name) => Effect.sync(() => Option.fromUndefinedOr(secrets.get(name))),
-    set: (name, value) => Effect.sync(() => void secrets.set(name, value)),
+    set: (name, value) =>
+      Effect.sync(() => void secrets.set(name, value)).pipe(
+        Effect.tap(() =>
+          name === "cloud-publish-agent-activity"
+            ? Deferred.succeed(relayEnabled, undefined)
+            : Effect.void,
+        ),
+      ),
     remove: (name) => Effect.sync(() => void secrets.delete(name)),
     create: (name, value) => Effect.sync(() => void secrets.set(name, value)),
     getOrCreateRandom: () => Effect.die("unused"),
@@ -201,8 +226,7 @@ function setup(
       });
     }
     if (url.pathname === "/v1/device/token") {
-      const next = tokenScript.length > 1 ? tokenScript.shift()! : tokenScript[0]!;
-      return Response.json(next.body, { status: next.status });
+      return nextResponse(tokenScript);
     }
     if (url.pathname === "/v1/gateway-keys" && method === "POST") {
       return Response.json(
@@ -216,11 +240,12 @@ function setup(
     if (url.pathname === "/v1/cloud-keys" && method === "POST" && cloudKeys.answer) {
       return Response.json(cloudKeys.answer.body, { status: cloudKeys.answer.status });
     }
-    if (url.pathname === "/v1/relay/hosts" && method === "POST" && options.relayHost) {
-      return Response.json(options.relayHost.body, { status: options.relayHost.status });
+    if (url.pathname === "/v1/relay/hosts" && method === "POST") {
+      if (options.relayScript) return nextResponse(options.relayScript);
+      if (options.relayHost) return nextResponse([options.relayHost]);
     }
     if (url.pathname === "/v1/cloud-keys/ck_1" && method === "DELETE") {
-      return new Response(null, { status: 204 });
+      return nextResponse(options.cloudDeleteScript ?? [{ status: 204, body: null }]);
     }
     const billing =
       url.pathname === "/v1/credits" && method === "GET"
@@ -242,11 +267,27 @@ function setup(
     return Response.json({ error: "not_found" }, { status: 404 });
   };
   const http = HttpClient.make((request) =>
-    Effect.suspend(() => {
+    Effect.gen(function* () {
       const url = new URL(request.url);
       origins.push(url.origin);
-      if (url.origin !== consoleOrigin && gatewayState.now === "hang") return Effect.never;
-      return Effect.succeed(answer(request, url));
+      if (url.origin !== consoleOrigin) {
+        yield* (
+          options.beforeModels?.(request.headers.authorization?.replace("Bearer ", "")) ??
+          Effect.void
+        );
+        if (gatewayState.now === "hang") return yield* Effect.never;
+      }
+      const response = answer(request, url);
+      if (url.pathname === "/v1/relay/hosts" && response.status === 429) {
+        yield* Deferred.succeed(relayLimited, undefined);
+      }
+      if (url.pathname === "/v1/cloud-keys/ck_1") {
+        yield* Deferred.succeed(
+          response.status === 429 ? cloudDeleteLimited : cloudKeyRevoked,
+          undefined,
+        );
+      }
+      return response;
     }),
   );
   const answer = (request: HttpClientRequest.HttpClientRequest, url: URL) => {
@@ -365,6 +406,10 @@ function setup(
     installs,
     logs,
     origins,
+    relayEnabled,
+    relayLimited,
+    cloudDeleteLimited,
+    cloudKeyRevoked,
     layer,
   };
 }
@@ -978,7 +1023,10 @@ it.effect("a sign-in the Gateway does not answer stands, and its agents come whe
   Effect.gen(function* () {
     for (const outage of ["down", "hang"] as const) {
       const piAdded = Deferred.makeUnsafe<void>();
+      const requests = yield* Queue.unbounded<void>();
       const { gatewayState, secrets, cloud, layer } = setup({
+        holdStartup: true,
+        beforeModels: () => Queue.offer(requests, undefined),
         onUpsert: (instanceId) =>
           instanceId === GATEWAY_INSTANCE_IDS.pi
             ? Deferred.succeed(piAdded, undefined)
@@ -991,6 +1039,7 @@ it.effect("a sign-in the Gateway does not answer stands, and its agents come whe
         yield* gateway.signInStart("connect");
         const wait = yield* Effect.forkChild(gateway.signInWait);
         yield* TestClock.adjust("5 seconds");
+        yield* Queue.take(requests);
         // A Gateway that never answers is given up on at the check's own deadline.
         if (outage === "hang") yield* TestClock.adjust("15 seconds");
         const signedIn = yield* Fiber.join(wait);
@@ -1011,8 +1060,9 @@ it.effect("a sign-in the Gateway does not answer stands, and its agents come whe
         assert.isNull(before.defaultModelSelection);
 
         // Still down at the next try: still signed in, still waiting.
+        gatewayState.now = "down";
         yield* TestClock.adjust("30 seconds");
-        if (outage === "hang") yield* TestClock.adjust("15 seconds");
+        yield* Queue.take(requests);
         assert.isString((yield* gateway.status).modelsUnavailable);
 
         gatewayState.now = "served";
@@ -1054,6 +1104,121 @@ it.effect("a refresh adds the agents of a sign-in the Gateway did not answer", (
     const instances = (yield* settings.getSettings).providerInstances;
     for (const id of GATEWAY_INSTANCES) assert.property(instances, id);
     assert.isNull((yield* gateway.status).modelsUnavailable);
+  }).pipe(Effect.provide(layer));
+});
+
+it.effect("signing in with models unknown retires the running Claude instance's old key", () => {
+  const { gatewayState, layer } = setup({ holdStartup: true });
+  return Effect.gen(function* () {
+    const gateway = yield* LibraosGateway.LibraosGateway;
+    const settings = yield* ServerSettingsService;
+    const launchedKeys = yield* Queue.unbounded<Option.Option<string>>();
+    const readConnectedKey = yield* makeConnectedGatewayKey;
+    yield* Layer.build(
+      GatewayKeyRestart.layer.pipe(
+        Layer.provide(
+          Layer.mock(ProviderInstanceRegistryMutator)({
+            rebuild: (ids) =>
+              Effect.gen(function* () {
+                assert.deepStrictEqual(ids, [GATEWAY_INSTANCE_IDS.claude]);
+                yield* Queue.offer(launchedKeys, yield* readConnectedKey);
+              }),
+          }),
+        ),
+        Layer.provide(Layer.succeed(LibraosGateway.LibraosGateway, gateway)),
+      ),
+    );
+
+    // The device approval is pending while a pasted key connects and opens its Gateway agents.
+    yield* gateway.signInStart("connect");
+    const wait = yield* Effect.forkChild(gateway.signInWait);
+    yield* gateway.connect(GOOD_KEY);
+    assert.deepStrictEqual(yield* readConnectedKey, Option.some(GOOD_KEY));
+    const claude = (yield* settings.getSettings).providerInstances[GATEWAY_INSTANCE_IDS.claude];
+    gatewayState.now = "down";
+    yield* TestClock.adjust("5 seconds");
+    assert.isString((yield* Fiber.join(wait)).modelsUnavailable);
+    assert.deepStrictEqual(yield* Queue.take(launchedKeys), Option.some(SIGNED_IN_KEY));
+    assert.deepStrictEqual(
+      (yield* settings.getSettings).providerInstances[GATEWAY_INSTANCE_IDS.claude],
+      claude,
+    );
+    assert.strictEqual(yield* gateway.keyRevision, 2);
+
+    gatewayState.now = "served";
+    yield* gateway.refreshModels;
+    const codex = (yield* settings.getSettings).providerInstances[GATEWAY_INSTANCE_IDS.codex];
+    assert.strictEqual(
+      codex?.environment?.find(({ name }) => name === "LIBRAOS_API_KEY")?.value,
+      SIGNED_IN_KEY,
+    );
+    yield* gateway.disconnect;
+    assert.strictEqual(yield* gateway.keyRevision, 3);
+  }).pipe(Effect.provide(layer));
+});
+
+it.effect("a stalled model retry cannot delay sign-out or apply after a new key connects", () => {
+  const requested = Deferred.makeUnsafe<void>();
+  const answer = Deferred.makeUnsafe<void>();
+  let stalled = false;
+  const { gatewayState, layer } = setup({
+    holdStartup: true,
+    beforeModels: (key) =>
+      stalled && key === SIGNED_IN_KEY
+        ? Deferred.succeed(requested, undefined).pipe(Effect.andThen(Deferred.await(answer)))
+        : Effect.void,
+  });
+  gatewayState.now = "down";
+  return Effect.gen(function* () {
+    const gateway = yield* LibraosGateway.LibraosGateway;
+    const settings = yield* ServerSettingsService;
+    assert.isTrue(Exit.isSuccess(yield* signIn()));
+    stalled = true;
+    yield* TestClock.adjust("30 seconds");
+    yield* Deferred.await(requested);
+    assert.isFalse((yield* gateway.disconnect).connected);
+    assert.isEmpty(Object.keys((yield* settings.getSettings).providerInstances));
+
+    gatewayState.now = "served";
+    yield* gateway.connect(GOOD_KEY);
+    yield* Deferred.succeed(answer, undefined);
+    const codex = (yield* settings.getSettings).providerInstances[GATEWAY_INSTANCE_IDS.codex];
+    assert.strictEqual(
+      codex?.environment?.find(({ name }) => name === "LIBRAOS_API_KEY")?.value,
+      GOOD_KEY,
+    );
+  }).pipe(Effect.provide(layer));
+});
+
+it.effect("the pending models marker survives closing and reopening the Gateway service", () => {
+  const { gatewayState, layer } = setup({ holdStartup: true });
+  gatewayState.now = "down";
+  return Effect.gen(function* () {
+    yield* Effect.scoped(
+      Effect.gen(function* () {
+        const gateway = yield* LibraosGateway.make();
+        assert.isTrue(
+          Exit.isSuccess(
+            yield* signIn().pipe(Effect.provideService(LibraosGateway.LibraosGateway, gateway)),
+          ),
+        );
+      }),
+    );
+
+    const gateway = yield* LibraosGateway.make();
+    const settings = yield* ServerSettingsService;
+    assert.isString((yield* gateway.status).modelsUnavailable);
+    gatewayState.now = "revoked";
+    yield* gateway.refreshModels;
+    assert.isString((yield* gateway.status).refusal);
+    assert.isEmpty(Object.keys((yield* settings.getSettings).providerInstances));
+
+    gatewayState.now = "served";
+    yield* gateway.refreshModels;
+    assert.isNull((yield* gateway.status).refusal);
+    for (const id of GATEWAY_INSTANCES) {
+      assert.property((yield* settings.getSettings).providerInstances, id);
+    }
   }).pipe(Effect.provide(layer));
 });
 
@@ -1239,18 +1404,36 @@ it.effect("a Console that makes no cloud key leaves the sign-in as it was", () =
   }),
 );
 
-it.effect("a cloud key agentd does not install is revoked, and the sign-in stands", () => {
-  const { cloud, installs, logs, layer } = setup({
+it.effect("a rate-limited Cloud Workers key revocation retries without blocking sign-in", () => {
+  const { cloud, installs, logs, layer, cloudDeleteLimited, cloudKeyRevoked } = setup({
     cloudKey: cloudKeyMade,
+    cloudDeleteScript: [
+      {
+        status: 429,
+        body: { error: "rate_limited" },
+        headers: { "Retry-After": "Thu, 01 Jan 1970 00:00:12 GMT" },
+      },
+      { status: 204, body: null },
+    ],
     installFails: (key) => `the Job API refused the account key ${key} (HTTP 401).`,
   });
   return Effect.gen(function* () {
     const exit = yield* signIn();
     assert.isTrue(Exit.isSuccess(exit) && exit.value.connected);
     assert.strictEqual(installs.length, 1);
-    const revoke = cloud.find((r) => r.method === "DELETE");
-    assert.strictEqual(revoke?.url, "/v1/cloud-keys/ck_1");
-    assert.strictEqual(revoke?.authorization, `Bearer ${SESSION_TOKEN}`);
+    const revocations = () => cloud.filter((r) => r.method === "DELETE");
+    yield* Deferred.await(cloudDeleteLimited);
+    yield* TestClock.adjust("6 seconds");
+    assert.lengthOf(revocations(), 1);
+    yield* TestClock.adjust("1 second");
+    yield* Deferred.await(cloudKeyRevoked);
+    assert.deepStrictEqual(
+      revocations().map(({ url, authorization }) => ({ url, authorization })),
+      Array.from({ length: 2 }, () => ({
+        url: "/v1/cloud-keys/ck_1",
+        authorization: `Bearer ${SESSION_TOKEN}`,
+      })),
+    );
     assert.include(logs.join("\n"), "the Job API refused the account key [redacted]");
     assert.notInclude(logs.join("\n"), CLOUD_KEY);
     assert.notInclude(JSON.stringify(exit), CLOUD_KEY);
@@ -1258,13 +1441,14 @@ it.effect("a cloud key agentd does not install is revoked, and the sign-in stand
 });
 
 it.effect("a cloud key Console made for another Job API goes to no one and is revoked", () => {
-  const { cloud, installs, logs, layer } = setup({
+  const { cloud, installs, logs, layer, cloudKeyRevoked } = setup({
     cloudKey: { status: 201, body: { ...cloudKeyMade.body, url: "https://jobs.example.com" } },
   });
   return Effect.gen(function* () {
     const exit = yield* signIn();
     assert.isTrue(Exit.isSuccess(exit) && exit.value.connected);
     assert.deepStrictEqual(installs, []);
+    yield* Deferred.await(cloudKeyRevoked);
     assert.strictEqual(cloud.find((r) => r.method === "DELETE")?.url, "/v1/cloud-keys/ck_1");
     assert.notInclude(logs.join("\n"), CLOUD_KEY);
   }).pipe(Effect.provide(layer));
@@ -1884,6 +2068,15 @@ it.effect(
 );
 
 const HOST_TOKEN = "lrh_host_token_never_to_be_seen";
+const hostRegistered = {
+  status: 201,
+  body: { host_id: "h1", host_token: HOST_TOKEN, name: "testhost" },
+};
+const hostRateLimited = {
+  status: 429,
+  body: { error: "rate_limited" },
+  headers: { "Retry-After": "7" },
+};
 
 it.effect("turning on remote access registers this computer with Console's relay", () => {
   const { secrets, cloud, logs, layer } = setup({
@@ -1954,12 +2147,26 @@ it.effect("a plan without remote access says so, and nothing is kept", () => {
   }).pipe(Effect.provide(layer));
 });
 
+it.effect("host registration gives up after three rate-limit retries", () => {
+  const { secrets, cloud, layer } = setup({
+    relayScript: [{ ...hostRateLimited, headers: { "Retry-After": "0" } }],
+  });
+  return Effect.gen(function* () {
+    assert.include(failureText(yield* signIn("relay")), "HTTP 429");
+    assert.lengthOf(
+      cloud.filter((request) => request.url === "/v1/relay/hosts"),
+      4,
+    );
+    assert.isFalse(secrets.has("libraos-relay-host-token"));
+  }).pipe(Effect.provide(layer));
+});
+
 it.effect(
   "signing in turns on remote access, signing out removes it, and one turned off here stays off",
   () => {
-    const { secrets, cloud, layer } = setup({
+    const { secrets, cloud, layer, relayEnabled, relayLimited } = setup({
       cloudKey: cloudKeyMade,
-      relayHost: { status: 201, body: { host_id: "h1", host_token: HOST_TOKEN, name: "testhost" } },
+      relayScript: [hostRateLimited, hostRegistered],
     });
     const registrations = () => cloud.filter((r) => r.url === "/v1/relay/hosts").length;
     const text = (name: string) => {
@@ -1975,7 +2182,13 @@ it.effect(
 
       const first = yield* signIn();
       assert.isTrue(Exit.isSuccess(first) && first.value.connected);
+      yield* Deferred.await(relayLimited);
+      yield* TestClock.adjust("6 seconds");
       assert.strictEqual(registrations(), 1);
+      assert.isFalse(yield* fs.exists(relayJson));
+      yield* TestClock.adjust("1 second");
+      yield* Deferred.await(relayEnabled);
+      assert.strictEqual(registrations(), 2);
       assert.isTrue(yield* fs.exists(relayJson));
       // The server tells the account's phones what its agents do, through the Console.
       assert.strictEqual(text("cloud-relay-url"), "https://console.libraos.com");
@@ -2007,8 +2220,41 @@ it.effect(
       yield* fs.writeFileString(path.join(relayDir, "preferences.json"), '{"off":true}');
       const second = yield* signIn();
       assert.isTrue(Exit.isSuccess(second) && second.value.connected);
-      assert.strictEqual(registrations(), 1);
+      yield* TestClock.adjust("30 seconds");
+      assert.strictEqual(registrations(), 2);
       assert.isFalse(yield* fs.exists(relayJson));
+    }).pipe(Effect.provide(layer));
+  },
+);
+
+it.effect(
+  "signing out stops rate-limited host registration and unused cloud-key revocation",
+  () => {
+    const { secrets, cloud, layer, relayLimited, cloudDeleteLimited } = setup({
+      relayScript: [hostRateLimited, hostRegistered],
+      cloudKey: cloudKeyMade,
+      installFails: () => "Cloud Workers key was not accepted.",
+      cloudDeleteScript: [
+        { status: 429, body: { error: "rate_limited" }, headers: { "Retry-After": "7" } },
+        { status: 204, body: null },
+      ],
+    });
+    return Effect.gen(function* () {
+      const gateway = yield* LibraosGateway.LibraosGateway;
+      assert.isTrue(Exit.isSuccess(yield* signIn()));
+      yield* Deferred.await(relayLimited);
+      yield* Deferred.await(cloudDeleteLimited);
+      assert.isFalse((yield* gateway.disconnect).connected);
+      yield* TestClock.adjust("30 seconds");
+      assert.lengthOf(
+        cloud.filter((r) => r.url === "/v1/relay/hosts"),
+        1,
+      );
+      assert.lengthOf(
+        cloud.filter((r) => r.url === "/v1/cloud-keys/ck_1"),
+        1,
+      );
+      assert.isFalse(secrets.has("libraos-relay-host-token"));
     }).pipe(Effect.provide(layer));
   },
 );
