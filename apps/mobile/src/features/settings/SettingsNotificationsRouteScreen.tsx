@@ -27,7 +27,6 @@ import { m as resolveMessage } from "../../i18n/messages";
 
 import { AppText as Text } from "../../components/ui/AppText";
 import { ListRow } from "../../components/ui/ListRow";
-import { AccountNotifications } from "../agentd/account/AccountNotifications";
 import { consoleAccountStateAtom } from "../agentd/account/consoleAccount";
 import {
   createEnvironmentCommand,
@@ -201,19 +200,15 @@ export function SettingsNotificationsRouteScreen() {
           contentInsetAdjustmentBehavior="automatic"
           contentContainerClassName="gap-4 px-5 pt-4"
         >
-          {account._tag === "SignedIn" ? (
-            <AccountNotifications />
-          ) : (
-            <>
-              <Text className="text-base text-foreground-muted">
-                {gt`Sign in to your LibraOS account to get notifications when ${{ product: "LibraOS Next" }} is closed. Until then, they arrive while it is open.`}
-              </Text>
-              <ListRow
-                label={gt`Sign in to LibraOS`}
-                onPress={() => navigation.navigate("SettingsAccount")}
-              />
-            </>
-          )}
+          <Text className="text-base text-foreground-muted">
+            {account._tag === "SignedIn"
+              ? gt`Turn notifications from your computers on or off on your LibraOS account page.`
+              : gt`Sign in to your LibraOS account to get notifications when ${{ product: "LibraOS Next" }} is closed. Until then, they arrive while it is open.`}
+          </Text>
+          <ListRow
+            label={account._tag === "SignedIn" ? account.email : gt`Sign in to LibraOS`}
+            onPress={() => navigation.navigate("SettingsAccount")}
+          />
         </ScrollView>
       </SettingsScreen>
     );
