@@ -13,6 +13,7 @@ import {
 import * as HostProcess from "@t3tools/shared/HostProcess";
 import * as Context from "effect/Context";
 import * as Effect from "effect/Effect";
+import { FetchHttpClient, HttpClient } from "effect/http";
 import * as FileSystem from "effect/FileSystem";
 import * as Layer from "effect/Layer";
 import * as Option from "effect/Option";
@@ -294,6 +295,14 @@ const fakeOAuthMcp = Effect.acquireRelease(
   (server) => Effect.sync(server.close),
 );
 
+/** A browser on this machine following the service's redirect back to LibraOS Next. */
+const browserReturns = (url: string) =>
+  HttpClient.get(url).pipe(
+    Effect.map((response) => response.status),
+    Effect.provide(FetchHttpClient.layer),
+    Effect.orDie,
+  );
+
 describe("AgentdConnectors", () => {
   it.effect(
     "adds an OAuth server by its URL alone, and Connect signs it in until it is connected",
@@ -335,14 +344,15 @@ describe("AgentdConnectors", () => {
               expect(mcp.tokens).toEqual(["token-1"]);
               expect(JSON.stringify(connected)).not.toContain("token-1");
 
-              // Sign out is the way back, and Connect works again after it.
+              // Sign out is the way back, and Connect works again after it: this time the
+              // browser on this machine returns to LibraOS Next itself, with nothing pasted.
               const signedOut = yield* connectors.disconnect({ name: "casebook" });
               expect(signedOut.app?.connectors[0]?.signIn).toBe("needsSignIn");
               const again = yield* connectors.connectStart({ name: "casebook" });
-              const reconnected = yield* connectors.connectComplete({
-                name: "casebook",
-                callbackUrl: mcp.approve(again.authorizationUrl),
-              });
+              expect(again.listening).toBe(true);
+              const returned = yield* browserReturns(mcp.approve(again.authorizationUrl));
+              expect(returned).toBe(200);
+              const reconnected = yield* connectors.list({});
               expect(reconnected.app?.connectors[0]?.signIn).toBe("signedIn");
 
               const removed = yield* connectors.remove({

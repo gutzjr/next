@@ -4,6 +4,7 @@ import {
   type McpServerIcons as McpServerIconsResult,
   type McpGatewaySignInCompleteInput,
   type McpGatewaySignInStartResult,
+  type McpSignInProgress,
   type McpServerConfig,
   type McpServerTransport,
   type McpServerName,
@@ -28,6 +29,7 @@ import * as Layer from "effect/Layer";
 import * as Option from "effect/Option";
 import * as Predicate from "effect/Predicate";
 import * as Schema from "effect/Schema";
+import * as Stream from "effect/Stream";
 
 import * as McpClientOAuth from "../mcp/McpClientOAuth.ts";
 import * as McpGateway from "../mcp/McpGateway.ts";
@@ -76,6 +78,8 @@ export class McpSignIn extends Context.Service<
     readonly gatewaySignOut: (
       input: McpGatewayServerInput,
     ) => Effect.Effect<void, ProviderMcpSignInError>;
+    /** The outcome of a sign-in LibraOS Next runs itself, by the id its start returned. */
+    readonly watchSignIn: (attemptId: string) => Stream.Stream<McpSignInProgress>;
     /**
      * After an agent saves one of the environment's servers: a grant for an address it no longer
      * has goes, and one that signs in with OAuth asks the agent's thread for a sign-in.
@@ -147,7 +151,7 @@ const make = Effect.gen(function* () {
    * Who runs each sign-in, fixed when it starts, so completion can't switch owners. Each start
    * stores a new entry, so a completion clears only its own, never a newer attempt's.
    */
-  const owners = new Map<string, { readonly owner: "t3" | "agent" }>();
+  const owners = new Map<string, { readonly owner: "t3" | "t3-finished" | "agent" }>();
   const ownerKey = (input: ProviderMcpSignInStartInput) =>
     `${input.threadId}\u0000${input.providerThreadId}\u0000${input.server}`;
 
@@ -305,10 +309,23 @@ const make = Effect.gen(function* () {
       owners.delete(key);
       const target = yield* gatewayTarget(input);
       if (target !== undefined) {
-        const started = yield* target.oauth.start(target.server).pipe(Effect.result);
+        const owner = { owner: "t3" } as const;
+        // The browser's return runs the same completion as a pasted address, for this attempt.
+        const started = yield* target.oauth
+          .start(target.server, (callbackUrl) =>
+            owners.get(key) === owner
+              ? complete({ ...input, callbackUrl }).pipe(Effect.ignore)
+              : Effect.void,
+          )
+          .pipe(Effect.result);
         if (started._tag === "Success") {
-          owners.set(key, { owner: "t3" });
-          return { authorizationUrl: started.success.authorizationUrl, signedInAt: null };
+          owners.set(key, owner);
+          return {
+            authorizationUrl: started.success.authorizationUrl,
+            signedInAt: null,
+            attemptId: started.success.attemptId,
+            listening: started.success.listening,
+          };
         }
         // T3 refused where the server sends its sign-in: nothing else may sign it in either.
         if (started.failure.untrusted === true) {
@@ -399,8 +416,20 @@ const make = Effect.gen(function* () {
         yield* target.oauth
           .complete(target.server, input.callbackUrl)
           .pipe(Effect.mapError((error) => fail(input.server, error.detail)));
-        forget();
+        // Still T3's: the address pasted after the browser already returned is T3's to refuse
+        // or accept as done, never the agent's.
+        if (owners.get(key) === attempt) owners.set(key, { owner: "t3-finished" });
         yield* connectSignedIn(input);
+        return { signedInAt: DateTime.formatIso(yield* DateTime.now) };
+      }
+      if (attempt?.owner === "t3-finished") {
+        const target = yield* gatewayTarget(input);
+        if (target === undefined) {
+          return yield* fail(input.server, `Start the sign-in to ${input.server} again.`);
+        }
+        yield* target.oauth
+          .complete(target.server, input.callbackUrl)
+          .pipe(Effect.mapError((error) => fail(input.server, error.detail)));
         return { signedInAt: DateTime.formatIso(yield* DateTime.now) };
       }
       const { providerThread, mcpSignIn } = yield* resolve(input);
@@ -570,10 +599,12 @@ const make = Effect.gen(function* () {
     input: McpGatewayServerInput,
   ) {
     const { server, oauth: client } = yield* gatewayServer(input.server);
-    const { authorizationUrl } = yield* client
-      .start(server)
+    const { authorizationUrl, attemptId, listening } = yield* client
+      .start(server, (callbackUrl) =>
+        gatewaySignInComplete({ server: input.server, callbackUrl }).pipe(Effect.ignore),
+      )
       .pipe(Effect.mapError((error) => fail(input.server, error.detail)));
-    return { authorizationUrl };
+    return { authorizationUrl, attemptId, listening };
   });
 
   const gatewaySignInComplete = Effect.fn("McpSignIn.gatewaySignInComplete")(function* (
@@ -811,6 +842,10 @@ const make = Effect.gen(function* () {
     gatewaySignInStart,
     gatewaySignInComplete,
     gatewaySignOut,
+    watchSignIn: (attemptId) =>
+      Option.isSome(oauth)
+        ? oauth.value.watch(attemptId)
+        : Stream.succeed({ state: "expired" as const, listening: false }),
     saveServer,
   });
 });

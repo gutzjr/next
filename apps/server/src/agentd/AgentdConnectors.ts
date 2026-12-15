@@ -533,8 +533,13 @@ const make = Effect.gen(function* () {
     input: AgentdConnectorConnectInput,
   ) {
     const { server, client } = yield* appSignIn(input.name, "connect");
-    const { authorizationUrl } = yield* client.start(server).pipe(Effect.mapError(signInFailed));
-    return { authorizationUrl } satisfies AgentdConnectorConnectStarted;
+    // The browser's return finishes it as a pasted address would, relays and all.
+    const { authorizationUrl, attemptId, listening } = yield* client
+      .start(server, (callbackUrl) =>
+        connectComplete({ ...input, callbackUrl }).pipe(Effect.ignore),
+      )
+      .pipe(Effect.mapError(signInFailed));
+    return { authorizationUrl, attemptId, listening } satisfies AgentdConnectorConnectStarted;
   });
 
   const connectComplete = Effect.fn("AgentdConnectors.connectComplete")(function* (

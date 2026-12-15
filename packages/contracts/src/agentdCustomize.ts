@@ -1,6 +1,7 @@
 import * as Schema from "effect/Schema";
 
 import { ProjectId } from "./baseSchemas.ts";
+import { McpSignInAttempt } from "./provider.ts";
 import { ProviderInstanceId } from "./providerInstance.ts";
 
 // Customize: the agents' own connectors (MCP servers) and skills, read from and written to each
@@ -170,7 +171,10 @@ export const AgentdConnectorConnectInput = Schema.Struct({
 });
 export type AgentdConnectorConnectInput = typeof AgentdConnectorConnectInput.Type;
 
-export const AgentdConnectorConnectStarted = Schema.Struct({ authorizationUrl: Schema.String });
+export const AgentdConnectorConnectStarted = Schema.Struct({
+  authorizationUrl: Schema.String,
+  ...McpSignInAttempt,
+});
 export type AgentdConnectorConnectStarted = typeof AgentdConnectorConnectStarted.Type;
 
 export const AgentdConnectorConnectCompleteInput = Schema.Struct({

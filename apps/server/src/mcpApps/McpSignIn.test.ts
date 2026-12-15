@@ -48,6 +48,8 @@ const harness = (options: {
 }) => {
   const calls = {
     t3Completed: [] as Array<string>,
+    /** What the listener runs when the browser returns to it, as the last start passed it. */
+    finish: undefined as McpClientOAuth.SignInFinish | undefined,
     native: [] as Array<string>,
     released: 0,
     reconnected: [] as Array<string>,
@@ -70,7 +72,7 @@ const harness = (options: {
     ),
     Layer.provide(
       Layer.mock(McpClientOAuth.McpClientOAuth)({
-        start: (server) =>
+        start: (server, finish) =>
           options.t3CantSignIn || options.untrusted
             ? Effect.fail(
                 new McpClientOAuth.McpClientOAuthError({
@@ -81,7 +83,14 @@ const harness = (options: {
                   ...(options.untrusted ? { untrusted: true } : {}),
                 }),
               )
-            : Effect.succeed({ authorizationUrl: "https://logs.example/authorize" }),
+            : Effect.sync(() => {
+                calls.finish = finish;
+                return {
+                  authorizationUrl: "https://logs.example/authorize",
+                  attemptId: "attempt",
+                  listening: true,
+                };
+              }),
         complete: (_server, callbackUrl) =>
           Effect.sync(() => void calls.t3Completed.push(callbackUrl)),
       }),
@@ -168,6 +177,25 @@ it.effect("signs a gateway server in through T3, then reopens the idle agent thr
       assert.deepStrictEqual(calls.native, []);
       assert.strictEqual(calls.released, 1);
     }
+  }),
+);
+
+it.effect("finishes a thread's sign-in when the browser returns, as a pasted address would", () =>
+  Effect.gen(function* () {
+    const { calls, signIn } = harness({ enabled: true });
+    const service = yield* signIn;
+    const started = yield* service.start(input);
+    assert.deepInclude(started, { attemptId: "attempt", listening: true });
+    yield* calls.finish!(callbackUrl);
+    assert.deepStrictEqual(calls.t3Completed, [callbackUrl]);
+    assert.strictEqual(calls.released, 1);
+    // Finished once: a replayed return does nothing, and a late paste stays T3's, never the agent's.
+    yield* calls.finish!(callbackUrl);
+    assert.deepStrictEqual(calls.t3Completed, [callbackUrl]);
+    yield* service.complete({ ...input, callbackUrl });
+    assert.deepStrictEqual(calls.t3Completed, [callbackUrl, callbackUrl]);
+    assert.deepStrictEqual(calls.native, []);
+    assert.strictEqual(calls.released, 1);
   }),
 );
 
@@ -283,7 +311,12 @@ const toolsHarness = (
                 : ("signedOut" as const),
           ),
         holdsToken: (server) => Effect.succeed(signedIn.has(grantOf(server))),
-        start: () => Effect.succeed({ authorizationUrl: "https://logs.example/authorize" }),
+        start: () =>
+          Effect.succeed({
+            authorizationUrl: "https://logs.example/authorize",
+            attemptId: "attempt",
+            listening: true,
+          }),
         complete: (server) => Effect.sync(() => void signedIn.add(grantOf(server))),
         signOut: (server, onLocalSignOut = Effect.void) =>
           options.signOutFails

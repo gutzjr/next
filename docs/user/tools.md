@@ -72,8 +72,10 @@ agent like any other key:
 ```
 
 To sign a server in once for supported agents, use **Sign in** in Settings → Tools or **Connect** in
-Customize → Connectors. Approve access with the service, then paste the redirect address into
-LibraOS Next to finish. The sign-in stays on the computer running LibraOS Next, and agents pick it
+Customize → Connectors. Approve access with the service; when the browser runs on the same computer
+as LibraOS Next, the sign-in finishes by itself. In a browser on another computer or phone, the
+service sends you to a page that doesn't load: copy that page's address and paste it into LibraOS
+Next to finish. The sign-in stays on the computer running LibraOS Next, and agents pick it
 up when their sessions start. **Sign out** stops access through that sign-in at once and asks the
 service to revoke it. New sessions get the server as configured again.
 

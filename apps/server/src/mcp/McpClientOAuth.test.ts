@@ -6,8 +6,13 @@ import * as NodeServices from "@effect/platform-node/NodeServices";
 import { assert, it } from "@effect/vitest";
 import type { ResolvedMcpServer } from "@t3tools/contracts";
 import * as Effect from "effect/Effect";
+import { FetchHttpClient, HttpClient } from "effect/http";
 import * as Layer from "effect/Layer";
+import * as Option from "effect/Option";
+import * as Stream from "effect/Stream";
+import * as TestClock from "effect/testing/TestClock";
 
+import { SignInCallbackListen } from "../agentd/mcpSignInCallback.ts";
 import * as ServerSecretStore from "../auth/ServerSecretStore.ts";
 import * as ServerConfig from "../config.ts";
 import * as McpClientOAuth from "./McpClientOAuth.ts";
@@ -113,6 +118,15 @@ const oauthServer = (
                 });
               }
               if (path === "/register") return json(201, { client_id: "registered" });
+              // The person approves at once: the browser is sent on to the client's redirect.
+              if (path === "/authorize") {
+                const asked = new URL(request.url ?? "", base).searchParams;
+                const back = new URL(asked.get("redirect_uri") ?? "");
+                back.searchParams.set("code", "c");
+                back.searchParams.set("state", asked.get("state") ?? "");
+                response.writeHead(302, { location: back.toString() });
+                return response.end();
+              }
               if (path === "/revoke") {
                 const form = new URLSearchParams(body);
                 revocations.push({
@@ -518,4 +532,214 @@ it.effect("sends no revocation when the issuer offers none", () =>
     assert.deepStrictEqual(mock.revocations, []);
     assert.isFalse(yield* oauth.holdsToken(server));
   }).pipe(Effect.scoped, Effect.provide(layer)),
+);
+
+/** A browser on this machine: follows redirects to wherever they lead, as one would. */
+const browse = (url: string, method: "GET" | "POST" = "GET") =>
+  (method === "GET" ? HttpClient.get(url) : HttpClient.post(url)).pipe(
+    Effect.flatMap((response) =>
+      response.text.pipe(
+        Effect.map((body) => ({ status: response.status, headers: response.headers, body })),
+      ),
+    ),
+    Effect.timeout("5 seconds"),
+    Effect.provide(FetchHttpClient.layer),
+    Effect.orDie,
+  );
+/** Whether anything still answers at the address; a closed listener refuses the connection. */
+const answers = (url: string) =>
+  HttpClient.get(url).pipe(
+    Effect.timeout("2 seconds"),
+    Effect.provide(FetchHttpClient.layer),
+    Effect.as(true),
+    Effect.orElseSucceed(() => false),
+  );
+const progressOf = (oauth: McpClientOAuth.McpClientOAuth["Service"], attemptId: string) =>
+  oauth.watch(attemptId).pipe(Stream.runCollect);
+
+it.effect("finishes when the browser returns to the listener, with nothing pasted", () =>
+  Effect.gen(function* () {
+    const mock = yield* oauthServer();
+    const oauth = yield* McpClientOAuth.McpClientOAuth;
+    const server: ResolvedMcpServer = {
+      name: "direct",
+      transport: { type: "http", url: mock.url, headers: [] },
+    };
+    const started = yield* oauth.start(server);
+    assert.isTrue(started.listening);
+    const redirect = new URL(new URL(started.authorizationUrl).searchParams.get("redirect_uri")!);
+    assert.strictEqual(redirect.hostname, "127.0.0.1");
+    assert.strictEqual(
+      Option.getOrUndefined(yield* oauth.watch(started.attemptId).pipe(Stream.runHead))?.state,
+      "waiting",
+    );
+
+    const page = yield* browse(started.authorizationUrl);
+    assert.strictEqual(page.status, 200);
+    assert.include(page.body, "Signed in");
+    // The page carries nothing from the request, and isn't kept or passed on.
+    assert.notInclude(page.body, "state=");
+    assert.notInclude(page.body, "direct");
+    assert.strictEqual(page.headers["cache-control"], "no-store");
+    assert.strictEqual(page.headers["referrer-policy"], "no-referrer");
+    assert.isTrue(yield* oauth.holdsToken(server));
+    assert.deepStrictEqual(mock.grants, ["authorization_code"]);
+    assert.deepStrictEqual(yield* progressOf(oauth, started.attemptId), [
+      { state: "signed-in", listening: false },
+    ]);
+
+    // The port is closed; pasting the same address afterwards changes nothing.
+    const landed = approve(started.authorizationUrl).toString();
+    assert.isFalse(yield* answers(landed));
+    yield* oauth.complete(server, landed);
+    assert.deepStrictEqual(mock.grants, ["authorization_code"]);
+  }).pipe(Effect.scoped, Effect.provide(layer)),
+);
+
+it.effect("answers only GET /callback with the attempt's state, and only once", () =>
+  Effect.gen(function* () {
+    const mock = yield* oauthServer();
+    const oauth = yield* McpClientOAuth.McpClientOAuth;
+    const server: ResolvedMcpServer = {
+      name: "strict",
+      transport: { type: "http", url: mock.url, headers: [] },
+    };
+    const started = yield* oauth.start(server);
+    const callback = approve(started.authorizationUrl);
+    const wrongState = new URL(callback);
+    wrongState.searchParams.set("state", "guess");
+    const otherPath = new URL(callback);
+    otherPath.pathname = "/elsewhere";
+    for (const [url, method] of [
+      [wrongState.toString(), "GET"],
+      [otherPath.toString(), "GET"],
+      [`${callback.origin}/callback`, "GET"],
+      [callback.toString(), "POST"],
+    ] as const) {
+      assert.strictEqual((yield* browse(url, method)).status, 404, url);
+    }
+    assert.deepStrictEqual(mock.grants, []);
+    assert.isFalse(yield* oauth.holdsToken(server));
+
+    assert.strictEqual((yield* browse(callback.toString())).status, 200);
+    // A second call finds nothing listening, and the code is spent only once.
+    assert.isFalse(yield* answers(callback.toString()));
+    assert.deepStrictEqual(mock.grants, ["authorization_code"]);
+  }).pipe(Effect.scoped, Effect.provide(layer)),
+);
+
+it.effect("stops listening on sign-out, expiry and a newer attempt, which change nothing", () =>
+  Effect.gen(function* () {
+    const mock = yield* oauthServer();
+    const oauth = yield* McpClientOAuth.McpClientOAuth;
+    const server: ResolvedMcpServer = {
+      name: "ended",
+      transport: { type: "http", url: mock.url, headers: [] },
+    };
+
+    const signedOut = yield* oauth.start(server);
+    yield* oauth.signOut(server);
+    const afterSignOut = approve(signedOut.authorizationUrl);
+    assert.isFalse(yield* answers(afterSignOut.toString()));
+    assert.strictEqual((yield* progressOf(oauth, signedOut.attemptId))[0]?.state, "expired");
+    assert.include(
+      (yield* Effect.flip(oauth.complete(server, afterSignOut.toString()))).detail,
+      "Start the sign-in",
+    );
+
+    const older = yield* oauth.start(server);
+    const newer = yield* oauth.start(server);
+    assert.isFalse(yield* answers(approve(older.authorizationUrl).toString()));
+    // The replaced attempt is forgotten: its watcher hears it is over.
+    assert.strictEqual((yield* progressOf(oauth, older.attemptId))[0]?.state, "expired");
+
+    yield* TestClock.adjust("11 minutes");
+    const expired = approve(newer.authorizationUrl);
+    assert.isFalse(yield* answers(expired.toString()));
+    assert.deepStrictEqual(yield* progressOf(oauth, newer.attemptId), [
+      {
+        state: "expired",
+        listening: false,
+        detail: "The sign-in to ended expired. Start again.",
+      },
+    ]);
+    assert.include(
+      (yield* Effect.flip(oauth.complete(server, expired.toString()))).detail,
+      "Start the sign-in",
+    );
+    assert.deepStrictEqual(mock.grants, []);
+    assert.isFalse(yield* oauth.holdsToken(server));
+  }).pipe(Effect.scoped, Effect.provide(layer)),
+);
+
+it.effect("reports a declined sign-in from the listener and closes it", () =>
+  Effect.gen(function* () {
+    const mock = yield* oauthServer();
+    const oauth = yield* McpClientOAuth.McpClientOAuth;
+    const server: ResolvedMcpServer = {
+      name: "declined",
+      transport: { type: "http", url: mock.url, headers: [] },
+    };
+    const started = yield* oauth.start(server);
+    const callback = approve(started.authorizationUrl);
+    callback.searchParams.delete("code");
+    callback.searchParams.set("error", "access_denied");
+    const page = yield* browse(callback.toString());
+    assert.strictEqual(page.status, 400);
+    assert.notInclude(page.body, "access_denied");
+    assert.deepStrictEqual(yield* progressOf(oauth, started.attemptId), [
+      { state: "declined", listening: false, detail: "The sign-in to declined was declined." },
+    ]);
+    assert.isFalse(yield* answers(callback.toString()));
+  }).pipe(Effect.scoped, Effect.provide(layer)),
+);
+
+it.effect("still signs in by pasting, with the listener on or when no port opens", () =>
+  Effect.gen(function* () {
+    for (const portOpens of [true, false]) {
+      const mock = yield* oauthServer();
+      const oauth = yield* McpClientOAuth.McpClientOAuth;
+      const server: ResolvedMcpServer = {
+        name: `pasted-${portOpens}`,
+        transport: { type: "http", url: mock.url, headers: [] },
+      };
+      const started = yield* oauth.start(server);
+      assert.strictEqual(started.listening, portOpens);
+      const callback = approve(started.authorizationUrl);
+      // The sign-in page's own address, or one with no code, gets its own message.
+      assert.include(
+        (yield* Effect.flip(oauth.complete(server, started.authorizationUrl))).detail,
+        "sign-in page",
+      );
+      const noCode = new URL(callback);
+      noCode.searchParams.delete("code");
+      assert.include(
+        (yield* Effect.flip(oauth.complete(server, noCode.toString()))).detail,
+        "has no sign-in code",
+      );
+      // Pasted as a browser on another device would show it, scheme and all dropped.
+      yield* oauth.complete(server, callback.toString().replace(/^http:\/\//, ""));
+      assert.isTrue(yield* oauth.holdsToken(server), String(portOpens));
+      assert.deepStrictEqual(yield* progressOf(oauth, started.attemptId), [
+        { state: "signed-in", listening: false },
+      ]);
+      // The listener closed with it: a browser arriving late spends nothing.
+      assert.isFalse(yield* answers(callback.toString()));
+      assert.deepStrictEqual(mock.grants, ["authorization_code"]);
+    }
+  }).pipe(
+    Effect.scoped,
+    Effect.provide(layer),
+    // The second round stands in for a machine where no loopback port can be opened.
+    Effect.provideServiceEffect(
+      SignInCallbackListen,
+      Effect.sync(() => {
+        let calls = 0;
+        return (input) => {
+          calls += 1;
+          return calls === 1 ? SignInCallbackListen.defaultValue()(input) : Effect.undefined;
+        };
+      }),
+    ),
+  ),
 );
