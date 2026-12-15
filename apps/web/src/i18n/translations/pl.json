@@ -10685,7 +10685,6 @@
   "8a79f8db0d916279": "dziennie",
   "6cba79f204fdf554": "miesięcznie",
   "0eadf4cab66aa627": "Okres limitu wydatków",
-  "f187a6003b6b2ea0": "LibraOS nie mógł potwierdzić zakończenia dostępu zdalnego. Usuń obszar roboczy w My computers.",
   "3a43ee90ccebf99b": "Obszary robocze w chmurze",
   "10b711843f7b186a": "Przestrzeń robocza to maszyna w chmurze, która działa dalej, gdy ten komputer jest wyłączony. LibraOS uruchamia ją dla Twojego konta.",
   "3e94ae32ede4b5ab": "Przestrzeń robocza to maszyna w chmurze z LibraOS Engine w środku. Działa dalej, gdy ten komputer śpi, i jest rozliczana godzinowo do swojego limitu wydatków.",
@@ -11076,6 +11075,21 @@
   "f0b1e0b1a8bcb0e6": "LibraOS Engine prosi o przeczytanie tego przed zezwoleniem:",
   "f3f106894260ac32": "Twoje własne sesje AI na tym komputerze będą mogły sprawdzać jej stan, uruchamiać i śledzić zadania, wykonywać w niej polecenia, które mogą odczytać umieszczone tam klucze, przekierowywać jej porty oraz zapisywać ją lub wybudzać; usunięcie, limit wydatków i dane uwierzytelniające pozostają w twoich rękach.",
   "8edfbcfa6415dec8": "Zezwól",
+  "b284dd17f51b9bc0": [
+    "Usunięty obszar roboczy ",
+    {
+      "i": 1,
+      "v": "v"
+    },
+    " może nadal mieć dostęp zdalny. Usuń „Workspace ",
+    {
+      "i": 2,
+      "v": "v"
+    },
+    "” w My computers."
+  ],
+  "9ec433045537acfc": "Sprawdź ponownie",
+  "187070fd9940163c": "Usunięto",
   "4ecbe85f7c82f1e3": "Sprawdź",
   "cf7c73410315c8c6": "Wyczyść",
   "8f5e3aa9a5952dd7": "Zostają w przestrzeni roboczej przy zapisaniu i wybudzeniu, dopóki ich nie wyczyścisz. Po zapisaniu nie są już nigdy pokazywane.",
@@ -12198,9 +12212,9 @@
   "9bef49e4dda4870b": "Run in cloud",
   "25d7a2ef0703a41a": "Keep in chat",
   "5771ed9dc77641e2": "Highlighted values are shown restored here. The agent saw only placeholders.",
+  "4162feee1ec4f2fe": "Run tasks on",
   "aaa480f4e04acaa4": "Cloud Workers first, paid from credits (falls back to this machine)",
   "f6b0dbca5f75622f": "Cloud Workers first (falls back to this machine)",
-  "4162feee1ec4f2fe": "Run tasks on",
   "7231b7f601762805": "Cloud Workers",
   "e8083256fb86bfc1": "Which models a task LibraOS sends to a Cloud Worker uses. Kept on this machine.",
   "aa4d927f6e0f1df0": "Where Hand to a worker starts a task. Your LibraOS account keeps this for all your machines, and you can change it for each task.",
@@ -12384,7 +12398,6 @@
     ", then try again."
   ],
   "5e8c89ed36b770b3": "Fix permissions",
-  "9ec433045537acfc": "Sprawdź ponownie",
   "8d77625135481223": [
     "Couldn’t read ",
     {

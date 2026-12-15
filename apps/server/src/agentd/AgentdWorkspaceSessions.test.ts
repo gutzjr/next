@@ -20,9 +20,11 @@ import * as Context from "effect/Context";
 import * as Deferred from "effect/Deferred";
 import type * as Duration from "effect/Duration";
 import * as Effect from "effect/Effect";
+import * as Exit from "effect/Exit";
 import * as Fiber from "effect/Fiber";
 import * as Layer from "effect/Layer";
 import * as Option from "effect/Option";
+import * as Scope from "effect/Scope";
 import { FetchHttpClient } from "effect/http";
 import * as TestClock from "effect/testing/TestClock";
 import { generateKeyPair } from "@t3tools/relay-session/noise";
@@ -453,6 +455,8 @@ describe("AgentdWorkspaceSessions machine", () => {
               }),
       };
       const secrets = new Map<string, Uint8Array>();
+      // While recording, the store as it is after each write: where a crash could leave it.
+      let snapshots: Array<Map<string, Uint8Array>> | null = null;
       // While set, reading these names fails as a locked keyring does.
       const unreadable = new Set<string>();
       const signedIn = options.signedIn === undefined ? TEST_ACCOUNT_EMAIL : options.signedIn;
@@ -475,8 +479,16 @@ describe("AgentdWorkspaceSessions machine", () => {
                 new ServerSecretStore.SecretStoreReadError({ resource: name, cause: "locked" }),
               )
             : Effect.sync(() => Option.fromUndefinedOr(secrets.get(name))),
-        set: (name, value) => Effect.sync(() => void secrets.set(name, value)),
-        remove: (name) => Effect.sync(() => void secrets.delete(name)),
+        set: (name, value) =>
+          Effect.sync(() => {
+            secrets.set(name, value);
+            snapshots?.push(new Map(secrets));
+          }),
+        remove: (name) =>
+          Effect.sync(() => {
+            secrets.delete(name);
+            snapshots?.push(new Map(secrets));
+          }),
         create: (name, value) => Effect.sync(() => void secrets.set(name, value)),
         getOrCreateRandom: () => Effect.die("unused"),
       });
@@ -497,7 +509,10 @@ describe("AgentdWorkspaceSessions machine", () => {
         );
         return Context.get(context, AgentdWorkspaceSessions);
       });
-      const service = yield* build;
+      // The first service's own scope, so a test can end it as a crash would.
+      const firstScope = yield* Scope.make();
+      yield* Effect.addFinalizer(() => Scope.close(firstScope, Exit.void));
+      const service = yield* build.pipe(Scope.provide(firstScope));
       const calls = () => {
         const file = NodePath.join(home, "calls");
         return NodeFS.existsSync(file)
@@ -522,6 +537,17 @@ describe("AgentdWorkspaceSessions machine", () => {
           ),
         actions,
         engineRefusesRemove: () => void (removes = false),
+        /** Ends the first service and its background retries, as the process ending does. */
+        crash: () => Scope.close(firstScope, Exit.void),
+        /** Records the store after each write until `stop` is called, which answers them. */
+        recordWrites: () => {
+          const taken: Array<Map<string, Uint8Array>> = [];
+          snapshots = taken;
+          return () => {
+            snapshots = null;
+            return taken;
+          };
+        },
         calls,
         consoleRelay,
         secrets,
@@ -535,6 +561,8 @@ describe("AgentdWorkspaceSessions machine", () => {
                 restarted.machine({ name: "dev", action }, local ? "desktop" : null),
               routes: (removed?: ReadonlyArray<{ environmentId: string; relayHostId: string }>) =>
                 restarted.machine({ action: "routes", ...(removed ? { removed } : {}) }, "desktop"),
+              cleanup: (done?: ReadonlyArray<string>) =>
+                restarted.machine({ action: "cleanup", ...(done ? { done } : {}) }, null),
               secrets,
             })),
           ),
@@ -916,7 +944,7 @@ describe("AgentdWorkspaceSessions machine", () => {
 
   it.effect("retains a stuck host after Remove and tells the person where to revoke it", () =>
     Effect.gen(function* () {
-      const { run, remove, routes, consoleRelay, secrets } = yield* machines({});
+      const { run, remove, routes, consoleRelay, secrets, restart } = yield* machines({});
       expect((yield* connectApproved(run)).kind).toBe("connected");
       consoleRelay.ignoreSignOuts(true);
       yield* expireSavedAccessSoon(secrets);
@@ -924,15 +952,74 @@ describe("AgentdWorkspaceSessions machine", () => {
       yield* retryAt(run, "2 seconds");
       expect(record(secrets)).toMatchObject({ revoke: "stuck" });
 
-      expect(yield* remove()).toMatchObject({
-        kind: "removed",
-        needsRemoteAccessCleanup: true,
-      });
+      expect(yield* remove()).toMatchObject({ kind: "removed" });
       expect(record(secrets)).toBeNull();
       expect(retiredKeys(secrets)).toEqual([expect.any(String)]);
       expect(consoleRelay.hostRevoked()).toBe(false);
       expect(yield* routes()).toMatchObject({ routes: [] });
+
+      // Machines names it after a restart too, until the person says the host is gone.
+      const restarted = yield* restart();
+      const [key] = retiredKeys(secrets);
+      const left = yield* restarted.cleanup();
+      expect(left).toEqual({
+        kind: "cleanup",
+        workspaces: [
+          {
+            key: key!.slice("libraos-workspace-host-".length),
+            name: "dev",
+            environmentId: "env-ws",
+            accountEmail: TEST_ACCOUNT_EMAIL.toLowerCase(),
+          },
+        ],
+      });
+      const done = left.kind === "cleanup" ? left.workspaces.map((each) => each.key) : [];
+      expect(yield* restarted.cleanup(done)).toEqual({ kind: "cleanup", workspaces: [] });
+      expect(retiredKeys(secrets)).toEqual([]);
+      // Its saved route goes as a confirmed one.
+      expect(yield* restarted.routes()).toMatchObject({ routes: [ROUTE] });
+      expect(yield* restarted.cleanup()).toEqual({ kind: "cleanup", workspaces: [] });
     }).pipe(Effect.scoped),
+  );
+
+  it.effect.each([0, 1, 2, 3, 4])(
+    "a restart after write %i of Remove never reads as connected, and still revokes the host",
+    (crashAfter) =>
+      Effect.gen(function* () {
+        const { run, remove, consoleRelay, secrets, restart, recordWrites, crash } =
+          yield* machines({});
+        expect((yield* connectApproved(run)).kind).toBe("connected");
+        // Every write Remove makes before LibraOS answers: offline, so none of them is a revocation's.
+        const fetchSpy = vi
+          .spyOn(globalThis, "fetch")
+          .mockRejectedValue(new TypeError("fetch failed"));
+        const stop = recordWrites();
+        expect((yield* remove()).kind).toBe("removed");
+        const writes = stop();
+        fetchSpy.mockRestore();
+        // Mark the active record, write the retired one and its index entry, delete the active one
+        // and its index entry: each is a point a crash can stop at.
+        expect(writes).toHaveLength(5);
+        yield* crash();
+        secrets.clear();
+        for (const [key, value] of writes[crashAfter]!) secrets.set(key, value);
+
+        const restarted = yield* restart();
+        const status = yield* restarted.run("status", false);
+        expect(
+          status.kind === "status" && status.environmentId !== null && !status.disconnecting,
+        ).toBe(false);
+        yield* TestClock.adjust("2 seconds");
+        yield* retryAt(restarted.run, "1 second");
+        expect(consoleRelay.hostRevoked()).toBe(true);
+        expect(yield* restarted.run("status", false)).toEqual({
+          kind: "status",
+          name: "dev",
+          environmentId: null,
+        });
+        expect(record(secrets)).toBeNull();
+        expect(retiredKeys(secrets)).toEqual([]);
+      }).pipe(Effect.scoped),
   );
 
   it.effect("continues the retired host's revocation after Remove is interrupted", () =>

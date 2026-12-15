@@ -5,7 +5,7 @@ import {
   type AgentdWorkspaceDefaults,
 } from "@t3tools/contracts";
 import type { ReactNode } from "react";
-import { expect, it, vi } from "vite-plus/test";
+import { expect, it, onTestFinished, vi } from "vite-plus/test";
 import { page } from "vite-plus/test/browser";
 
 import "../../index.css";
@@ -43,6 +43,17 @@ const fake = vi.hoisted(() => {
       setupUrl?: string | null;
     } | null,
     signInStart: vi.fn(),
+    refreshAccount: vi.fn(),
+    /** The workspace relay registration the server reports for a card's status read. */
+    registered: null as string | null,
+    /** This device's read of the account's computers, by environment id. */
+    discovery: {
+      environments: new Map<string, unknown>(),
+      listed: false,
+      refreshing: false,
+      offline: false,
+      error: { _tag: "None" },
+    } as Record<string, unknown>,
   };
   return fake;
 });
@@ -90,9 +101,33 @@ vi.mock("~/lib/libraosGatewayState", () => ({
   openLibraosSignInPage: () => {},
 }));
 vi.mock("./taskPlan", () => ({ useModalReturnDirectory: () => "/repo" }));
-vi.mock("~/state/environments", async (importOriginal) => ({
-  ...(await importOriginal<typeof import("~/state/environments")>()),
-  usePrimaryEnvironmentId: () => here,
+vi.mock("~/state/environments", async (importOriginal) => {
+  const { useSyncExternalStore } = await import("react");
+  const { none } = await import("effect/Option");
+  const subscribe = (listener: () => void) => {
+    fake.listeners.add(listener);
+    return () => void fake.listeners.delete(listener);
+  };
+  return {
+    ...(await importOriginal<typeof import("~/state/environments")>()),
+    usePrimaryEnvironmentId: () => here,
+    useRelayEnvironmentDiscovery: () => {
+      const discovery = useSyncExternalStore(subscribe, () => fake.discovery);
+      return { ...discovery, error: none() };
+    },
+  };
+});
+vi.mock("./account/consoleAccount", async (importOriginal) => {
+  const { Atom } = await import("effect/reactivity");
+  const account = { _tag: "SignedIn", accountId: "a", email: "Ana@Example.com", workspace: "" };
+  return {
+    ...(await importOriginal<typeof import("./account/consoleAccount")>()),
+    consoleAccountStateAtom: Atom.make(account),
+  };
+});
+vi.mock("./account/consoleAccountCommands", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("./account/consoleAccountCommands")>()),
+  refreshAccountComputers: { refresh: true },
 }));
 // Stubbed whole: it and AgentdWorkspaceAccess import each other, and a partial mock of one in a
 // cycle hangs the run.
@@ -127,7 +162,9 @@ vi.mock("~/state/use-atom-command", () => ({
     access?: boolean;
     disclosure?: boolean;
     machine?: boolean;
+    refresh?: boolean;
   }) => {
+    if (command.refresh) return fake.refreshAccount;
     if (command.key) return fake.keyRun;
     if (command.access) return fake.accessRun;
     if (command.disclosure) return fake.disclosureRun;
@@ -178,6 +215,17 @@ function setup(
     .mockReset()
     .mockResolvedValue({ _tag: "Success", value: { kind: "unsupported" } });
   fake.listRefreshed.mockReset();
+  fake.refreshAccount.mockReset();
+  fake.discovery = { ...fake.discovery, environments: new Map(), listed: false };
+  fake.machineRun
+    .mockReset()
+    .mockImplementation(async ({ input }: { input: { action: string; name?: string } }) => ({
+      _tag: "Success",
+      value:
+        input.action === "status"
+          ? { kind: "status", name: input.name, environmentId: fake.registered }
+          : { kind: "cleanup", workspaces: [] },
+    }));
   return render(
     <AppAtomRegistryProvider>
       <AgentdPageWorkspaces environmentId={here} />
@@ -663,10 +711,8 @@ it("offers Disconnect only on the local workspace when an elsewhere workspace sh
     getLocalEnvironmentEnabled: async () => false,
     getLocalEnvironmentBootstraps: async () => [],
   });
-  fake.machineRun.mockReset().mockResolvedValue({
-    _tag: "Success",
-    value: { kind: "status", name: SAVED.name, environmentId: "env-workspace" },
-  });
+  fake.registered = "env-workspace";
+  onTestFinished(() => void (fake.registered = null));
   await using screen = await setup(READ, [SAVED, { ...SAVED, localKey: false }]);
   const local = screen.getByRole("listitem").first();
   const elsewhere = screen.getByRole("listitem").last();
@@ -675,33 +721,73 @@ it("offers Disconnect only on the local workspace when an elsewhere workspace sh
   await expect
     .element(elsewhere.getByRole("button", { name: "Disconnect" }))
     .not.toBeInTheDocument();
-  expect(fake.machineRun).toHaveBeenCalledExactlyOnceWith({
-    environmentId: here,
-    input: { name: SAVED.name, action: "status" },
-  });
+  expect(fake.machineRun.mock.calls.filter(([call]) => call.input.action === "status")).toEqual([
+    [{ environmentId: here, input: { name: SAVED.name, action: "status" } }],
+  ]);
 });
 
-it("reports that a removed workspace still needs remote access ended on My computers", async () => {
-  await using _screen = await setup(READ, [SAVED]);
-  fake.run.mockImplementation(async () => {
-    fake.list([]);
-    return {
-      _tag: "Success",
-      value: {
-        kind: "removed",
-        name: SAVED.name,
-        gatewayConfirmed: true,
-        remains: [],
-        needsRemoteAccessCleanup: true,
-      },
-    };
-  });
-  await page.getByRole("button", { name: "Remove", exact: true }).click();
-  await page.getByRole("alertdialog").getByRole("button", { name: "Remove", exact: true }).click();
-  await expect.element(page.getByText(/Removed docs\./)).toBeVisible();
-  await expect
-    .element(page.getByRole("alert").getByRole("link", { name: "Open My computers" }))
-    .toBeVisible();
+const LEFTOVER = {
+  key: "docs.0b0c",
+  name: "docs",
+  environmentId: "env-docs",
+  accountEmail: "ana@example.com",
+};
+
+/** The server's kept leftovers: the fake drops one once a call names it `done`. */
+function keepLeftovers(leftovers: Array<typeof LEFTOVER>) {
+  let kept = leftovers;
+  fake.machineRun.mockImplementation(
+    async ({ input }: { input: { action: string; done?: Array<string> } }) => {
+      kept = kept.filter((each) => !input.done?.includes(each.key));
+      return { _tag: "Success", value: { kind: "cleanup", workspaces: kept } };
+    },
+  );
+}
+
+const cleanupCalls = () =>
+  fake.machineRun.mock.calls
+    .map(([call]) => call.input)
+    .filter((input: { action: string }) => input.action === "cleanup");
+
+it("names a removed workspace whose remote access needs My computers, until the person says it is removed", async () => {
+  await using screen = await setup(READ, []);
+  keepLeftovers([LEFTOVER]);
+  // As after a restart: the notice comes from the server's kept record, not from a Remove here.
+  fake.list([]);
+  fake.list([SAVED]);
+  const notice = screen.getByRole("alert").filter({ hasText: /Removed workspace docs/ });
+  await expect.element(notice).toBeVisible();
+  await expect.element(notice.getByRole("link", { name: "Open My computers" })).toBeVisible();
+  await notice.getByRole("button", { name: "Check again" }).click();
+  expect(fake.refreshAccount).toHaveBeenCalledOnce();
+  await notice.getByRole("button", { name: "It’s removed" }).click();
+  await expect.element(notice).not.toBeInTheDocument();
+  expect(cleanupCalls().at(-1)).toEqual({ action: "cleanup", done: [LEFTOVER.key] });
+});
+
+it("drops the notice by itself once the account's list no longer has the host", async () => {
+  await using screen = await setup(READ, []);
+  keepLeftovers([
+    LEFTOVER,
+    { ...LEFTOVER, key: "dev.1a2b", name: "dev", environmentId: "env-dev" },
+  ]);
+  fake.list([SAVED]);
+  await expect.element(screen.getByText(/Removed workspace docs/)).toBeVisible();
+  await expect.element(screen.getByText(/Removed workspace dev/)).toBeVisible();
+  // Still listed while the account's read is going on: nothing is concluded from it.
+  fake.discovery = { ...fake.discovery, listed: true, refreshing: true, environments: new Map() };
+  for (const listener of fake.listeners) listener();
+  await expect.element(screen.getByText(/Removed workspace docs/)).toBeVisible();
+  // Read: env-dev is still there, env-docs is gone.
+  fake.discovery = {
+    ...fake.discovery,
+    refreshing: false,
+    environments: new Map([["env-dev", {}]]),
+  };
+  for (const listener of fake.listeners) listener();
+  await expect.element(screen.getByText(/Removed workspace docs/)).not.toBeInTheDocument();
+  await expect.element(screen.getByText(/Removed workspace dev/)).toBeVisible();
+  expect(cleanupCalls()).toContainEqual({ action: "cleanup", done: [LEFTOVER.key] });
 });
 
 const accessSent = () => fake.accessRun.mock.calls.map(([{ input }]) => input);

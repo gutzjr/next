@@ -94,6 +94,14 @@ import {
 } from "./workspaceRelay.ts";
 import { workspaceErrorOf, type Output } from "./agentdWorkspaces.ts";
 
+/** Whether two records name one registration; a retry may have traded the retired one's tokens. */
+const sameHost = (a: WorkspaceHostRecord | null, b: WorkspaceHostRecord) =>
+  a !== null &&
+  a.consoleUrl === b.consoleUrl &&
+  a.environmentId === b.environmentId &&
+  a.hostId === b.hostId &&
+  (a.hostId !== "" || a.refreshToken === b.refreshToken);
+
 const WORKSPACE_TERMINAL_ID = "ssh";
 const workspaceTerminalThreadId = (name: string) => `agentd-workspace-${name}`;
 
@@ -1099,13 +1107,19 @@ const make = Effect.fn("AgentdWorkspaceSessions.make")(function* (given?: Remote
     const key = retiredKey(name, NodeCrypto.randomUUID());
     const retired = { ...record, revoke: record.revoke === "stuck" ? "stuck" : "pending" } as const;
     // Once the move starts it must finish, and a cancelled first attempt still needs its retry.
+    // The active record is marked first, so a crash after any write leaves nothing that reads as
+    // connected; startup drops an active record its retired copy names (`resumeRevocations`).
     const revoked = yield* Effect.uninterruptibleMask((restore) =>
       Effect.gen(function* () {
+        const marked = yield* withRelay(writeWorkspaceHost(name, retired)).pipe(Effect.result);
+        if (marked._tag === "Failure") return "unreadable" as const;
         const moved = yield* withRelay(
           writeWorkspaceHost(key, retired).pipe(Effect.andThen(removeWorkspaceHost(name))),
         ).pipe(Effect.result);
         if (moved._tag === "Failure") {
-          yield* withRelay(removeWorkspaceHost(key)).pipe(Effect.ignore);
+          yield* withRelay(
+            removeWorkspaceHost(key).pipe(Effect.andThen(writeWorkspaceHost(name, record))),
+          ).pipe(Effect.ignore);
           return "unreadable" as const;
         }
         if (retired.revoke === "stuck") return "stuck" as const;
@@ -1117,10 +1131,8 @@ const make = Effect.fn("AgentdWorkspaceSessions.make")(function* (given?: Remote
     if (revoked === "unreadable") return removeFailed(name);
     yield* exec(forgetCommand(name), "1 minute");
     yield* exec(stopCommand(name), "1 minute");
-    const result = yield* bridge.workspaceAction(input);
-    return result.kind === "removed" && revoked === "stuck"
-      ? { ...result, needsRemoteAccessCleanup: true }
-      : result;
+    // A stuck host's record stays under its retired key: Machines names it (`manualCleanup`).
+    return yield* bridge.workspaceAction(input);
   });
 
   /** The confirmed routes still to remove; `removed` are those the desktop app dropped. */
@@ -1136,9 +1148,72 @@ const make = Effect.fn("AgentdWorkspaceSessions.make")(function* (given?: Remote
     } satisfies AgentdWorkspaceMachine;
   });
 
+  /**
+   * Removed workspaces whose host only My computers can end. `done`: the person, or the account's
+   * list, says it is gone; its saved route then goes as a confirmed one.
+   */
+  const manualCleanup = Effect.fn("AgentdWorkspaceSessions.manualCleanup")(function* (
+    done: ReadonlyArray<string>,
+  ) {
+    const workspaces: Array<{
+      key: string;
+      name: string;
+      environmentId: string;
+      accountEmail?: string;
+    }> = [];
+    const keys = yield* withRelay(workspaceHostNames()).pipe(Effect.result);
+    if (keys._tag === "Failure") return relayFailure(keys.failure);
+    for (const key of keys.success) {
+      const name = workspaceOfKey(key);
+      if (name === key) continue;
+      const step = yield* lockOf(key)(
+        Effect.gen(function* () {
+          const record = yield* withRelay(readWorkspaceHost(key));
+          if (record === null || record.revoke !== "stuck") return null;
+          if (!done.includes(key)) return record;
+          if (record.hostId !== "" && record.environmentId !== "")
+            yield* withRelay(
+              updateConfirmedRoutes({
+                add: [{ environmentId: record.environmentId, relayHostId: record.hostId }],
+              }),
+            );
+          yield* withRelay(removeWorkspaceHost(key));
+          return null;
+        }),
+      ).pipe(Effect.result);
+      if (step._tag === "Failure") return relayFailure(step.failure);
+      const record = step.success;
+      // A registration that never got an environment has nothing listed to remove.
+      if (record === null || record.environmentId === "") continue;
+      workspaces.push({
+        key,
+        name,
+        environmentId: record.environmentId,
+        ...(record.accountEmail ? { accountEmail: record.accountEmail } : {}),
+      });
+    }
+    return { kind: "cleanup", workspaces } satisfies AgentdWorkspaceMachine;
+  });
+
   // Revocations a restart cut short go on from where they were. A record that can't be read yet
   // gets a loop too, which retries it and ends once it reads as nothing to revoke.
   const resumeRevocations = Effect.gen(function* () {
+    const names = yield* withRelay(workspaceHostNames());
+    // A Remove cut short between its writes leaves the active record beside its retired copy: the
+    // retired one wins, so the workspace never reads as connected and one loop revokes the host.
+    for (const name of names) {
+      if (workspaceOfKey(name) !== name) continue;
+      const active = yield* withRelay(readWorkspaceHost(name)).pipe(Effect.option);
+      if (Option.isNone(active) || active.value === null) continue;
+      for (const key of names) {
+        if (key === name || workspaceOfKey(key) !== name) continue;
+        const retired = yield* withRelay(readWorkspaceHost(key)).pipe(Effect.option);
+        if (Option.isSome(retired) && sameHost(retired.value, active.value)) {
+          yield* withRelay(removeWorkspaceHost(name));
+          break;
+        }
+      }
+    }
     for (const name of yield* withRelay(workspaceHostNames())) {
       const record = yield* withRelay(readWorkspaceHost(name)).pipe(Effect.option);
       if (Option.isNone(record) || record.value?.revoke === "pending")
@@ -1190,6 +1265,7 @@ const make = Effect.fn("AgentdWorkspaceSessions.make")(function* (given?: Remote
       return result;
     }),
     machine: Effect.fn("AgentdWorkspaceSessions.machine")(function* (input, sessionId) {
+      if (input.action === "cleanup") return yield* manualCleanup(input.done ?? []);
       if (input.action === "routes")
         return sessionId !== null
           ? yield* confirmedRoutes(input.removed ?? [])

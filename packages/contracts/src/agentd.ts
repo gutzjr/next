@@ -1298,8 +1298,6 @@ export const AgentdWorkspaceActionResult = Schema.Union([
     /** False: the gateway did not confirm, so the workspace may still run and be billed. */
     gatewayConfirmed: Schema.Boolean,
     remains: Schema.Array(AgentdWorkspaceRemains),
-    /** Only the owner can finish revoking the removed workspace's relay host. */
-    needsRemoteAccessCleanup: Schema.optionalKey(Schema.Boolean),
   }),
   Schema.Struct({ kind: Schema.Literal("error"), error: AgentdWorkspaceError }),
 ]);
@@ -1433,6 +1431,14 @@ export const AgentdWorkspaceMachineInput = Schema.Union([
     action: Schema.Literal("routes"),
     removed: Schema.optionalKey(Schema.Array(AgentdWorkspaceRelayRoute)),
   }),
+  /**
+   * Removed workspaces whose remote access only My computers can end, kept across restarts until
+   * the person or the account's list says the host is gone (`done`, by `key`).
+   */
+  Schema.Struct({
+    action: Schema.Literal("cleanup"),
+    done: Schema.optionalKey(Schema.Array(Schema.String.check(Schema.isMaxLength(200)))),
+  }),
 ]);
 export type AgentdWorkspaceMachineInput = typeof AgentdWorkspaceMachineInput.Type;
 
@@ -1485,6 +1491,18 @@ export const AgentdWorkspaceMachine = Schema.Union([
     kind: Schema.Literal("routes"),
     routes: Schema.Array(AgentdWorkspaceRelayRoute),
     pending: Schema.Boolean,
+  }),
+  Schema.Struct({
+    kind: Schema.Literal("cleanup"),
+    workspaces: Schema.Array(
+      Schema.Struct({
+        key: Schema.String,
+        name: Schema.String,
+        environmentId: Schema.String,
+        /** The account the host was registered on, to match the account's list against. */
+        accountEmail: Schema.optionalKey(Schema.String),
+      }),
+    ),
   }),
   Schema.Struct({ kind: Schema.Literal("error"), error: AgentdWorkspaceError }),
 ]);

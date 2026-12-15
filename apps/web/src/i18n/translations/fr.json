@@ -9818,7 +9818,6 @@
   "8a79f8db0d916279": "par jour",
   "6cba79f204fdf554": "par mois",
   "0eadf4cab66aa627": "Période de la limite de dépenses",
-  "f187a6003b6b2ea0": "LibraOS n’a pas pu confirmer la fin de l’accès à distance. Supprimez l’espace de travail dans My computers.",
   "3a43ee90ccebf99b": "Espaces de travail cloud",
   "10b711843f7b186a": "Un espace de travail est une machine dans le cloud qui continue de tourner pendant que cet ordinateur est éteint. LibraOS l’exécute pour votre compte.",
   "3e94ae32ede4b5ab": "Un espace de travail est une machine dans le cloud avec LibraOS Engine à l’intérieur. Il continue de fonctionner quand cet ordinateur est en veille et il est facturé à l’heure jusqu’à sa limite de dépenses.",
@@ -10210,6 +10209,21 @@
   "f0b1e0b1a8bcb0e6": "LibraOS Engine vous demande de lire ceci avant de l’autoriser :",
   "f3f106894260ac32": "Vos propres sessions d’IA sur cet ordinateur pourront alors le consulter, lancer et suivre des tâches, y exécuter des commandes capables de lire les clés que vous y avez placées, rediriger ses ports, et l’enregistrer ou le réveiller ; sa suppression, sa limite de dépenses et ses identifiants restent les vôtres.",
   "8edfbcfa6415dec8": "Autoriser",
+  "b284dd17f51b9bc0": [
+    "L’espace de travail supprimé ",
+    {
+      "i": 1,
+      "v": "v"
+    },
+    " a peut-être encore un accès à distance. Supprimez « Workspace ",
+    {
+      "i": 2,
+      "v": "v"
+    },
+    " » dans My computers."
+  ],
+  "9ec433045537acfc": "Vérifier à nouveau",
+  "187070fd9940163c": "C’est supprimé",
   "4ecbe85f7c82f1e3": "Vérifier",
   "cf7c73410315c8c6": "Retirer",
   "8f5e3aa9a5952dd7": "Ils restent dans l’espace de travail lors de la mise en veille et du réveil, jusqu’à ce que vous les retiriez. Une fois enregistrés, ils ne sont plus jamais affichés.",
@@ -11332,9 +11346,9 @@
   "9bef49e4dda4870b": "Exécuter dans le cloud",
   "25d7a2ef0703a41a": "Rester dans le chat",
   "5771ed9dc77641e2": "Les valeurs surlignées sont affichées ici restaurées. L’agent n’a vu que des espaces réservés.",
+  "4162feee1ec4f2fe": "Run tasks on",
   "aaa480f4e04acaa4": "Cloud Workers d’abord, payés en crédits (sinon cette machine)",
   "f6b0dbca5f75622f": "Cloud Workers d’abord (sinon cette machine)",
-  "4162feee1ec4f2fe": "Run tasks on",
   "7231b7f601762805": "Cloud Workers",
   "e8083256fb86bfc1": "Les modèles qu’utilise une tâche que LibraOS envoie à un Cloud Worker. Enregistré sur cette machine.",
   "aa4d927f6e0f1df0": "Où Hand to a worker lance une tâche. Votre compte LibraOS le garde pour toutes vos machines, et vous pouvez le changer pour chaque tâche.",
@@ -11514,7 +11528,6 @@
     ", puis réessayez."
   ],
   "5e8c89ed36b770b3": "Corriger les autorisations",
-  "9ec433045537acfc": "Vérifier à nouveau",
   "8d77625135481223": [
     "Impossible de lire ",
     {

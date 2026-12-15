@@ -9772,7 +9772,6 @@
   "8a79f8db0d916279": "por dia",
   "6cba79f204fdf554": "por mês",
   "0eadf4cab66aa627": "Período do limite de gastos",
-  "f187a6003b6b2ea0": "O LibraOS não conseguiu confirmar que o acesso remoto foi encerrado. Remova o espaço de trabalho em My computers.",
   "3a43ee90ccebf99b": "Workspaces na nuvem",
   "10b711843f7b186a": "Um workspace é uma máquina na nuvem que continua rodando enquanto este computador está desligado. O LibraOS o executa para sua conta.",
   "3e94ae32ede4b5ab": "Um workspace é uma máquina na nuvem com o LibraOS Engine dentro. Ele continua em execução quando este computador dorme e é cobrado por hora até o limite de gastos dele.",
@@ -10161,6 +10160,21 @@
   "f0b1e0b1a8bcb0e6": "O LibraOS Engine pede que você leia isto antes de permitir:",
   "f3f106894260ac32": "Suas próprias sessões de IA neste computador poderão consultá-lo, iniciar e acompanhar tarefas, executar comandos dentro dele que podem ler as chaves que você colocou lá, encaminhar as portas dele e salvá-lo ou reativá-lo; removê-lo, o limite de gastos e as credenciais continuam sendo só seus.",
   "8edfbcfa6415dec8": "Permitir",
+  "b284dd17f51b9bc0": [
+    "O workspace removido ",
+    {
+      "i": 1,
+      "v": "v"
+    },
+    " ainda pode ter acesso remoto. Remova “Workspace ",
+    {
+      "i": 2,
+      "v": "v"
+    },
+    "” em My computers."
+  ],
+  "9ec433045537acfc": "Verificar novamente",
+  "187070fd9940163c": "Já foi removido",
   "4ecbe85f7c82f1e3": "Verificar",
   "cf7c73410315c8c6": "Limpar",
   "8f5e3aa9a5952dd7": "Elas ficam dentro do workspace ao salvar e reativar, até você limpá-las. Depois de salvas, nunca são mostradas de novo.",
@@ -11280,9 +11294,9 @@
   "9bef49e4dda4870b": "Executar na nuvem",
   "25d7a2ef0703a41a": "Continuar no chat",
   "5771ed9dc77641e2": "Os valores destacados aparecem aqui restaurados. O agente viu apenas marcadores.",
+  "4162feee1ec4f2fe": "Run tasks on",
   "aaa480f4e04acaa4": "Cloud Workers primeiro, pagos com créditos (senão, esta máquina)",
   "f6b0dbca5f75622f": "Cloud Workers primeiro (senão, esta máquina)",
-  "4162feee1ec4f2fe": "Run tasks on",
   "7231b7f601762805": "Cloud Workers",
   "e8083256fb86bfc1": "Quais modelos uma tarefa que a LibraOS envia a um Cloud Worker usa. Fica salvo nesta máquina.",
   "aa4d927f6e0f1df0": "Onde Hand to a worker inicia uma tarefa. Sua conta LibraOS guarda isso para todas as suas máquinas, e você pode mudar em cada tarefa.",
@@ -11462,7 +11476,6 @@
     " e tente novamente."
   ],
   "5e8c89ed36b770b3": "Corrigir permissões",
-  "9ec433045537acfc": "Verificar novamente",
   "8d77625135481223": [
     "Não foi possível ler ",
     {

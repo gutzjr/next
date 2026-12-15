@@ -52,6 +52,7 @@ import {
   WorkspacesOffText,
 } from "./AgentdWorkspaceAccess";
 import { WorkspaceAgentAccessRow } from "./AgentdWorkspaceAgentAccess";
+import { AgentdWorkspaceCleanupNotice } from "./AgentdWorkspaceCleanupNotice";
 import { useWorkspaceSource, WorkspaceSourceLine } from "./AgentdWorkspaceSource";
 import { useModalReturnDirectory } from "./taskPlan";
 
@@ -218,6 +219,10 @@ export function AgentdPageWorkspaces({ environmentId }: { readonly environmentId
           {outcome === null || openedWorkspace !== undefined ? null : (
             <WorkspaceOutcome outcome={outcome} />
           )}
+          <AgentdWorkspaceCleanupNotice
+            environmentId={environmentId}
+            workspaces={workspaces.map((workspace) => workspace.name)}
+          />
           {allowed && source !== null ? (
             <WorkspaceSourceLine
               environmentId={environmentId}
@@ -860,33 +865,22 @@ function CantOpen({ reason }: { readonly reason: WorkspaceDefaults["reason"] }) 
 }
 
 function WorkspaceOutcome({ outcome: { action, result: outcome } }: { readonly outcome: Outcome }) {
-  const gt = useGT();
   if (outcome.kind === "error") return <WorkspaceError error={outcome.error} />;
   // Shown on the workspace's card once the list has it.
   if (outcome.kind === "workspace") return <OpenedNotes opened={{ action, result: outcome }} />;
   return (
-    <>
-      <p role="status">
-        {outcome.gatewayConfirmed ? (
-          <T>
-            Removed <Var>{outcome.name}</Var>. The gateway confirmed it holds nothing more of it.
-          </T>
-        ) : (
-          <T>
-            Removed <Var>{outcome.name}</Var> from this computer, but the gateway didn’t confirm. It
-            may still be running and billed: check your LibraOS account.
-          </T>
-        )}
-      </p>
-      {outcome.needsRemoteAccessCleanup ? (
-        <WorkspaceError
-          error={{
-            code: "revoke_stuck",
-            message: gt`LibraOS couldn’t confirm that remote access ended. Remove the workspace on My computers.`,
-          }}
-        />
-      ) : null}
-    </>
+    <p role="status">
+      {outcome.gatewayConfirmed ? (
+        <T>
+          Removed <Var>{outcome.name}</Var>. The gateway confirmed it holds nothing more of it.
+        </T>
+      ) : (
+        <T>
+          Removed <Var>{outcome.name}</Var> from this computer, but the gateway didn’t confirm. It
+          may still be running and billed: check your LibraOS account.
+        </T>
+      )}
+    </p>
   );
 }
 

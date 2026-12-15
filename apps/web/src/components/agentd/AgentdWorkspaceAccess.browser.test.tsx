@@ -265,7 +265,7 @@ it("never lets a left page's late answer close the terminal a newer page opened"
   answers[0]?.(opened as AgentdWorkspaceSession);
   answers[1]?.(opened as AgentdWorkspaceSession);
   await expect.element(screen.getByRole("button", { name: "Close terminal" })).toBeVisible();
-  expect(sessionCalls().map((input) => input.open)).toEqual([true, true]);
+  expect(sessionCalls().map((input) => input?.open)).toEqual([true, true]);
 });
 
 /** `window.open`, so Open loads nothing, restored when the test ends. */

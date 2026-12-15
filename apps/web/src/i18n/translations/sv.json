@@ -9684,7 +9684,6 @@
   "8a79f8db0d916279": "per dag",
   "6cba79f204fdf554": "per månad",
   "0eadf4cab66aa627": "Period för utgiftsgränsen",
-  "f187a6003b6b2ea0": "LibraOS kunde inte bekräfta att fjärråtkomsten avslutades. Ta bort arbetsytan i My computers.",
   "3a43ee90ccebf99b": "Molnarbetsytor",
   "10b711843f7b186a": "En arbetsyta är en maskin i molnet som fortsätter att köras medan den här datorn är avstängd. LibraOS kör den för ditt konto.",
   "3e94ae32ede4b5ab": "En arbetsyta är en maskin i molnet med LibraOS Engine i. Den fortsätter köra när den här datorn sover och debiteras per timme upp till sin utgiftsgräns.",
@@ -10073,6 +10072,21 @@
   "f0b1e0b1a8bcb0e6": "LibraOS Engine ber dig läsa det här innan du tillåter det:",
   "f3f106894260ac32": "Dina egna AI-sessioner på den här datorn kan då kontrollera den, starta och följa uppgifter, köra kommandon inuti den som kan läsa nycklarna du lagt där, vidarebefordra dess portar och spara eller väcka den; att ta bort den, dess utgiftsgräns och dess inloggningsuppgifter förblir dina.",
   "8edfbcfa6415dec8": "Tillåt",
+  "b284dd17f51b9bc0": [
+    "Den borttagna arbetsytan ",
+    {
+      "i": 1,
+      "v": "v"
+    },
+    " kan fortfarande ha fjärråtkomst. Ta bort ”Workspace ",
+    {
+      "i": 2,
+      "v": "v"
+    },
+    "” i My computers."
+  ],
+  "9ec433045537acfc": "Kontrollera igen",
+  "187070fd9940163c": "Den är borttagen",
   "4ecbe85f7c82f1e3": "Kontrollera",
   "cf7c73410315c8c6": "Rensa",
   "8f5e3aa9a5952dd7": "De stannar i arbetsytan när den sparas och väcks, tills du rensar dem. När de väl är sparade visas de aldrig igen.",
@@ -11186,9 +11200,9 @@
   "9bef49e4dda4870b": "Kör i molnet",
   "25d7a2ef0703a41a": "Fortsätt i chatten",
   "5771ed9dc77641e2": "Markerade värden visas här återställda. Agenten såg bara platshållare.",
+  "4162feee1ec4f2fe": "Run tasks on",
   "aaa480f4e04acaa4": "Cloud Workers först, betalas med krediter (annars den här datorn)",
   "f6b0dbca5f75622f": "Cloud Workers först (annars den här datorn)",
-  "4162feee1ec4f2fe": "Run tasks on",
   "7231b7f601762805": "Cloud Workers",
   "e8083256fb86bfc1": "Vilka modeller en uppgift som LibraOS skickar till en Cloud Worker använder. Sparas på den här datorn.",
   "aa4d927f6e0f1df0": "Var Hand to a worker startar en uppgift. Ditt LibraOS-konto sparar detta för alla dina datorer, och du kan ändra det för varje uppgift.",
@@ -11368,7 +11382,6 @@
     " och försök sedan igen."
   ],
   "5e8c89ed36b770b3": "Åtgärda behörigheter",
-  "9ec433045537acfc": "Kontrollera igen",
   "8d77625135481223": [
     "Det gick inte att läsa ",
     {

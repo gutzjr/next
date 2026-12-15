@@ -9592,7 +9592,6 @@
   "8a79f8db0d916279": "a day",
   "6cba79f204fdf554": "a month",
   "0eadf4cab66aa627": "Spending limit period",
-  "f187a6003b6b2ea0": "LibraOS couldn’t confirm that remote access ended. Remove the workspace on My computers.",
   "3a43ee90ccebf99b": "Cloud workspaces",
   "10b711843f7b186a": "A workspace is a machine in the cloud that keeps running while this computer is off. LibraOS runs it for your account.",
   "3e94ae32ede4b5ab": "A workspace is a machine in the cloud with LibraOS Engine inside it. It keeps running when this computer sleeps, and it’s billed by the hour up to its spending limit.",
@@ -9985,6 +9984,21 @@
   "f0b1e0b1a8bcb0e6": "LibraOS Engine asks you to read this before you allow it:",
   "f3f106894260ac32": "Your own AI sessions on this computer can then check on it, start and follow tasks, run commands inside it that can read the keys you put there, forward its ports, and save or wake it; removing it, its spending limit and its credentials stay yours.",
   "8edfbcfa6415dec8": "Allow",
+  "b284dd17f51b9bc0": [
+    "Removed workspace ",
+    {
+      "i": 1,
+      "v": "v"
+    },
+    " may still have remote access. Remove “Workspace ",
+    {
+      "i": 2,
+      "v": "v"
+    },
+    "” on My computers."
+  ],
+  "9ec433045537acfc": "Check again",
+  "187070fd9940163c": "It’s removed",
   "4ecbe85f7c82f1e3": "Check",
   "cf7c73410315c8c6": "Clear",
   "8f5e3aa9a5952dd7": "These stay inside the workspace through save and wake until you clear them. Nothing is shown back once saved.",
@@ -11101,9 +11115,9 @@
   "9bef49e4dda4870b": "Run in cloud",
   "25d7a2ef0703a41a": "Keep in chat",
   "5771ed9dc77641e2": "Highlighted values are shown restored here. The agent saw only placeholders.",
+  "4162feee1ec4f2fe": "Run tasks on",
   "aaa480f4e04acaa4": "Cloud Workers first, paid from credits (falls back to this machine)",
   "f6b0dbca5f75622f": "Cloud Workers first (falls back to this machine)",
-  "4162feee1ec4f2fe": "Run tasks on",
   "7231b7f601762805": "Cloud Workers",
   "e8083256fb86bfc1": "Which models a task LibraOS sends to a Cloud Worker uses. Kept on this machine.",
   "aa4d927f6e0f1df0": "Where Hand to a worker starts a task. Your LibraOS account keeps this for all your machines, and you can change it for each task.",
@@ -11282,7 +11296,6 @@
     ", then try again."
   ],
   "5e8c89ed36b770b3": "Fix permissions",
-  "9ec433045537acfc": "Check again",
   "8d77625135481223": [
     "Couldn’t read ",
     {
