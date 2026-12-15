@@ -282,17 +282,3 @@ export function execFailureOf(
     `The LibraOS Next server in workspace ${name} didn’t start. Connect again; if it fails again, read ~/.t3/ssh-launch/${workspaceStateKey(name)}/server.log in the workspace’s Terminal.${suffix}`,
   );
 }
-
-/** A forward Engine refused or didn't start, in words that say what to do. */
-export function forwardFailureOf(name: string, error: AgentdWorkspaceError): AgentdWorkspaceError {
-  if (error.code === "not_running") return notRunning(name);
-  if (error.code === "remote_not_listening")
-    return fault(
-      "remote_not_listening",
-      `The LibraOS Next server in workspace ${name} stopped listening before LibraOS Engine could forward it. Connect again.`,
-    );
-  return fault(
-    error.code,
-    `LibraOS Engine couldn’t forward the server in workspace ${name} to this computer: ${error.message} Connect again; if it fails again, stop and wake the workspace.`,
-  );
-}

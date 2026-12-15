@@ -182,9 +182,8 @@ describe("AgentdWorkspaceSessions dash", () => {
     const context = yield* Layer.build(layer.pipe(Layer.provide(ProcessRunner.layer))).pipe(
       Effect.provideService(AgentdBridge, { binary: Effect.succeed(process.execPath) } as never),
       Effect.provideService(ServerSecretStore.ServerSecretStore, {} as never),
-      Effect.provide(FetchHttpClient.layer),
       Effect.provideService(HostProcess.HomeDirectory, home),
-      Effect.provide(NodeServices.layer),
+      Effect.provide(Layer.mergeAll(FetchHttpClient.layer, NodeServices.layer)),
     );
     const service = Context.get(context, AgentdWorkspaceSessions);
     return (open: boolean, local: boolean) =>
@@ -378,8 +377,7 @@ describe("AgentdWorkspaceSessions machine", () => {
           LIBRAOS_DEV_CONSOLE_ORIGIN: consoleRelay.url,
         }),
         Effect.provideService(ServerSecretStore.ServerSecretStore, secretStore),
-        Effect.provide(FetchHttpClient.layer),
-        Effect.provide(NodeServices.layer),
+        Effect.provide(Layer.mergeAll(FetchHttpClient.layer, NodeServices.layer)),
       );
       const service = Context.get(context, AgentdWorkspaceSessions);
       const calls = () => {
