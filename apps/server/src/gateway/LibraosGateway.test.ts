@@ -587,7 +587,7 @@ it.effect("a refresh after the key is revoked leaves the agents no models and sa
     assert.deepStrictEqual(
       (instances[GATEWAY_INSTANCE_IDS.codex]?.config as { customModels?: unknown } | undefined)
         ?.customModels,
-      [{ slug: "gpt-5.5" }, ownFullId("openai/gpt-5.5"), otherFamily("anthropic/claude-opus-5-5")],
+      [{ slug: "gpt-5.5" }, ownFullId("openai/gpt-5.5")],
     );
     assert.isNull((yield* gateway.status).refusal);
 

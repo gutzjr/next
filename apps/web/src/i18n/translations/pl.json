@@ -13823,13 +13823,11 @@
   "b89a621d9a9fe022": "Otwórz konfigurację dostawcy",
   "5fcbf9508d96001a": [["source"], " needs ", ["agent"], ", which is not installed."],
   "f05e14274ba999ff": ["Zainstaluj ", ["agent"]],
-  "10dc950235c540c9": ["Needs ", ["agent"]],
   "d7ed4bbe19b84933": ["Model: ", ["name"]],
   "23272f8283b03525": "Szukaj modeli...",
   "bfe0ccdd86de52ce": ["Show fewer ", ["source"], " models"],
   "58bd604de6d3c627": [["source"], ": ", ["count"], " models"],
   "adb930b17c8c9b41": ["Show ", ["count"], " more ", ["source"], " models"],
-  "15d6b137becbec62": "Niedostępne",
   "0b22b1c734847fe6": [
     [
       "count",
@@ -13842,7 +13840,6 @@
       }
     ]
   ],
-  "e3ecd4056dc33c07": [["source"], " · needs ", ["agent"]],
   "a6979d1580d6e58e": "Wyszukiwanie modeli projektu...",
   "1c0ea80db888744e": "Nie znaleziono modeli",
   "1b4fa45dbaca4b1d": "Ustawienia dostawcy",
@@ -27696,5 +27693,6 @@
     ["name"],
     ". Wybierz inny dostęp do modeli albo uruchom zadanie na tym komputerze."
   ],
-  "2d9c6820fc3f5728": ["Twoja bramka ", ["name"]]
+  "2d9c6820fc3f5728": ["Twoja bramka ", ["name"]],
+  "cdc0512f692921a3": "Twoje konta"
 }

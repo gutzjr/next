@@ -174,16 +174,16 @@ it.each([
   },
 );
 
-it("names the source of a model that an agent's own sign-in and gateways share", async () => {
+it("lists a model once per billing group, under that group's title", async () => {
   const builtInClaude = ProviderInstanceId.make("claudeAgent");
   const entries = deriveProviderInstanceEntries([
+    provider("gw-abc-claude", "claudeAgent", { displayName: "Claude Code · Work GW" }),
+    provider("gw-abc-codex", "codex", { displayName: "Codex · Work GW" }),
+    provider("libraosOpencode", "opencode", { displayName: "OpenCode · LibraOS" }),
     provider("claudeAgent", "claudeAgent", {
       displayName: "Claude Code",
       auth: { status: "authenticated", label: "Claude Max subscription" },
     }),
-    provider("gw-abc-claude", "claudeAgent", { displayName: "Claude Code · Work GW" }),
-    provider("gw-abc-codex", "codex", { displayName: "Codex · Work GW" }),
-    provider("libraosOpencode", "opencode", { displayName: "OpenCode · LibraOS" }),
   ]);
   const models = [{ slug: "chat-small", name: "chat-small" }];
 
@@ -207,28 +207,31 @@ it("names the source of a model that an agent's own sign-in and gateways share",
   await using screen = await render(<Picker />);
   await expect.element(screen.getByText("Claude Max · chat-small", { exact: true })).toBeVisible();
   await screen.getByRole("button", { name: "Choose model" }).click();
-  await page.getByRole("option", { name: /chat-small/ }).hover();
+  // The user's own sign-ins come first, then LibraOS Gateway, then each custom gateway.
   await vi.waitFor(() =>
-    expect(hoverChoices().slice(0, 3)).toEqual([
-      "Claude Code · Claude Max",
-      "Work GW · Claude Code",
-      "Work GW · Codex",
-    ]),
+    expect(
+      [...document.querySelectorAll<HTMLElement>("[role=option][aria-disabled=true]")].map(
+        (option) => option.textContent,
+      ),
+    ).toEqual(["Your accounts", "LibraOS Gateway", "Work GW"]),
   );
-  const libraosChoice = hoverChoices()[3]!;
+  // A gateway's agents share its row, which offers each when pointed at.
+  await page.getByRole("option", { name: /Work GW: 1 model/ }).click();
+  await page
+    .getByRole("option", { name: /chat-small/ })
+    .last()
+    .hover();
+  await vi.waitFor(() =>
+    expect(hoverChoices()).toEqual(["Work GW · Claude Code", "Work GW · Codex"]),
+  );
   // The choices run past the test viewport's edge, so they are clicked in the page.
-  const choose = (name: string) =>
-    (page.getByRole("button", { name, exact: true }).element() as HTMLElement).click();
-  choose("Work GW · Claude Code");
-  // The icon names the agent; the text names whose models these are.
+  (
+    page.getByRole("button", { name: "Work GW · Codex", exact: true }).element() as HTMLElement
+  ).click();
   await expect.element(screen.getByText("Work GW · chat-small", { exact: true })).toBeVisible();
-  await screen.getByRole("button", { name: "Choose model" }).click();
-  await page.getByRole("option", { name: /chat-small/ }).hover();
-  choose(libraosChoice);
-  await expect.element(screen.getByText("LibraOS · chat-small", { exact: true })).toBeVisible();
 });
 
-it("shows a gateway source whose agent is not installed as needing it, with an install action", async () => {
+it("leaves out a gateway source whose agent is not installed and offers the install", async () => {
   using stack = new DisposableStack();
   const registry = pickerRegistry(stack, false);
   const gatewayClaude = ProviderInstanceId.make("gw-abc-claude");
@@ -269,12 +272,10 @@ it("shows a gateway source whose agent is not installed as needing it, with an i
     </RegistryContext.Provider>,
   );
   await screen.getByRole("button", { name: "Choose model" }).click();
-  // A model only the missing agent offers is no row of its own.
+  // None of the missing agent's models is listed, as a row or as another source of one.
   await page.getByRole("option", { name: /chat-small/ }).hover();
   expect(page.getByRole("option", { name: /claude-only/ }).query()).toBeNull();
-  await expect
-    .element(page.getByRole("button", { name: "Work GW · needs Claude Code", exact: true }))
-    .toBeDisabled();
+  expect(page.getByRole("button", { name: /needs Claude Code/ }).query()).toBeNull();
   await expect
     .element(page.getByText("Work GW needs Claude Code, which is not installed.", { exact: false }))
     .toBeVisible();

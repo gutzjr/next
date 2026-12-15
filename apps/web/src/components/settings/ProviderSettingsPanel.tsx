@@ -29,6 +29,7 @@ import {
   type ProviderInstanceConfig,
   type ProviderInstanceId,
   type ServerProvider,
+  customGatewayIdOfInstance,
   isGatewayInstanceId,
   isProviderDriverOffered,
   resolveEnvironmentMachineKind,
@@ -44,7 +45,8 @@ import * as Arr from "effect/Array";
 import * as Duration from "effect/Duration";
 import * as Result from "effect/Result";
 import { PlusIcon } from "lucide-react";
-import { useContext, useRef, useState, type ReactNode } from "react";
+import { Fragment, useContext, useRef, useState, type ReactNode } from "react";
+import { gatewayNameOfInstance } from "@t3tools/client-runtime/providerSubProviders";
 import { msg, T, useGT, useMessages, Var } from "gt-react";
 import { m as resolveNow, type MessageResolver } from "../../i18n/messages";
 
@@ -892,13 +894,30 @@ export function EnvironmentProviderSettings({
     }
   }
 
+  // Grouped by who a provider bills: the user's own sign-ins, LibraOS Gateway, then each custom
+  // gateway; turned-on providers first within a group.
+  const billingGroupOfRow = (row: InstanceRow) =>
+    gatewayNameOfInstance(row.instanceId, row.explicitInstance?.displayName ?? "");
+  const billingGroupRank = (row: InstanceRow) => {
+    if (!isGatewayInstanceId(row.instanceId)) return 0;
+    return customGatewayIdOfInstance(row.instanceId) === null ? 1 : 2;
+  };
+  const isRowEnabled = (row: InstanceRow) =>
+    row.explicitInstance === undefined || resolveProviderInstanceEnabled(row.explicitInstance);
+  rows.sort(
+    (left, right) =>
+      billingGroupRank(left) - billingGroupRank(right) ||
+      Number(isRowEnabled(right)) - Number(isRowEnabled(left)),
+  );
+  const titlesGroups = rows.some((row) => isGatewayInstanceId(row.instanceId));
+
   const targetInstanceMissing =
     targetInstanceId !== undefined &&
     selectedInstanceId === targetInstanceId &&
     !rows.some((row) => row.instanceId === targetInstanceId);
   const selectedRow =
     rows.find((row) => row.instanceId === selectedInstanceId) ??
-    (targetInstanceMissing ? null : (rows[0] ?? null));
+    (targetInstanceMissing ? null : (rows.find(isRowEnabled) ?? rows[0] ?? null));
 
   const persistInstance = async (
     instanceId: ProviderInstanceId,
@@ -1219,7 +1238,21 @@ export function EnvironmentProviderSettings({
               className="@min-[48rem]/providers:min-h-0 @min-[48rem]/providers:flex-1"
             >
               <div className="divide-y divide-border/50">
-                {rows.map((row) => renderProviderInstance(row, "list"))}
+                {rows.map((row, index) => {
+                  const group = billingGroupOfRow(row);
+                  const startsGroup =
+                    titlesGroups && (index === 0 || billingGroupOfRow(rows[index - 1]!) !== group);
+                  return (
+                    <Fragment key={row.instanceId}>
+                      {startsGroup ? (
+                        <div className="px-3 pt-4 pb-1.5 text-xs font-medium text-muted-foreground sm:px-4">
+                          {group ?? gt`Your accounts`}
+                        </div>
+                      ) : null}
+                      {renderProviderInstance(row, "list")}
+                    </Fragment>
+                  );
+                })}
                 {canAddProvider ? (
                   <button
                     type="button"

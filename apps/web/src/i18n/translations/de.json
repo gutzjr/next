@@ -12943,13 +12943,11 @@
   "b89a621d9a9fe022": "Anbietereinrichtung öffnen",
   "5fcbf9508d96001a": [["source"], " braucht ", ["agent"], ", das nicht installiert ist."],
   "f05e14274ba999ff": [["agent"], " installieren"],
-  "10dc950235c540c9": ["Braucht ", ["agent"]],
   "d7ed4bbe19b84933": ["Modell: ", ["name"]],
   "23272f8283b03525": "Modelle durchsuchen...",
   "bfe0ccdd86de52ce": ["Weniger ", ["source"], "-Modelle anzeigen"],
   "58bd604de6d3c627": [["source"], ": ", ["count"], " Modelle"],
   "adb930b17c8c9b41": [["count"], " weitere ", ["source"], "-Modelle anzeigen"],
-  "15d6b137becbec62": "Nicht verfügbar",
   "0b22b1c734847fe6": [
     [
       "count",
@@ -12960,7 +12958,6 @@
       }
     ]
   ],
-  "e3ecd4056dc33c07": [["source"], " · braucht ", ["agent"]],
   "a6979d1580d6e58e": "Projektmodelle werden durchsucht...",
   "1c0ea80db888744e": "Keine Modelle gefunden",
   "1b4fa45dbaca4b1d": "Anbietereinstellungen",
@@ -26142,5 +26139,6 @@
     ["name"],
     " nicht nutzen. Wähle einen anderen Modellzugang oder führe die Aufgabe auf diesem Computer aus."
   ],
-  "2d9c6820fc3f5728": ["dein Gateway ", ["name"]]
+  "2d9c6820fc3f5728": ["dein Gateway ", ["name"]],
+  "cdc0512f692921a3": "Deine Konten"
 }

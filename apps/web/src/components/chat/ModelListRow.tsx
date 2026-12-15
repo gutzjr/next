@@ -1,5 +1,5 @@
 import { type ProviderDriverKind, type ProviderInstanceId } from "@t3tools/contracts";
-import { T, useGT } from "gt-react";
+import { useGT } from "gt-react";
 import { memo, type PointerEvent } from "react";
 import { CheckIcon, ChevronDownIcon, StarIcon } from "lucide-react";
 import {
@@ -21,8 +21,6 @@ export interface ModelRowSource {
   readonly slug: string;
   readonly label: string;
   readonly color: string;
-  /** Why this source cannot be picked, such as its agent not being installed. */
-  readonly disabledReason?: string | null | undefined;
 }
 
 // Names a cut-off text in full on hover, and only then; a source such as "Claude Code · Claude
@@ -137,7 +135,6 @@ export const ModelListRow = memo(function ModelListRow(props: {
   /** Marks this instance apart from another of the same provider. */
   showInstanceBadge: boolean;
   showNewBadge?: boolean;
-  unavailable?: boolean;
   jumpLabel?: string | null;
   disabledReason?: string | null;
   onToggleFavorite: (instanceId: ProviderInstanceId, slug: string) => void;
@@ -199,11 +196,6 @@ export const ModelListRow = memo(function ModelListRow(props: {
             {gt({ context: "badge on a newly added model" })`New`}
           </span>
         ) : null}
-        {props.unavailable ? (
-          <Badge variant="outline" size="sm">
-            <T context="badge on a model that cannot be selected">Unavailable</T>
-          </Badge>
-        ) : null}
         {props.relayHost ? (
           <SharedTooltipTrigger
             render={
@@ -241,8 +233,6 @@ export const ModelListRow = memo(function ModelListRow(props: {
                 variant={source.instanceId === props.instanceId ? "outline" : "ghost-muted"}
                 data-model-source-choice={source.label}
                 aria-pressed={source.instanceId === props.instanceId}
-                disabled={Boolean(source.disabledReason)}
-                title={source.disabledReason ?? undefined}
                 onClick={(event) => {
                   event.stopPropagation();
                   props.onPickSource?.(source.instanceId, source.slug);

@@ -12843,13 +12843,11 @@
   "b89a621d9a9fe022": "Abrir la configuración del proveedor",
   "5fcbf9508d96001a": [["source"], " necesita ", ["agent"], ", que no está instalado."],
   "f05e14274ba999ff": ["Instalar ", ["agent"]],
-  "10dc950235c540c9": ["Necesita ", ["agent"]],
   "d7ed4bbe19b84933": ["Modelo: ", ["name"]],
   "23272f8283b03525": "Buscar modelos...",
   "bfe0ccdd86de52ce": ["Mostrar menos modelos de ", ["source"]],
   "58bd604de6d3c627": [["source"], ": ", ["count"], " modelos"],
   "adb930b17c8c9b41": ["Mostrar ", ["count"], " modelos más de ", ["source"]],
-  "15d6b137becbec62": "No disponible",
   "0b22b1c734847fe6": [
     [
       "count",
@@ -12860,7 +12858,6 @@
       }
     ]
   ],
-  "e3ecd4056dc33c07": [["source"], " · necesita ", ["agent"]],
   "a6979d1580d6e58e": "Buscando modelos del proyecto...",
   "1c0ea80db888744e": "No se encontraron modelos",
   "1b4fa45dbaca4b1d": "Ajustes del proveedor",
@@ -26064,5 +26061,6 @@
     ["name"],
     ". Elige otro acceso a modelos o ejecuta la tarea en este equipo."
   ],
-  "2d9c6820fc3f5728": ["tu pasarela ", ["name"]]
+  "2d9c6820fc3f5728": ["tu pasarela ", ["name"]],
+  "cdc0512f692921a3": "Tus cuentas"
 }

@@ -12775,13 +12775,11 @@
   "b89a621d9a9fe022": "Öppna leverantörskonfiguration",
   "5fcbf9508d96001a": [["source"], " behöver ", ["agent"], ", som inte är installerat."],
   "f05e14274ba999ff": ["Installera ", ["agent"]],
-  "10dc950235c540c9": ["Behöver ", ["agent"]],
   "d7ed4bbe19b84933": ["Modell: ", ["name"]],
   "23272f8283b03525": "Sök modeller...",
   "bfe0ccdd86de52ce": ["Visa färre ", ["source"], "-modeller"],
   "58bd604de6d3c627": [["source"], ": ", ["count"], " modeller"],
   "adb930b17c8c9b41": ["Visa ", ["count"], " fler ", ["source"], "-modeller"],
-  "15d6b137becbec62": "Inte tillgänglig",
   "0b22b1c734847fe6": [
     [
       "count",
@@ -12792,7 +12790,6 @@
       }
     ]
   ],
-  "e3ecd4056dc33c07": [["source"], " · behöver ", ["agent"]],
   "a6979d1580d6e58e": "Söker projektmodeller...",
   "1c0ea80db888744e": "Inga modeller hittades",
   "1b4fa45dbaca4b1d": "Leverantörsinställningar",
@@ -25895,5 +25892,6 @@
     ["name"],
     ". Välj annan modellåtkomst, eller kör uppgiften på den här datorn."
   ],
-  "2d9c6820fc3f5728": ["din gateway ", ["name"]]
+  "2d9c6820fc3f5728": ["din gateway ", ["name"]],
+  "cdc0512f692921a3": "Dina konton"
 }

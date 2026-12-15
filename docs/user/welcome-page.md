@@ -62,8 +62,8 @@ use it with, then **Sign in with LibraOS**: your browser opens to sign in or
 create a LibraOS account and approve a code, and LibraOS makes a key for this
 environment. **Use an API key instead** takes a **LibraOS API key** you paste.
 The key stays on that environment; **Disconnect** removes it. Codex on the Gateway lists every
-model the key allows, and Claude Code all but a few named below, other families
-too. In the model picker each other family is a closed section under the agent
+model the key allows except Claude models, which run only with Claude Code, and
+Claude Code all but a few named below, other families too. In the model picker each other family is a closed section under the agent
 (**OpenAI · LibraOS Gateway**, **Google · LibraOS Gateway**), and so are the agent's own models by full id; click one to open it. An agent's own models show twice,
 by catalog name and by full Gateway id (`openai/gpt-5.5`), with the same options,
 except that a full Claude id has no 1M context choice; both run that model,
@@ -201,8 +201,8 @@ none adds nothing. The agent sends the gateway's key with each tool call, never
 in a prompt. To turn the tools off, see [Connectors](customize.md#connectors).
 
 A gateway runs through its agents, so its Claude Code source needs Claude Code
-installed on that computer. Until it is, the model picker shows that source as
-needing Claude Code, and **Install** opens the step that installs it. The same
+installed on that computer. Until it is, the model picker leaves that source
+out and shows a notice whose **Install** opens the step that installs it. The same
 holds for Codex and opencode.
 
 **Engine team server**, in the Settings sidebar, takes an **Engine invitation link**

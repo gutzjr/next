@@ -66,7 +66,7 @@ describe("gatewaySetup", () => {
     ]);
   });
 
-  it("lists every key model on both agents, the agent's own family first, and keeps the key out of plain values", () => {
+  it("lists every key model on both agents except Claude on Codex, the agent's own family first, and keeps the key out of plain values", () => {
     const [claude, codex, opencode] = gatewayProviderInstances(
       "lk_test_key_123456",
       [
@@ -75,6 +75,7 @@ describe("gatewaySetup", () => {
         { id: "google/gemini-3" },
         { id: "gemini/gemini-2.5-pro", name: "Gemini 2.5 Pro" },
         { id: "Qwen/Qwen3.5-Plus" },
+        { id: "claude-fable-5-2" },
       ],
       "/pi",
     );
@@ -88,14 +89,17 @@ describe("gatewaySetup", () => {
         otherFamily("google/gemini-3"),
         otherFamily("gemini/gemini-2.5-pro", "Gemini 2.5 Pro"),
         otherFamily("Qwen/Qwen3.5-Plus"),
+        { slug: "claude-fable-5-2", capabilities: { optionDescriptors: [] } },
       ],
       onlyCustomModels: true,
     });
-    expect(codex?.instance.config).toMatchObject({
+    // The Gateway refuses Claude on Codex's Responses API.
+    expect(codex?.instance.config).toEqual({
+      setupMode: "existing",
+      launchArgs: expect.any(String),
       customModels: [
         { slug: "gpt-5.5" },
         { slug: "openai/gpt-5.5", subProvider: "openai" },
-        otherFamily("anthropic/claude-opus-5-5", "Claude Opus 5.5"),
         otherFamily("google/gemini-3"),
         otherFamily("gemini/gemini-2.5-pro", "Gemini 2.5 Pro"),
         otherFamily("Qwen/Qwen3.5-Plus"),
@@ -114,6 +118,7 @@ describe("gatewaySetup", () => {
       "google/gemini-3",
       "gemini/gemini-2.5-pro",
       "Qwen/Qwen3.5-Plus",
+      "claude-fable-5-2",
     ]);
     for (const instance of [claude, codex, opencode]) {
       for (const variable of instance?.instance.environment ?? []) {
@@ -152,8 +157,6 @@ describe("gatewaySetup", () => {
       expect(entries(after[GATEWAY_INSTANCE_IDS.codex]?.config)).toEqual([
         ["gpt-5.5", undefined],
         ["openai/gpt-5.5", "openai"],
-        ["anthropic/claude-opus-5-5", "anthropic"],
-        ...(models === both ? [["claude-opus-5-5", undefined]] : []),
       ]);
       expect(entries(after[GATEWAY_INSTANCE_IDS.claude]?.config)).toEqual([
         ["claude-opus-5-5", undefined],
@@ -316,9 +319,6 @@ describe("gatewaySetup", () => {
       "haiku",
     ]);
     expect(slugs(codex?.instance.config)).toEqual([
-      "anthropic/opusplan",
-      "anthropic/opus",
-      "anthropic/claude-opus-4-1",
       "best",
       "default",
       "Sonnet",

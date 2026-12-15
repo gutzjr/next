@@ -80,14 +80,12 @@ import { cn } from "~/lib/utils";
 import { getVirtualizedScrollFadeClassName } from "../ui/scroll-area";
 import { TooltipProvider } from "../ui/tooltip";
 import { InlineButton } from "../ui/button";
-import { Badge } from "../ui/badge";
 import {
   isProviderInstancePickerReady,
   shouldShowInstanceBadge,
   type ProviderInstanceEntry,
 } from "../../providerInstances";
 import { providerModelKey } from "../../modelOrdering";
-import { hasRuntimeModelCatalog } from "../../providerModels";
 import {
   readExpandedModelPickerSections,
   writeModelPickerSectionExpanded,
@@ -107,9 +105,6 @@ type ModelPickerItem = {
   acpRegistryIconUrl?: string | undefined;
   continuationGroupKey?: string | undefined;
   isLegacy?: boolean | undefined;
-  isUnavailable?: boolean | undefined;
-  /** The agent this source needs and this computer lacks: shown, never picked. */
-  needsAgent?: string | undefined;
 };
 
 export function resolveModelPickerSelectedModel(input: {
@@ -129,22 +124,19 @@ export function resolveModelPickerSelectedModel(input: {
   return input.options.find((option) => option.slug === input.model);
 }
 
+// A model that cannot run here is not listed: one its source no longer offers, or one whose
+// gateway agent is not installed (the notice below the list offers the install).
 function shouldIncludeModelPickerOption(input: {
   readonly entry: ProviderInstanceEntry;
   readonly option: ModelEsque;
-  readonly activeInstanceId: ProviderInstanceId;
-  readonly activeModel: string;
 }): boolean {
   if (input.entry.driverKind === "antigravity" && input.option.slug === ANTIGRAVITY_DEFAULT_MODEL) {
     return false;
   }
-  if (isProviderInstancePickerReady(input.entry)) return true;
   return (
-    input.entry.enabled &&
-    hasRuntimeModelCatalog(input.entry.driverKind) &&
-    input.entry.instanceId === input.activeInstanceId &&
-    input.option.slug === input.activeModel &&
-    input.option.isUnavailable === true
+    isProviderInstancePickerReady(input.entry) &&
+    input.option.isUnavailable !== true &&
+    missingGatewayAgent(input.entry) === null
   );
 }
 
@@ -185,6 +177,7 @@ const SOURCE_FOLD_ABOVE = 10;
 const SOURCE_FOLDED_ROWS = 8;
 // With more sources than this, only the thread's own opens; each other is one row.
 const SOURCES_ALL_OPEN = 2;
+const BILLING_GROUP_KEY_PREFIX = "billing-group:";
 
 function ModelListSeparator() {
   return <div className="h-0.5" />;
@@ -557,20 +550,13 @@ export const ModelPickerContent = memo(function ModelPickerContent(props: {
       return missing ? [[entry.instanceId, missing] as const] : [];
     }),
   );
-  const needsAgentReason = (model: ModelPickerItem) =>
-    model.needsAgent === undefined ? null : gt`Needs ${{ agent: model.needsAgent }}`;
 
   const handleModelSelect = (
     modelSlug: string,
     instanceId: ProviderInstanceId,
     additive = false,
   ): string | null => {
-    if (
-      getModelDisabledReason?.(instanceId, modelSlug) ||
-      missingAgentByInstanceId.has(instanceId)
-    ) {
-      return null;
-    }
+    if (getModelDisabledReason?.(instanceId, modelSlug)) return null;
     const options = modelOptionsByInstance.get(instanceId);
     if (!options) {
       return null;
@@ -620,19 +606,9 @@ export const ModelPickerContent = memo(function ModelPickerContent(props: {
       if (!entry) {
         continue;
       }
-      const needsAgent = missingAgentByInstanceId.get(instanceId)?.agent;
       for (const model of models) {
         const key = modelPickerModelKey(instanceId, model.slug);
-        if (
-          seenKeys.has(key) ||
-          (needsAgent === undefined &&
-            !shouldIncludeModelPickerOption({
-              entry,
-              option: model,
-              activeInstanceId: props.activeInstanceId,
-              activeModel: activeModelSlug,
-            }))
-        ) {
+        if (seenKeys.has(key) || !shouldIncludeModelPickerOption({ entry, option: model })) {
           continue;
         }
         seenKeys.add(key);
@@ -643,7 +619,6 @@ export const ModelPickerContent = memo(function ModelPickerContent(props: {
           ...(model.subProvider ? { subProvider: model.subProvider } : {}),
           ...(model.badge ? { badge: model.badge } : {}),
           ...(model.isLegacy ? { isLegacy: true } : {}),
-          ...(model.isUnavailable ? { isUnavailable: true } : {}),
           instanceId,
           driverKind: entry.driverKind,
           instanceDisplayName: entry.displayName,
@@ -653,7 +628,6 @@ export const ModelPickerContent = memo(function ModelPickerContent(props: {
           ...(entry.continuationGroupKey
             ? { continuationGroupKey: entry.continuationGroupKey }
             : {}),
-          ...(needsAgent !== undefined ? { needsAgent } : {}),
         });
       }
     }
@@ -680,7 +654,20 @@ export const ModelPickerContent = memo(function ModelPickerContent(props: {
     ),
   );
   const isSearching = searchQuery.trim().length > 0;
-  const instanceOrder = instanceEntries.map((entry) => entry.instanceId);
+  // Who a source bills: the user's own sign-ins (null), LibraOS Gateway, or a custom gateway by name.
+  const billingGroupOf = new Map(
+    instanceEntries.map((entry) => [
+      entry.instanceId,
+      gatewayNameOfInstance(entry.instanceId, entry.displayName),
+    ]),
+  );
+  const billingGroupRank = (instanceId: ProviderInstanceId) => {
+    if (!isGatewayInstanceId(instanceId)) return 0;
+    return customGatewayIdOfInstance(instanceId) === null ? 1 : 2;
+  };
+  const instanceOrder = instanceEntries
+    .map((entry) => entry.instanceId)
+    .toSorted((left, right) => billingGroupRank(left) - billingGroupRank(right));
   // What a model's row calls where it runs: the sign-in, or the gateway and, when
   // several agents can run the gateway's models, which one.
   const sourceLabels = (() => {
@@ -722,42 +709,35 @@ export const ModelPickerContent = memo(function ModelPickerContent(props: {
     );
   })();
 
-  // One row per model: the same model from another source, or run by another agent,
-  // is a variant of that row. Backends of one provider (fx) stay rows of their own.
+  // One row per model and billing group: the same model run by another agent of that group is a
+  // variant of its row, and each group that offers it has its own row. Backends of one provider
+  // (fx) stay rows of their own.
   const rows = (() => {
     const byKey = new Map<string, ModelPickerItem[]>();
     for (const model of flatModels) {
       if (!matchesLockedProvider(model)) continue;
       const key = subProvidersByInstance.has(model.instanceId)
         ? modelPickerModelKey(model.instanceId, model.slug)
-        : model.slug.toLowerCase();
+        : `${billingGroupOf.get(model.instanceId) ?? ""}\n${model.slug.toLowerCase()}`;
       const variants = byKey.get(key);
       if (variants) variants.push(model);
       else byKey.set(key, [model]);
     }
-    // A source that cannot run joins a model's other sources, never a row of its own.
-    return [...byKey].flatMap(([variantsKey, variants]) => {
-      const runnable = variants.filter((variant) => variant.needsAgent === undefined);
-      if (runnable.length === 0) return [];
-      return [
-        {
-          variantsKey,
-          variants,
-          model:
-            runnable.find(
-              (variant) => modelPickerModelKey(variant.instanceId, variant.slug) === activeModelKey,
-            ) ??
-            runnable.find((variant) => variant.instanceId === props.activeInstanceId) ??
-            runnable[0]!,
-        },
-      ];
-    });
+    return [...byKey].map(([variantsKey, variants]) => ({
+      variantsKey,
+      variants,
+      model:
+        variants.find(
+          (variant) => modelPickerModelKey(variant.instanceId, variant.slug) === activeModelKey,
+        ) ??
+        variants.find((variant) => variant.instanceId === props.activeInstanceId) ??
+        variants[0]!,
+    }));
   })();
   type ModelRow = (typeof rows)[number];
   type SubProviderSection = {
     key: string;
     title: string;
-    unavailableReason: string | undefined;
     models: ReadonlyArray<ModelRow>;
     isExpanded: boolean;
   };
@@ -777,6 +757,7 @@ export const ModelPickerContent = memo(function ModelPickerContent(props: {
       { isExpanded: boolean; source: string; hidden: number; whole?: boolean }
     >();
     const subProviderSectionByKey = new Map<string, SubProviderSection>();
+    const groupTitleByKey = new Map<string, string>();
     const addRows = (shown: ReadonlyArray<ModelRow>) => {
       for (const row of shown) {
         const key = keyOfRow(row);
@@ -804,15 +785,25 @@ export const ModelPickerContent = memo(function ModelPickerContent(props: {
           isFavorite: favoritesSet.has(providerModelKey(model.instanceId, model.slug)),
         })),
       );
-      return { keys, mainRows, rowByKey, foldByKey, subProviderSectionByKey };
+      return { keys, mainRows, rowByKey, foldByKey, subProviderSectionByKey, groupTitleByKey };
     }
     addRows(rows.filter(isFavoriteRow));
     const unfavorited = rows.filter((row) => !isFavoriteRow(row));
     const foldOtherSources =
       new Set(unfavorited.map((row) => row.model.instanceId)).size > SOURCES_ALL_OPEN;
+    const titledGroups =
+      new Set(unfavorited.map((row) => billingGroupOf.get(row.model.instanceId) ?? null)).size > 1;
+    let previousGroup: string | null | undefined;
     for (const instanceId of instanceOrder) {
       const items = unfavorited.filter((row) => row.model.instanceId === instanceId);
       if (items.length === 0) continue;
+      const group = billingGroupOf.get(instanceId) ?? null;
+      if (titledGroups && group !== previousGroup) {
+        const groupKey = `${BILLING_GROUP_KEY_PREFIX}${group ?? ""}`;
+        groupTitleByKey.set(groupKey, group ?? gt`Your accounts`);
+        keys.push(groupKey);
+      }
+      previousGroup = group;
       const sourceKey = modelPickerLegacySectionKey(instanceId);
       const source = sourceLabels.get(instanceId)?.source ?? instanceId;
       const foldsWhole = foldOtherSources && instanceId !== props.activeInstanceId;
@@ -835,12 +826,12 @@ export const ModelPickerContent = memo(function ModelPickerContent(props: {
         );
         addRows(ungrouped);
         for (const { subProvider, models } of groups) {
+          if (subProvider.unavailableReason !== undefined) continue;
           const key = modelPickerSubProviderSectionKey(instanceId, subProvider.name);
           const isExpanded = expandedSubProviderKeys.has(key);
           subProviderSectionByKey.set(key, {
             key,
             title: subProviderSectionTitle(subProvider.name, gatewayName),
-            unavailableReason: subProvider.unavailableReason,
             models,
             isExpanded,
           });
@@ -865,7 +856,7 @@ export const ModelPickerContent = memo(function ModelPickerContent(props: {
         keys.push(sourceKey);
       }
     }
-    return { keys, mainRows, rowByKey, foldByKey, subProviderSectionByKey };
+    return { keys, mainRows, rowByKey, foldByKey, subProviderSectionByKey, groupTitleByKey };
   })();
   const subProviderSectionByKey = layout.subProviderSectionByKey;
 
@@ -909,6 +900,7 @@ export const ModelPickerContent = memo(function ModelPickerContent(props: {
   const allItemKeys = ((): string[] => [
     ...flatModels.map((model) => modelPickerModelKey(model.instanceId, model.slug)),
     ...new Set(flatModels.map((model) => modelPickerLegacySectionKey(model.instanceId))),
+    ...layout.groupTitleByKey.keys(),
     ...[...subProvidersByInstance].flatMap(([instanceId, subProviders]) =>
       subProviders.map((subProvider) =>
         modelPickerSubProviderSectionKey(instanceId, subProvider.name),
@@ -1119,6 +1111,16 @@ export const ModelPickerContent = memo(function ModelPickerContent(props: {
               itemKeys={filteredItemKeys}
               extraData={modelListExtraData}
               renderItem={({ item: modelKey, index }) => {
+                const groupTitle = layout.groupTitleByKey.get(modelKey);
+                if (groupTitle !== undefined) {
+                  return (
+                    <ComboboxItem hideIndicator disabled index={index} value={modelKey}>
+                      <span className="truncate pt-1 text-xs font-medium text-muted-foreground">
+                        {groupTitle}
+                      </span>
+                    </ComboboxItem>
+                  );
+                }
                 const fold = layout.foldByKey.get(modelKey);
                 if (fold) {
                   return (
@@ -1141,46 +1143,34 @@ export const ModelPickerContent = memo(function ModelPickerContent(props: {
                 }
                 const subProviderSection = subProviderSectionByKey.get(modelKey);
                 if (subProviderSection) {
-                  const unavailable = subProviderSection.unavailableReason !== undefined;
                   return (
                     <ComboboxItem
                       hideIndicator
                       index={index}
                       value={modelKey}
-                      disabled={unavailable}
-                      aria-expanded={unavailable ? undefined : subProviderSection.isExpanded}
+                      aria-expanded={subProviderSection.isExpanded}
                       className="group w-full cursor-pointer"
                     >
                       <div className="min-w-0 flex-1 text-left">
-                        <div className="flex min-w-0 items-center gap-2">
-                          <div className="min-w-0 truncate text-sm font-normal leading-snug">
-                            {subProviderSection.title}
-                          </div>
-                          {unavailable ? (
-                            <Badge variant="outline" size="sm">
-                              {gt({ context: "backend cannot be used right now" })`Unavailable`}
-                            </Badge>
-                          ) : null}
+                        <div className="min-w-0 truncate text-sm font-normal leading-snug">
+                          {subProviderSection.title}
                         </div>
                         <div className="mt-1 text-xs font-normal leading-snug text-muted-foreground">
-                          {subProviderSection.unavailableReason ??
-                            gt`${plural(
-                              { count: subProviderSection.models.length },
-                              {
-                                one: part`${{ count: subProviderSection.models.length }} model`,
-                                other: part`${{ count: subProviderSection.models.length }} models`,
-                              },
-                            )}`}
+                          {gt`${plural(
+                            { count: subProviderSection.models.length },
+                            {
+                              one: part`${{ count: subProviderSection.models.length }} model`,
+                              other: part`${{ count: subProviderSection.models.length }} models`,
+                            },
+                          )}`}
                         </div>
                       </div>
-                      {unavailable ? null : (
-                        <ChevronRightIcon
-                          className={cn(
-                            "size-4 shrink-0 transition-transform",
-                            subProviderSection.isExpanded && "rotate-90",
-                          )}
-                        />
-                      )}
+                      <ChevronRightIcon
+                        className={cn(
+                          "size-4 shrink-0 transition-transform",
+                          subProviderSection.isExpanded && "rotate-90",
+                        )}
+                      />
                     </ComboboxItem>
                   );
                 }
@@ -1192,15 +1182,9 @@ export const ModelPickerContent = memo(function ModelPickerContent(props: {
                 const sourceColorOf = (variant: ModelPickerItem) =>
                   variant.instanceAccentColor ?? barColor(variant.driverKind);
                 const disabledReason =
-                  getModelDisabledReason?.(model.instanceId, model.slug) ?? needsAgentReason(model);
-                const labelOf = (variant: ModelPickerItem) => {
-                  const missing = missingAgentByInstanceId.get(variant.instanceId);
-                  if (missing)
-                    return gt`${{ source: missing.source }} · needs ${{ agent: missing.agent }}`;
-                  return (
-                    sourceLabels.get(variant.instanceId)?.variant ?? variant.instanceDisplayName
-                  );
-                };
+                  getModelDisabledReason?.(model.instanceId, model.slug) ?? null;
+                const labelOf = (variant: ModelPickerItem) =>
+                  sourceLabels.get(variant.instanceId)?.variant ?? variant.instanceDisplayName;
                 return (
                   <ModelListRow
                     key={modelKey}
@@ -1230,7 +1214,6 @@ export const ModelPickerContent = memo(function ModelPickerContent(props: {
                             slug: variant.slug,
                             label: labelOf(variant),
                             color: sourceColorOf(variant),
-                            disabledReason: needsAgentReason(variant),
                           }))
                         : undefined
                     }
@@ -1253,7 +1236,6 @@ export const ModelPickerContent = memo(function ModelPickerContent(props: {
                     }
                     showInstanceBadge={badgedInstanceIds.has(model.instanceId)}
                     showNewBadge={model.badge === "new"}
-                    unavailable={model.isUnavailable === true}
                     jumpLabel={isVariant ? null : (modelJumpLabelByKey.get(modelKey) ?? null)}
                     disabledReason={disabledReason}
                     onToggleFavorite={toggleFavorite}

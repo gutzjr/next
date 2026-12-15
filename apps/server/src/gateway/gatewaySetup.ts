@@ -145,13 +145,20 @@ export function gatewayClaudeEnvironment(baseUrl: string | undefined): Record<st
   return Object.fromEntries(CLAUDE_CODE_KEEP_MODEL.map((name) => [name, "1"]));
 }
 
+const isGatewayClaudeId = (id: string) => {
+  const parts = id.toLowerCase().split("/");
+  return parts[0] === "anthropic" || (parts.at(-1) ?? "").startsWith("claude");
+};
+
 // The agent's own family drops its prefix (agentd's workers ask so) to keep its catalog options,
 // and its full id is a row too, with the same options; a bare id equal to that name is the bare
 // row's request. A slug depends on its id alone, so saved choices survive key changes. Other models
 // keep their full id, their family and none of the agent's options (Codex would lend a GPT model's).
 export function gatewayAgentModels(models: ReadonlyArray<LibraosGatewayModel>, family: string) {
   // An id the agent would send as another model is not offered, or kept whole when that avoids it.
-  const sendsAsIs = family === "anthropic" ? claudeCodeSendsAsIs : () => true;
+  // The Gateway serves Claude only on `/v1/messages`, so Codex (Responses) never gets a Claude row.
+  const sendsAsIs =
+    family === "anthropic" ? claudeCodeSendsAsIs : (id: string) => !isGatewayClaudeId(id);
   const own = (id: string) => {
     const name = ownName(id, family);
     return name !== undefined && sendsAsIs(name) ? name : undefined;
@@ -229,7 +236,7 @@ const LIBRAOS_SHAPE: GatewayShape = {
   pi: true,
   renamable: false,
   claudeEnvironment: CLAUDE_CODE_KEEP_MODEL,
-  // Every key model runs on both agents, by the rules of `gatewayAgentModels`.
+  // Every key model runs on both agents (Claude only on Claude Code), by `gatewayAgentModels`.
   agentModels: (models, agent) =>
     gatewayAgentModels(models, agent === "claude" ? "anthropic" : "openai"),
 };

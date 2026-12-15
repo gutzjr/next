@@ -34,6 +34,7 @@ import {
   type ServerProvider,
   type ServerProviderModel,
 } from "@t3tools/contracts";
+import { gatewayNameOfInstance } from "@t3tools/client-runtime/providerSubProviders";
 
 import {
   type CustomModelDefinition,
@@ -926,6 +927,11 @@ export function ProviderInstanceCard({
   const urlAuthAction = liveProvider?.auth.action;
   const displayName =
     instance.displayName?.trim() || driverOption?.label || String(instance.driver);
+  // The list titles each gateway's group, so its agents show by agent name alone.
+  const listName =
+    gatewayNameOfInstance(instanceId, displayName) === null
+      ? displayName
+      : (displayName.split(" · ")[0] ?? displayName);
   const accentColor = normalizeProviderAccentColor(instance.accentColor);
   const managedPolicy = useManagedPolicy(environmentId);
   const instanceLocks = managedInstanceLocks(managedPolicy, instance.driver, m);
@@ -1262,7 +1268,7 @@ export function ProviderInstanceCard({
           {titleIconNode}
           <span className="min-w-0 flex-1">
             <span className="flex min-w-0 items-center gap-2">
-              <span className="truncate text-sm font-medium text-foreground">{displayName}</span>
+              <span className="truncate text-sm font-medium text-foreground">{listName}</span>
               {versionLabel ? (
                 <code className="max-w-24 shrink-0 truncate text-xs text-muted-foreground">
                   {versionLabel}

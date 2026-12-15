@@ -70,7 +70,6 @@ it.effect("an agent's own Gateway key decides its models", () => {
     const allowed = [
       { slug: "gpt-6-astra" },
       ownFullId("openai/gpt-6-astra"),
-      otherFamily("anthropic/claude-opus-5-5"),
       otherFamily("gemini/gemini-2.5-pro"),
     ];
     assert.deepStrictEqual(yield* ask("https://api.libraos.com"), allowed);
