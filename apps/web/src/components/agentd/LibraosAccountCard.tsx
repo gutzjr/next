@@ -33,6 +33,7 @@ import {
 import { LibraosPlanResets } from "./LibraosPlanResets";
 import { LibraosPlansPanel } from "./LibraosPlans";
 import { useLibraosMemberLines } from "./useLibraosMemberLines";
+import { useMissingUsageScopeLine } from "./useMissingUsageScopeLine";
 
 /**
  * Settings → Providers' LibraOS card: whose key it is, balance and plan, Buy credits and Plans, an
@@ -54,6 +55,7 @@ export function LibraosAccountCard({
   const plans = useLibraosPlans(environmentId);
   const signIn = useLibraosSignIn(environmentId);
   const member = useLibraosMemberLines(credits.data);
+  const missingScope = useMissingUsageScopeLine();
   if (environmentId === null) return null;
   const creditsSetting = searchableSetting("libraos-credits");
   const plansSetting = searchableSetting("libraos-plans");
@@ -129,6 +131,12 @@ export function LibraosAccountCard({
         ]
           .filter((part) => part !== null)
           .join(" · ");
+        actions = null;
+        break;
+      }
+      if (credits.missingScope) {
+        line = missingScope;
+        warn = true;
         actions = null;
         break;
       }

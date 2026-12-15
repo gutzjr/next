@@ -33,6 +33,7 @@ const state = vi.hoisted(() => ({
     error: null as string | null,
     isPending: false,
     isSuccess: true,
+    missingScope: false,
     refresh: vi.fn(),
   },
   plans: {
@@ -152,7 +153,14 @@ function setup(
     ...state.gateway,
     data: { connected, refusal, account },
   };
-  state.credits = { ...state.credits, connected, data: credits, error: null, isSuccess: true };
+  state.credits = {
+    ...state.credits,
+    connected,
+    data: credits,
+    error: null,
+    isSuccess: true,
+    missingScope: false,
+  };
   state.plans = {
     ...state.plans,
     connected,
@@ -288,6 +296,20 @@ it("says what it is still reading, and offers Retry for a read that failed", asy
   await screen.getByRole("button", { name: "Retry" }).click();
   expect(state.credits.refresh).toHaveBeenCalledOnce();
   expect(state.plans.refresh).toHaveBeenCalledOnce();
+});
+
+it("with a key without the budget scope, says in one line it can't read usage, with no Retry", async () => {
+  setup(true, null, null, null, signedIn);
+  state.credits = { ...state.credits, isSuccess: false, error: "refused", missingScope: true };
+  state.plans = { ...state.plans, isSuccess: false, error: "refused" };
+  await using screen = await render(<LibraosAccountCard environmentId={environmentId} />);
+  await expect
+    .element(screen.getByRole("status"))
+    .toHaveTextContent(
+      "This LibraOS key can't read usage. Sign out and sign in again, or connect a key that has the budget scope.",
+    );
+  expect(screen.getByRole("button", { name: "Retry" }).all()).toHaveLength(0);
+  expect(screen.getByText(/Balance unavailable/).all()).toHaveLength(0);
 });
 
 it("is checking until the status is in, and the Plans popover says when none are on offer", async () => {

@@ -5,6 +5,19 @@ import {
   type ServerProvider,
 } from "@t3tools/contracts";
 
+/**
+ * Console refused a usage read because the connected key lacks the `budget` scope: the key still
+ * serves models, it only can't read usage.
+ */
+export function isMissingBudgetScope(failure: unknown): boolean {
+  return (
+    typeof failure === "object" &&
+    failure !== null &&
+    "reason" in failure &&
+    failure.reason === "missing_scope"
+  );
+}
+
 /** A key the Gateway refuses cannot pay for a worker, though it is still stored. */
 export function isLibraosGatewayUsable(
   status: Pick<LibraosGatewayStatus, "connected" | "refusal"> | null | undefined,

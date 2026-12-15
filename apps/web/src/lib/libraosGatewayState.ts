@@ -31,6 +31,7 @@ import { useAtomCommand } from "../state/use-atom-command";
 import { agentdEnvironment } from "./agentdState";
 import {
   isLibraosGatewayUsable,
+  isMissingBudgetScope,
   libraosGatewayAgentsChecked,
   type LibraosSignInAttempt,
   libraosSignInView,
@@ -261,7 +262,8 @@ export function useLibraosGatewayCommands(environmentId: EnvironmentId | null) {
 
 /**
  * The connected key's balance (null data while none is connected, or Console has no balance to
- * give), read again when the window regains focus; never on a timer.
+ * give), read again when the window regains focus; never on a timer. `missingScope`: the key may
+ * not read usage at all.
  */
 export function useLibraosCredits(target?: EnvironmentId | null) {
   const gateway = useLibraosGateway(target);
@@ -279,7 +281,7 @@ export function useLibraosCredits(target?: EnvironmentId | null) {
       registry.refresh(credits({ environmentId, input: {} })),
     );
   }, [connected, environmentId, registry]);
-  return { environmentId, connected, ...query };
+  return { environmentId, connected, missingScope: isMissingBudgetScope(query.failure), ...query };
 }
 
 /**
@@ -340,7 +342,7 @@ export function useLibraosTeamUsage(target?: EnvironmentId | null) {
       registry.refresh(teamUsage({ environmentId, input: {} })),
     );
   }, [connected, environmentId, registry]);
-  return { environmentId, connected, ...query };
+  return { environmentId, connected, missingScope: isMissingBudgetScope(query.failure), ...query };
 }
 
 /**

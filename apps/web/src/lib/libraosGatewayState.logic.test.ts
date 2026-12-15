@@ -3,6 +3,7 @@ import { describe, expect, it } from "vite-plus/test";
 
 import {
   isLibraosGatewayUsable,
+  isMissingBudgetScope,
   libraosGatewayAgentsChecked,
   libraosSignInView,
 } from "./libraosGatewayState.logic";
@@ -16,6 +17,15 @@ describe("isLibraosGatewayUsable", () => {
     );
     expect(isLibraosGatewayUsable({ connected: false, refusal: null })).toBe(false);
     expect(isLibraosGatewayUsable(null)).toBe(false);
+  });
+});
+
+describe("isMissingBudgetScope", () => {
+  it("is only Console's missing_scope refusal of a usage read", () => {
+    expect(isMissingBudgetScope({ message: "x", reason: "missing_scope" })).toBe(true);
+    expect(isMissingBudgetScope({ message: "x", reason: "relay_not_allowed" })).toBe(false);
+    expect(isMissingBudgetScope({ message: "x" })).toBe(false);
+    expect(isMissingBudgetScope(null)).toBe(false);
   });
 });
 

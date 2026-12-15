@@ -231,7 +231,8 @@ export function LibraosPlansUsageSection() {
   const gt = useGT();
   const plans = useLibraosPlans();
   const credits = useLibraosCredits();
-  if (!plans.connected || libraosMemberCredits(credits.data) !== null) return null;
+  if (!plans.connected || credits.missingScope || libraosMemberCredits(credits.data) !== null)
+    return null;
   return (
     <section
       aria-label={gt`LibraOS Gateway plans`}

@@ -182,7 +182,7 @@ export interface UsageRefusal {
 }
 
 export const MISSING_BUDGET_SCOPE =
-  "This LibraOS key can't read usage. Sign out of LibraOS and sign in again, or use a key made with the budget scope.";
+  "This LibraOS key can't read usage. Sign out and sign in again, or connect a key that has the budget scope.";
 
 /** Console's 403 missing_scope for the `budget` scope (an answer naming no scope is taken as it). */
 function missingBudgetScope(status: number, body: unknown): UsageRefusal | null {
