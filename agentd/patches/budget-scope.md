@@ -17,3 +17,4 @@ Ours (no upstream counterpart):
 Upstream files changed:
 
 - `apps/web/src/i18n/translations/*.json` — The new line, translated in every locale.
+- `docs/user/workers.md` — What a key without the budget scope means for where tasks run.
