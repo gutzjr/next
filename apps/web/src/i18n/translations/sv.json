@@ -9166,19 +9166,19 @@
   "9c29ef19c4e54e24": "Kunde inte läsa bilddata.",
   "8569960e816d2e9b": "Det gick inte att läsa bilden.",
   "f89ede21e095c553": "Could not reach this environment.",
-  "6396761b504d2203": "You're a Viewer of this team. Only its owner can make changes.",
-  "2620240ab702696a": "Only the team's owner can do this.",
-  "9bc0b639c5799f82": "You're no longer in that team. Choose another from your list.",
-  "066becc27aa16a63": "No seat is free for this. Remove someone first, or invite them as a Viewer.",
-  "049f285c8bf413d2": "You manage this team, so you don't take a seat or use LibraOS models here.",
-  "4a92b752b149ae30": "You already manage a team with that name.",
-  "528abc1410adc3f6": "Three new teams are already waiting for payment. Finish paying for one first.",
-  "a14171a5a2a28e8a": "Enter a name for the team.",
-  "c723ada83f92c636": "Enter the email address of the person to invite.",
-  "a608294c0057fe67": "Invite at most 50 people at once.",
-  "0c80d875ad025c5c": "A Viewer uses no models, so has no limit.",
-  "551aab0da461810b": ["Couldn't switch to ", ["team"]],
-  "9138a5ba32cb685d": ["Now using ", ["team"]],
+  "6396761b504d2203": "Du är Läsare i det här teamet. Bara ägaren kan göra ändringar.",
+  "2620240ab702696a": "Bara teamets ägare kan göra det här.",
+  "9bc0b639c5799f82": "Du är inte längre med i det teamet. Välj ett annat i din lista.",
+  "066becc27aa16a63": "Det finns ingen ledig plats för det här. Ta bort någon först, eller bjud in personen som Läsare.",
+  "049f285c8bf413d2": "Du hanterar det här teamet, så du tar ingen plats och använder inte LibraOS-modeller här.",
+  "4a92b752b149ae30": "Du hanterar redan ett team med det namnet.",
+  "528abc1410adc3f6": "Tre nya team väntar redan på betalning. Slutför betalningen för ett av dem först.",
+  "a14171a5a2a28e8a": "Ange ett namn på teamet.",
+  "c723ada83f92c636": "Ange e-postadressen till personen du vill bjuda in.",
+  "a608294c0057fe67": "Bjud in högst 50 personer åt gången.",
+  "0c80d875ad025c5c": "En Läsare använder inga modeller och har därför ingen gräns.",
+  "551aab0da461810b": ["Det gick inte att byta till ", ["team"]],
+  "9138a5ba32cb685d": ["Använder nu ", ["team"]],
   "c60e1bdea6022614": "Den här commiten finns inte i trådens arbetsyta",
   "a480b18658a30b68": "Öppna länk",
   "012159ac7b90ba7c": "Det gick inte att öppna länken till pull requesten",
@@ -10883,11 +10883,11 @@
   "d9f373868c764b8e": "Fortsätt med krediter",
   "0cafef55050964d6": "”Använd krediter efter plangränsen” är på.",
   "473195d42e07b99c": "Skicka ett meddelande för att fortsätta.",
-  "559d69cc19209495": "Switch team",
-  "b4825e9326721ed8": "You view this team as a Viewer, so LibraOS models aren't available here. Use your own Claude or ChatGPT subscription, or switch to a team where you have a seat.",
-  "c64a9342ea0f20f1": "This account is billing only, so LibraOS models aren't available here. Use your own Claude or ChatGPT subscription, or switch to a team where you have a seat.",
+  "559d69cc19209495": "Byt team",
+  "b4825e9326721ed8": "Du ser det här teamet som Läsare, så LibraOS-modeller är inte tillgängliga här. Använd ditt eget Claude- eller ChatGPT-abonnemang, eller byt till ett team där du har en plats.",
+  "c64a9342ea0f20f1": "Det här kontot är bara för fakturering, så LibraOS-modeller är inte tillgängliga här. Använd ditt eget Claude- eller ChatGPT-abonnemang, eller byt till ett team där du har en plats.",
   "943e3b60bcbe9496": [
-    "You view",
+    "Du ser",
     " ",
     {
       "t": "strong",
@@ -10898,7 +10898,7 @@
       }
     },
     " ",
-    "as a Viewer, so LibraOS models aren't available here. Use your own Claude or ChatGPT subscription, or switch to a team where you have a seat."
+    "som Läsare, så LibraOS-modeller är inte tillgängliga här. Använd ditt eget Claude- eller ChatGPT-abonnemang, eller byt till ett team där du har en plats."
   ],
   "e7e18860e1057c5a": [
     {
@@ -10910,7 +10910,7 @@
       }
     },
     " ",
-    "is billing only, so LibraOS models aren't available here. Use your own Claude or ChatGPT subscription, or switch to a team where you have a seat."
+    "är bara för fakturering, så LibraOS-modeller är inte tillgängliga här. Använd ditt eget Claude- eller ChatGPT-abonnemang, eller byt till ett team där du har en plats."
   ],
   "d0dc9743595c7b5d": "5 timmar",
   "b3f11f03195b5d6b": "Vecka",
@@ -11082,25 +11082,25 @@
   "f365e43eb1b70cef": "Debiteras per token från LibraOS-krediter",
   "91935319f42cde9e": ["Debiteras per token (", ["source"], ")"],
   "b953534dcdccaab9": "Debiteras per token (API-nyckel)",
-  "c4a7ebb60325ded0": "Team plan, billed monthly; you don't use a seat.",
-  "538b71f385f18d25": ["Team: ", ["price"], "/month; you don't use a seat."],
+  "c4a7ebb60325ded0": "Teamplan, faktureras månadsvis; du tar ingen plats.",
+  "538b71f385f18d25": ["Team: ", ["price"], "/mån; du tar ingen plats."],
   "e27f53105f0f1e2b": [
     "Team: ",
     ["price"],
-    "/month, ",
+    "/mån, ",
     ["seats"],
-    " seats included; you don't use a seat."
+    " platser ingår; du tar ingen plats."
   ],
-  "e17118147ce41b88": [["team"], " is ready. Switch to it from your account menu."],
-  "784afc0037d4539b": "New team",
-  "e91df08a519616c2": "A team has its own seats, members, keys and bill. You manage it and pay for it.",
-  "6b449402abc79d0c": "Team name",
+  "e17118147ce41b88": [["team"], " är klart. Byt till det från din kontomeny."],
+  "784afc0037d4539b": "Nytt team",
+  "e91df08a519616c2": "Ett team har egna platser, medlemmar, nycklar och en egen faktura. Du hanterar och betalar för det.",
+  "6b449402abc79d0c": "Teamnamn",
   "667bcdce8cf041d4": [
-    "Finish paying for ",
+    "Slutför betalningen för ",
     ["team"],
-    " in your browser. When it's paid, LibraOS Next switches to it and opens Invite."
+    " i webbläsaren. När den är klar byter LibraOS Next till teamet och öppnar ”Bjud in personer”."
   ],
-  "aeb043ee7b482ec0": "Continue to checkout",
+  "aeb043ee7b482ec0": "Fortsätt till betalning",
   "60b330d6c0b5f65c": "Plugins",
   "aca65c58e0097e90": "Anslutningar",
   "3625049ca3119da9": "Färdigheter",
@@ -11264,8 +11264,8 @@
   "7c6c8fba08df7b9a": "Running. The agent reads this command's output when it finishes.",
   "24f3a93ea2355f59": "Medlem",
   "4501644623791441": "Ägare",
-  "f512f21bc22542b8": ["LibraOS models are billed to ", ["account"]],
-  "be620e458bdbe1fb": "This account doesn't use LibraOS models",
+  "f512f21bc22542b8": ["LibraOS-modeller faktureras till ", ["account"]],
+  "be620e458bdbe1fb": "Det här kontot använder inte LibraOS-modeller",
   "1552f7393b4b62ec": ["Inloggad på LibraOS som ", ["email"]],
   "94b8db48b59edc9e": "LibraOS API-nyckel",
   "97c5fb4fce420cda": "Inte inloggad",
@@ -11280,7 +11280,7 @@
       "plural",
       {
         "one": [["count"], " team"],
-        "other": [["count"], " teams"]
+        "other": [["count"], " team"]
       }
     ]
   ],
@@ -11289,10 +11289,10 @@
   "8a135e63b19b5636": "Inställningar",
   "4508d3546b3e7c06": "Konto och krediter",
   "1014ead6bef3495e": "Planer och fakturering",
-  "bee2b3222e72ffed": "Search teams",
-  "71b3a7ff2b8d84b5": "No team has that name",
-  "30fc3525878ffa68": "All teams",
-  "f08f61b0b2b0f0ec": "Invite people",
+  "bee2b3222e72ffed": "Sök team",
+  "71b3a7ff2b8d84b5": "Inget team har det namnet",
+  "30fc3525878ffa68": "Alla team",
+  "f08f61b0b2b0f0ec": "Bjud in personer",
   "68f0ec6d5142e501": "Uppgiften väntar inte längre på en agent.",
   "6a1ecd6616dcec3e": "Uppgiften skickades till en specifik session.",
   "e5c235470889bb93": "Det finns ingen lokal arbetskopia för uppgiften.",
@@ -11557,47 +11557,53 @@
   "f4254947918e18a5": "Pusha och kör i molnet",
   "7177f08b49b1753e": "Det finns inte tillräckligt med LibraOS-krediter för Cloud Workers.",
   "1cd6128fbcb522f7": "Din plans kvot för Cloud Workers är slut.",
-  "15efe5d3b37e1ae4": ["Uses models. Takes a seat (", ["left"], " of ", ["included"], " left)."],
-  "5269237f36e951e2": "Uses models. Takes a seat.",
-  "b10822a3ec768364": "Sees usage and billing. Can't change anything. Free, no seat.",
-  "debcf2c8c7600371": "Viewers take no seat, so nothing changes on the bill.",
+  "15efe5d3b37e1ae4": [
+    "Använder modeller. Tar en plats (",
+    ["left"],
+    " av ",
+    ["included"],
+    " kvar)."
+  ],
+  "5269237f36e951e2": "Använder modeller. Tar en plats.",
+  "b10822a3ec768364": "Ser användning och fakturering. Kan inte ändra något. Gratis, ingen plats.",
+  "debcf2c8c7600371": "Läsare tar ingen plats, så inget ändras på fakturan.",
   "f27a1cc8725068c4": [
     [
       "extra",
       "plural",
       {
-        "one": ["Adds ", ["extra"], " extra seat"],
-        "other": ["Adds ", ["extra"], " extra seats"]
+        "one": ["Lägger till ", ["extra"], " extra plats"],
+        "other": ["Lägger till ", ["extra"], " extra platser"]
       }
     ],
     ": +",
     ["price"],
-    "/month."
+    "/mån."
   ],
-  "9ba044547f121c16": ["Adds +", ["price"], "/month."],
-  "f58bcb3777297f62": "Uses included seats: no change to the bill.",
+  "9ba044547f121c16": ["Kostar +", ["price"], "/mån."],
+  "f58bcb3777297f62": "Använder inkluderade platser: ingen ändring på fakturan.",
   "deb036f2ec6777ee": [
     [
       "count",
       "plural",
       {
-        "one": ["Invited ", ["count"], " person to ", ["team"]],
-        "other": ["Invited ", ["count"], " people to ", ["team"]]
+        "one": ["Bjöd in ", ["count"], " person till ", ["team"]],
+        "other": ["Bjöd in ", ["count"], " personer till ", ["team"]]
       }
     ]
   ],
-  "a0d102aaea527449": "Viewer",
-  "03ffc0ed034787d3": ["Invite people to ", ["team"]],
-  "35fe138ef795b4b4": "Each address gets an email to join.",
-  "3e9ac22d45bf0c15": "Email addresses",
+  "a0d102aaea527449": "Läsare",
+  "03ffc0ed034787d3": ["Bjud in personer till ", ["team"]],
+  "35fe138ef795b4b4": "Varje adress får ett mejl med en inbjudan.",
+  "3e9ac22d45bf0c15": "E-postadresser",
   "47e5fe22287f87d7": "ann@example.com, bob@example.com",
-  "4717cce402336ccb": ["Not an email address: ", ["addresses"]],
-  "ba8341d11497781a": "Role",
-  "18e3154ca66feae1": "No seat is left, and this team can't add one. Invite them as Viewers, or remove someone first.",
-  "494c9c25cb23dabd": ["Invite and pay +", ["price"], "/month"],
-  "82ac97fd8bfd9f6d": "Invite as Viewers",
-  "e4af4ad4735887af": "Invite as Members",
-  "394a951013b2c44a": "Teams",
+  "4717cce402336ccb": ["Inte en e-postadress: ", ["addresses"]],
+  "ba8341d11497781a": "Roll",
+  "18e3154ca66feae1": "Det finns inga platser kvar, och det här teamet kan inte lägga till fler. Bjud in dem som Läsare, eller ta bort någon först.",
+  "494c9c25cb23dabd": ["Bjud in och betala +", ["price"], "/mån"],
+  "82ac97fd8bfd9f6d": "Bjud in som Läsare",
+  "e4af4ad4735887af": "Bjud in som Medlemmar",
+  "394a951013b2c44a": "Team",
   "bf1eaad21319e24e": "Team",
   "840a921c1dfe7650": "Användning per medlem",
   "a3fd17dd42a508b2": "Ändra gränser i Console",
@@ -11622,39 +11628,39 @@
   ],
   "431ad9cad404644f": "Varje persons användning visas här när ditt konto har en Team-plan.",
   "8d63795c74eeac88": "Andelar av teamets månadskvot.",
-  "c82df907479856a9": "Needs attention first",
-  "1a9e2a909657b5d2": "Name",
-  "1249a77a4b024e42": "Spend",
+  "c82df907479856a9": "Kräver åtgärd först",
+  "1a9e2a909657b5d2": "Namn",
+  "1249a77a4b024e42": "Utgifter",
   "6767149122e664bd": [
     [
       "teams",
       "plural",
       {
         "one": [["teams"], " team"],
-        "other": [["teams"], " teams"]
+        "other": [["teams"], " team"]
       }
     ],
     " · ",
     ["spend"],
-    " this month"
+    " den här månaden"
   ],
   "6d57d44e56da252c": [
     [
       "count",
       "plural",
       {
-        "one": [["count"], " needs attention"],
-        "other": [["count"], " need attention"]
+        "one": [["count"], " kräver åtgärd"],
+        "other": [["count"], " kräver åtgärd"]
       }
     ]
   ],
-  "a293ff0ba084bd4a": "Sort teams",
+  "a293ff0ba084bd4a": "Sortera team",
   "e50e210788ca12d7": "Team",
-  "64164d8c68b01d8a": "Your role",
-  "35e926f7b7c1f2d3": "Seats",
-  "7cbb077c92b90863": "Members",
-  "4f66c8902630dc4b": "Spend this month",
-  "67a3ce4fde4e03a4": "This week",
+  "64164d8c68b01d8a": "Din roll",
+  "35e926f7b7c1f2d3": "Platser",
+  "7cbb077c92b90863": "Medlemmar",
+  "4f66c8902630dc4b": "Utgifter den här månaden",
+  "67a3ce4fde4e03a4": "Den här veckan",
   "a7692c566897bab9": "Status",
   "23934a3fe1c10824": [["used"], "/", ["included"]],
   "8d0a8c60feba0896": [
@@ -11663,68 +11669,68 @@
       "viewers",
       "plural",
       {
-        "one": [["viewers"], " viewer"],
-        "other": [["viewers"], " viewers"]
+        "one": [["viewers"], " läsare"],
+        "other": [["viewers"], " läsare"]
       }
     ]
   ],
-  "6d77133f2f8cba8a": [["team"], " · you're the ", ["role"]],
-  "d50726dc61f030e5": [["used"], " seats used"],
-  "daba0609348f4209": [["used"], " of ", ["included"], " seats used"],
-  "b273db56c27b9840": [["extra"], " extra at ", ["price"], "/month each"],
-  "c4ca759d324de709": ["You gave your seat to ", ["team"]],
-  "2e4decca8730ba45": ["You have a seat in ", ["team"], " again"],
+  "6d77133f2f8cba8a": [["team"], " · du är ", ["role"]],
+  "d50726dc61f030e5": [["used"], " platser används"],
+  "daba0609348f4209": [["used"], " av ", ["included"], " platser används"],
+  "b273db56c27b9840": [["extra"], " extra för ", ["price"], "/mån styck"],
+  "c4ca759d324de709": ["Du gav din plats till ", ["team"]],
+  "2e4decca8730ba45": ["Du har en plats i ", ["team"], " igen"],
   "5e9a1febddb1692b": [
-    "You manage ",
+    "Du hanterar ",
     ["team"],
-    ", so you don't take a seat or use LibraOS models here."
+    ", så du tar ingen plats och använder inte LibraOS-modeller här."
   ],
-  "8b339ee6155f6bb9": "You use 1 seat. Not using LibraOS models yourself? Give your seat to your team.",
+  "8b339ee6155f6bb9": "Du använder 1 plats. Använder du inte LibraOS-modeller själv? Ge din plats till ditt team.",
   "5ec74fa76f876398": [
-    "You use 1 of ",
+    "Du använder 1 av ",
     ["included"],
-    " seats. Not using LibraOS models yourself? Give your seat to your team."
+    " platser. Använder du inte LibraOS-modeller själv? Ge din plats till ditt team."
   ],
-  "3b14cc73e3f8d3d7": "Give my seat",
+  "3b14cc73e3f8d3d7": "Ge bort min plats",
   "875c6425d5ecaa47": [
-    "You don't use a seat in ",
+    "Du har ingen plats i ",
     ["team"],
-    ", and don't use LibraOS models here."
+    " och använder inte LibraOS-modeller här."
   ],
-  "d52d66057ae52219": "Take a seat again",
-  "3e930a019668f125": "Your seat",
-  "f95ff815c8b509c2": "Give your seat to your team?",
-  "caaf8559ebabacb0": "Take a seat again?",
+  "d52d66057ae52219": "Ta en plats igen",
+  "3e930a019668f125": "Din plats",
+  "f95ff815c8b509c2": "Ge din plats till ditt team?",
+  "caaf8559ebabacb0": "Ta en plats igen?",
   "5c6571db4d3bf4a5": [
-    "You stop using LibraOS models with ",
+    "Du slutar använda LibraOS-modeller med ",
     ["team"],
-    ", and your seat is free for someone else (",
+    ", och din plats blir ledig för någon annan (",
     ["used"],
-    " seats in use now). You still manage the team and its bill. You can take a seat again later."
+    " platser används nu). Du hanterar fortfarande teamet och dess faktura. Du kan ta en plats igen senare."
   ],
-  "d73e46e7102bdbf1": "All included seats are in use, so taking a seat adds an extra seat to the bill.",
+  "d73e46e7102bdbf1": "Alla inkluderade platser används, så om du tar en plats läggs en extra plats till på fakturan.",
   "e6056c5494ad0144": [
-    "All included seats are in use, so taking a seat adds an extra seat: ",
+    "Alla inkluderade platser används, så om du tar en plats läggs en extra plats till: ",
     ["price"],
-    "/month, prorated from today."
+    "/mån, proportionerligt från i dag."
   ],
-  "c3f6d952631d6204": "Take a seat and add it",
-  "9322350663ff1535": "People",
-  "b7b1b0268a31a133": ["Invited as ", ["role"]],
-  "9e33b34ac6ebf0aa": ["Remove ", ["email"], " from the team?"],
-  "6e89d8e3d83595b4": "Their keys stop working here. You can invite them again later.",
-  "795f6b613f378165": "Remove",
-  "01d1a74f02dd5210": "Enter a whole number from 1 to 100, or leave it empty for no limit.",
-  "de7fc26f4e9c906e": [["spend"], " this month"],
-  "a2bf61094fed4355": ["Team default limit of ", ["limit"]],
-  "18441eed8af841a8": ["Limit of ", ["limit"]],
-  "43db15d5c63e69c0": ["Change the limit of ", ["email"]],
-  "0fe0808c62af5ee5": "Change limit",
-  "9445b2df2ffcd342": "Limit (% of the allowance)",
-  "4445ce5db5aee1a7": ["Limit of ", ["email"], ", in percent"],
-  "5e2d27935fd7b5e9": "None",
+  "c3f6d952631d6204": "Ta en plats och lägg till den",
+  "9322350663ff1535": "Personer",
+  "b7b1b0268a31a133": ["Inbjuden som ", ["role"]],
+  "9e33b34ac6ebf0aa": ["Ta bort ", ["email"], " från teamet?"],
+  "6e89d8e3d83595b4": "Personens nycklar slutar fungera här. Du kan bjuda in personen igen senare.",
+  "795f6b613f378165": "Ta bort",
+  "01d1a74f02dd5210": "Ange ett heltal från 1 till 100, eller lämna tomt för ingen gräns.",
+  "de7fc26f4e9c906e": [["spend"], " den här månaden"],
+  "a2bf61094fed4355": ["Teamets standardgräns: ", ["limit"]],
+  "18441eed8af841a8": ["Gräns: ", ["limit"]],
+  "43db15d5c63e69c0": ["Ändra gränsen för ", ["email"]],
+  "0fe0808c62af5ee5": "Ändra gräns",
+  "9445b2df2ffcd342": "Gräns (% av kvoten)",
+  "4445ce5db5aee1a7": ["Gräns för ", ["email"], ", i procent"],
+  "5e2d27935fd7b5e9": "Ingen",
   "a16308ad9d02eead": [
-    "You're viewing",
+    "Du ser",
     " ",
     {
       "t": "strong",
@@ -11735,7 +11741,7 @@
       }
     },
     " ",
-    "as a Viewer. Only its owner can make changes."
+    "som Läsare. Bara ägaren kan göra ändringar."
   ],
   "16bc5b7e3d63d39d": "Task handed to a worker",
   "c635dd9533e3316d": "Worker stopped",
@@ -12265,15 +12271,15 @@
   ],
   "12d688acc4f1ab45": "Utloggad från LibraOS",
   "db904a276d83f6c0": "Det gick inte att logga ut från LibraOS",
-  "e444c07b6eb7b9a4": "Owner (billing only)",
-  "1f398fa1e728a9eb": "Your account",
-  "13e59ad9a6b58ba6": "Teams you manage",
-  "a1e5f727f99c550a": "Your team",
-  "55a2a21f268f928c": "Teams you view",
+  "e444c07b6eb7b9a4": "Ägare (bara fakturering)",
+  "1f398fa1e728a9eb": "Ditt konto",
+  "13e59ad9a6b58ba6": "Team du hanterar",
+  "a1e5f727f99c550a": "Ditt team",
+  "55a2a21f268f928c": "Team du ser som Läsare",
   "356159c7bb552e94": "OK",
-  "94c83d48eec2526e": "Payment failed",
-  "a945a6b908426a80": "Limit reached",
-  "e1bcdbdf8a2b48ae": "Overage on",
+  "94c83d48eec2526e": "Betalningen misslyckades",
+  "a945a6b908426a80": "Gränsen nådd",
+  "e1bcdbdf8a2b48ae": "Överförbrukning på",
   "5e616378a03aae32": "Den här LibraOS-nyckeln kan inte läsa användningen. Logga ut och logga in igen, eller anslut en nyckel med behörigheten budget.",
   "6299380f954608f7": "Kunde inte nå den här miljön. Försök igen.",
   "697606d455431465": "Den här inloggningslänken är ofullständig",
@@ -13278,7 +13284,7 @@
       }
     ]
   ],
-  "1cf2fe05dd6e520f": "Unavailable",
+  "1cf2fe05dd6e520f": "Inte tillgänglig",
   "e3ecd4056dc33c07": [["source"], " · behöver ", ["agent"]],
   "a6979d1580d6e58e": "Söker projektmodeller...",
   "1c0ea80db888744e": "Inga modeller hittades",
@@ -24567,7 +24573,7 @@
   "186f5c7f24e189a0": "krediter saldo köpa fylla på fakturering betalning checkout stripe gateway libraos konto credits",
   "06af3bfaa5798076": "planer plan prenumerera prenumeration månadsvis årsvis fakturering stripe gateway libraos plans subscribe",
   "57eaa4c1c4ea8384": "Teamets användning per medlem",
-  "0cf64e82d08cf13f": "team teams members usage use limit share allowance plan owner admin viewer invite seat switch all teams libraos",
+  "0cf64e82d08cf13f": "team medlemmar användning använda gräns dela kvot plan ägare admin läsare bjud in inbjudan plats byta alla team libraos",
   "c7d523a8080278d1": "Användningsleverantörer",
   "5adabd515ad931c3": "användningskällor CLIProxyAPI CLI-proxy hubb kvot prenumeration gränser hanteringsnyckel lägg till ta bort",
   "9064800223f7e641": "Textgeneratorer",

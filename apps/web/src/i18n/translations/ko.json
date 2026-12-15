@@ -8641,19 +8641,19 @@
   "9c29ef19c4e54e24": "이미지 데이터를 읽을 수 없습니다.",
   "8569960e816d2e9b": "이미지를 읽지 못했습니다.",
   "f89ede21e095c553": "Could not reach this environment.",
-  "6396761b504d2203": "You're a Viewer of this team. Only its owner can make changes.",
-  "2620240ab702696a": "Only the team's owner can do this.",
-  "9bc0b639c5799f82": "You're no longer in that team. Choose another from your list.",
-  "066becc27aa16a63": "No seat is free for this. Remove someone first, or invite them as a Viewer.",
-  "049f285c8bf413d2": "You manage this team, so you don't take a seat or use LibraOS models here.",
-  "4a92b752b149ae30": "You already manage a team with that name.",
-  "528abc1410adc3f6": "Three new teams are already waiting for payment. Finish paying for one first.",
-  "a14171a5a2a28e8a": "Enter a name for the team.",
-  "c723ada83f92c636": "Enter the email address of the person to invite.",
-  "a608294c0057fe67": "Invite at most 50 people at once.",
-  "0c80d875ad025c5c": "A Viewer uses no models, so has no limit.",
-  "551aab0da461810b": ["Couldn't switch to ", ["team"]],
-  "9138a5ba32cb685d": ["Now using ", ["team"]],
+  "6396761b504d2203": "이 팀의 열람자입니다. 변경은 소유자만 할 수 있습니다.",
+  "2620240ab702696a": "팀 소유자만 할 수 있습니다.",
+  "9bc0b639c5799f82": "더 이상 이 팀에 속해 있지 않습니다. 목록에서 다른 팀을 선택하세요.",
+  "066becc27aa16a63": "빈 좌석이 없습니다. 먼저 다른 사람을 제거하거나 열람자로 초대하세요.",
+  "049f285c8bf413d2": "이 팀을 관리하고 있으므로 여기서는 좌석을 차지하지 않으며 LibraOS 모델도 사용하지 않습니다.",
+  "4a92b752b149ae30": "같은 이름의 팀을 이미 관리하고 있습니다.",
+  "528abc1410adc3f6": "결제를 기다리는 새 팀이 이미 3개 있습니다. 먼저 그중 하나의 결제를 완료하세요.",
+  "a14171a5a2a28e8a": "팀 이름을 입력하세요.",
+  "c723ada83f92c636": "초대할 사람의 이메일 주소를 입력하세요.",
+  "a608294c0057fe67": "한 번에 최대 50명까지 초대할 수 있습니다.",
+  "0c80d875ad025c5c": "열람자는 모델을 사용하지 않으므로 한도가 없습니다.",
+  "551aab0da461810b": [["team"], "(으)로 전환하지 못했습니다"],
+  "9138a5ba32cb685d": ["현재 사용 중: ", ["team"]],
   "c60e1bdea6022614": "이 커밋은 스레드의 작업 영역에 없습니다",
   "a480b18658a30b68": "링크 열기",
   "012159ac7b90ba7c": "풀 리퀘스트 링크를 열 수 없습니다",
@@ -10322,12 +10322,10 @@
   "d9f373868c764b8e": "크레딧으로 계속하기",
   "0cafef55050964d6": "“플랜 한도 이후 크레딧 사용”이 켜졌습니다.",
   "473195d42e07b99c": "메시지를 보내 계속하세요.",
-  "559d69cc19209495": "Switch team",
-  "b4825e9326721ed8": "You view this team as a Viewer, so LibraOS models aren't available here. Use your own Claude or ChatGPT subscription, or switch to a team where you have a seat.",
-  "c64a9342ea0f20f1": "This account is billing only, so LibraOS models aren't available here. Use your own Claude or ChatGPT subscription, or switch to a team where you have a seat.",
+  "559d69cc19209495": "팀 전환",
+  "b4825e9326721ed8": "이 팀을 열람자로 보고 있으므로 여기서는 LibraOS 모델을 사용할 수 없습니다. 내 Claude 또는 ChatGPT 구독을 사용하거나, 좌석이 있는 팀으로 전환하세요.",
+  "c64a9342ea0f20f1": "이 계정은 결제 전용이므로 여기서는 LibraOS 모델을 사용할 수 없습니다. 내 Claude 또는 ChatGPT 구독을 사용하거나, 좌석이 있는 팀으로 전환하세요.",
   "943e3b60bcbe9496": [
-    "You view",
-    " ",
     {
       "t": "strong",
       "i": 1,
@@ -10337,7 +10335,7 @@
       }
     },
     " ",
-    "as a Viewer, so LibraOS models aren't available here. Use your own Claude or ChatGPT subscription, or switch to a team where you have a seat."
+    "팀을 열람자로 보고 있으므로 여기서는 LibraOS 모델을 사용할 수 없습니다. 내 Claude 또는 ChatGPT 구독을 사용하거나, 좌석이 있는 팀으로 전환하세요."
   ],
   "e7e18860e1057c5a": [
     {
@@ -10349,7 +10347,7 @@
       }
     },
     " ",
-    "is billing only, so LibraOS models aren't available here. Use your own Claude or ChatGPT subscription, or switch to a team where you have a seat."
+    "팀에서는 결제만 담당하므로 여기서는 LibraOS 모델을 사용할 수 없습니다. 내 Claude 또는 ChatGPT 구독을 사용하거나, 좌석이 있는 팀으로 전환하세요."
   ],
   "d0dc9743595c7b5d": "5시간",
   "b3f11f03195b5d6b": "주간",
@@ -10526,25 +10524,25 @@
   "f365e43eb1b70cef": "LibraOS 크레딧에서 토큰당 청구",
   "91935319f42cde9e": ["토큰당 청구(", ["source"], ")"],
   "b953534dcdccaab9": "토큰당 청구(API 키)",
-  "c4a7ebb60325ded0": "Team plan, billed monthly; you don't use a seat.",
-  "538b71f385f18d25": ["Team: ", ["price"], "/month; you don't use a seat."],
+  "c4a7ebb60325ded0": "팀 요금제, 매월 청구. 본인은 좌석을 사용하지 않습니다.",
+  "538b71f385f18d25": ["팀: 월 ", ["price"], ". 본인은 좌석을 사용하지 않습니다."],
   "e27f53105f0f1e2b": [
-    "Team: ",
+    "팀: 월 ",
     ["price"],
-    "/month, ",
+    ", 좌석 ",
     ["seats"],
-    " seats included; you don't use a seat."
+    "개 포함. 본인은 좌석을 사용하지 않습니다."
   ],
-  "e17118147ce41b88": [["team"], " is ready. Switch to it from your account menu."],
-  "784afc0037d4539b": "New team",
-  "e91df08a519616c2": "A team has its own seats, members, keys and bill. You manage it and pay for it.",
-  "6b449402abc79d0c": "Team name",
+  "e17118147ce41b88": [["team"], " 팀이 준비되었습니다. 계정 메뉴에서 전환하세요."],
+  "784afc0037d4539b": "새 팀",
+  "e91df08a519616c2": "팀에는 별도의 좌석, 멤버, 키, 청구서가 있습니다. 팀 관리와 결제는 본인이 합니다.",
+  "6b449402abc79d0c": "팀 이름",
   "667bcdce8cf041d4": [
-    "Finish paying for ",
+    "브라우저에서 ",
     ["team"],
-    " in your browser. When it's paid, LibraOS Next switches to it and opens Invite."
+    " 결제를 완료하세요. 결제가 끝나면 LibraOS Next가 해당 팀으로 전환하고 '사용자 초대'를 엽니다."
   ],
-  "aeb043ee7b482ec0": "Continue to checkout",
+  "aeb043ee7b482ec0": "결제로 계속",
   "60b330d6c0b5f65c": "플러그인",
   "aca65c58e0097e90": "커넥터",
   "3625049ca3119da9": "스킬",
@@ -10700,8 +10698,8 @@
   "7c6c8fba08df7b9a": "Running. The agent reads this command's output when it finishes.",
   "24f3a93ea2355f59": "멤버",
   "4501644623791441": "소유자",
-  "f512f21bc22542b8": ["LibraOS models are billed to ", ["account"]],
-  "be620e458bdbe1fb": "This account doesn't use LibraOS models",
+  "f512f21bc22542b8": ["LibraOS 모델 요금 청구 계정: ", ["account"]],
+  "be620e458bdbe1fb": "이 계정은 LibraOS 모델을 사용하지 않습니다",
   "1552f7393b4b62ec": [["email"], " 계정으로 LibraOS에 로그인됨"],
   "94b8db48b59edc9e": "LibraOS API 키",
   "97c5fb4fce420cda": "로그인 안 됨",
@@ -10715,8 +10713,7 @@
       "count",
       "plural",
       {
-        "one": [["count"], " team"],
-        "other": [["count"], " teams"]
+        "other": ["팀 ", ["count"], "개"]
       }
     ]
   ],
@@ -10725,10 +10722,10 @@
   "8a135e63b19b5636": "설정",
   "4508d3546b3e7c06": "계정 및 크레딧",
   "1014ead6bef3495e": "요금제 및 결제",
-  "bee2b3222e72ffed": "Search teams",
-  "71b3a7ff2b8d84b5": "No team has that name",
-  "30fc3525878ffa68": "All teams",
-  "f08f61b0b2b0f0ec": "Invite people",
+  "bee2b3222e72ffed": "팀 검색",
+  "71b3a7ff2b8d84b5": "해당 이름의 팀이 없습니다",
+  "30fc3525878ffa68": "모든 팀",
+  "f08f61b0b2b0f0ec": "사용자 초대",
   "68f0ec6d5142e501": "이 작업은 더 이상 에이전트를 기다리지 않습니다.",
   "6a1ecd6616dcec3e": "이 작업은 특정 세션으로 전송되었습니다.",
   "e5c235470889bb93": "이 작업에 사용할 로컬 체크아웃이 없습니다.",
@@ -10992,47 +10989,51 @@
   "f4254947918e18a5": "푸시하고 클라우드에서 실행",
   "7177f08b49b1753e": "Cloud Workers에 쓸 LibraOS 크레딧이 부족합니다.",
   "1cd6128fbcb522f7": "요금제의 Cloud Workers 사용 한도를 모두 썼습니다.",
-  "15efe5d3b37e1ae4": ["Uses models. Takes a seat (", ["left"], " of ", ["included"], " left)."],
-  "5269237f36e951e2": "Uses models. Takes a seat.",
-  "b10822a3ec768364": "Sees usage and billing. Can't change anything. Free, no seat.",
-  "debcf2c8c7600371": "Viewers take no seat, so nothing changes on the bill.",
+  "15efe5d3b37e1ae4": [
+    "모델을 사용합니다. 좌석을 차지합니다(",
+    ["included"],
+    "개 중 ",
+    ["left"],
+    "개 남음)."
+  ],
+  "5269237f36e951e2": "모델을 사용합니다. 좌석을 차지합니다.",
+  "b10822a3ec768364": "사용량과 결제 정보를 볼 수 있습니다. 아무것도 변경할 수 없습니다. 무료이며 좌석이 필요 없습니다.",
+  "debcf2c8c7600371": "열람자는 좌석을 차지하지 않으므로 청구 금액이 바뀌지 않습니다.",
   "f27a1cc8725068c4": [
     [
       "extra",
       "plural",
       {
-        "one": ["Adds ", ["extra"], " extra seat"],
-        "other": ["Adds ", ["extra"], " extra seats"]
+        "other": ["추가 좌석 ", ["extra"], "개"]
       }
     ],
     ": +",
     ["price"],
-    "/month."
+    "/월."
   ],
-  "9ba044547f121c16": ["Adds +", ["price"], "/month."],
-  "f58bcb3777297f62": "Uses included seats: no change to the bill.",
+  "9ba044547f121c16": ["+", ["price"], "/월이 추가됩니다."],
+  "f58bcb3777297f62": "포함된 좌석 사용: 청구 금액 변동 없음.",
   "deb036f2ec6777ee": [
     [
       "count",
       "plural",
       {
-        "one": ["Invited ", ["count"], " person to ", ["team"]],
-        "other": ["Invited ", ["count"], " people to ", ["team"]]
+        "other": [["team"], "에 ", ["count"], "명을 초대했습니다"]
       }
     ]
   ],
-  "a0d102aaea527449": "Viewer",
-  "03ffc0ed034787d3": ["Invite people to ", ["team"]],
-  "35fe138ef795b4b4": "Each address gets an email to join.",
-  "3e9ac22d45bf0c15": "Email addresses",
+  "a0d102aaea527449": "열람자",
+  "03ffc0ed034787d3": [["team"], "에 사용자 초대"],
+  "35fe138ef795b4b4": "각 주소로 참여 안내 이메일이 발송됩니다.",
+  "3e9ac22d45bf0c15": "이메일 주소",
   "47e5fe22287f87d7": "ann@example.com, bob@example.com",
-  "4717cce402336ccb": ["Not an email address: ", ["addresses"]],
-  "ba8341d11497781a": "Role",
-  "18e3154ca66feae1": "No seat is left, and this team can't add one. Invite them as Viewers, or remove someone first.",
-  "494c9c25cb23dabd": ["Invite and pay +", ["price"], "/month"],
-  "82ac97fd8bfd9f6d": "Invite as Viewers",
-  "e4af4ad4735887af": "Invite as Members",
-  "394a951013b2c44a": "Teams",
+  "4717cce402336ccb": ["이메일 주소가 아닙니다: ", ["addresses"]],
+  "ba8341d11497781a": "역할",
+  "18e3154ca66feae1": "남은 좌석이 없고 이 팀은 좌석을 추가할 수 없습니다. 열람자로 초대하거나 먼저 다른 사람을 제거하세요.",
+  "494c9c25cb23dabd": ["초대하고 +", ["price"], "/월 결제"],
+  "82ac97fd8bfd9f6d": "열람자로 초대",
+  "e4af4ad4735887af": "멤버로 초대",
+  "394a951013b2c44a": "팀",
   "bf1eaad21319e24e": "팀",
   "840a921c1dfe7650": "멤버별 사용량",
   "a3fd17dd42a508b2": "Console에서 한도 변경",
@@ -11056,40 +11057,37 @@
   ],
   "431ad9cad404644f": "계정이 Team 요금제를 사용하면 여기에 각 멤버의 사용량이 표시됩니다.",
   "8d63795c74eeac88": "팀 월간 허용량에 대한 비율입니다.",
-  "c82df907479856a9": "Needs attention first",
-  "1a9e2a909657b5d2": "Name",
-  "1249a77a4b024e42": "Spend",
+  "c82df907479856a9": "확인 필요 항목 먼저",
+  "1a9e2a909657b5d2": "이름",
+  "1249a77a4b024e42": "지출",
   "6767149122e664bd": [
     [
       "teams",
       "plural",
       {
-        "one": [["teams"], " team"],
-        "other": [["teams"], " teams"]
+        "other": ["팀 ", ["teams"], "개"]
       }
     ],
-    " · ",
-    ["spend"],
-    " this month"
+    " · 이번 달 ",
+    ["spend"]
   ],
   "6d57d44e56da252c": [
     [
       "count",
       "plural",
       {
-        "one": [["count"], " needs attention"],
-        "other": [["count"], " need attention"]
+        "other": [["count"], "개 확인 필요"]
       }
     ]
   ],
-  "a293ff0ba084bd4a": "Sort teams",
-  "e50e210788ca12d7": "Team",
-  "64164d8c68b01d8a": "Your role",
-  "35e926f7b7c1f2d3": "Seats",
-  "7cbb077c92b90863": "Members",
-  "4f66c8902630dc4b": "Spend this month",
-  "67a3ce4fde4e03a4": "This week",
-  "a7692c566897bab9": "Status",
+  "a293ff0ba084bd4a": "팀 정렬",
+  "e50e210788ca12d7": "팀",
+  "64164d8c68b01d8a": "내 역할",
+  "35e926f7b7c1f2d3": "좌석",
+  "7cbb077c92b90863": "멤버",
+  "4f66c8902630dc4b": "이번 달 지출",
+  "67a3ce4fde4e03a4": "이번 주",
+  "a7692c566897bab9": "상태",
   "23934a3fe1c10824": [["used"], "/", ["included"]],
   "8d0a8c60feba0896": [
     "+ ",
@@ -11097,69 +11095,63 @@
       "viewers",
       "plural",
       {
-        "one": [["viewers"], " viewer"],
-        "other": [["viewers"], " viewers"]
+        "other": ["열람자 ", ["viewers"], "명"]
       }
     ]
   ],
-  "6d77133f2f8cba8a": [["team"], " · you're the ", ["role"]],
-  "d50726dc61f030e5": [["used"], " seats used"],
-  "daba0609348f4209": [["used"], " of ", ["included"], " seats used"],
-  "b273db56c27b9840": [["extra"], " extra at ", ["price"], "/month each"],
-  "c4ca759d324de709": ["You gave your seat to ", ["team"]],
-  "2e4decca8730ba45": ["You have a seat in ", ["team"], " again"],
+  "6d77133f2f8cba8a": [["team"], " · 내 역할: ", ["role"]],
+  "d50726dc61f030e5": ["좌석 ", ["used"], "개 사용 중"],
+  "daba0609348f4209": ["좌석 ", ["included"], "개 중 ", ["used"], "개 사용 중"],
+  "b273db56c27b9840": ["추가 ", ["extra"], "개, 각 ", ["price"], "/월"],
+  "c4ca759d324de709": [["team"], "에 내 좌석을 반납했습니다"],
+  "2e4decca8730ba45": [["team"], "에서 다시 좌석을 사용합니다"],
   "5e9a1febddb1692b": [
-    "You manage ",
     ["team"],
-    ", so you don't take a seat or use LibraOS models here."
+    " 팀을 관리하고 있으므로 여기서는 좌석을 차지하지 않으며 LibraOS 모델도 사용하지 않습니다."
   ],
-  "8b339ee6155f6bb9": "You use 1 seat. Not using LibraOS models yourself? Give your seat to your team.",
+  "8b339ee6155f6bb9": "좌석 1개를 사용 중입니다. LibraOS 모델을 직접 사용하지 않나요? 팀에 좌석을 반납하세요.",
   "5ec74fa76f876398": [
-    "You use 1 of ",
+    "좌석 ",
     ["included"],
-    " seats. Not using LibraOS models yourself? Give your seat to your team."
+    "개 중 1개를 사용 중입니다. LibraOS 모델을 직접 사용하지 않나요? 팀에 좌석을 반납하세요."
   ],
-  "3b14cc73e3f8d3d7": "Give my seat",
+  "3b14cc73e3f8d3d7": "내 좌석 반납",
   "875c6425d5ecaa47": [
-    "You don't use a seat in ",
     ["team"],
-    ", and don't use LibraOS models here."
+    "에서 좌석을 사용하지 않으며, 여기서는 LibraOS 모델도 사용하지 않습니다."
   ],
-  "d52d66057ae52219": "Take a seat again",
-  "3e930a019668f125": "Your seat",
-  "f95ff815c8b509c2": "Give your seat to your team?",
-  "caaf8559ebabacb0": "Take a seat again?",
+  "d52d66057ae52219": "다시 좌석 사용",
+  "3e930a019668f125": "내 좌석",
+  "f95ff815c8b509c2": "팀에 좌석을 반납할까요?",
+  "caaf8559ebabacb0": "다시 좌석을 사용할까요?",
   "5c6571db4d3bf4a5": [
-    "You stop using LibraOS models with ",
     ["team"],
-    ", and your seat is free for someone else (",
+    "에서 LibraOS 모델 사용을 중단하고, 내 좌석은 다른 사람이 쓸 수 있게 됩니다(현재 ",
     ["used"],
-    " seats in use now). You still manage the team and its bill. You can take a seat again later."
+    "개 사용 중). 팀과 청구서는 계속 관리합니다. 나중에 다시 좌석을 사용할 수 있습니다."
   ],
-  "d73e46e7102bdbf1": "All included seats are in use, so taking a seat adds an extra seat to the bill.",
+  "d73e46e7102bdbf1": "포함된 좌석이 모두 사용 중이므로 좌석을 사용하면 청구서에 추가 좌석이 더해집니다.",
   "e6056c5494ad0144": [
-    "All included seats are in use, so taking a seat adds an extra seat: ",
+    "포함된 좌석이 모두 사용 중이므로 좌석을 사용하면 추가 좌석이 더해집니다: ",
     ["price"],
-    "/month, prorated from today."
+    "/월, 오늘부터 일할 계산."
   ],
-  "c3f6d952631d6204": "Take a seat and add it",
-  "9322350663ff1535": "People",
-  "b7b1b0268a31a133": ["Invited as ", ["role"]],
-  "9e33b34ac6ebf0aa": ["Remove ", ["email"], " from the team?"],
-  "6e89d8e3d83595b4": "Their keys stop working here. You can invite them again later.",
-  "795f6b613f378165": "Remove",
-  "01d1a74f02dd5210": "Enter a whole number from 1 to 100, or leave it empty for no limit.",
-  "de7fc26f4e9c906e": [["spend"], " this month"],
-  "a2bf61094fed4355": ["Team default limit of ", ["limit"]],
-  "18441eed8af841a8": ["Limit of ", ["limit"]],
-  "43db15d5c63e69c0": ["Change the limit of ", ["email"]],
-  "0fe0808c62af5ee5": "Change limit",
-  "9445b2df2ffcd342": "Limit (% of the allowance)",
-  "4445ce5db5aee1a7": ["Limit of ", ["email"], ", in percent"],
-  "5e2d27935fd7b5e9": "None",
+  "c3f6d952631d6204": "좌석 추가 후 사용",
+  "9322350663ff1535": "사용자",
+  "b7b1b0268a31a133": [["role"], "(으)로 초대됨"],
+  "9e33b34ac6ebf0aa": [["email"], "을(를) 팀에서 제거할까요?"],
+  "6e89d8e3d83595b4": "이 사용자의 키는 여기서 더 이상 작동하지 않습니다. 나중에 다시 초대할 수 있습니다.",
+  "795f6b613f378165": "제거",
+  "01d1a74f02dd5210": "1부터 100까지의 정수를 입력하거나, 한도를 두지 않으려면 비워 두세요.",
+  "de7fc26f4e9c906e": ["이번 달 ", ["spend"]],
+  "a2bf61094fed4355": ["팀 기본 한도: ", ["limit"]],
+  "18441eed8af841a8": ["한도: ", ["limit"]],
+  "43db15d5c63e69c0": [["email"], "의 한도 변경"],
+  "0fe0808c62af5ee5": "한도 변경",
+  "9445b2df2ffcd342": "한도(사용 한도의 %)",
+  "4445ce5db5aee1a7": [["email"], "의 한도(%)"],
+  "5e2d27935fd7b5e9": "없음",
   "a16308ad9d02eead": [
-    "You're viewing",
-    " ",
     {
       "t": "strong",
       "i": 1,
@@ -11169,7 +11161,7 @@
       }
     },
     " ",
-    "as a Viewer. Only its owner can make changes."
+    "팀을 열람자로 보고 있습니다. 변경은 소유자만 할 수 있습니다."
   ],
   "16bc5b7e3d63d39d": "Task handed to a worker",
   "c635dd9533e3316d": "Worker stopped",
@@ -11672,15 +11664,15 @@
   ],
   "12d688acc4f1ab45": "LibraOS에서 로그아웃했습니다",
   "db904a276d83f6c0": "LibraOS에서 로그아웃하지 못했습니다",
-  "e444c07b6eb7b9a4": "Owner (billing only)",
-  "1f398fa1e728a9eb": "Your account",
-  "13e59ad9a6b58ba6": "Teams you manage",
-  "a1e5f727f99c550a": "Your team",
-  "55a2a21f268f928c": "Teams you view",
-  "356159c7bb552e94": "OK",
-  "94c83d48eec2526e": "Payment failed",
-  "a945a6b908426a80": "Limit reached",
-  "e1bcdbdf8a2b48ae": "Overage on",
+  "e444c07b6eb7b9a4": "소유자(결제 전용)",
+  "1f398fa1e728a9eb": "내 계정",
+  "13e59ad9a6b58ba6": "내가 관리하는 팀",
+  "a1e5f727f99c550a": "내 팀",
+  "55a2a21f268f928c": "열람 중인 팀",
+  "356159c7bb552e94": "정상",
+  "94c83d48eec2526e": "결제 실패",
+  "a945a6b908426a80": "한도 도달",
+  "e1bcdbdf8a2b48ae": "초과 사용 켜짐",
   "5e616378a03aae32": "이 LibraOS 키로는 사용량을 읽을 수 없습니다. 로그아웃한 뒤 다시 로그인하거나 budget 범위가 있는 키를 연결하세요.",
   "6299380f954608f7": "이 환경에 연결할 수 없습니다. 다시 시도하세요.",
   "697606d455431465": "이 로그인 링크가 불완전합니다",
@@ -12643,7 +12635,7 @@
       }
     ]
   ],
-  "1cf2fe05dd6e520f": "Unavailable",
+  "1cf2fe05dd6e520f": "사용할 수 없음",
   "e3ecd4056dc33c07": [["source"], " · ", ["agent"], " 필요"],
   "a6979d1580d6e58e": "프로젝트 모델을 검색하는 중...",
   "1c0ea80db888744e": "모델을 찾을 수 없음",
@@ -23539,7 +23531,7 @@
   "186f5c7f24e189a0": "크레딧 잔액 구매 충전 결제 청구 체크아웃 stripe gateway libraos 계정 credits balance buy",
   "06af3bfaa5798076": "요금제 플랜 구독 월간 연간 결제 청구 stripe gateway libraos plans subscribe",
   "57eaa4c1c4ea8384": "팀 멤버별 사용량",
-  "0cf64e82d08cf13f": "team teams members usage use limit share allowance plan owner admin viewer invite seat switch all teams libraos",
+  "0cf64e82d08cf13f": "팀 멤버 사용량 사용 한도 공유 요금제 소유자 관리자 열람자 초대 좌석 전환 모든 팀 libraos team",
   "c7d523a8080278d1": "사용량 제공자",
   "5adabd515ad931c3": "사용량 소스 CLIProxyAPI CLI 프록시 허브 할당량 구독 한도 관리 키 추가 제거",
   "9064800223f7e641": "텍스트 생성기",

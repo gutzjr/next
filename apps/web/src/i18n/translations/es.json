@@ -9230,19 +9230,19 @@
   "9c29ef19c4e54e24": "No se pudieron leer los datos de la imagen.",
   "8569960e816d2e9b": "No se pudo leer la imagen.",
   "f89ede21e095c553": "Could not reach this environment.",
-  "6396761b504d2203": "You're a Viewer of this team. Only its owner can make changes.",
-  "2620240ab702696a": "Only the team's owner can do this.",
-  "9bc0b639c5799f82": "You're no longer in that team. Choose another from your list.",
-  "066becc27aa16a63": "No seat is free for this. Remove someone first, or invite them as a Viewer.",
-  "049f285c8bf413d2": "You manage this team, so you don't take a seat or use LibraOS models here.",
-  "4a92b752b149ae30": "You already manage a team with that name.",
-  "528abc1410adc3f6": "Three new teams are already waiting for payment. Finish paying for one first.",
-  "a14171a5a2a28e8a": "Enter a name for the team.",
-  "c723ada83f92c636": "Enter the email address of the person to invite.",
-  "a608294c0057fe67": "Invite at most 50 people at once.",
-  "0c80d875ad025c5c": "A Viewer uses no models, so has no limit.",
-  "551aab0da461810b": ["Couldn't switch to ", ["team"]],
-  "9138a5ba32cb685d": ["Now using ", ["team"]],
+  "6396761b504d2203": "Eres Observador de este equipo. Solo su propietario puede hacer cambios.",
+  "2620240ab702696a": "Solo el propietario del equipo puede hacer esto.",
+  "9bc0b639c5799f82": "Ya no estás en ese equipo. Elige otro de tu lista.",
+  "066becc27aa16a63": "No hay ningún puesto libre para esto. Quita primero a alguien o invita a esta persona como Observador.",
+  "049f285c8bf413d2": "Administras este equipo, así que aquí no ocupas un puesto ni usas los modelos de LibraOS.",
+  "4a92b752b149ae30": "Ya administras un equipo con ese nombre.",
+  "528abc1410adc3f6": "Ya hay tres equipos nuevos pendientes de pago. Termina de pagar uno primero.",
+  "a14171a5a2a28e8a": "Escribe un nombre para el equipo.",
+  "c723ada83f92c636": "Escribe el correo electrónico de la persona que quieres invitar.",
+  "a608294c0057fe67": "Invita a un máximo de 50 personas a la vez.",
+  "0c80d875ad025c5c": "Un Observador no usa modelos, así que no tiene límite.",
+  "551aab0da461810b": ["No se pudo cambiar a ", ["team"]],
+  "9138a5ba32cb685d": ["Ahora usas ", ["team"]],
   "c60e1bdea6022614": "Este commit no está en el espacio de trabajo del hilo",
   "a480b18658a30b68": "Abrir enlace",
   "012159ac7b90ba7c": "No se puede abrir el enlace de la pull request",
@@ -10942,11 +10942,11 @@
   "d9f373868c764b8e": "Seguir con créditos",
   "0cafef55050964d6": "«Usar créditos después del límite del plan» está activado.",
   "473195d42e07b99c": "Envía un mensaje para continuar.",
-  "559d69cc19209495": "Switch team",
-  "b4825e9326721ed8": "You view this team as a Viewer, so LibraOS models aren't available here. Use your own Claude or ChatGPT subscription, or switch to a team where you have a seat.",
-  "c64a9342ea0f20f1": "This account is billing only, so LibraOS models aren't available here. Use your own Claude or ChatGPT subscription, or switch to a team where you have a seat.",
+  "559d69cc19209495": "Cambiar de equipo",
+  "b4825e9326721ed8": "Ves este equipo como Observador, así que los modelos de LibraOS no están disponibles aquí. Usa tu propia suscripción de Claude o ChatGPT, o cambia a un equipo donde tengas un puesto.",
+  "c64a9342ea0f20f1": "Esta cuenta es solo de facturación, así que los modelos de LibraOS no están disponibles aquí. Usa tu propia suscripción de Claude o ChatGPT, o cambia a un equipo donde tengas un puesto.",
   "943e3b60bcbe9496": [
-    "You view",
+    "Ves",
     " ",
     {
       "t": "strong",
@@ -10957,7 +10957,7 @@
       }
     },
     " ",
-    "as a Viewer, so LibraOS models aren't available here. Use your own Claude or ChatGPT subscription, or switch to a team where you have a seat."
+    "como Observador, así que los modelos de LibraOS no están disponibles aquí. Usa tu propia suscripción de Claude o ChatGPT, o cambia a un equipo donde tengas un puesto."
   ],
   "e7e18860e1057c5a": [
     {
@@ -10969,7 +10969,7 @@
       }
     },
     " ",
-    "is billing only, so LibraOS models aren't available here. Use your own Claude or ChatGPT subscription, or switch to a team where you have a seat."
+    "es solo de facturación, así que los modelos de LibraOS no están disponibles aquí. Usa tu propia suscripción de Claude o ChatGPT, o cambia a un equipo donde tengas un puesto."
   ],
   "d0dc9743595c7b5d": "5 horas",
   "b3f11f03195b5d6b": "Semanal",
@@ -11147,25 +11147,25 @@
   "f365e43eb1b70cef": "Se factura por token con créditos de LibraOS",
   "91935319f42cde9e": ["Se factura por token (", ["source"], ")"],
   "b953534dcdccaab9": "Se factura por token (clave de API)",
-  "c4a7ebb60325ded0": "Team plan, billed monthly; you don't use a seat.",
-  "538b71f385f18d25": ["Team: ", ["price"], "/month; you don't use a seat."],
+  "c4a7ebb60325ded0": "Plan de equipo, facturado mensualmente; no ocupas ningún puesto.",
+  "538b71f385f18d25": ["Equipo: ", ["price"], "/mes; no ocupas ningún puesto."],
   "e27f53105f0f1e2b": [
-    "Team: ",
+    "Equipo: ",
     ["price"],
-    "/month, ",
+    "/mes, ",
     ["seats"],
-    " seats included; you don't use a seat."
+    " puestos incluidos; no ocupas ningún puesto."
   ],
-  "e17118147ce41b88": [["team"], " is ready. Switch to it from your account menu."],
-  "784afc0037d4539b": "New team",
-  "e91df08a519616c2": "A team has its own seats, members, keys and bill. You manage it and pay for it.",
-  "6b449402abc79d0c": "Team name",
+  "e17118147ce41b88": [["team"], " está listo. Cámbiate a él desde el menú de tu cuenta."],
+  "784afc0037d4539b": "Nuevo equipo",
+  "e91df08a519616c2": "Un equipo tiene sus propios puestos, miembros, claves y factura. Tú lo administras y lo pagas.",
+  "6b449402abc79d0c": "Nombre del equipo",
   "667bcdce8cf041d4": [
-    "Finish paying for ",
+    "Termina de pagar ",
     ["team"],
-    " in your browser. When it's paid, LibraOS Next switches to it and opens Invite."
+    " en tu navegador. Cuando esté pagado, LibraOS Next cambiará a él y abrirá «Invitar personas»."
   ],
-  "aeb043ee7b482ec0": "Continue to checkout",
+  "aeb043ee7b482ec0": "Continuar al pago",
   "60b330d6c0b5f65c": "Plugins",
   "aca65c58e0097e90": "Conectores",
   "3625049ca3119da9": "Skills",
@@ -11329,8 +11329,8 @@
   "7c6c8fba08df7b9a": "Running. The agent reads this command's output when it finishes.",
   "24f3a93ea2355f59": "Miembro",
   "4501644623791441": "Propietario",
-  "f512f21bc22542b8": ["LibraOS models are billed to ", ["account"]],
-  "be620e458bdbe1fb": "This account doesn't use LibraOS models",
+  "f512f21bc22542b8": ["Los modelos de LibraOS se facturan a ", ["account"]],
+  "be620e458bdbe1fb": "Esta cuenta no usa los modelos de LibraOS",
   "1552f7393b4b62ec": ["Sesión iniciada en LibraOS como ", ["email"]],
   "94b8db48b59edc9e": "Clave de API de LibraOS",
   "97c5fb4fce420cda": "Sin sesión iniciada",
@@ -11344,8 +11344,8 @@
       "count",
       "plural",
       {
-        "one": [["count"], " team"],
-        "other": [["count"], " teams"]
+        "one": [["count"], " equipo"],
+        "other": [["count"], " equipos"]
       }
     ]
   ],
@@ -11354,10 +11354,10 @@
   "8a135e63b19b5636": "Ajustes",
   "4508d3546b3e7c06": "Cuenta y créditos",
   "1014ead6bef3495e": "Planes y facturación",
-  "bee2b3222e72ffed": "Search teams",
-  "71b3a7ff2b8d84b5": "No team has that name",
-  "30fc3525878ffa68": "All teams",
-  "f08f61b0b2b0f0ec": "Invite people",
+  "bee2b3222e72ffed": "Buscar equipos",
+  "71b3a7ff2b8d84b5": "Ningún equipo tiene ese nombre",
+  "30fc3525878ffa68": "Todos los equipos",
+  "f08f61b0b2b0f0ec": "Invitar personas",
   "68f0ec6d5142e501": "Esta tarea ya no está esperando a un agente.",
   "6a1ecd6616dcec3e": "Esta tarea se envió a una sesión concreta.",
   "e5c235470889bb93": "No hay una copia de trabajo local para esta tarea.",
@@ -11622,47 +11622,53 @@
   "f4254947918e18a5": "Hacer push y ejecutar en la nube",
   "7177f08b49b1753e": "No hay suficientes créditos de LibraOS para Cloud Workers.",
   "1cd6128fbcb522f7": "La cuota de Cloud Workers de tu plan se ha agotado.",
-  "15efe5d3b37e1ae4": ["Uses models. Takes a seat (", ["left"], " of ", ["included"], " left)."],
-  "5269237f36e951e2": "Uses models. Takes a seat.",
-  "b10822a3ec768364": "Sees usage and billing. Can't change anything. Free, no seat.",
-  "debcf2c8c7600371": "Viewers take no seat, so nothing changes on the bill.",
+  "15efe5d3b37e1ae4": [
+    "Usa modelos. Ocupa un puesto (quedan ",
+    ["left"],
+    " de ",
+    ["included"],
+    ")."
+  ],
+  "5269237f36e951e2": "Usa modelos. Ocupa un puesto.",
+  "b10822a3ec768364": "Ve el uso y la facturación. No puede cambiar nada. Gratis, sin puesto.",
+  "debcf2c8c7600371": "Los Observadores no ocupan puesto, así que la factura no cambia.",
   "f27a1cc8725068c4": [
     [
       "extra",
       "plural",
       {
-        "one": ["Adds ", ["extra"], " extra seat"],
-        "other": ["Adds ", ["extra"], " extra seats"]
+        "one": ["Añade ", ["extra"], " puesto adicional"],
+        "other": ["Añade ", ["extra"], " puestos adicionales"]
       }
     ],
     ": +",
     ["price"],
-    "/month."
+    "/mes."
   ],
-  "9ba044547f121c16": ["Adds +", ["price"], "/month."],
-  "f58bcb3777297f62": "Uses included seats: no change to the bill.",
+  "9ba044547f121c16": ["Añade +", ["price"], "/mes."],
+  "f58bcb3777297f62": "Usa puestos incluidos: la factura no cambia.",
   "deb036f2ec6777ee": [
     [
       "count",
       "plural",
       {
-        "one": ["Invited ", ["count"], " person to ", ["team"]],
-        "other": ["Invited ", ["count"], " people to ", ["team"]]
+        "one": ["Se invitó a ", ["count"], " persona a ", ["team"]],
+        "other": ["Se invitó a ", ["count"], " personas a ", ["team"]]
       }
     ]
   ],
-  "a0d102aaea527449": "Viewer",
-  "03ffc0ed034787d3": ["Invite people to ", ["team"]],
-  "35fe138ef795b4b4": "Each address gets an email to join.",
-  "3e9ac22d45bf0c15": "Email addresses",
+  "a0d102aaea527449": "Observador",
+  "03ffc0ed034787d3": ["Invitar personas a ", ["team"]],
+  "35fe138ef795b4b4": "Cada dirección recibe un correo para unirse.",
+  "3e9ac22d45bf0c15": "Direcciones de correo",
   "47e5fe22287f87d7": "ann@example.com, bob@example.com",
-  "4717cce402336ccb": ["Not an email address: ", ["addresses"]],
-  "ba8341d11497781a": "Role",
-  "18e3154ca66feae1": "No seat is left, and this team can't add one. Invite them as Viewers, or remove someone first.",
-  "494c9c25cb23dabd": ["Invite and pay +", ["price"], "/month"],
-  "82ac97fd8bfd9f6d": "Invite as Viewers",
-  "e4af4ad4735887af": "Invite as Members",
-  "394a951013b2c44a": "Teams",
+  "4717cce402336ccb": ["No es una dirección de correo: ", ["addresses"]],
+  "ba8341d11497781a": "Rol",
+  "18e3154ca66feae1": "No queda ningún puesto y este equipo no puede añadir más. Invítalos como Observadores o quita primero a alguien.",
+  "494c9c25cb23dabd": ["Invitar y pagar +", ["price"], "/mes"],
+  "82ac97fd8bfd9f6d": "Invitar como Observadores",
+  "e4af4ad4735887af": "Invitar como Miembros",
+  "394a951013b2c44a": "Equipos",
   "bf1eaad21319e24e": "Equipo",
   "840a921c1dfe7650": "Uso por miembro",
   "a3fd17dd42a508b2": "Cambiar límites en Console",
@@ -11693,40 +11699,40 @@
   ],
   "431ad9cad404644f": "El uso de cada persona aparece aquí cuando tu cuenta tiene un plan Team.",
   "8d63795c74eeac88": "Porcentajes de la asignación mensual de tu equipo.",
-  "c82df907479856a9": "Needs attention first",
-  "1a9e2a909657b5d2": "Name",
-  "1249a77a4b024e42": "Spend",
+  "c82df907479856a9": "Primero los que requieren atención",
+  "1a9e2a909657b5d2": "Nombre",
+  "1249a77a4b024e42": "Gasto",
   "6767149122e664bd": [
     [
       "teams",
       "plural",
       {
-        "one": [["teams"], " team"],
-        "other": [["teams"], " teams"]
+        "one": [["teams"], " equipo"],
+        "other": [["teams"], " equipos"]
       }
     ],
     " · ",
     ["spend"],
-    " this month"
+    " este mes"
   ],
   "6d57d44e56da252c": [
     [
       "count",
       "plural",
       {
-        "one": [["count"], " needs attention"],
-        "other": [["count"], " need attention"]
+        "one": [["count"], " requiere atención"],
+        "other": [["count"], " requieren atención"]
       }
     ]
   ],
-  "a293ff0ba084bd4a": "Sort teams",
-  "e50e210788ca12d7": "Team",
-  "64164d8c68b01d8a": "Your role",
-  "35e926f7b7c1f2d3": "Seats",
-  "7cbb077c92b90863": "Members",
-  "4f66c8902630dc4b": "Spend this month",
-  "67a3ce4fde4e03a4": "This week",
-  "a7692c566897bab9": "Status",
+  "a293ff0ba084bd4a": "Ordenar equipos",
+  "e50e210788ca12d7": "Equipo",
+  "64164d8c68b01d8a": "Tu rol",
+  "35e926f7b7c1f2d3": "Puestos",
+  "7cbb077c92b90863": "Miembros",
+  "4f66c8902630dc4b": "Gasto este mes",
+  "67a3ce4fde4e03a4": "Esta semana",
+  "a7692c566897bab9": "Estado",
   "23934a3fe1c10824": [["used"], "/", ["included"]],
   "8d0a8c60feba0896": [
     "+ ",
@@ -11734,68 +11740,68 @@
       "viewers",
       "plural",
       {
-        "one": [["viewers"], " viewer"],
-        "other": [["viewers"], " viewers"]
+        "one": [["viewers"], " observador"],
+        "other": [["viewers"], " observadores"]
       }
     ]
   ],
-  "6d77133f2f8cba8a": [["team"], " · you're the ", ["role"]],
-  "d50726dc61f030e5": [["used"], " seats used"],
-  "daba0609348f4209": [["used"], " of ", ["included"], " seats used"],
-  "b273db56c27b9840": [["extra"], " extra at ", ["price"], "/month each"],
-  "c4ca759d324de709": ["You gave your seat to ", ["team"]],
-  "2e4decca8730ba45": ["You have a seat in ", ["team"], " again"],
+  "6d77133f2f8cba8a": [["team"], " · eres ", ["role"]],
+  "d50726dc61f030e5": [["used"], " puestos en uso"],
+  "daba0609348f4209": [["used"], " de ", ["included"], " puestos en uso"],
+  "b273db56c27b9840": [["extra"], " adicionales a ", ["price"], "/mes cada uno"],
+  "c4ca759d324de709": ["Cediste tu puesto a ", ["team"]],
+  "2e4decca8730ba45": ["Vuelves a tener un puesto en ", ["team"]],
   "5e9a1febddb1692b": [
-    "You manage ",
+    "Administras ",
     ["team"],
-    ", so you don't take a seat or use LibraOS models here."
+    ", así que aquí no ocupas un puesto ni usas los modelos de LibraOS."
   ],
-  "8b339ee6155f6bb9": "You use 1 seat. Not using LibraOS models yourself? Give your seat to your team.",
+  "8b339ee6155f6bb9": "Ocupas 1 puesto. ¿No usas tú los modelos de LibraOS? Cede tu puesto a tu equipo.",
   "5ec74fa76f876398": [
-    "You use 1 of ",
+    "Ocupas 1 de ",
     ["included"],
-    " seats. Not using LibraOS models yourself? Give your seat to your team."
+    " puestos. ¿No usas tú los modelos de LibraOS? Cede tu puesto a tu equipo."
   ],
-  "3b14cc73e3f8d3d7": "Give my seat",
+  "3b14cc73e3f8d3d7": "Ceder mi puesto",
   "875c6425d5ecaa47": [
-    "You don't use a seat in ",
+    "No ocupas un puesto en ",
     ["team"],
-    ", and don't use LibraOS models here."
+    " ni usas aquí los modelos de LibraOS."
   ],
-  "d52d66057ae52219": "Take a seat again",
-  "3e930a019668f125": "Your seat",
-  "f95ff815c8b509c2": "Give your seat to your team?",
-  "caaf8559ebabacb0": "Take a seat again?",
+  "d52d66057ae52219": "Volver a ocupar un puesto",
+  "3e930a019668f125": "Tu puesto",
+  "f95ff815c8b509c2": "¿Ceder tu puesto a tu equipo?",
+  "caaf8559ebabacb0": "¿Volver a ocupar un puesto?",
   "5c6571db4d3bf4a5": [
-    "You stop using LibraOS models with ",
+    "Dejas de usar los modelos de LibraOS con ",
     ["team"],
-    ", and your seat is free for someone else (",
+    " y tu puesto queda libre para otra persona (ahora hay ",
     ["used"],
-    " seats in use now). You still manage the team and its bill. You can take a seat again later."
+    " puestos en uso). Sigues administrando el equipo y su factura. Puedes volver a ocupar un puesto más adelante."
   ],
-  "d73e46e7102bdbf1": "All included seats are in use, so taking a seat adds an extra seat to the bill.",
+  "d73e46e7102bdbf1": "Todos los puestos incluidos están en uso, así que ocupar uno añade un puesto adicional a la factura.",
   "e6056c5494ad0144": [
-    "All included seats are in use, so taking a seat adds an extra seat: ",
+    "Todos los puestos incluidos están en uso, así que ocupar uno añade un puesto adicional: ",
     ["price"],
-    "/month, prorated from today."
+    "/mes, prorrateado desde hoy."
   ],
-  "c3f6d952631d6204": "Take a seat and add it",
-  "9322350663ff1535": "People",
-  "b7b1b0268a31a133": ["Invited as ", ["role"]],
-  "9e33b34ac6ebf0aa": ["Remove ", ["email"], " from the team?"],
-  "6e89d8e3d83595b4": "Their keys stop working here. You can invite them again later.",
-  "795f6b613f378165": "Remove",
-  "01d1a74f02dd5210": "Enter a whole number from 1 to 100, or leave it empty for no limit.",
-  "de7fc26f4e9c906e": [["spend"], " this month"],
-  "a2bf61094fed4355": ["Team default limit of ", ["limit"]],
-  "18441eed8af841a8": ["Limit of ", ["limit"]],
-  "43db15d5c63e69c0": ["Change the limit of ", ["email"]],
-  "0fe0808c62af5ee5": "Change limit",
-  "9445b2df2ffcd342": "Limit (% of the allowance)",
-  "4445ce5db5aee1a7": ["Limit of ", ["email"], ", in percent"],
-  "5e2d27935fd7b5e9": "None",
+  "c3f6d952631d6204": "Ocupar y añadir un puesto",
+  "9322350663ff1535": "Personas",
+  "b7b1b0268a31a133": ["Invitado como ", ["role"]],
+  "9e33b34ac6ebf0aa": ["¿Quitar a ", ["email"], " del equipo?"],
+  "6e89d8e3d83595b4": "Sus claves dejarán de funcionar aquí. Puedes volver a invitar a esta persona más adelante.",
+  "795f6b613f378165": "Quitar",
+  "01d1a74f02dd5210": "Escribe un número entero del 1 al 100, o déjalo vacío para no poner límite.",
+  "de7fc26f4e9c906e": [["spend"], " este mes"],
+  "a2bf61094fed4355": ["Límite predeterminado del equipo: ", ["limit"]],
+  "18441eed8af841a8": ["Límite: ", ["limit"]],
+  "43db15d5c63e69c0": ["Cambiar el límite de ", ["email"]],
+  "0fe0808c62af5ee5": "Cambiar límite",
+  "9445b2df2ffcd342": "Límite (% de la cuota)",
+  "4445ce5db5aee1a7": ["Límite de ", ["email"], ", en porcentaje"],
+  "5e2d27935fd7b5e9": "Ninguno",
   "a16308ad9d02eead": [
-    "You're viewing",
+    "Estás viendo",
     " ",
     {
       "t": "strong",
@@ -11806,7 +11812,7 @@
       }
     },
     " ",
-    "as a Viewer. Only its owner can make changes."
+    "como Observador. Solo su propietario puede hacer cambios."
   ],
   "16bc5b7e3d63d39d": "Task handed to a worker",
   "c635dd9533e3316d": "Worker stopped",
@@ -12344,15 +12350,15 @@
   ],
   "12d688acc4f1ab45": "Sesión de LibraOS cerrada",
   "db904a276d83f6c0": "No se pudo cerrar la sesión de LibraOS",
-  "e444c07b6eb7b9a4": "Owner (billing only)",
-  "1f398fa1e728a9eb": "Your account",
-  "13e59ad9a6b58ba6": "Teams you manage",
-  "a1e5f727f99c550a": "Your team",
-  "55a2a21f268f928c": "Teams you view",
+  "e444c07b6eb7b9a4": "Propietario (solo facturación)",
+  "1f398fa1e728a9eb": "Tu cuenta",
+  "13e59ad9a6b58ba6": "Equipos que administras",
+  "a1e5f727f99c550a": "Tu equipo",
+  "55a2a21f268f928c": "Equipos como Observador",
   "356159c7bb552e94": "OK",
-  "94c83d48eec2526e": "Payment failed",
-  "a945a6b908426a80": "Limit reached",
-  "e1bcdbdf8a2b48ae": "Overage on",
+  "94c83d48eec2526e": "Pago fallido",
+  "a945a6b908426a80": "Límite alcanzado",
+  "e1bcdbdf8a2b48ae": "Excedente activo",
   "5e616378a03aae32": "Esta clave de LibraOS no puede leer el uso. Cierra sesión y vuelve a iniciarla, o conecta una clave con el ámbito budget.",
   "6299380f954608f7": "No se pudo acceder a este entorno. Vuelve a intentarlo.",
   "697606d455431465": "Este enlace de inicio de sesión está incompleto",
@@ -13352,7 +13358,7 @@
       }
     ]
   ],
-  "1cf2fe05dd6e520f": "Unavailable",
+  "1cf2fe05dd6e520f": "No disponible",
   "e3ecd4056dc33c07": [["source"], " · necesita ", ["agent"]],
   "a6979d1580d6e58e": "Buscando modelos del proyecto...",
   "1c0ea80db888744e": "No se encontraron modelos",
@@ -24686,7 +24692,7 @@
   "186f5c7f24e189a0": "créditos saldo comprar recargar facturación pago checkout stripe gateway libraos cuenta credits",
   "06af3bfaa5798076": "planes plan suscribirse suscripción mensual anual facturación stripe gateway libraos plans subscribe",
   "57eaa4c1c4ea8384": "Uso del equipo por miembro",
-  "0cf64e82d08cf13f": "team teams members usage use limit share allowance plan owner admin viewer invite seat switch all teams libraos",
+  "0cf64e82d08cf13f": "equipo equipos miembros uso usar límite compartir cuota plan propietario admin observador invitar puesto cambiar todos los equipos libraos team",
   "c7d523a8080278d1": "Proveedores de uso",
   "5adabd515ad931c3": "fuentes de uso CLIProxyAPI proxy de CLI hub cuota suscripción límites gestión clave añadir quitar",
   "9064800223f7e641": "Generadores de texto",
