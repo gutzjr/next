@@ -72,12 +72,18 @@ agent like any other key:
 ```
 
 To sign a server in once for supported agents, use **Sign in** in Settings → Tools or **Connect** in
-Customize → Connectors. Approve access with the service; when the browser runs on the same computer
-as LibraOS Next, the sign-in finishes by itself. In a browser on another computer or phone, the
-service sends you to a page that doesn't load: copy that page's address and paste it into LibraOS
-Next to finish. The sign-in stays on the computer running LibraOS Next, and agents pick it
-up when their sessions start. **Sign out** stops access through that sign-in at once and asks the
-service to revoke it. New sessions get the server as configured again.
+Customize → Connectors. Approve access in your browser. When the dialog says it will close by
+itself, leave it open while you approve. Use **Page didn’t open after approval?** if you need to
+finish by pasting the address instead.
+
+On a phone, with a remote environment, or when an agent runs the sign-in, follow the paste
+instructions. After you approve, copy the address your browser goes to, even if it shows an
+error page. The address starts with `http://127.0.0.1`. Paste it into LibraOS Next and select
+**Finish sign-in**. Closing the dialog leaves the sign-in attempt active until it ends or expires.
+
+The sign-in stays on the computer running LibraOS Next, and agents pick it up when their sessions
+start. **Sign out** stops access through that sign-in at once and asks the service to revoke it.
+New sessions get the server as configured again.
 
 With **Settings → Labs → MCP gateway** off, servers you haven't signed in to this way reach
 agents as configured. Claude and Codex use `oauth` for those servers, and other agents connect
