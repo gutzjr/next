@@ -219,10 +219,6 @@ export function AgentdPageWorkspaces({ environmentId }: { readonly environmentId
           {outcome === null || openedWorkspace !== undefined ? null : (
             <WorkspaceOutcome outcome={outcome} />
           )}
-          <AgentdWorkspaceCleanupNotice
-            environmentId={environmentId}
-            workspaces={workspaces.map((workspace) => workspace.name)}
-          />
           {allowed && source !== null ? (
             <WorkspaceSourceLine
               environmentId={environmentId}
@@ -256,6 +252,10 @@ export function AgentdPageWorkspaces({ environmentId }: { readonly environmentId
           )}
         </div>
       )}
+      <AgentdWorkspaceCleanupNotice
+        environmentId={environmentId}
+        workspaces={workspaces.map((workspace) => workspace.name)}
+      />
       <AlertDialog open={removing !== null} onOpenChange={(open) => !open && setRemoving(null)}>
         <AlertDialogPopup>
           <AlertDialogHeader>

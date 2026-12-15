@@ -1499,8 +1499,11 @@ export const AgentdWorkspaceMachine = Schema.Union([
         key: Schema.String,
         name: Schema.String,
         environmentId: Schema.String,
-        /** The account the host was registered on, to match the account's list against. */
-        accountEmail: Schema.optionalKey(Schema.String),
+        relayHostId: Schema.optionalKey(Schema.String),
+        /** The Console and account whose list can confirm removal. */
+        account: Schema.optionalKey(
+          Schema.Struct({ id: Schema.String, consoleUrl: Schema.String }),
+        ),
       }),
     ),
   }),

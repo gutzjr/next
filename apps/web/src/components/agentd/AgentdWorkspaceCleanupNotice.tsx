@@ -1,19 +1,20 @@
-import type { EnvironmentId } from "@t3tools/contracts";
+import type { AgentdWorkspaceMachine, EnvironmentId } from "@t3tools/contracts";
 import { useAtomValue } from "@effect/atom-react";
-import * as Option from "effect/Option";
+import { relayHostLabelOfUrl } from "@t3tools/relay-session/route";
 import { T, useGT, Var } from "gt-react";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useEffectEvent, useRef, useState } from "react";
 
-import { useRelayEnvironmentDiscovery } from "~/state/environments";
 import { agentdEnvironment } from "../../lib/agentdState";
 import { useAtomCommand } from "../../state/use-atom-command";
 import { Button } from "../ui/button";
 import { consoleAccountStateAtom } from "./account/consoleAccount";
-import { refreshAccountComputers } from "./account/consoleAccountCommands";
-import { libraosConsoleUrl } from "./libraosConsole";
+import { readWorkspaceAccountComputers } from "./account/consoleAccountCommands";
+import { libraosConsoleOrigin, libraosConsoleUrl } from "./libraosConsole";
 import { ExternalLink } from "./LibraosCredits";
 
-type Leftover = { readonly key: string; readonly name: string; readonly environmentId: string };
+type Leftovers = Extract<AgentdWorkspaceMachine, { kind: "cleanup" }>["workspaces"];
+
+const READ_EVERY_MS = 60_000;
 
 /**
  * A removed workspace whose remote access only My computers can end, named until the person says
@@ -30,57 +31,84 @@ export function AgentdWorkspaceCleanupNotice({
   const gt = useGT();
   const allowed = useAtomValue(agentdEnvironment.workspaceMachine.permissionAtom(environmentId));
   const run = useAtomCommand(agentdEnvironment.workspaceMachine, { reportFailure: false });
-  const refreshAccount = useAtomCommand(refreshAccountComputers, { reportFailure: false });
-  const discovery = useRelayEnvironmentDiscovery();
+  const readComputers = useAtomCommand(readWorkspaceAccountComputers, { reportFailure: false });
   const account = useAtomValue(consoleAccountStateAtom);
-  const [leftovers, setLeftovers] = useState<ReadonlyArray<Leftover & { accountEmail?: string }>>(
-    [],
-  );
+  const [leftovers, setLeftovers] = useState<Leftovers>([]);
+  const running = useRef<AbortController | null>(null);
+  const names = workspaces.join("\n");
+  const signedInAs = account._tag === "SignedIn" ? account.accountId : null;
 
-  /** Tells the server which leftovers are gone, and shows the ones it still keeps. */
-  async function send(done: ReadonlyArray<string>) {
-    const result = await run({
-      environmentId,
-      input: { action: "cleanup", ...(done.length > 0 ? { done } : {}) },
-    });
-    if (result._tag === "Success" && result.value.kind === "cleanup")
-      setLeftovers(result.value.workspaces);
+  function onThisAccount(leftover: Leftovers[number]) {
+    return (
+      leftover.account?.id === signedInAs && leftover.account.consoleUrl === libraosConsoleOrigin
+    );
   }
 
-  // What was last asked of the server: the workspaces listed, then the hosts found gone.
-  const asked = useRef<{ names: string | null; gone: string }>({ names: null, gone: "" });
-  const names = workspaces.join("\n");
+  async function sync(done: ReadonlyArray<string> = []) {
+    running.current?.abort();
+    const request = new AbortController();
+    running.current = request;
+    const { signal } = request;
+    const send = (keys: ReadonlyArray<string>) =>
+      run(
+        {
+          environmentId,
+          input: { action: "cleanup", ...(keys.length > 0 ? { done: keys } : {}) },
+        },
+        { signal },
+      );
+    try {
+      const result = await send(done);
+      if (signal.aborted || result._tag !== "Success" || result.value.kind !== "cleanup") return;
+      setLeftovers(result.value.workspaces);
 
-  // The account's list, when this device has it for the same account, says the host is gone.
-  const signedInAs = account._tag === "SignedIn" ? account.email.toLowerCase() : null;
-  const listed =
-    discovery.listed && !discovery.refreshing && Option.isNone(discovery.error) && signedInAs;
-  const gone = listed
-    ? leftovers
-        .filter(
-          (each) =>
-            // Another account's list says nothing about this host.
-            each.accountEmail === signedInAs && !discovery.environments.has(each.environmentId),
-        )
-        .map((each) => each.key)
-    : [];
-  const goneKey = gone.join("\n");
-  // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- reads the server's kept leftovers on mount and after a Remove changes the list, and tells it once the account's list no longer has one.
+      const matching = result.value.workspaces.filter(onThisAccount);
+      if (signedInAs === null || matching.length === 0) return;
+      const computers = await readComputers(
+        { id: signedInAs, consoleUrl: libraosConsoleOrigin },
+        { signal },
+      );
+      if (signal.aborted || computers._tag !== "Success" || computers.value === null) return;
+      const listed = new Map<string, string | null>(
+        computers.value.map(({ environmentId, endpoint }) => [
+          environmentId,
+          relayHostLabelOfUrl(endpoint.httpBaseUrl),
+        ]),
+      );
+      const gone = matching.filter(({ environmentId, relayHostId }) => {
+        const host = listed.get(environmentId);
+        return (
+          host === undefined || (host !== null && relayHostId !== undefined && host !== relayHostId)
+        );
+      });
+      if (gone.length === 0) return;
+      const confirmed = await send(gone.map((each) => each.key));
+      if (!signal.aborted && confirmed._tag === "Success" && confirmed.value.kind === "cleanup")
+        setLeftovers(confirmed.value.workspaces);
+    } finally {
+      if (running.current === request) running.current = null;
+    }
+  }
+
+  const refresh = useEffectEvent(() => {
+    if (running.current === null) void sync();
+  });
+  // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- a retired host can need manual recovery after its workspace row is already gone.
   useEffect(() => {
     if (!allowed) return;
-    if (asked.current.names !== names) {
-      asked.current.names = names;
-      void send([]);
-    }
-    if (goneKey !== "" && asked.current.gone !== goneKey) {
-      asked.current.gone = goneKey;
-      void send(gone);
-    }
-  });
+    refresh();
+    const timer = window.setInterval(() => refresh(), READ_EVERY_MS);
+    return () => {
+      window.clearInterval(timer);
+      running.current?.abort();
+      running.current = null;
+    };
+    // oxlint-disable-next-line react/exhaustive-effect-dependencies -- an account, environment or workspace-list change invalidates the in-flight check.
+  }, [allowed, environmentId, names, signedInAs]);
 
   if (!allowed || leftovers.length === 0) return null;
   return (
-    <ul className="space-y-1">
+    <ul className="mt-3 space-y-1 text-sm">
       {leftovers.map((leftover) => (
         <li
           key={leftover.key}
@@ -96,21 +124,16 @@ export function AgentdWorkspaceCleanupNotice({
           <ExternalLink
             href={libraosConsoleUrl("/computers")}
           >{gt`Open My computers`}</ExternalLink>
-          {signedInAs === null ? null : (
-            <Button
-              type="button"
-              size="xs"
-              variant="outline"
-              onClick={() => void refreshAccount(undefined)}
-            >
+          {onThisAccount(leftover) ? (
+            <Button type="button" size="xs" variant="outline" onClick={() => void sync()}>
               <T>Check again</T>
             </Button>
-          )}
+          ) : null}
           <Button
             type="button"
             size="xs"
             variant="outline"
-            onClick={() => void send([leftover.key])}
+            onClick={() => void sync([leftover.key])}
           >
             <T>It’s removed</T>
           </Button>

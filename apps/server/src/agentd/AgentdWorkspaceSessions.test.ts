@@ -969,7 +969,11 @@ describe("AgentdWorkspaceSessions machine", () => {
             key: key!.slice("libraos-workspace-host-".length),
             name: "dev",
             environmentId: "env-ws",
-            accountEmail: TEST_ACCOUNT_EMAIL.toLowerCase(),
+            relayHostId: TEST_HOST_ID,
+            account: {
+              id: `${TEST_ACCOUNT_TENANT_ID}:${TEST_ACCOUNT_EMAIL.toLowerCase()}`,
+              consoleUrl: consoleRelay.url,
+            },
           },
         ],
       });
@@ -980,6 +984,29 @@ describe("AgentdWorkspaceSessions machine", () => {
       expect(yield* restarted.routes()).toMatchObject({ routes: [ROUTE] });
       expect(yield* restarted.cleanup()).toEqual({ kind: "cleanup", workspaces: [] });
     }).pipe(Effect.scoped),
+  );
+
+  it.effect(
+    "lists manual cleanup when an already removed workspace's retry runs out after restart",
+    () =>
+      Effect.gen(function* () {
+        const first = yield* machines({});
+        expect((yield* connectApproved(first.run)).kind).toBe("connected");
+        first.consoleRelay.ignoreSignOuts(true);
+        yield* expireSavedAccessSoon(first.secrets);
+        expect((yield* first.remove()).kind).toBe("removed");
+        expect(yield* first.routes()).toMatchObject({ pending: true });
+        yield* first.crash();
+
+        const restarted = yield* first.restart();
+        expect(yield* restarted.cleanup()).toEqual({ kind: "cleanup", workspaces: [] });
+        yield* retryAt(restarted.run, "2 seconds");
+        expect(first.consoleRelay.hostRevoked()).toBe(false);
+        expect(yield* restarted.cleanup()).toMatchObject({
+          kind: "cleanup",
+          workspaces: [{ name: "dev", environmentId: "env-ws", relayHostId: TEST_HOST_ID }],
+        });
+      }).pipe(Effect.scoped),
   );
 
   it.effect.each([0, 1, 2, 3, 4])(

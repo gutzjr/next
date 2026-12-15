@@ -1155,12 +1155,9 @@ const make = Effect.fn("AgentdWorkspaceSessions.make")(function* (given?: Remote
   const manualCleanup = Effect.fn("AgentdWorkspaceSessions.manualCleanup")(function* (
     done: ReadonlyArray<string>,
   ) {
-    const workspaces: Array<{
-      key: string;
-      name: string;
-      environmentId: string;
-      accountEmail?: string;
-    }> = [];
+    const workspaces: Array<
+      Extract<AgentdWorkspaceMachine, { kind: "cleanup" }>["workspaces"][number]
+    > = [];
     const keys = yield* withRelay(workspaceHostNames()).pipe(Effect.result);
     if (keys._tag === "Failure") return relayFailure(keys.failure);
     for (const key of keys.success) {
@@ -1189,7 +1186,15 @@ const make = Effect.fn("AgentdWorkspaceSessions.make")(function* (given?: Remote
         key,
         name,
         environmentId: record.environmentId,
-        ...(record.accountEmail ? { accountEmail: record.accountEmail } : {}),
+        ...(record.hostId ? { relayHostId: record.hostId } : {}),
+        ...(record.accountEmail && record.tenantId
+          ? {
+              account: {
+                id: `${record.tenantId}:${record.accountEmail}`,
+                consoleUrl: record.consoleUrl,
+              },
+            }
+          : {}),
       });
     }
     return { kind: "cleanup", workspaces } satisfies AgentdWorkspaceMachine;

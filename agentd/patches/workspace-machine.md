@@ -1,7 +1,7 @@
 # A running cloud workspace as a machine
 
 - `packages/contracts/src/rpc.ts`: declare `agentd.workspaceMachine`.
-- `packages/contracts/src/agentd.ts`: include the revoked relay host ID, the desktop's `routes` action for confirmed removal, and the `cleanup` action that lists removed workspaces only My computers can finish.
+- `packages/contracts/src/agentd.ts`: include the revoked relay host ID, the desktop's `routes` action for confirmed removal, and the `cleanup` action that identifies the registered Console, account and host for a fresh removal check.
 - `packages/contracts/src/clientRpcPermissions.ts`: it needs the maintain scope, like the workspace's other actions: it installs and starts a server inside and signs it in.
 - `packages/ssh/src/tunnel.ts`: share the runner setup and stop script builders with workspace inspection and shutdown.
 - `apps/server/src/ws.ts`: route the method to the workspace sessions service and identify the local desktop session that started the sign-in; workspace actions go through that service too, so Remove revokes a connected workspace's host first.
