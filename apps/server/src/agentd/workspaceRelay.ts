@@ -380,7 +380,7 @@ const HOST_ID = /^[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?$/;
 const COMPUTER_NAME_MAX = 64;
 
 /** The name in a 409's `computer`, as one line of plain text of limited length; null without one. */
-export const computerNameOf = (computer: unknown) => {
+const computerNameOf = (computer: unknown) => {
   const raw = isRecord(computer) && typeof computer.name === "string" ? computer.name : "";
   // Control, format (bidi) and line characters would let a name pose as other text.
   const plain = raw
