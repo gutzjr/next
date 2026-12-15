@@ -12595,12 +12595,13 @@
   "99d18c196f32dd0e": ["Ocultar ", ["tab"]],
   "93e4cb5e21ff0d3c": ["Subir ", ["tab"]],
   "4f64e3b547e31a00": ["Bajar ", ["tab"]],
-  "23a5550362cf1ab2": ["Las notificaciones llegan mientras ", ["product"], " está abierto."],
-  "2e6a07a7d9171845": [
-    "Las notificaciones requieren ",
+  "e39ff25073710a4c": "Activa o desactiva las notificaciones de tus ordenadores en la página de tu cuenta de LibraOS.",
+  "707efc4d8ddae748": [
+    "Inicia sesión en tu cuenta de LibraOS para recibir notificaciones cuando ",
     ["product"],
-    " en esta compilación de la app."
+    " esté cerrada. Hasta entonces, llegan mientras esté abierta."
   ],
+  "f06736f577b23af6": "Iniciar sesión en LibraOS",
   "ef321515d35aa916": "Instala una compilación más reciente de la app para activar las notificaciones",
   "a4003c18149ab034": "Las notificaciones de agentes no están disponibles en esta plataforma.",
   "d54834c9ff78cc32": "No se pudieron desactivar las actualizaciones de actividad de agentes.",
@@ -13990,7 +13991,6 @@
   "174b19f6aab1b13f": "No se aprobó el inicio de sesión.",
   "adaecc6c9109dcb7": "Este dispositivo se desconectó de tu cuenta de LibraOS. Inicia sesión de nuevo.",
   "821e6fcdec84ff7e": "LibraOS no pudo completar el inicio de sesión. Inténtalo de nuevo.",
-  "f06736f577b23af6": "Iniciar sesión en LibraOS",
   "a053db9b0952e00b": "Abrir LibraOS de nuevo",
   "10455d86a7958f3d": "Tus computadoras",
   "3afd82f38c67ae75": "Todas tus computadoras están en la app",

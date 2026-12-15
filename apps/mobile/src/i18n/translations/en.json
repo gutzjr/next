@@ -12398,8 +12398,13 @@
   "99d18c196f32dd0e": ["Hide ", ["tab"]],
   "93e4cb5e21ff0d3c": ["Move ", ["tab"], " up"],
   "4f64e3b547e31a00": ["Move ", ["tab"], " down"],
-  "23a5550362cf1ab2": ["Notifications arrive while ", ["product"], " is open."],
-  "2e6a07a7d9171845": ["Notifications require ", ["product"], " in this app build."],
+  "e39ff25073710a4c": "Turn notifications from your computers on or off on your LibraOS account page.",
+  "707efc4d8ddae748": [
+    "Sign in to your LibraOS account to get notifications when ",
+    ["product"],
+    " is closed. Until then, they arrive while it is open."
+  ],
+  "f06736f577b23af6": "Sign in to LibraOS",
   "ef321515d35aa916": "Install a newer app build to enable notifications",
   "a4003c18149ab034": "Agent notifications are unavailable on this platform.",
   "d54834c9ff78cc32": "Could not turn off agent activity updates.",
@@ -13772,7 +13777,6 @@
   "174b19f6aab1b13f": "The sign-in was not approved.",
   "adaecc6c9109dcb7": "This device was signed out of your LibraOS account. Sign in again.",
   "821e6fcdec84ff7e": "LibraOS could not finish the sign-in. Try again.",
-  "f06736f577b23af6": "Sign in to LibraOS",
   "a053db9b0952e00b": "Open LibraOS again",
   "10455d86a7958f3d": "Your computers",
   "3afd82f38c67ae75": "All your computers are in the app",

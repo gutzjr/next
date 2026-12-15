@@ -42,9 +42,14 @@ Upstream's hosted relay, its relay connection traces, mobile crash reports and a
 activity for mobile notifications are not part of LibraOS Next: the releases have no
 relay configured, so none of these are sent.
 
-The LibraOS Next phone apps send nothing by default: no analytics, crash reports or
-traces. They talk only to the computers you pair them with. Notifications arrive while
-the app is open.
+The LibraOS Next phone apps send no analytics, crash reports or traces. Signed out, they
+talk only to the computers you pair them with, and notifications arrive while the app is
+open. Signed in to your LibraOS account, the phone also talks to the LibraOS Console: to
+sign in, to find your computers and reach them through its relay, and to register the
+phone for notifications. Your computers then tell the Console when an agent needs you or
+finishes, and the Console sends the notification through Apple or Google. It carries the
+project and thread titles unless you turn on **Hide names in notifications**. Signing
+the phone out removes its registration.
 
 ## Export diagnostics to your own receiver
 
