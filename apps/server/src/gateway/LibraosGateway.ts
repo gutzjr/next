@@ -10,6 +10,9 @@ import {
   type LibraosGatewayPlans,
   type LibraosCloudRouteSetting,
   type LibraosPlanOverageResult,
+  type LibraosPlanResetUseResult,
+  type LibraosPlanResets,
+  type LibraosTeamUsage,
   type LibraosGatewaySignIn,
   type LibraosGatewaySignInPurpose,
   type LibraosGatewayStatus,
@@ -61,6 +64,9 @@ import {
   readCloudRouteAnswer,
   readCreditsAnswer,
   readPlanOverageAnswer,
+  readPlanResetUseAnswer,
+  readPlanResetsAnswer,
+  readTeamUsageAnswer,
   readPlansAnswer,
 } from "./gatewayCredits.ts";
 import { askGatewayModels } from "./gatewayKeyModels.ts";
@@ -148,6 +154,17 @@ export class LibraosGateway extends Context.Service<
     readonly planCheckout: (
       plan: string,
     ) => Effect.Effect<LibraosGatewayCheckout, LibraosGatewayError>;
+    /**
+     * The account's usage limit resets (GET /v1/plan/resets); null when none is connected or
+     * Console has no resets yet.
+     */
+    readonly planResets: Effect.Effect<LibraosPlanResets | null, LibraosGatewayError>;
+    /** Each person's use of the Team plan, for its owner's key; null for anyone else's. */
+    readonly teamUsage: Effect.Effect<LibraosTeamUsage | null, LibraosGatewayError>;
+    /** Uses one reset (POST /v1/plan/resets/{id}/use); a refusal comes back as Console's code. */
+    readonly usePlanReset: (
+      id: string,
+    ) => Effect.Effect<LibraosPlanResetUseResult, LibraosGatewayError>;
   }
 >()("t3/gateway/LibraosGateway") {}
 
@@ -1072,6 +1089,46 @@ export const make = Effect.fn("LibraosGateway.make")(function* () {
     return read;
   });
 
+  const planResets: LibraosGateway["Service"]["planResets"] = Effect.gen(function* () {
+    const key = yield* readKey;
+    if (Option.isNone(key)) return null;
+    const request = HttpClientRequest.get(`${consoleOrigin}/v1/plan/resets`).pipe(
+      HttpClientRequest.acceptJson,
+    );
+    const answer = yield* cloudCall(request, key.value);
+    yield* recheckRefusedKey(answer.status);
+    const read = readPlanResetsAnswer(answer.status, answer.body);
+    if ("refusal" in read) return yield* fail(read.refusal);
+    return read.resets;
+  }).pipe(Effect.withSpan("LibraosGateway.planResets"));
+
+  const teamUsage: LibraosGateway["Service"]["teamUsage"] = Effect.gen(function* () {
+    const key = yield* readKey;
+    if (Option.isNone(key)) return null;
+    const request = HttpClientRequest.get(`${consoleOrigin}/v1/plan/members`).pipe(
+      HttpClientRequest.acceptJson,
+    );
+    const answer = yield* cloudCall(request, key.value);
+    yield* recheckRefusedKey(answer.status);
+    const read = readTeamUsageAnswer(answer.status, answer.body);
+    if ("refusal" in read) return yield* fail(read.refusal);
+    return read.team;
+  }).pipe(Effect.withSpan("LibraosGateway.teamUsage"));
+
+  const usePlanReset: LibraosGateway["Service"]["usePlanReset"] = Effect.fn(
+    "LibraosGateway.usePlanReset",
+  )(function* (id) {
+    const key = yield* readKey;
+    if (Option.isNone(key)) return yield* fail("Sign in to LibraOS to use a reset.");
+    const request = HttpClientRequest.post(
+      `${consoleOrigin}/v1/plan/resets/${encodeURIComponent(id)}/use`,
+    ).pipe(HttpClientRequest.acceptJson);
+    const answer = yield* cloudCall(request, key.value);
+    const read = readPlanResetUseAnswer(answer.status, answer.body);
+    if ("refusal" in read) return yield* fail(read.refusal);
+    return read;
+  });
+
   return LibraosGateway.of({
     status,
     connect,
@@ -1088,6 +1145,9 @@ export const make = Effect.fn("LibraosGateway.make")(function* () {
     planCheckout,
     setCloudRoute,
     setPlanOverage,
+    planResets,
+    teamUsage,
+    usePlanReset,
   });
 });
 

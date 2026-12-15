@@ -14,6 +14,7 @@ import type {
   AgentdPermissionMode,
   AgentdStartTaskInput,
   AgentdWorkerTool,
+  CustomGatewayFormat,
 } from "@t3tools/contracts";
 
 // Every agentd command the server runs, as a fixed argument list. Client text reaches one only as a
@@ -168,6 +169,38 @@ function subscriptionFile(cloud: AgentdCloudTaskInput["cloud"]): ReadonlyArray<s
   return cloud.claudeTokenFile === undefined
     ? []
     : ["--claude-token-file", text("Claude token file", cloud.claudeTokenFile)];
+}
+
+/** A custom gateway a byok cloud job runs on: its base URL and format, and the file of its key. */
+export interface AgentdCloudEndpoint {
+  readonly url: string;
+  readonly format: CustomGatewayFormat;
+  readonly keyFile: string;
+}
+
+// The gateway takes the place of the official key files: Engine refuses both on one job.
+function modelCredential(
+  cloud: AgentdCloudTaskInput["cloud"],
+  endpoint: AgentdCloudEndpoint | null,
+): ReadonlyArray<string> {
+  if (cloud.modelAccess !== "byok") return [];
+  if (endpoint !== null)
+    return [
+      "--model-endpoint",
+      text("gateway URL", endpoint.url),
+      "--model-format",
+      endpoint.format,
+      "--model-key-file",
+      text("gateway key file", endpoint.keyFile),
+    ];
+  return [
+    ...(cloud.anthropicKeyFile === undefined
+      ? []
+      : ["--anthropic-key-file", text("Anthropic key file", cloud.anthropicKeyFile)]),
+    ...(cloud.openaiKeyFile === undefined
+      ? []
+      : ["--openai-key-file", text("OpenAI key file", cloud.openaiKeyFile)]),
+  ];
 }
 
 export const HANDOFF_PAGE_SIZE = 20;
@@ -326,6 +359,8 @@ export const agentdArgs = {
     ...(force ? ["--force"] : []),
     ...(queuedCwd === undefined ? [] : ["--cwd", absolute(queuedCwd), "--session", APP_SESSION]),
   ],
+  // Worker providers: read here; bind, approve, cancel and revoke are an owner's in Settings.
+  providerStatus: () => ["provider", "status", "--json"],
   connectAgent: (input: AgentdConnectAgentInput) => [
     "connect",
     input.agent,
@@ -463,6 +498,7 @@ export const agentdArgs = {
     project: string,
     submission: string,
     fingerprint: string,
+    endpoint: AgentdCloudEndpoint | null = null,
   ) => [
     "handoff",
     "offer",
@@ -479,12 +515,7 @@ export const agentdArgs = {
     input.cloud.budget,
     "--model-access",
     input.cloud.modelAccess,
-    ...(input.cloud.modelAccess === "byok" && input.cloud.anthropicKeyFile !== undefined
-      ? ["--anthropic-key-file", text("Anthropic key file", input.cloud.anthropicKeyFile)]
-      : []),
-    ...(input.cloud.modelAccess === "byok" && input.cloud.openaiKeyFile !== undefined
-      ? ["--openai-key-file", text("OpenAI key file", input.cloud.openaiKeyFile)]
-      : []),
+    ...modelCredential(input.cloud, endpoint),
     ...subscriptionFile(input.cloud),
     "--project",
     project,

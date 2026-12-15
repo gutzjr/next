@@ -144,6 +144,13 @@ credits does not help while **Use credits after the plan limit** is off: press
 some as well. Turn the setting off or on again on the LibraOS card in
 **Settings → Providers**. On a team, only the owner can change it.
 
+LibraOS sometimes gives a plan **usage limit resets**. They show on the LibraOS
+card under **Usage limit resets**, each with its expiry date. **Use reset**
+restores the plan's 5-hour limit, its weekly limit, or both, at once; the
+monthly allowance stays as it is, so a reset cannot help once the month is used
+up. Each reset works once, and **History** lists the ones used or expired. On a
+team, only the owner can use one; members see how many the team has.
+
 ### LibraOS plans
 
 **Plans**, beside **Buy credits**, lists the plans LibraOS offers, with their price

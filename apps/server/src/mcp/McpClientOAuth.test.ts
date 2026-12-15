@@ -19,6 +19,12 @@ interface TokenRequest {
   readonly secretInBody: boolean;
 }
 
+interface RevocationRequest {
+  readonly token: string;
+  readonly hint: string;
+  readonly clientId: string;
+}
+
 /**
  * An OAuth MCP server that registers clients itself; its first token expires in a minute.
  * Options point its resource at another authorization server or change what its metadata says.
@@ -35,6 +41,10 @@ const oauthServer = (
     readonly discovery?: "standard" | "oidc-appended" | "challenge";
     /** Metadata past the size T3 reads. */
     readonly oversizedMetadata?: boolean;
+    /** Advertise `revocation_endpoint`, which answers with this status. */
+    readonly revocationStatus?: number;
+    /** Grant an access token with no refresh token. */
+    readonly accessOnly?: boolean;
   } = {},
 ) =>
   Effect.acquireRelease(
@@ -47,6 +57,8 @@ const oauthServer = (
           readonly tokenRequests: Array<TokenRequest>;
           /** The client_name of each dynamic registration, as the service would show it. */
           readonly registeredNames: Array<unknown>;
+          /** Every request to `/revoke`, advertised or not. */
+          readonly revocations: Array<RevocationRequest>;
           /** What the next refresh answers; a normal grant when unset. */
           refresh: { readonly status: number; readonly body: unknown } | undefined;
           readonly close: () => void;
@@ -55,6 +67,7 @@ const oauthServer = (
           const grants: Array<string> = [];
           const tokenRequests: Array<TokenRequest> = [];
           const registeredNames: Array<unknown> = [];
+          const revocations: Array<RevocationRequest> = [];
           const server = NodeHttp.createServer((request, response) => {
             let body = "";
             request.on("data", (chunk) => (body += chunk));
@@ -95,6 +108,9 @@ const oauthServer = (
                   authorization_endpoint: `${base}/authorize`,
                   token_endpoint: `${options.tokenEndpointBase ?? base}/token`,
                   registration_endpoint: `${options.tokenEndpointBase ?? base}/register`,
+                  ...(options.revocationStatus === undefined
+                    ? {}
+                    : { revocation_endpoint: `${base}/revoke` }),
                   ...(options.basicOnly
                     ? { token_endpoint_auth_methods_supported: ["client_secret_basic"] }
                     : {}),
@@ -103,6 +119,15 @@ const oauthServer = (
               if (path === "/register") {
                 registeredNames.push((JSON.parse(body) as { client_name?: unknown }).client_name);
                 return json(201, { client_id: "registered" });
+              }
+              if (path === "/revoke") {
+                const form = new URLSearchParams(body);
+                revocations.push({
+                  token: form.get("token") ?? "",
+                  hint: form.get("token_type_hint") ?? "",
+                  clientId: form.get("client_id") ?? "",
+                });
+                return json(options.revocationStatus ?? 404, {});
               }
               if (path === "/token") {
                 const form = new URLSearchParams(body);
@@ -120,7 +145,11 @@ const oauthServer = (
                 }
                 return form.get("grant_type") === "refresh_token"
                   ? json(200, { access_token: "second", expires_in: 3600 })
-                  : json(200, { access_token: "first", expires_in: 60, refresh_token: "r" });
+                  : json(200, {
+                      access_token: "first",
+                      expires_in: 60,
+                      ...(options.accessOnly ? {} : { refresh_token: "r" }),
+                    });
               }
               return json(404, {});
             });
@@ -131,6 +160,7 @@ const oauthServer = (
             grants,
             tokenRequests,
             registeredNames,
+            revocations,
             refresh: undefined as { readonly status: number; readonly body: unknown } | undefined,
             close: () => server.close(),
           };
@@ -483,5 +513,44 @@ it.effect("authenticates a confidential client with Basic when the server lists 
     assert.deepStrictEqual(mock.tokenRequests, [
       { grant: "authorization_code", basic: true, secretInBody: false },
     ]);
+  }).pipe(Effect.scoped, Effect.provide(layer)),
+);
+
+it.effect("revokes the grant at the issuer on sign-out, and signs out even when that fails", () =>
+  Effect.gen(function* () {
+    const cases = [
+      { revocationStatus: 200, sent: { token: "r", hint: "refresh_token" } },
+      { revocationStatus: 503, sent: { token: "r", hint: "refresh_token" } },
+      // Without a refresh token, the access token is what the issuer revokes.
+      { revocationStatus: 200, accessOnly: true, sent: { token: "first", hint: "access_token" } },
+    ];
+    for (const [index, { sent, ...options }] of cases.entries()) {
+      const mock = yield* oauthServer(options);
+      const server: ResolvedMcpServer = {
+        name: `revoked-${index}`,
+        transport: { type: "http", url: mock.url, headers: [] },
+      };
+      const oauth = yield* signedIn(server);
+      yield* oauth.signOut(server);
+      assert.deepStrictEqual(mock.revocations, [{ ...sent, clientId: "registered" }]);
+      assert.isFalse(yield* oauth.holdsToken(server));
+      // Nothing is left to revoke a second time.
+      yield* oauth.signOut(server);
+      assert.strictEqual(mock.revocations.length, 1);
+    }
+  }).pipe(Effect.scoped, Effect.provide(layer)),
+);
+
+it.effect("sends no revocation when the issuer offers none", () =>
+  Effect.gen(function* () {
+    const mock = yield* oauthServer();
+    const server: ResolvedMcpServer = {
+      name: "unrevocable",
+      transport: { type: "http", url: mock.url, headers: [] },
+    };
+    const oauth = yield* signedIn(server);
+    yield* oauth.signOut(server);
+    assert.deepStrictEqual(mock.revocations, []);
+    assert.isFalse(yield* oauth.holdsToken(server));
   }).pipe(Effect.scoped, Effect.provide(layer)),
 );
