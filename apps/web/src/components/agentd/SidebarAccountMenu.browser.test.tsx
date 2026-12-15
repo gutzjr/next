@@ -167,32 +167,24 @@ it("signed in as an owner: initials and workspace, and a menu that names the acc
   await expect.element(menu.getByText("Ada's Lab · Owner", { exact: true })).toBeVisible();
   await expect.element(menu.getByText("Plan: Plus", { exact: true })).toBeVisible();
   expect(menuItemNames()).toEqual([
+    "Plans",
     "Settings",
-    "Account & credits",
-    "Plans & billing",
     "Pull requests",
     "Issues",
     "Usage",
-    "Customize",
     "Machines",
-    "LibraOS Engine",
     "Sign out",
   ]);
 
-  await item("Plans & billing").click();
-  expect(state.openPage).toHaveBeenCalledExactlyOnceWith("https://console.libraos.com/plans");
-
-  await button().click();
-  await item("Account & credits").click();
+  await item("Plans").click();
   expect(screen.router?.state.location.pathname).toBe("/settings/account");
-  expect(screen.router?.state.location.hash).toBe("libraos-credits");
+  expect(screen.router?.state.location.hash).toBe("libraos-plans");
+  expect(state.openPage).not.toHaveBeenCalled();
 
   for (const [name, pathname] of [
-    ["Settings", "/settings"],
+    ["Settings", "/settings/account"],
     ["Machines", "/machines"],
-    ["Customize", "/plugins"],
     ["Usage", "/usage"],
-    ["LibraOS Engine", "/agentd"],
   ] as const) {
     await button().click();
     await item(name).click();
@@ -215,8 +207,8 @@ it("signed in as a team member: the team's workspace and plan, and no billing", 
   await expect
     .element(page.getByRole("menu").getByText("Plan: Team", { exact: true }))
     .toBeVisible();
-  await expect.element(item("Account & credits")).toBeVisible();
-  expect(item("Plans & billing").all()).toHaveLength(0);
+  await expect.element(item("Settings")).toBeVisible();
+  expect(item("Plans").all()).toHaveLength(0);
   expect(page.getByText(/boss@example\.com/).all()).toHaveLength(0);
 });
 
@@ -230,7 +222,7 @@ it("names no role and offers no billing until the balance says whose key it is",
     .element(page.getByRole("menu").getByText("Ada's Lab", { exact: true }))
     .toBeVisible();
   expect(page.getByText(/Owner|Member/).all()).toHaveLength(0);
-  expect(item("Plans & billing").all()).toHaveLength(0);
+  expect(item("Plans").all()).toHaveLength(0);
 });
 
 it("signs out by removing the key here, and turns to signed out without a reload", async () => {
@@ -249,7 +241,7 @@ it("signs out by removing the key here, and turns to signed out without a reload
   await button().click();
   await expect.element(heading()).toHaveTextContent("Not signed in to LibraOS");
   expect(item("Sign out").all()).toHaveLength(0);
-  expect(item("Account & credits").all()).toHaveLength(0);
+  expect(item("Plans").all()).toHaveLength(0);
   await item("Sign in to LibraOS").click();
   expect(state.signInStart).toHaveBeenCalledOnce();
   expect(screen.router?.state.location.pathname).toBe("/settings/account");
@@ -270,9 +262,7 @@ it("signed out: says so, and keeps Settings and the pages in the menu", async ()
     "Pull requests",
     "Issues",
     "Usage",
-    "Customize",
     "Machines",
-    "LibraOS Engine",
     "Sign in to LibraOS",
   ]);
   expect(page.getByText(/@/).all()).toHaveLength(0);
@@ -383,7 +373,7 @@ it("in a narrow window, opens from the sidebar sheet and closes it on the way to
   const popup = (heading().element() as HTMLElement).closest('[role="menu"]')!;
   expect(popup.getBoundingClientRect().right).toBeLessThanOrEqual(390);
   await item("Settings").click();
-  expect(screen.router?.state.location.pathname).toBe("/settings");
+  expect(screen.router?.state.location.pathname).toBe("/settings/account");
   // The sheet stays mounted while closed, so its window shortcuts keep working.
   await expect.element(button()).not.toBeVisible();
 });
@@ -402,7 +392,7 @@ it("speaks Chinese in a zh session", async () => {
   await using _screen = await render(<Footer />, { locale: "zh" });
   await page.getByRole("button", { name: "LibraOS 账户：mo@example.com" }).click();
   await expect.element(page.getByText("Boss Co · 成员", { exact: true })).toBeVisible();
-  await expect.element(item("账户与额度")).toBeVisible();
+  await expect.element(item("机器")).toBeVisible();
   await expect.element(item("退出登录")).toBeVisible();
   await expect.element(item("设置")).toBeVisible();
   for (const name of ["PR", "Issue", "用量", "机器"]) {
