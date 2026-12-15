@@ -10862,7 +10862,6 @@
   "7c6c8fba08df7b9a": "Running. The agent reads this command's output when it finishes.",
   "24f3a93ea2355f59": "メンバー",
   "4501644623791441": "オーナー",
-  "f512f21bc22542b8": ["LibraOS のモデルの料金は ", ["account"], " に請求されます"],
   "be620e458bdbe1fb": "このアカウントは LibraOS のモデルを使用しません",
   "1552f7393b4b62ec": [["email"], " で LibraOS にサインイン中"],
   "94b8db48b59edc9e": "LibraOS API キー",

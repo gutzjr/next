@@ -99,12 +99,9 @@ export function SidebarAccountMenu() {
   const details = teamLine ?? [workspace, role].filter((detail) => detail !== null).join(" · ");
   const rejected = connected && account.rejected;
   const current = connected ? (accounts?.find((a) => a.current) ?? null) : null;
+  // Never who pays (core#2010): only that an account in use takes no models.
   const payer =
-    current === null
-      ? null
-      : current.canUseModels
-        ? gt`LibraOS models are billed to ${{ account: current.name }}`
-        : gt`This account doesn't use LibraOS models`;
+    current === null || current.canUseModels ? null : gt`This account doesn't use LibraOS models`;
   const teamCount =
     team === null || accounts === null || accounts.length < 2 ? null : accounts.length;
   useAllTeamsOnFirstSignIn(account.kind === "account" ? account.email : null, accounts);
