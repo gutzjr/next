@@ -135,15 +135,14 @@ it("signed in as an owner, shows the email and plan, and its menu leads to the a
   expect(screen.router?.state.location.pathname).toBe("/settings");
 });
 
-it("signed in as a team member, says who pays and offers no billing", async () => {
+it("signed in as a team member, shows only the plan and offers no billing", async () => {
   await page.viewport(1280, 800);
   signIn({ email: "mo@example.com", workspace: "Boss Co" }, memberCredits, null);
   await using _screen = await render(<Footer />);
   const trigger = chip("LibraOS account: mo@example.com");
   await expect.element(trigger.getByText("mo@example.com", { exact: true })).toBeVisible();
-  await expect
-    .element(trigger.getByText("Team · paid by boss@example.com", { exact: true }))
-    .toBeVisible();
+  await expect.element(trigger.getByText("Team", { exact: true })).toBeVisible();
+  expect(page.getByText(/paid by|boss@example\.com/i).all()).toHaveLength(0);
 
   await trigger.click();
   await expect

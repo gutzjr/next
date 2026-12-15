@@ -12,6 +12,7 @@ import { SettingsPageContainer, SettingsSection } from "../settings/settingsLayo
 import { ExternalLink } from "./LibraosCredits";
 import { libraosConsoleUrl } from "./libraosConsole";
 import { LibraosAccountNeeded } from "./LibraosSignIn";
+import { useMissingUsageScopeLine } from "./useMissingUsageScopeLine";
 
 /**
  * Settings → Team: for the Team plan's owner, how much of the monthly allowance each person used
@@ -23,6 +24,7 @@ export function TeamSettings() {
   const credits = useLibraosCredits(environmentId);
   const team = useLibraosTeamUsage(environmentId);
   const members = team.data?.members ?? [];
+  const missingScope = useMissingUsageScopeLine();
 
   const note = (text: React.ReactNode) => (
     <SettingsSection id="team-usage" title={gt`Team`}>
@@ -37,6 +39,8 @@ export function TeamSettings() {
           environmentId={environmentId}
           reason={<T>Your team and each person’s use are read from your LibraOS account.</T>}
         />
+      ) : credits.missingScope || team.missingScope ? (
+        note(missingScope)
       ) : libraosMemberCredits(credits.data) !== null ? (
         note(
           <T>

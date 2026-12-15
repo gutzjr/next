@@ -4,7 +4,7 @@ import * as NodeHttp from "node:http";
 import * as NodeCrypto from "@effect/platform-node/NodeCrypto";
 import * as NodeServices from "@effect/platform-node/NodeServices";
 import { assert, it } from "@effect/vitest";
-import type { ResolvedMcpServer } from "@t3tools/contracts";
+import { EnvironmentId, type ResolvedMcpServer } from "@t3tools/contracts";
 import * as Effect from "effect/Effect";
 import * as Fiber from "effect/Fiber";
 import * as NodeNet from "node:net";
@@ -17,6 +17,7 @@ import * as TestClock from "effect/testing/TestClock";
 import { SignInCallbackListen } from "../agentd/mcpSignInCallback.ts";
 import * as ServerSecretStore from "../auth/ServerSecretStore.ts";
 import * as ServerConfig from "../config.ts";
+import * as ServerEnvironment from "../environment/ServerEnvironment.ts";
 import * as McpClientOAuth from "./McpClientOAuth.ts";
 
 interface TokenRequest {
@@ -63,6 +64,8 @@ const oauthServer = (
           readonly url: string;
           readonly grants: Array<string>;
           readonly tokenRequests: Array<TokenRequest>;
+          /** The client_name of each dynamic registration, as the service would show it. */
+          readonly registeredNames: Array<unknown>;
           /** Every request to `/revoke`, advertised or not. */
           readonly revocations: Array<RevocationRequest>;
           /** What the next refresh answers; a normal grant when unset. */
@@ -72,6 +75,7 @@ const oauthServer = (
           const discovery = options.discovery ?? "standard";
           const grants: Array<string> = [];
           const tokenRequests: Array<TokenRequest> = [];
+          const registeredNames: Array<unknown> = [];
           const revocations: Array<RevocationRequest> = [];
           const server = NodeHttp.createServer((request, response) => {
             let body = "";
@@ -122,9 +126,13 @@ const oauthServer = (
                 });
               }
               if (path === "/register") {
+                const registration = JSON.parse(body) as {
+                  client_name?: unknown;
+                  redirect_uris: [string];
+                };
+                registeredNames.push(registration.client_name);
                 const reply = () => json(201, { client_id: "registered" });
                 if (options.register === undefined) return reply();
-                const registration = JSON.parse(body) as { redirect_uris: [string] };
                 return options.register(registration.redirect_uris[0], reply);
               }
               // The person approves at once: the browser is sent on to the client's redirect.
@@ -178,6 +186,7 @@ const oauthServer = (
             url: "",
             grants,
             tokenRequests,
+            registeredNames,
             revocations,
             refresh: undefined as { readonly status: number; readonly body: unknown } | undefined,
             close: () => server.close(),
@@ -220,6 +229,7 @@ it.effect("signs a server in, hands sessions its token and refreshes it before i
     const { authorizationUrl } = yield* oauth.start(server);
     const approved = new URL(authorizationUrl);
     assert.strictEqual(approved.searchParams.get("client_id"), "registered");
+    assert.deepStrictEqual(mock.registeredNames, ["LibraOS Next"]);
     const callback = new URL(approved.searchParams.get("redirect_uri")!);
     callback.searchParams.set("code", "c");
     callback.searchParams.set("state", approved.searchParams.get("state")!);
@@ -244,6 +254,32 @@ it.effect("signs a server in, hands sessions its token and refreshes it before i
     };
     assert.isUndefined(yield* oauth.accessToken(moved));
   }).pipe(Effect.scoped, Effect.provide(layer)),
+);
+
+it.effect("registers with this computer's name so two computers' sign-ins tell apart", () =>
+  Effect.gen(function* () {
+    const mock = yield* oauthServer();
+    const oauth = yield* McpClientOAuth.McpClientOAuth;
+    yield* oauth.start({ name: "logs", transport: { type: "http", url: mock.url, headers: [] } });
+    assert.deepStrictEqual(mock.registeredNames, ["LibraOS Next · Studio Mac"]);
+  }).pipe(
+    Effect.scoped,
+    Effect.provide(
+      layer.pipe(
+        Layer.provideMerge(
+          Layer.mock(ServerEnvironment.ServerEnvironment)({
+            getDescriptor: Effect.succeed({
+              environmentId: EnvironmentId.make("mcp-oauth-environment"),
+              label: "Studio Mac",
+              platform: { os: "darwin", arch: "arm64" },
+              serverVersion: "0.0.0-test",
+              capabilities: { repositoryIdentity: true },
+            }),
+          }),
+        ),
+      ),
+    ),
+  ),
 );
 
 it.effect("refuses a sign-in whose token endpoint is plain HTTP off this machine", () =>

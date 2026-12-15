@@ -132,10 +132,15 @@ export function useStartTaskCloud(
       : [];
   const [chosenWorkspace, chooseWorkspace] = useState<string | null>(null);
   const workspace = workspaces.find((entry) => entry.name === chosenWorkspace) ?? null;
-  const where =
+  const selectedWhere =
     workspace !== null
       ? "local"
-      : (chosenWhere ?? defaultTaskWhere(routing.mode, workerDefaults.runTasksOn));
+      : (chosenWhere ??
+        defaultTaskWhere(routing.mode, workerDefaults.runTasksOn, undefined, routing.missingScope));
+  const checkingPlacement =
+    routing.checkingCredits &&
+    (selectedWhere === "auto" || (selectedWhere === "cloud" && chosenWhere === null));
+  const where = checkingPlacement ? "local" : selectedWhere;
   const auto = routing.mode === "routing" && where === "auto";
   const requested = where === "cloud";
   const setWhere = (next: TaskWhere) => {
@@ -177,11 +182,14 @@ export function useStartTaskCloud(
   const claudeFile = keyPath(keyText("claude"));
   const codexFile = keyPath(keyText("codex"));
   const [chosenPlan, setPlan] = useState<AgentdCloudPlan | null>(null);
-  // Signed in: agentd read the LibraOS account's balance with its cloud key.
+  // Signed in: agentd read the LibraOS account with its cloud key, whether or not it gave a
+  // balance (a key without the budget scope reads none); an older server says so by the balance.
   const signedIn =
     billing.data != null &&
     billing.data.problem !== "setup" &&
-    (billing.data.balanceUsd !== null || billing.data.balanceText !== null);
+    (billing.data.accountRead === true ||
+      billing.data.balanceUsd !== null ||
+      billing.data.balanceText !== null);
   const sessionProvider =
     useEnvironmentProviders()
       .get(environmentId)
@@ -407,6 +415,7 @@ export function useStartTaskCloud(
     enabled,
     waiting,
     signedIn,
+    checkingPlacement,
     checkingBalance,
     github,
     githubProblem,

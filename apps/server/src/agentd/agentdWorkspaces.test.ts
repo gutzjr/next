@@ -1,5 +1,7 @@
 import { describe, expect, it } from "@effect/vitest";
+import * as Deferred from "effect/Deferred";
 import * as Effect from "effect/Effect";
+import * as Fiber from "effect/Fiber";
 
 import {
   gatewayOriginOf,
@@ -302,14 +304,87 @@ describe("makeWorkspaces", () => {
           } as never);
         },
       });
+      yield* workspaces.list();
       yield* workspaces.act({ name: "dev", action: "open" });
       yield* workspaces.act({ name: "dev", action: "stop" });
       yield* workspaces.act({ name: "dev", action: "rm" });
       yield* workspaces.list();
+      yield* workspaces.list();
       expect(calls).toEqual([
+        ["workspace", "list", "--json"],
         ["workspace", "open", "dev", "--json"],
         ["workspace", "stop", "dev", "--json"],
         ["workspace", "rm", "dev", "--json"],
+        // Right after an action Engine's cached list can predate it.
+        ["workspace", "list", "--json", "--refresh"],
+        ["workspace", "list", "--json"],
+      ]);
+    }),
+  );
+
+  it.effect("reads the list without the refresh flag from an Engine that refuses it", () =>
+    Effect.gen(function* () {
+      const calls: Array<ReadonlyArray<string>> = [];
+      const workspaces = makeWorkspaces({
+        binary: Effect.succeed("/opt/engine"),
+        runProcess: (input) => {
+          calls.push(input.args);
+          const refused = input.args.includes("--refresh");
+          return Effect.succeed({
+            stdout: refused ? "" : JSON.stringify({ workspaces: [DEV] }),
+            stderr: refused ? "flag provided but not defined: -refresh" : "",
+            code: refused ? 2 : 0,
+          } as never);
+        },
+      });
+      yield* workspaces.act({ name: "dev", action: "stop" });
+      expect((yield* workspaces.list()).state).toBe("listed");
+      yield* workspaces.list();
+      expect(calls.slice(1)).toEqual([
+        ["workspace", "list", "--json", "--refresh"],
+        ["workspace", "list", "--json"],
+        ["workspace", "list", "--json"],
+      ]);
+    }),
+  );
+
+  it.effect("keeps asking for a refresh until one succeeds, one read at a time", () =>
+    Effect.gen(function* () {
+      const calls: Array<ReadonlyArray<string>> = [];
+      const answers = [
+        { stdout: "", stderr: "", code: null },
+        { stdout: JSON.stringify({ workspaces: [DEV] }), stderr: "", code: 0 },
+      ];
+      const release = yield* Deferred.make<void>();
+      const workspaces = makeWorkspaces({
+        binary: Effect.succeed("/opt/engine"),
+        runProcess: (input) => {
+          calls.push(input.args);
+          if (!input.args.includes("--refresh"))
+            return Effect.succeed({ ...answers[1], stdout: "" } as never);
+          const answer = answers.shift()!;
+          return (answer.code === 0 ? Deferred.await(release) : Effect.void).pipe(
+            Effect.as(answer as never),
+          );
+        },
+      });
+      yield* workspaces.act({ name: "dev", action: "stop" });
+      // A refresh that times out is a failure, not the cached list from before the stop.
+      expect((yield* workspaces.list()).state).toBe("failed");
+      const first = yield* Effect.forkChild(workspaces.list());
+      const second = yield* Effect.forkChild(workspaces.list());
+      yield* Effect.yieldNow;
+      yield* Effect.yieldNow;
+      expect(calls).toHaveLength(3);
+      calls.push(["released"]);
+      yield* Deferred.succeed(release, undefined);
+      expect((yield* Fiber.join(first)).state).toBe("listed");
+      yield* Fiber.join(second);
+      expect(calls.slice(1)).toEqual([
+        ["workspace", "list", "--json", "--refresh"],
+        ["workspace", "list", "--json", "--refresh"],
+        ["released"],
+        // The read that waited answers from the cache the refresh just wrote.
         ["workspace", "list", "--json"],
       ]);
     }),

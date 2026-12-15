@@ -33,11 +33,12 @@ import {
 import { LibraosPlanResets } from "./LibraosPlanResets";
 import { LibraosPlansPanel } from "./LibraosPlans";
 import { useLibraosMemberLines } from "./useLibraosMemberLines";
+import { useMissingUsageScopeLine } from "./useMissingUsageScopeLine";
 
 /**
  * Settings → Providers' LibraOS card: whose key it is, balance and plan, Buy credits and Plans, an
  * owner's "Use credits after the plan limit" switch, and the plan's usage limit resets. A team
- * member sees who pays, their own limit and the team's resets; signed out, Sign in. Nothing it has
+ * member sees the plan, their own limit and the team's resets; signed out, Sign in. Nothing it has
  * not read is stated: a read still out or failed says so.
  */
 export function LibraosAccountCard({
@@ -54,6 +55,7 @@ export function LibraosAccountCard({
   const plans = useLibraosPlans(environmentId);
   const signIn = useLibraosSignIn(environmentId);
   const member = useLibraosMemberLines(credits.data);
+  const missingScope = useMissingUsageScopeLine();
   if (environmentId === null) return null;
   const creditsSetting = searchableSetting("libraos-credits");
   const plansSetting = searchableSetting("libraos-plans");
@@ -122,13 +124,18 @@ export function LibraosAccountCard({
       if (member !== null) {
         warn = member.reached;
         line = [
-          member.paidBy,
           member.plan,
           member.limit,
           member.reached ? gt`Your team’s owner can raise your limit.` : null,
         ]
           .filter((part) => part !== null)
           .join(" · ");
+        actions = null;
+        break;
+      }
+      if (credits.missingScope) {
+        line = missingScope;
+        warn = true;
         actions = null;
         break;
       }
@@ -219,7 +226,7 @@ export function LibraosAccountCard({
       {overageOwner === null ? null : (
         <PlanOverageSwitch environmentId={environmentId} credits={overageOwner} />
       )}
-      {connection.kind === "connected" ? (
+      {connection.kind === "connected" && !credits.missingScope ? (
         <LibraosPlanResets
           environmentId={environmentId}
           hasPlan={credits.data !== null && credits.data.plan !== null}

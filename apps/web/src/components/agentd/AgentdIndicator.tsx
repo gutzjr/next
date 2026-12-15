@@ -26,6 +26,7 @@ import {
   useCanSetUpAgentd,
 } from "./AgentdSetupDialog";
 import {
+  machineFailingCheck,
   offerAccountLink,
   workerReadiness,
   type AgentdIndicatorState,
@@ -78,14 +79,15 @@ function useIndicatorReadiness(environmentId: EnvironmentId | null, cwd: string 
 /** Re-reads what the popover shows, so a fix made elsewhere shows without reloading the window. */
 function AgentdRefreshButton({
   environmentId,
-  state,
+  setUp,
   onRefresh,
 }: {
   readonly environmentId: EnvironmentId;
-  readonly state: AgentdIndicatorState;
+  /** Whether the status lines read the LibraOS account, so Refresh reads it again too. */
+  readonly setUp: boolean;
   readonly onRefresh: () => void;
 }) {
-  const account = useAgentdCloudAccount(state === "on" ? environmentId : null);
+  const account = useAgentdCloudAccount(setUp ? environmentId : null);
   return (
     <Button
       size="xs"
@@ -120,8 +122,10 @@ export function AgentdStatusLines({
 }) {
   const gt = useGT();
   const locale = useLocale();
-  const account = useAgentdCloudAccount(state === "on" ? environmentId : null).data;
-  const failing = status?.checks.find((check) => check.status === "fail");
+  // A failing check leaves the engine answering, so the account is read whenever it is set up.
+  const asked = status?.setUp === true;
+  const account = useAgentdCloudAccount(asked ? environmentId : null).data;
+  const failing = status ? machineFailingCheck(status) : null;
   const worker = status?.defaultWorker ? TASK_WORKERS[status.defaultWorker] : null;
   const machine =
     state === "not-installed"
@@ -129,9 +133,11 @@ export function AgentdStatusLines({
       : state === "not-set-up"
         ? gt`not set up`
         : state === "attention"
-          ? failing
-            ? gt`check failing: ${{ check: failing.detail ?? failing.id }}`
-            : gt`LibraOS Engine did not answer`
+          ? failing === null
+            ? gt`LibraOS Engine did not answer`
+            : failing.needed
+              ? gt`check failing: ${{ check: failing.check.detail ?? failing.check.id }}`
+              : gt`set up; ${{ check: failing.check.id }} is failing, which the default worker does not need`
           : state === "on"
             ? worker
               ? gt`set up, default worker ${{ worker }}`
@@ -146,7 +152,7 @@ export function AgentdStatusLines({
         );
   const libraos =
     account === null || account === undefined
-      ? state === "on"
+      ? asked
         ? gt`checking…`
         : gt`not linked (optional): Cloud Workers and reporting need it`
       : linked
@@ -248,7 +254,11 @@ export function AgentdIndicator() {
             <Button size="xs" variant="outline" render={<Link to="/settings/workers" />}>
               <T>Worker settings</T>
             </Button>
-            <AgentdRefreshButton environmentId={environmentId} state={state} onRefresh={refresh} />
+            <AgentdRefreshButton
+              environmentId={environmentId}
+              setUp={status?.setUp === true}
+              onRefresh={refresh}
+            />
           </div>
         </div>
       </PopoverPopup>

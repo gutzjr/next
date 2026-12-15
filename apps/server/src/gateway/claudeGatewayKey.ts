@@ -270,3 +270,20 @@ export const withClaudeLaunchKey = Effect.fn("withClaudeLaunchKey")(function* (
     managedEnv,
   );
 });
+
+/**
+ * The key a launch withClaudeLaunchKey shaped sends its endpoint, so the picker asks the Gateway
+ * with the key chat sends. None on a route its settings leave unread: the launch sends the Gateway
+ * no key of this app's there.
+ */
+export function claudeLaunchEndpointKey(
+  keySettings: ClaudeKeySettings | undefined,
+  launch: ClaudeLaunchKey,
+): string | undefined {
+  if (keySettings === undefined) return undefined;
+  return claudeEndpointKey(
+    { ...keySettings.settingsEnv, ...launch.settingsEnv },
+    launch.environment,
+    undefined,
+  );
+}

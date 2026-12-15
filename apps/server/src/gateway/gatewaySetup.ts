@@ -210,6 +210,11 @@ interface GatewayShape extends PiGatewayTarget {
   readonly renamable: boolean;
   /** Variables set to "1" for Claude Code, added to agents connected before they existed. */
   readonly claudeEnvironment: ReadonlyArray<string>;
+  /**
+   * Claude Code launches at this origin send the key this app connected (claudeGatewayKey.ts), read
+   * at each launch, so its agent keeps no copy that could outlive a sign-out or a new key.
+   */
+  readonly claudeSendsConnectedKey: boolean;
   readonly agentModels: (
     models: ReadonlyArray<LibraosGatewayModel>,
     agent: GatewayAgent,
@@ -229,6 +234,7 @@ const LIBRAOS_SHAPE: GatewayShape = {
   pi: true,
   renamable: false,
   claudeEnvironment: CLAUDE_CODE_KEEP_MODEL,
+  claudeSendsConnectedKey: true,
   // Every key model runs on both agents, by the rules of `gatewayAgentModels`.
   agentModels: (models, agent) =>
     gatewayAgentModels(models, agent === "claude" ? "anthropic" : "openai"),
@@ -370,7 +376,9 @@ function shapeInstances(
       enabled: true,
       environment: [
         plain("ANTHROPIC_BASE_URL", shape.origin),
-        ...(key === null ? [] : [secret("ANTHROPIC_API_KEY", key)]),
+        ...(key === null || shape.claudeSendsConnectedKey
+          ? []
+          : [secret("ANTHROPIC_API_KEY", key)]),
         ...shape.claudeEnvironment.map((name) => plain(name, "1")),
       ],
       // The gateway's models replace Claude's catalog: any other model would fail there.
@@ -477,6 +485,7 @@ function customShape(gateway: Omit<CustomGatewayInput, "key">, hasKey: boolean):
     pi: gateway.format !== "anthropic",
     renamable: true,
     claudeEnvironment: [],
+    claudeSendsConnectedKey: false,
     // A custom gateway's ids are what its agents ask for, as given.
     agentModels: (models) =>
       models.map((model) => ({ slug: model.id, ...(model.name ? { name: model.name } : {}) })),
@@ -801,7 +810,18 @@ function withShapeModels(
     const existing = current[instanceId];
     if (existing === undefined) continue;
     const config = isRecord(existing.config) ? existing.config : {};
-    const environment = existing.environment ?? [];
+    const stored = existing.environment ?? [];
+    // An agent signed in by an older build holds a copy of the key; launches send the connected
+    // one, so the copy goes. One beside another address is that endpoint's and stays.
+    const dropsStoredKey =
+      agent === "claude" &&
+      shape.claudeSendsConnectedKey &&
+      stored.some(
+        (variable) => variable.name === "ANTHROPIC_BASE_URL" && variable.value === shape.origin,
+      );
+    const environment = dropsStoredKey
+      ? stored.filter((variable) => variable.name !== "ANTHROPIC_API_KEY")
+      : stored;
     // Claude agents connected before these variables existed get them too.
     const missing =
       agent === "claude"
@@ -811,7 +831,7 @@ function withShapeModels(
         : [];
     set(instanceId, {
       ...existing,
-      ...(missing.length > 0
+      ...(missing.length > 0 || environment.length !== stored.length
         ? { environment: [...environment, ...missing.map((name) => plain(name, "1"))] }
         : {}),
       config: {

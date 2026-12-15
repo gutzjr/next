@@ -166,10 +166,9 @@ instead, and the out-of-credits card offers only **Buy credits**.
 ### On a LibraOS team
 
 If you sign in as a member of someone else's LibraOS team, the team pays for
-your Gateway use. The **LibraOS** card and the Gateway panel say **Paid by your
-team** with the owner's email, the team's plan, and the limit the owner set for
-you as a share of the plan's monthly allowance, with how much of it you have used
-and when it resets. There is no balance, **Buy credits** or **Plans**: only the
+your Gateway use. The **LibraOS** card and the Gateway panel show the team's
+plan and the limit the owner set for you as a share of the plan's monthly
+allowance, with how much of it you have used and when it resets. There is no balance, **Buy credits** or **Plans**: only the
 team's owner buys credits or changes the plan. When you reach your limit, a
 Gateway agent's turn stops with **Your limit on your team's plan is reached**;
 ask the team's owner to raise it. Past your limit, automatic tasks run on this

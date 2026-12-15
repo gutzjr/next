@@ -4,6 +4,7 @@ import { assert, it } from "@effect/vitest";
 import {
   AgentdCommandError,
   type AgentdCloudSetup,
+  ClaudeSettings,
   EnvironmentId,
   libraosOwnerCredits,
   type ManagedPolicyDocument,
@@ -19,6 +20,9 @@ import * as Layer from "effect/Layer";
 import * as Logger from "effect/Logger";
 import * as Option from "effect/Option";
 import * as Path from "effect/Path";
+import * as PubSub from "effect/PubSub";
+import * as Queue from "effect/Queue";
+import * as Schema from "effect/Schema";
 import * as TestClock from "effect/testing/TestClock";
 import { HttpClient, HttpClientResponse } from "effect/http";
 
@@ -27,14 +31,24 @@ import * as ServerSecretStore from "../auth/ServerSecretStore.ts";
 import * as ServerConfig from "../config.ts";
 import * as ServerEnvironment from "../environment/ServerEnvironment.ts";
 import * as ManagedPolicy from "../policy/ManagedPolicy.ts";
+import { mergeClaudeProcessEnvironment } from "../provider/Drivers/ClaudeHome.ts";
 import { relayEndpoint } from "../agentd/relay/relayApi.ts";
 import * as ProcessRunner from "../processRunner.ts";
+import { ProviderInstanceRegistryMutator } from "../provider/ProviderInstanceRegistryMutator.ts";
 import { ServerSettingsService } from "../serverSettings.ts";
+import {
+  CLAUDE_SETTING_SOURCES,
+  claudeLaunchEndpointKey,
+  readClaudeKeySettings,
+  withClaudeLaunchKey,
+} from "./claudeGatewayKey.ts";
+import { makeConnectedGatewayKey, makeGatewayKeyModels } from "./gatewayKeyModels.ts";
 import {
   codexGatewayLaunchArgs,
   GATEWAY_INSTANCE_IDS,
   gatewayProviderInstances,
 } from "./gatewaySetup.ts";
+import * as GatewayKeyRestart from "./gatewayKeyRestart.ts";
 import * as LibraosGateway from "./LibraosGateway.ts";
 
 // Another family's model keeps its Gateway id, sits under its family and has no agent options.
@@ -46,6 +60,8 @@ const otherFamily = (slug: string, name?: string) => ({
 });
 // The agent's own family by its full id: options come from the catalog model it names.
 const ownFullId = (slug: string) => ({ slug, subProvider: slug.split("/")[0] });
+
+const decodeClaudeSettings = Schema.decodeEffect(ClaudeSettings);
 
 const GOOD_KEY = "lk_good_key_0123456789";
 // A key the user put on the opencode Gateway agent instead of the connected one.
@@ -360,8 +376,12 @@ it.effect("connect keeps the key for agentd and the agents; disconnect removes i
       "libraos-gateway-key",
     );
 
+    const before = yield* gateway.keyRevision;
     const connected = yield* gateway.connect(`  ${GOOD_KEY}\n`);
     assert.isTrue(connected.connected);
+    // A cached read of the old key (the chat's handoff rule) sees the key changed.
+    const afterConnect = yield* gateway.keyRevision;
+    assert.notStrictEqual(afterConnect, before);
     assert.deepStrictEqual(
       connected.models.map((model) => model.id),
       ["anthropic/claude-opus-5-5", "openai/gpt-5.5"],
@@ -412,6 +432,7 @@ it.effect("connect keeps the key for agentd and the agents; disconnect removes i
     });
 
     const disconnected = yield* gateway.disconnect;
+    assert.notStrictEqual(yield* gateway.keyRevision, afterConnect);
     assert.deepStrictEqual(disconnected, {
       connected: false,
       models: [],
@@ -427,6 +448,41 @@ it.effect("connect keeps the key for agentd and the agents; disconnect removes i
     for (const id of GATEWAY_INSTANCES) assert.notInclude(remaining, id);
     assert.isFalse(yield* fs.exists(piDir));
     assert.isNull((yield* settings.getSettings).defaultModelSelection);
+  }).pipe(Effect.provide(layer));
+});
+
+it.effect("a new key with the same models restarts the Gateway Claude agent", () => {
+  const { layer } = setup();
+  return Effect.gen(function* () {
+    const gateway = yield* LibraosGateway.LibraosGateway;
+    const settings = yield* ServerSettingsService;
+    const changes = yield* gateway.subscribeKeyChanges;
+    const rebuilt = yield* Queue.unbounded<ReadonlyArray<string>>();
+    yield* Layer.build(
+      GatewayKeyRestart.layer.pipe(
+        Layer.provide(
+          Layer.mock(ProviderInstanceRegistryMutator)({
+            rebuild: (ids) => Queue.offer(rebuilt, ids).pipe(Effect.asVoid),
+          }),
+        ),
+        Layer.provide(Layer.succeed(LibraosGateway.LibraosGateway, gateway)),
+      ),
+    );
+
+    yield* gateway.connect(GOOD_KEY);
+    const claude = (yield* settings.getSettings).providerInstances[GATEWAY_INSTANCE_IDS.claude];
+    // The first key and the same key again replace nothing a running process holds.
+    yield* gateway.connect(GOOD_KEY);
+    assert.strictEqual(yield* PubSub.remaining(changes), 0);
+
+    yield* gateway.connect(SIGNED_IN_KEY);
+    // The agent stores no key, so its config alone would not make the registry rebuild it.
+    assert.deepStrictEqual(
+      (yield* settings.getSettings).providerInstances[GATEWAY_INSTANCE_IDS.claude],
+      claude,
+    );
+    assert.strictEqual(yield* PubSub.remaining(changes), 1);
+    assert.deepStrictEqual(yield* Queue.take(rebuilt), [GATEWAY_INSTANCE_IDS.claude]);
   }).pipe(Effect.provide(layer));
 });
 
@@ -914,6 +970,69 @@ it.effect("sign-in gets the device's cloud key from Console and has agentd insta
   }).pipe(Effect.provide(layer));
 });
 
+// A sign-in that issued both keys, on a device whose Claude settings hold the cloud one.
+it.effect(
+  "after a sign-in, Claude launches and lists models with the model key, never the cloud key",
+  () => {
+    const { installs, layer } = setup({ cloudKey: cloudKeyMade });
+    return Effect.gen(function* () {
+      const exit = yield* signIn();
+      assert.isTrue(Exit.isSuccess(exit) && exit.value.connected);
+      assert.deepStrictEqual(installs, [{ key: CLOUD_KEY, url: JOB_API }]);
+      const gateway = yield* LibraosGateway.LibraosGateway;
+      yield* gateway.refreshModels;
+      const settings = yield* ServerSettingsService;
+      const instance = (yield* settings.getSettings).providerInstances[GATEWAY_INSTANCE_IDS.claude];
+      assert.isDefined(instance);
+      // The agent keeps no copy: each launch reads the connected key.
+      assert.notInclude(JSON.stringify(instance?.environment ?? []), SIGNED_IN_KEY);
+
+      const fileSystem = yield* FileSystem.FileSystem;
+      const path = yield* Path.Path;
+      const home = yield* fileSystem.makeTempDirectoryScoped({ prefix: "t3-gateway-claude-home-" });
+      yield* fileSystem.writeFileString(
+        path.join(home, "settings.json"),
+        JSON.stringify({ env: { ANTHROPIC_AUTH_TOKEN: CLOUD_KEY } }),
+      );
+      const config = {
+        ...(yield* decodeClaudeSettings(instance?.config ?? {})),
+        homePath: home,
+      };
+      // The production wiring: the driver's process env and connected-key reader, and the launch's
+      // and picker's key decision.
+      const environment = yield* mergeClaudeProcessEnvironment(config, instance?.environment, {});
+      const connectedKey = (yield* makeConnectedGatewayKey).pipe(Effect.map(Option.getOrUndefined));
+      const keySettings = yield* readClaudeKeySettings({
+        homePath: home,
+        cwd: null,
+        flagSettings: undefined,
+        settingSources: CLAUDE_SETTING_SOURCES,
+      });
+      const launch = yield* withClaudeLaunchKey(keySettings, environment, connectedKey);
+      assert.strictEqual(launch.environment.ANTHROPIC_BASE_URL, "https://api.libraos.com");
+      assert.strictEqual(launch.environment.ANTHROPIC_API_KEY, SIGNED_IN_KEY);
+      assert.isUndefined(launch.environment.ANTHROPIC_AUTH_TOKEN);
+      assert.deepStrictEqual(launch.settingsEnv, {
+        ANTHROPIC_AUTH_TOKEN: "",
+        ANTHROPIC_API_KEY: SIGNED_IN_KEY,
+      });
+      const keyModels = yield* makeGatewayKeyModels("anthropic");
+      const listed = yield* keyModels({
+        endpoint: "https://api.libraos.com",
+        key: claudeLaunchEndpointKey(keySettings, launch),
+      });
+      const slugs = (listed ?? []).map((model) => (typeof model === "string" ? model : model.slug));
+      assert.include(slugs, "claude-opus-5-5");
+      assert.notInclude(JSON.stringify(launch), CLOUD_KEY);
+
+      // Signed out, no LibraOS key is left to send.
+      yield* gateway.disconnect;
+      const signedOut = yield* withClaudeLaunchKey(keySettings, environment, connectedKey);
+      assert.notInclude(JSON.stringify(signedOut), SIGNED_IN_KEY);
+    }).pipe(Effect.scoped, Effect.provide(layer));
+  },
+);
+
 it.effect("sign-in asks Console for no cloud key where it would not be installed", () =>
   Effect.gen(function* () {
     const cases: ReadonlyArray<Partial<AgentdCloudSetup>> = [
@@ -1211,6 +1330,26 @@ it.effect("a Console without the balance endpoint or without credits answers no 
       }).pipe(Effect.provide(layer));
     }
   }),
+);
+
+it.effect(
+  "a key without the budget scope fails credits with missing_scope and stays usable",
+  () => {
+    const { layer } = setup({
+      credits: {
+        status: 403,
+        body: { error: { type: "missing_scope", code: "missing_scope", scope: "budget" } },
+      },
+    });
+    return Effect.gen(function* () {
+      const gateway = yield* LibraosGateway.LibraosGateway;
+      yield* gateway.connect(GOOD_KEY);
+      const error = yield* Effect.flip(gateway.credits);
+      assert.strictEqual(error.reason, "missing_scope");
+      assert.include(error.message, "can't read usage");
+      assert.isNull((yield* gateway.status).refusal);
+    }).pipe(Effect.provide(layer));
+  },
 );
 
 it.effect("a key Console refuses fails credits with Console's message", () => {

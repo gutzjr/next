@@ -280,6 +280,50 @@ describe("gatewaySetup", () => {
     );
   });
 
+  it("keeps no copy of the key on the Gateway's Claude agent, which launches read at each start", () => {
+    const key = "lk_test_key_123456";
+    const models = [{ id: "anthropic/claude-opus-5-5" }];
+    const instances = gatewayProviderInstances(key, models, "/pi");
+    const current = Object.fromEntries(
+      instances.map(({ instanceId, instance }) => [instanceId, instance]),
+    );
+    const claude = current[GATEWAY_INSTANCE_IDS.claude]!;
+    const [claudeEntry, codexEntry] = instances;
+    expect(claudeEntry?.instance.environment?.map(({ name }) => name)).not.toContain(
+      "ANTHROPIC_API_KEY",
+    );
+    expect(env(claudeEntry, "ANTHROPIC_BASE_URL")).toBe("https://api.libraos.com");
+    expect(env(claudeEntry, "ANTHROPIC_AUTH_TOKEN")).toBeUndefined();
+    // Codex, opencode and Pi have no settings layer to send the connected key: they keep theirs.
+    expect(env(codexEntry, "LIBRAOS_API_KEY")).toBe(key);
+
+    // A Claude agent an older build signed in loses its copy at the next Refresh.
+    const storedKey = { name: "ANTHROPIC_API_KEY", value: key, sensitive: true };
+    const older = {
+      ...current,
+      [GATEWAY_INSTANCE_IDS.claude]: {
+        ...claude,
+        environment: [...(claude.environment ?? []), storedKey],
+      },
+    };
+    expect(withGatewayModels(older, models)[GATEWAY_INSTANCE_IDS.claude]?.environment).toEqual(
+      claude.environment,
+    );
+    // Sent elsewhere by hand, the agent's key is that endpoint's and stays.
+    const relay = {
+      ...current,
+      [GATEWAY_INSTANCE_IDS.claude]: {
+        ...claude,
+        environment: [
+          ...(claude.environment ?? []).filter(({ name }) => name !== "ANTHROPIC_BASE_URL"),
+          { name: "ANTHROPIC_BASE_URL", value: "https://relay.example", sensitive: false },
+          storedKey,
+        ],
+      },
+    };
+    expect(withGatewayModels(relay, models)).toBe(relay);
+  });
+
   it("offers Claude Code only the ids it sends as they are", () => {
     const [claude, codex] = gatewayProviderInstances(
       "lk_test_key_123456",
