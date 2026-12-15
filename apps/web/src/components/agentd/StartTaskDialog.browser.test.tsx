@@ -796,7 +796,13 @@ it("starts a workspace task past this machine's worker checks, without its local
   };
   state.worker = "claude";
   state.checks = [
-    { id: "pi-mcp", status: "fail", detail: "not registered", fix: "libraos-core connect pi" },
+    { id: "pi-mcp", status: "fail", detail: "pi not registered", fix: "libraos-core connect pi" },
+    {
+      id: "claude-mcp",
+      status: "fail",
+      detail: "not registered",
+      fix: "libraos-core connect claude",
+    },
     { id: "claude-login", status: "fail", detail: "not logged in", fix: "claude auth login" },
   ];
   state.dollarBudgets = false;
@@ -807,10 +813,11 @@ it("starts a workspace task past this machine's worker checks, without its local
   );
   await using _screen = await renderDialog();
   const start = page.getByRole("button", { name: "Start", exact: true });
-  // Here, the local check blocks and says so beside Start.
+  // Here, the Claude worker's own check blocks and says so beside Start; Pi's is not its concern.
   await userEvent.fill(page.getByLabelText("Goal"), "Fix export");
   await userEvent.fill(page.getByLabelText("Check command"), "pnpm test");
-  await expect.element(page.getByText(/pi-mcp is failing/)).toBeVisible();
+  await expect.element(page.getByText(/claude-mcp is failing/)).toBeVisible();
+  await expect.element(page.getByText(/pi-mcp is failing/)).not.toBeInTheDocument();
   await expect
     .element(page.getByText("Still needed: a fix for LibraOS Engine’s “not registered”"))
     .toBeVisible();
@@ -822,6 +829,7 @@ it("starts a workspace task past this machine's worker checks, without its local
   await expect.element(page.getByText(/Runs in workspace dev/)).toBeVisible();
   await expect.element(start).toBeEnabled();
   for (const local of [
+    /claude-mcp is failing/,
     /pi-mcp is failing/,
     /not signed in/,
     /Still needed/,
