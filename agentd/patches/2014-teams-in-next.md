@@ -10,6 +10,7 @@ Ours (no upstream counterpart):
 - `apps/web/src/lib/libraosGatewayState.ts`, `apps/web/src/lib/libraosTeamsState.ts` — Team queries and commands, the switch toast.
 - `apps/web/src/components/agentd/` — `SidebarTeamsMenu`, `TeamsAllTeams`, `TeamsTeamView`, `TeamInviteDialog`, `NewTeamDialog`, `LibraosNoModels`, `useSwitchTeamPaletteItem`, `useLibraosTeamWords`, `useAllTeamsOnFirstSignIn`, `libraosTeams.logic`, and `TeamSettings`, `SidebarAccountMenu` (+ browser tests, `Teams.browser.test.tsx`).
 - `apps/web/src/routes/_chat.settings.team.tsx` — Its search: `view`, `invite`, `new`.
+- `docs/user/teams.md` — Roles, switching, Settings → Teams.
 
 Upstream files changed:
 
@@ -27,3 +28,4 @@ Upstream files changed:
 - `apps/web/src/components/chat/ChatBannerLane.tsx` — A turn refused for want of a seat shows the same line, no raw code.
 - `apps/web/src/components/settings/settingsSearch.ts` — Settings → Team is Teams; its search words.
 - `apps/web/src/i18n/translations/*.json` — The new strings in every locale.
+- `docs/user/README.md` — Links LibraOS Teams.
