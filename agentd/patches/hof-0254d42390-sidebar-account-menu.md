@@ -11,7 +11,7 @@ Ours (no upstream counterpart):
 
 Upstream files changed:
 
-- `apps/web/src/components/settings/SettingsSidebarNav.tsx` — A Customize link after Tools.
+- `apps/web/src/components/settings/SettingsSidebarNav.tsx` — A Customize link at the end of Agents.
 - `apps/web/src/components/sidebar/SidebarChrome.tsx` — The account chip and the icon row are replaced by `SidebarAccountMenu`; Back gets its own row.
 - `apps/web/src/i18n/translations/*.json` — The menu's strings, translated in every locale.
 - `docs/user/usage.md` — Usage is in the account menu.
