@@ -104,13 +104,12 @@ export function WelcomeLibraosRow({
         ready.gateway.length === 0
           ? null
           : gt`${{ agents: new Intl.ListFormat(locale, { type: "conjunction" }).format(ready.gateway) }} ready, nothing to install`;
+      const memberLine = member === null ? null : (member.limit ?? member.plan);
       const money =
         member !== null ? (
-          <Line tone={member.reached ? "warning" : "muted"}>
-            {member.reached && member.limit !== null
-              ? `${member.paidBy} · ${member.limit}`
-              : member.paidBy}
-          </Line>
+          memberLine === null ? null : (
+            <Line tone={member.reached ? "warning" : "muted"}>{memberLine}</Line>
+          )
         ) : balance.kind === "usedUp" ? (
           <Line tone="warning">{gt`Credits used up. Buy credits to use LibraOS Gateway.`}</Line>
         ) : balance.kind === "low" || balance.kind === "ok" ? (

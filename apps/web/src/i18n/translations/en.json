@@ -11105,10 +11105,6 @@
   "24f3a93ea2355f59": "Member",
   "4501644623791441": "Owner",
   "bb8a90bdc277bbab": "Gateway key rejected",
-  "7cd1a63c099bd1fc": "Paid by your team",
-  "a0fdfbf1aa1ca30c": [["plan"], " · paid by your team"],
-  "35cf54c5ce93bf54": ["Paid by ", ["owner"]],
-  "9a4d2985ebb4c03b": [["plan"], " · paid by ", ["owner"]],
   "94b8db48b59edc9e": "LibraOS API key",
   "b43369896fedcf92": ["LibraOS account: ", ["account"]],
   "4508d3546b3e7c06": "Account & credits",
@@ -11921,7 +11917,6 @@
   "4184b4a52ce4d67a": "Fixing check failures",
   "12c4d12bbe17daba": "Pushing",
   "dc75e09d4c1baa84": "Finishing",
-  "48812360678da7a9": ["Paid by your team (owner: ", ["owner"], ")"],
   "c4ff9f68eb2cf5e7": ["Your limit: ", ["limit"], " of the monthly allowance, ", ["used"], " used"],
   "1a49576e884d661d": [
     "Your limit: ",
