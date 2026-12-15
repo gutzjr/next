@@ -124,6 +124,8 @@ export const CLIENT_GUARDED_RPC_SCOPES = {
   [WS_METHODS.agentdWorkspaceGatewayKey]: AuthEnvironmentMaintainScope,
   [WS_METHODS.agentdWorkspaceSession]: AuthTerminalOperateScope,
   [WS_METHODS.agentdWorkspacePorts]: AuthTerminalOperateScope,
+  // Installs and starts a server in the workspace and mints its pairing code.
+  [WS_METHODS.agentdWorkspaceMachine]: AuthEnvironmentMaintainScope,
   [WS_METHODS.agentdWorkspaceCredential]: AuthEnvironmentMaintainScope,
   [WS_METHODS.agentdCloudGitHubConnect]: AuthEnvironmentMaintainScope,
   [WS_METHODS.agentdCloudGitHubWait]: AuthEnvironmentMaintainScope,

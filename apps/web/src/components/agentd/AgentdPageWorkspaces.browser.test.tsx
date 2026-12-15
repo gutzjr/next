@@ -3,14 +3,18 @@ import {
   type AgentdWorkspace,
   type AgentdWorkspaceActionInput,
   type AgentdWorkspaceDefaults,
+  type AgentdWorkspaceMachine,
 } from "@t3tools/contracts";
+import { relayBaseUrl } from "@t3tools/relay-session/route";
 import type { ReactNode } from "react";
-import { expect, it, vi } from "vite-plus/test";
+import { expect, it, onTestFinished, vi } from "vite-plus/test";
 import { page } from "vite-plus/test/browser";
 
 import "../../index.css";
-import { fakeTimers, render } from "../../../test/render";
+import { fakeTimers, render, stubGlobal } from "../../../test/render";
 import { AppAtomRegistryProvider } from "../../rpc/atomRegistry";
+
+type Leftovers = Extract<AgentdWorkspaceMachine, { kind: "cleanup" }>["workspaces"];
 
 const fake = vi.hoisted(() => {
   const listeners = new Set<() => void>();
@@ -24,6 +28,7 @@ const fake = vi.hoisted(() => {
       for (const listener of listeners) listener();
     },
     run: vi.fn(),
+    machineRun: vi.fn(),
     keyRun: vi.fn(),
     accessRun: vi.fn(),
     disclosureRun: vi.fn(),
@@ -42,6 +47,10 @@ const fake = vi.hoisted(() => {
       setupUrl?: string | null;
     } | null,
     signInStart: vi.fn(),
+    readComputers: vi.fn(),
+    /** The workspace relay registration the server reports for a card's status read. */
+    registered: null as string | null,
+    leftovers: [] as Leftovers,
   };
   return fake;
 });
@@ -57,6 +66,7 @@ vi.mock("~/lib/agentdState", async () => {
   return {
     agentdEnvironment: {
       workspaceAction: { permissionAtom: () => allowed },
+      workspaceMachine: { machine: true, permissionAtom: () => allowed },
       workspaceGatewayKey: { key: true },
       workspaceAgentAccess: { access: true, permissionAtom: () => allowed },
       workspaceAgentAccessDisclosure: { disclosure: true },
@@ -88,6 +98,27 @@ vi.mock("~/lib/libraosGatewayState", () => ({
   openLibraosSignInPage: () => {},
 }));
 vi.mock("./taskPlan", () => ({ useModalReturnDirectory: () => "/repo" }));
+vi.mock("~/state/environments", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("~/state/environments")>()),
+  usePrimaryEnvironmentId: () => here,
+}));
+vi.mock("./account/consoleAccount", async (importOriginal) => {
+  const { Atom } = await import("effect/reactivity");
+  const account = {
+    _tag: "SignedIn",
+    accountId: "tenant-a:ana@example.com",
+    email: "Ana@Example.com",
+    workspace: "",
+  };
+  return {
+    ...(await importOriginal<typeof import("./account/consoleAccount")>()),
+    consoleAccountStateAtom: Atom.make(account),
+  };
+});
+vi.mock("./account/consoleAccountCommands", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("./account/consoleAccountCommands")>()),
+  readWorkspaceAccountComputers: { readComputers: true },
+}));
 // Stubbed whole: it and AgentdWorkspaceAccess import each other, and a partial mock of one in a
 // cycle hangs the run.
 vi.mock("./AgentdWorkspaceCredentials", () => ({ AgentdWorkspaceCredentials: () => null }));
@@ -116,17 +147,23 @@ vi.mock("./AgentdWorkspaceAccess", async (importOriginal) => {
   };
 });
 vi.mock("~/state/use-atom-command", () => ({
-  useAtomCommand: (command: { key?: boolean; access?: boolean; disclosure?: boolean }) =>
-    command.key
-      ? fake.keyRun
-      : command.access
-        ? fake.accessRun
-        : command.disclosure
-          ? fake.disclosureRun
-          : fake.run,
+  useAtomCommand: (command: {
+    key?: boolean;
+    access?: boolean;
+    disclosure?: boolean;
+    machine?: boolean;
+    readComputers?: boolean;
+  }) => {
+    if (command.readComputers) return fake.readComputers;
+    if (command.key) return fake.keyRun;
+    if (command.access) return fake.accessRun;
+    if (command.disclosure) return fake.disclosureRun;
+    return command.machine ? fake.machineRun : fake.run;
+  },
 }));
 
 import { AgentdPageWorkspaces } from "./AgentdPageWorkspaces";
+import { libraosConsoleOrigin } from "./libraosConsole";
 
 const here = EnvironmentId.make("env-here");
 const READ: Extract<AgentdWorkspaceDefaults, { state: "read" }> = {
@@ -147,6 +184,7 @@ function setup(
   defaults: AgentdWorkspaceDefaults,
   workspaces: AgentdWorkspace[] = [],
   project: string | null = null,
+  leftovers: Leftovers = [],
 ) {
   fake.defaults = defaults;
   fake.workspaces = workspaces;
@@ -169,6 +207,21 @@ function setup(
     .mockReset()
     .mockResolvedValue({ _tag: "Success", value: { kind: "unsupported" } });
   fake.listRefreshed.mockReset();
+  fake.readComputers.mockReset().mockResolvedValue({ _tag: "Failure" });
+  fake.leftovers = leftovers;
+  fake.machineRun
+    .mockReset()
+    .mockImplementation(
+      async ({ input }: { input: { action: string; name?: string; done?: string[] } }) => {
+        if (input.action === "status")
+          return {
+            _tag: "Success",
+            value: { kind: "status", name: input.name, environmentId: fake.registered },
+          };
+        fake.leftovers = fake.leftovers.filter((each) => !input.done?.includes(each.key));
+        return { _tag: "Success", value: { kind: "cleanup", workspaces: fake.leftovers } };
+      },
+    );
   return render(
     <AppAtomRegistryProvider>
       <AgentdPageWorkspaces environmentId={here} />
@@ -647,6 +700,122 @@ const SAVED: AgentdWorkspace = {
   currency: "USD",
   localKey: true,
 };
+
+it("offers Disconnect only on the local workspace when an elsewhere workspace shares its name", async () => {
+  using _desktop = stubGlobal("desktopBridge", {
+    getClientPlatform: () => "linux",
+    getLocalEnvironmentEnabled: async () => false,
+    getLocalEnvironmentBootstraps: async () => [],
+  });
+  fake.registered = "env-workspace";
+  onTestFinished(() => void (fake.registered = null));
+  await using screen = await setup(READ, [SAVED, { ...SAVED, localKey: false }]);
+  const local = screen.getByRole("listitem").first();
+  const elsewhere = screen.getByRole("listitem").last();
+  await expect.element(local.getByRole("button", { name: "Disconnect" })).toBeVisible();
+  await expect.element(elsewhere.getByText(/Opened from another computer/)).toBeVisible();
+  await expect
+    .element(elsewhere.getByRole("button", { name: "Disconnect" }))
+    .not.toBeInTheDocument();
+  expect(fake.machineRun.mock.calls.filter(([call]) => call.input.action === "status")).toEqual([
+    [{ environmentId: here, input: { name: SAVED.name, action: "status" } }],
+  ]);
+});
+
+const LEFTOVER = {
+  key: "docs.0b0c",
+  name: "docs",
+  environmentId: "env-docs",
+  relayHostId: "host-docs",
+  account: { id: "tenant-a:ana@example.com", consoleUrl: libraosConsoleOrigin },
+};
+
+const cleanupCalls = () =>
+  fake.machineRun.mock.calls
+    .map(([call]) => call.input)
+    .filter((input: { action: string }) => input.action === "cleanup");
+
+it("names a removed workspace whose remote access needs My computers, until the person says it is removed", async () => {
+  await using screen = await setup(READ, [], null, [LEFTOVER]);
+  const notice = screen.getByRole("alert").filter({ hasText: /Removed workspace docs/ });
+  await expect.element(notice).toBeVisible();
+  await expect.element(notice.getByRole("link", { name: "Open My computers" })).toBeVisible();
+  fake.readComputers.mockClear();
+  await notice.getByRole("button", { name: "Check again" }).click();
+  await expect.poll(() => fake.readComputers.mock.calls.length).toBe(1);
+  await notice.getByRole("button", { name: "It’s removed" }).click();
+  await expect.element(notice).not.toBeInTheDocument();
+  expect(cleanupCalls().at(-1)).toEqual({ action: "cleanup", done: [LEFTOVER.key] });
+});
+
+it("finds a late manual cleanup warning with Machines still open after Remove", async () => {
+  using _timers = fakeTimers();
+  await using screen = await setup(READ, [SAVED]);
+  fake.run.mockResolvedValue({
+    _tag: "Success",
+    value: { kind: "removed", name: SAVED.name, gatewayConfirmed: true, remains: [] },
+  });
+  await screen.getByRole("button", { name: "Remove", exact: true }).click();
+  await screen
+    .getByRole("alertdialog")
+    .getByRole("button", { name: "Remove", exact: true })
+    .click();
+  await expect.poll(sent).toEqual([{ name: SAVED.name, action: "rm" }]);
+  fake.machineRun.mockClear();
+  fake.list([]);
+  await expect.poll(cleanupCalls).toEqual([{ action: "cleanup" }]);
+  const notice = screen.getByText(/Removed workspace docs/);
+  await expect.element(notice).not.toBeInTheDocument();
+  fake.leftovers = [LEFTOVER];
+  await vi.advanceTimersByTimeAsync(60_000);
+  await expect.element(notice).toBeVisible();
+});
+
+it("drops the notice on a fresh account list only for the missing host on that Console and tenant", async () => {
+  using _timers = fakeTimers();
+  await using screen = await setup(READ, [], null, [
+    LEFTOVER,
+    {
+      ...LEFTOVER,
+      key: "dev.1a2b",
+      name: "dev",
+      environmentId: "env-dev",
+      relayHostId: "host-dev",
+    },
+    {
+      ...LEFTOVER,
+      key: "other.11",
+      name: "other-tenant",
+      environmentId: "env-other",
+      account: { ...LEFTOVER.account, id: "tenant-b:ana@example.com" },
+    },
+    {
+      ...LEFTOVER,
+      key: "other.22",
+      name: "other-console",
+      environmentId: "env-other",
+      account: { ...LEFTOVER.account, consoleUrl: "https://other.example.com" },
+    },
+  ]);
+  await expect.element(screen.getByText(/Removed workspace docs/)).toBeVisible();
+  expect(cleanupCalls()).not.toContainEqual({ action: "cleanup", done: [LEFTOVER.key] });
+  fake.readComputers.mockResolvedValue({
+    _tag: "Success",
+    value: [
+      { environmentId: "env-dev", endpoint: { httpBaseUrl: relayBaseUrl({ hostId: "host-dev" }) } },
+      {
+        environmentId: "env-docs",
+        endpoint: { httpBaseUrl: relayBaseUrl({ hostId: "replacement" }) },
+      },
+    ],
+  });
+  await vi.advanceTimersByTimeAsync(60_000);
+  await expect.element(screen.getByText(/Removed workspace docs/)).not.toBeInTheDocument();
+  await expect.element(screen.getByText(/Removed workspace dev/)).toBeVisible();
+  await expect.element(screen.getByText(/Removed workspace other-tenant/)).toBeVisible();
+  await expect.element(screen.getByText(/Removed workspace other-console/)).toBeVisible();
+  expect(cleanupCalls()).toContainEqual({ action: "cleanup", done: [LEFTOVER.key] });
+});
 
 const accessSent = () => fake.accessRun.mock.calls.map(([{ input }]) => input);
 const answer = (value: unknown) => fake.accessRun.mockResolvedValue({ _tag: "Success", value });

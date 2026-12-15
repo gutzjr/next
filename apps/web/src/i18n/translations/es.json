@@ -10085,6 +10085,7 @@
   "50d55d89adc66bde": "Don't suggest again",
   "01fbd3f68be13cc1": ["Espacio de trabajo ", ["name"]],
   "8ba8f98cd6ef40b9": ["Detalles de ", ["name"]],
+  "a3fdd12da050f707": "Abrir My computers",
   "871625f40ba78a3d": "Cerrar panel",
   "ec4f4829528daad0": "Cerrar terminal",
   "403a00a83147e8e3": "Iniciando terminal…",
@@ -10146,6 +10147,21 @@
   "f0b1e0b1a8bcb0e6": "LibraOS Engine te pide que leas esto antes de permitirlo:",
   "f3f106894260ac32": "Tus propias sesiones de IA en este equipo podrán consultarlo, iniciar y seguir tareas, ejecutar comandos dentro que pueden leer las claves que pusiste ahí, reenviar sus puertos y guardarlo o reactivarlo; eliminarlo, su límite de gasto y sus credenciales siguen siendo cosa tuya.",
   "8edfbcfa6415dec8": "Permitir",
+  "b284dd17f51b9bc0": [
+    "Es posible que el espacio de trabajo eliminado ",
+    {
+      "i": 1,
+      "v": "v"
+    },
+    " siga teniendo acceso remoto. Elimina «Workspace ",
+    {
+      "i": 2,
+      "v": "v"
+    },
+    "» en My computers."
+  ],
+  "9ec433045537acfc": "Volver a comprobar",
+  "187070fd9940163c": "Ya está eliminado",
   "4ecbe85f7c82f1e3": "Comprobar",
   "cf7c73410315c8c6": "Quitar",
   "8f5e3aa9a5952dd7": "Se quedan dentro del espacio de trabajo al guardarlo y reactivarlo, hasta que las quites. Una vez guardadas, no se vuelven a mostrar.",
@@ -10198,6 +10214,40 @@
   "cfebf10d05a066bb": "Guardar clave",
   "f2594a09a1e3b285": "Usar este gateway",
   "07080294a2b847f1": "La clave va a LibraOS Engine y no se guarda aquí.",
+  "cd635a3e8ec0d421": [
+    "LibraOS no confirmó que el workspace ",
+    ["name"],
+    " se quitó, y este equipo ya no puede preguntar. Quítalo en My computers en LibraOS."
+  ],
+  "4a05e9d44ba38a27": [
+    "El servidor del espacio de trabajo ",
+    ["name"],
+    " se inició, pero esta app no pudo añadirlo (",
+    ["reason"],
+    "). Vuelve a conectar."
+  ],
+  "4c5bfb953db25c7b": ["Espacio de trabajo ", ["name"], " conectado"],
+  "f96a8e578d003309": "Tu teléfono y tus otros ordenadores con sesión en LibraOS también pueden abrirlo, incluso con este ordenador cerrado.",
+  "2148967f8c3630ae": "LibraOS aún no ha confirmado que se quitó. Este equipo sigue preguntando, incluso después de reiniciar.",
+  "b7519ab2d5fc3661": [
+    "Aprueba el inicio de sesión del workspace en tu navegador. Comprueba que muestre",
+    " ",
+    {
+      "t": "span",
+      "i": 1,
+      "c": {
+        "i": 2,
+        "v": "v"
+      }
+    },
+    "."
+  ],
+  "43b6273a36bbbd78": "Reconectando…",
+  "c404674ac931b4cd": "Conectando…",
+  "a0340a56f677bfff": "Desconectando…",
+  "f2694c0153bde638": "Conectar de nuevo",
+  "d356add77d113720": "Desconectar",
+  "85365e2abb26c3a0": "Conectar como máquina",
   "9bb081a75b4a9d37": ["Puertos en ", ["name"]],
   "e72d3557c3f68772": "LibraOS Engine didn’t finish the command.",
   "6e7fc6e6f0914ae6": "Leyendo qué está escuchando en el espacio de trabajo…",
@@ -11352,8 +11402,6 @@
   "bb8a90bdc277bbab": "Clave del Gateway rechazada",
   "f06736f577b23af6": "Iniciar sesión en LibraOS",
   "8a135e63b19b5636": "Ajustes",
-  "4508d3546b3e7c06": "Cuenta y créditos",
-  "1014ead6bef3495e": "Planes y facturación",
   "bee2b3222e72ffed": "Buscar equipos",
   "71b3a7ff2b8d84b5": "Ningún equipo tiene ese nombre",
   "30fc3525878ffa68": "Todos los equipos",
@@ -11480,7 +11528,6 @@
     " y vuelve a intentarlo."
   ],
   "5e8c89ed36b770b3": "Corregir permisos",
-  "9ec433045537acfc": "Volver a comprobar",
   "8d77625135481223": [
     "No se pudo leer ",
     {
@@ -16362,7 +16409,6 @@
   "e3f86f5ae50a590d": "En un chat, elige un agente marcado con LibraOS en el selector de modelos. Los workers de LibraOS Engine también usan el Gateway, así que las tareas aceptan presupuestos en dólares.",
   "f43ad248f240cca1": "LibraOS Engine is set up to use the Gateway.",
   "371706fe6a158246": "LibraOS Engine did not take the key. What it said:",
-  "d356add77d113720": "Desconectar",
   "1a4cf344e8734873": "Inicia sesión o crea una cuenta de LibraOS en tu navegador. La app crea entonces una clave para este entorno. El uso se factura según consumo.",
   "557f0b0d046d2ca9": "Iniciar sesión con LibraOS",
   "8eaf3aa64d26241f": "Usar una clave de API",
@@ -26290,6 +26336,8 @@
   "4253a73232769b8e": "El acceso remoto no está incluido en tu plan de LibraOS. Elige en Planes un plan que lo incluya.",
   "5712e81d0c51a3c4": "Abrir Planes",
   "386f58598ecc100f": "Ese ordenador ya tiene tantos teléfonos y navegadores como permite tu plan de LibraOS. Quita uno en Ajustes → Teléfono en ese ordenador o elige un plan con más en Planes.",
+  "01c5a5eb6582153f": "Todos los ordenadores de tu plan de LibraOS están en uso, así que no se activó el acceso remoto. Quita uno en My computers y vuelve a activarlo.",
+  "832094f0b22246f1": "Otro ordenador de tu cuenta de LibraOS tiene el id de este ordenador, así que no se activó el acceso remoto. Quítalo en My computers y vuelve a activarlo.",
   "64b2bacf7df9fe6e": "No se pudieron guardar las claves del relay en este navegador.",
   "56a5cfb01be8cac0": "Código para abrir este hilo en un teléfono",
   "e8a3c9f9d9c331a1": "Abrir este hilo en la web",

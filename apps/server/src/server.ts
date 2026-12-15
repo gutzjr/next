@@ -395,7 +395,8 @@ const layerResourceDiagnostics = Layer.mergeAll(
 
 const layerAgentd = Layer.mergeAll(
   AgentdTeamNode.layer,
-  AgentdWorkspaceSessions.layer,
+  // The secret store keeps each workspace's own LibraOS sign-in, so Disconnect can revoke its host.
+  AgentdWorkspaceSessions.layer.pipe(Layer.provide(ServerSecretStore.layer)),
   AgentdWorkerProviders.layer,
   AgentdInit.layer,
   // Layers memoize by reference, so this is the same policy the settings layer reads.

@@ -22,7 +22,10 @@ import { useAtomCommand } from "../../state/use-atom-command";
 import { TerminalViewport } from "../ThreadTerminalDrawer";
 import { Button } from "../ui/button";
 import { AgentdWorkspaceCredentials } from "./AgentdWorkspaceCredentials";
+import { AgentdWorkspaceMachine } from "./AgentdWorkspaceMachine";
 import { AgentdWorkspacePorts } from "./AgentdWorkspacePorts";
+import { libraosConsoleUrl } from "./libraosConsole";
+import { ExternalLink } from "./LibraosCredits";
 import { dashShown } from "@t3tools/client-runtime/agentd/workspaces";
 
 type Terminal = Extract<AgentdWorkspaceSession, { kind: "terminal" }>;
@@ -63,6 +66,7 @@ export function AgentdWorkspaceAccess({
   children,
   open = false,
   details,
+  removing,
 }: {
   readonly environmentId: EnvironmentId;
   readonly name: string;
@@ -73,6 +77,7 @@ export function AgentdWorkspaceAccess({
   readonly open?: boolean;
   /** The card's own detail rows, after this component's. */
   readonly details?: ReactNode;
+  readonly removing?: boolean;
 }) {
   const gt = useGT();
   const allowed = useAtomValue(agentdEnvironment.workspaceSession.permissionAtom(environmentId));
@@ -146,6 +151,8 @@ export function AgentdWorkspaceAccess({
   const portsHere = environmentId === primary && portsOpenHere();
   // Only this computer's desktop app is given the dash's link; dashShown decides on the answer.
   const dashInBrowser = Boolean(window.desktopBridge) && environmentId === primary;
+  // The server gives the inside server's pairing code to this computer's desktop app alone.
+  const machineHere = dashInBrowser;
 
   async function toggleTerminal() {
     setError(null);
@@ -239,6 +246,14 @@ export function AgentdWorkspaceAccess({
           >
             {ports ? <T>Hide ports</T> : <T>Ports</T>}
           </Button>
+        ) : null}
+        {machineHere ? (
+          <AgentdWorkspaceMachine
+            environmentId={environmentId}
+            name={name}
+            onError={setError}
+            removing={removing ?? false}
+          />
         ) : null}
         {children}
       </div>
@@ -433,6 +448,33 @@ export function DetailRow({
   );
 }
 
+/** Disconnect for a saved workspace that is still a relay host, on this computer's desktop app. */
+export function AgentdSavedWorkspaceMachine({
+  environmentId,
+  name,
+  removing,
+}: {
+  readonly environmentId: EnvironmentId;
+  readonly name: string;
+  readonly removing?: boolean;
+}) {
+  const primary = usePrimaryEnvironmentId();
+  const [error, setError] = useState<AgentdWorkspaceError | null>(null);
+  if (!window.desktopBridge || environmentId !== primary) return null;
+  return (
+    <div className="space-y-2">
+      <AgentdWorkspaceMachine
+        environmentId={environmentId}
+        name={name}
+        onError={setError}
+        disconnectOnly
+        removing={removing ?? false}
+      />
+      {error === null ? null : <WorkspaceError error={error} />}
+    </div>
+  );
+}
+
 export function WorkspaceError({ error }: { readonly error: AgentdWorkspaceError }) {
   return (
     <p role="alert" className="whitespace-pre-wrap break-words text-destructive">
@@ -478,7 +520,21 @@ function RefusalText({ error }: { readonly error: AgentdWorkspaceError }): React
       );
     case "not_workspace_person":
       return <T>Only the person who opened this workspace can change that.</T>;
+    case "too_many_computers":
+    case "revoke_stuck":
+      return <WithComputersLink message={error.message} />;
     default:
       return error.message;
   }
+}
+
+/** LibraOS's own page for removing a computer, after the reason it is needed. */
+function WithComputersLink({ message }: { readonly message: string }) {
+  const gt = useGT();
+  return (
+    <>
+      {message}{" "}
+      <ExternalLink href={libraosConsoleUrl("/computers")}>{gt`Open My computers`}</ExternalLink>
+    </>
+  );
 }

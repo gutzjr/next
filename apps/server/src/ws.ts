@@ -3446,21 +3446,28 @@ export const layerWsRpc = (
             ) {
               yield* libraosGateway.refreshModels;
             }
-            const customGatewayId =
-              input.instanceId === undefined ? null : customGatewayIdOfInstance(input.instanceId);
-            if (
-              input.refreshModels &&
-              customGatewayId !== null &&
-              currentSession.scopes.includes(AuthProvidersManageScope)
-            ) {
+            if (input.refreshModels && currentSession.scopes.includes(AuthProvidersManageScope)) {
+              const customGatewayIds =
+                input.instanceId === undefined
+                  ? yield* customGateway.list.pipe(
+                      Effect.map(({ gateways }) => gateways.map((gateway) => gateway.id)),
+                      Effect.catch((error) =>
+                        Effect.logWarning("Custom gateway: could not list gateways", {
+                          message: error.message,
+                        }).pipe(Effect.as([])),
+                      ),
+                    )
+                  : [customGatewayIdOfInstance(input.instanceId)].filter((id) => id !== null);
               // An unreadable list keeps the last one; the provider's status shows the rest.
-              yield* customGateway.refreshModels(customGatewayId).pipe(
-                Effect.catch((error) =>
-                  Effect.logWarning("Custom gateway: could not refresh its models", {
-                    message: error.message,
-                  }),
-                ),
-              );
+              for (const customGatewayId of customGatewayIds) {
+                yield* customGateway.refreshModels(customGatewayId).pipe(
+                  Effect.catch((error) =>
+                    Effect.logWarning("Custom gateway: could not refresh its models", {
+                      message: error.message,
+                    }),
+                  ),
+                );
+              }
             }
             if (input.refreshModels) {
               yield* providerRegistry.invalidateModelCaches({
@@ -4867,7 +4874,7 @@ export const layerWsRpc = (
         [WS_METHODS.agentdWorkspaceTasks]: (_input) => agentd.workspaceTasks(),
         [WS_METHODS.agentdWorkspaceTask]: (input) => agentd.workspaceTask(input),
         [WS_METHODS.agentdWorkspaceDefaults]: (_input) => agentd.workspaceDefaults(),
-        [WS_METHODS.agentdWorkspaceAction]: (input) => agentd.workspaceAction(input),
+        [WS_METHODS.agentdWorkspaceAction]: (input) => workspaceSessions.act(input),
         [WS_METHODS.agentdWorkspaceAgentAccess]: (input) => agentd.workspaceAgentAccess(input),
         [WS_METHODS.agentdWorkspaceAgentAccessDisclosure]: (input) =>
           agentd.workspaceAgentAccessDisclosure(input),
@@ -4888,6 +4895,11 @@ export const layerWsRpc = (
             .session(input, currentSession.subject === "desktop-bootstrap")
             .pipe(Effect.provideService(TerminalManager.TerminalManager, terminalManager)),
         [WS_METHODS.agentdWorkspacePorts]: (input) => workspaceSessions.ports(input),
+        [WS_METHODS.agentdWorkspaceMachine]: (input) =>
+          workspaceSessions.machine(
+            input,
+            currentSession.subject === "desktop-bootstrap" ? currentSession.sessionId : null,
+          ),
         [WS_METHODS.agentdCloudReview]: (input) =>
           agentd.cloudReview(input, currentSession.scopes.includes(AuthFilesystemReadScope)),
         [WS_METHODS.agentdCloudConfigure]: (input) => agentd.cloudConfigure(input),

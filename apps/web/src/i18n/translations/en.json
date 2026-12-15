@@ -9935,6 +9935,7 @@
   "50d55d89adc66bde": "Don't suggest again",
   "01fbd3f68be13cc1": ["Workspace ", ["name"]],
   "8ba8f98cd6ef40b9": ["Details of ", ["name"]],
+  "a3fdd12da050f707": "Open My computers",
   "871625f40ba78a3d": "Close dash",
   "ec4f4829528daad0": "Close terminal",
   "403a00a83147e8e3": "Starting terminal…",
@@ -9996,6 +9997,21 @@
   "f0b1e0b1a8bcb0e6": "LibraOS Engine asks you to read this before you allow it:",
   "f3f106894260ac32": "Your own AI sessions on this computer can then check on it, start and follow tasks, run commands inside it that can read the keys you put there, forward its ports, and save or wake it; removing it, its spending limit and its credentials stay yours.",
   "8edfbcfa6415dec8": "Allow",
+  "b284dd17f51b9bc0": [
+    "Removed workspace ",
+    {
+      "i": 1,
+      "v": "v"
+    },
+    " may still have remote access. Remove “Workspace ",
+    {
+      "i": 2,
+      "v": "v"
+    },
+    "” on My computers."
+  ],
+  "9ec433045537acfc": "Check again",
+  "187070fd9940163c": "It’s removed",
   "4ecbe85f7c82f1e3": "Check",
   "cf7c73410315c8c6": "Clear",
   "8f5e3aa9a5952dd7": "These stay inside the workspace through save and wake until you clear them. Nothing is shown back once saved.",
@@ -10048,6 +10064,40 @@
   "cfebf10d05a066bb": "Save key",
   "f2594a09a1e3b285": "Use this gateway",
   "07080294a2b847f1": "The key goes to LibraOS Engine and isn’t kept here.",
+  "cd635a3e8ec0d421": [
+    "LibraOS didn’t confirm that workspace ",
+    ["name"],
+    " was removed, and this computer can no longer ask. Remove it on My computers in LibraOS."
+  ],
+  "4a05e9d44ba38a27": [
+    "The server in workspace ",
+    ["name"],
+    " started, but this app couldn’t add it (",
+    ["reason"],
+    "). Connect again."
+  ],
+  "4c5bfb953db25c7b": ["Workspace ", ["name"], " connected"],
+  "f96a8e578d003309": "Your phone and other computers signed in to LibraOS can open it too, even with this computer closed.",
+  "2148967f8c3630ae": "LibraOS hasn’t confirmed the removal yet. This computer keeps asking, even after a restart.",
+  "b7519ab2d5fc3661": [
+    "Approve the workspace’s sign-in in your browser. Check that it shows",
+    " ",
+    {
+      "t": "span",
+      "i": 1,
+      "c": {
+        "i": 2,
+        "v": "v"
+      }
+    },
+    "."
+  ],
+  "43b6273a36bbbd78": "Reconnecting…",
+  "c404674ac931b4cd": "Connecting…",
+  "a0340a56f677bfff": "Disconnecting…",
+  "f2694c0153bde638": "Connect again",
+  "d356add77d113720": "Disconnect",
+  "85365e2abb26c3a0": "Connect as machine",
   "9bb081a75b4a9d37": ["Ports in ", ["name"]],
   "e72d3557c3f68772": "LibraOS Engine didn’t finish the command.",
   "6e7fc6e6f0914ae6": "Reading what is listening in the workspace…",
@@ -11202,8 +11252,6 @@
   "bb8a90bdc277bbab": "Gateway key rejected",
   "f06736f577b23af6": "Sign in to LibraOS",
   "8a135e63b19b5636": "Settings",
-  "4508d3546b3e7c06": "Account & credits",
-  "1014ead6bef3495e": "Plans & billing",
   "bee2b3222e72ffed": "Search teams",
   "71b3a7ff2b8d84b5": "No team has that name",
   "30fc3525878ffa68": "All teams",
@@ -11329,7 +11377,6 @@
     ", then try again."
   ],
   "5e8c89ed36b770b3": "Fix permissions",
-  "9ec433045537acfc": "Check again",
   "8d77625135481223": [
     "Couldn’t read ",
     {
@@ -16130,7 +16177,6 @@
   "e3f86f5ae50a590d": "In a chat, choose an agent marked LibraOS in the model picker. LibraOS Engine workers use the Gateway too, so tasks accept dollar budgets.",
   "f43ad248f240cca1": "LibraOS Engine is set up to use the Gateway.",
   "371706fe6a158246": "LibraOS Engine did not take the key. What it said:",
-  "d356add77d113720": "Disconnect",
   "1a4cf344e8734873": "Sign in, or create a LibraOS account, in your browser. The app then makes a key for this environment. Use is billed pay as you go.",
   "557f0b0d046d2ca9": "Sign in with LibraOS",
   "8eaf3aa64d26241f": "Use an API key instead",
@@ -25979,6 +26025,8 @@
   "4253a73232769b8e": "Remote access isn't included in your LibraOS plan. Choose a plan that includes it on Plans.",
   "5712e81d0c51a3c4": "Open Plans",
   "386f58598ecc100f": "That computer already has as many phones and browsers as your LibraOS plan allows. Remove one in Settings → Phone on that computer, or choose a plan with more on Plans.",
+  "01c5a5eb6582153f": "Your LibraOS plan's computers are all in use, so remote access wasn't turned on. Remove one on My computers, then turn it on again.",
+  "832094f0b22246f1": "Another computer on your LibraOS account has this computer's id, so remote access wasn't turned on. Remove it on My computers, then turn it on again.",
   "64b2bacf7df9fe6e": "Could not save the relay keys in this browser.",
   "56a5cfb01be8cac0": "Code to open this thread on a phone",
   "e8a3c9f9d9c331a1": "Open this thread on the web",

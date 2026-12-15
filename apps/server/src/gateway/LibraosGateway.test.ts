@@ -113,6 +113,7 @@ const granted = {
     token_type: "Bearer",
     email: "jo@example.com",
     workspace: "Acme",
+    tenant_id: "tenant-acme",
   },
 };
 
@@ -938,6 +939,10 @@ it.effect("sign-in makes a key, connects it, keeps no token; disconnect revokes 
     assert.strictEqual(create?.authorization, `Bearer ${SESSION_TOKEN}`);
     assert.include(create?.body ?? "", "LibraOS Next on testhost");
     assert.strictEqual(new TextDecoder().decode(secrets.get("libraos-gateway-key")), SIGNED_IN_KEY);
+    assert.deepStrictEqual(
+      JSON.parse(new TextDecoder().decode(secrets.get("libraos-gateway-account"))),
+      { keyId: "key_1", email: "jo@example.com", workspace: "Acme", tenantId: "tenant-acme" },
+    );
     for (const value of secrets.values()) {
       assert.notInclude(new TextDecoder().decode(value), SESSION_TOKEN);
     }
@@ -2123,6 +2128,27 @@ it.effect("turning on remote access registers this computer with Console's relay
     });
     assert.notInclude(logs.join("\n"), HOST_TOKEN);
     assert.notInclude(JSON.stringify(exit), HOST_TOKEN);
+  }).pipe(Effect.provide(layer));
+});
+
+it.effect("a plan whose computers are used up says so, with its own reason", () => {
+  const { secrets, layer } = setup({
+    relayHost: {
+      status: 409,
+      body: { error: "too_many_computers", message: "three computers", plan_needed: "pro" },
+    },
+  });
+  return Effect.gen(function* () {
+    const exit = yield* signIn("relay");
+    assert.isTrue(Exit.isFailure(exit));
+    if (Exit.isFailure(exit)) {
+      const error = Cause.squash(exit.cause) as { reason?: string; message?: string };
+      assert.strictEqual(error.reason, "too_many_computers");
+      assert.include(error.message, "My computers");
+      // The Console's own words are not quoted.
+      assert.notInclude(error.message, "three computers");
+    }
+    assert.isFalse(secrets.has("libraos-relay-host-token"));
   }).pipe(Effect.provide(layer));
 });
 
