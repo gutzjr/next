@@ -55,6 +55,7 @@ const withService = <A, E>(
     readonly configFile: string;
     readonly cwd: string;
     readonly fs: FileSystem.FileSystem;
+    readonly settings: ServerSettings.ServerSettingsService["Service"];
   }) => Effect.Effect<A, E>,
   gatewayMcp?: Layer.Layer<GatewayMcp.GatewayMcpService>,
   app?: { readonly mcpGatewayEnabled: boolean },
@@ -134,18 +135,21 @@ const withService = <A, E>(
             Layer.provideMerge(NodeCryptoLayer.layer),
           );
     const layer = AgentdConnectors.layer.pipe(
-      Layer.provide(
+      Layer.provideMerge(
         Layer.mergeAll(settings, projects, plugins, runner, gatewayMcp ?? Layer.empty, oauth),
       ),
     );
     // The default instances resolve their homes here too, never the real one.
     const inTempHome = Effect.provideService(HostProcess.HomeDirectory, dir);
     // Built in the test's scope: the sign-in's secret store lives as long as the test.
-    const connectors = Context.get(
-      yield* Layer.build(layer).pipe(inTempHome),
-      AgentdConnectors.AgentdConnectorsService,
-    );
-    return yield* use({ connectors, configFile, cwd, fs }).pipe(inTempHome);
+    const services = yield* Layer.build(layer).pipe(inTempHome);
+    return yield* use({
+      connectors: Context.get(services, AgentdConnectors.AgentdConnectorsService),
+      configFile,
+      cwd,
+      fs,
+      settings: Context.get(services, ServerSettings.ServerSettingsService),
+    }).pipe(inTempHome);
   }).pipe(
     Effect.provideService(HostProcess.Environment, { PATH: "" }),
     Effect.scoped,
@@ -317,7 +321,7 @@ describe("AgentdConnectors", () => {
                   toggle: "none",
                   removable: true,
                   signIn: "needsSignIn",
-                  reach: "libraosNext",
+                  reach: "agent",
                 },
               ]);
 
@@ -358,7 +362,7 @@ describe("AgentdConnectors", () => {
     Effect.gen(function* () {
       const mcp = yield* fakeOAuthMcp;
       yield* withService(
-        ({ connectors }) =>
+        ({ connectors, settings }) =>
           Effect.gen(function* () {
             // Nothing listens on port 9 of this machine.
             expect(yield* connectors.probe({ url: "http://127.0.0.1:9/mcp" })).toEqual({
@@ -388,16 +392,31 @@ describe("AgentdConnectors", () => {
             expect(unconnected?.connectReason).toBeUndefined();
             expect(keyed?.reach).toBe("agent");
 
+            const casebook = (yield* settings.getSettings).mcpServers.casebook!;
+            const setEnabled = (enabled: boolean) =>
+              settings.updateSettings({ mcpServers: { casebook: { ...casebook, enabled } } });
+            yield* setEnabled(false);
+            const startWhileOff = yield* Effect.flip(connectors.connectStart({ name: "casebook" }));
+            expect(startWhileOff.reason).toBe("unsupported");
+            yield* setEnabled(true);
             const { authorizationUrl } = yield* connectors.connectStart({ name: "casebook" });
-            const connected = yield* connectors.connectComplete({
+            const completion = {
               name: "casebook",
               callbackUrl: mcp.approve(authorizationUrl),
-            });
+            };
+            yield* setEnabled(false);
+            const completeWhileOff = yield* Effect.flip(connectors.connectComplete(completion));
+            expect(completeWhileOff.reason).toBe("unsupported");
+            yield* setEnabled(true);
+            const connected = yield* connectors.connectComplete(completion);
             expect(connected.app?.connectors.find((row) => row.name === "casebook")).toMatchObject({
               signIn: "signedIn",
               reach: "libraosNext",
             });
-            const signedOut = yield* connectors.disconnect({ name: "casebook" });
+            yield* setEnabled(false);
+            yield* connectors.disconnect({ name: "casebook" });
+            yield* setEnabled(true);
+            const signedOut = yield* connectors.list({});
             expect(signedOut.app?.connectors.find((row) => row.name === "casebook")).toMatchObject({
               signIn: "needsSignIn",
               reach: "agent",

@@ -447,20 +447,14 @@ const make = Effect.gen(function* () {
       Effect.mapError(() => fail(server, "Couldn't read this environment's settings.")),
     );
 
-  const unavailableReason = (
-    enabled: boolean,
-    switchedOn: ReadonlySet<string>,
-    server: ResolvedMcpServer,
-  ) =>
+  const unavailableReason = (switchedOn: ReadonlySet<string>, server: ResolvedMcpServer) =>
     server.transport.type !== "http"
       ? ("runs-locally" as const)
       : !switchedOn.has(server.name)
         ? ("turned-off" as const)
         : parseCredentialDestination(server.transport.url) === undefined
           ? ("insecure-address" as const)
-          : enabled
-            ? undefined
-            : ("labs-off" as const);
+          : undefined;
 
   /**
    * Signed in, the server is asked for the icon it advertises, as an agent's request would. The
@@ -518,8 +512,7 @@ const make = Effect.gen(function* () {
             Option.isSome(oauth) &&
             server.transport.type === "http" &&
             (yield* oauth.value.holdsToken(server));
-          // A held grant is served with Labs off too (McpGateway.route).
-          const unavailable = unavailableReason(enabled || holds, switchedOn, server);
+          const unavailable = unavailableReason(switchedOn, server);
           const signIn = holds
             ? ("signedIn" as const)
             : Option.isNone(oauth) ||
@@ -566,9 +559,9 @@ const make = Effect.gen(function* () {
     const server = servers.find((candidate) => candidate.name === name);
     if (server === undefined)
       return yield* fail(name, `${name} isn't one of this environment's servers.`);
-    const unavailable = unavailableReason(true, switchedOn, server);
+    const unavailable = unavailableReason(switchedOn, server);
     if (unavailable !== undefined || Option.isNone(oauth)) {
-      return yield* fail(name, `LibraOS Next can't sign ${name} in for the gateway.`);
+      return yield* fail(name, `LibraOS Next can't sign ${name} in.`);
     }
     return { server, oauth: oauth.value };
   });

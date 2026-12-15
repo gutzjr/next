@@ -2,6 +2,7 @@
 
 - `packages/contracts/src/rpc.ts` — add `agentd.customizeConnectorProbe`, `…ConnectStart`, `…ConnectComplete` and `…Disconnect` next to the other Customize connector methods.
 - `packages/contracts/src/clientRpcPermissions.ts` — the four new methods take maintain access, like adding a connector.
+- `packages/contracts/src/agentdCustomize.ts` — `reach` explains how a new session reaches an enabled app connector with a known address.
 - `apps/server/src/ws.ts` — route the four methods to `AgentdConnectorsService`.
 - `apps/server/src/observability/RpcInstrumentation.ts` — count them under `agentd`.
 - `apps/server/src/mcp/McpClientOAuth.ts` — register as "LibraOS Next · <this computer's name>" so people can tell their computers apart on the service's consent page, and end local relays before contacting the issuer to revoke a grant.
@@ -9,7 +10,8 @@
 - `apps/web/src/i18n/translations/*.json` — the new Connectors strings in every locale, and "Needs sign-in", which they reuse.
 - `apps/server/src/mcp/McpGateway.ts` — with Labs off, `route` still points a server LibraOS Next holds a grant for at the gateway; every other server comes back exactly as configured and is not recorded, so the relay refuses it.
 - `apps/server/src/mcp/mcpGatewayPolicy.ts` — `gatewayStillAllows` no longer asks Labs: only granted servers are routed with it off, and the relay still needs the grant and the server's current config.
-- `apps/server/src/mcpApps/McpSignIn.ts` — Settings → Tools' Sign in needs no Labs switch, and a held grant isn't listed `labs-off`; a thread's card signs in through T3 with Labs off only for a server the thread already routes.
+- `apps/server/src/mcpApps/McpSignIn.ts` — list eligible sign-ins in Settings regardless of Labs. A thread's card signs in through T3 with Labs off only for a server the thread already routes.
+- `packages/contracts/src/provider.ts` — document `labs-off` as a legacy Settings availability reason.
 - `packages/provider-acp/src/server/adapter.ts` — the skipped-servers notice no longer says the signed-in ones need Labs.
 - Tests: `McpGateway.test.ts`, `McpSignIn.test.ts`, `AcpAdapterV2.test.ts` follow the above.
 

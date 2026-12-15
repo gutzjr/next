@@ -73,7 +73,7 @@ export const AgentdConnector = Schema.Struct({
   /** Why Connect isn't offered for it here. */
   connectReason: Schema.optionalKey(Schema.String),
   /**
-   * With scope app, an http server switched on: how a new agent session reaches it. libraosNext:
+   * For an enabled app HTTP server with a known address: how a new agent session reaches it. libraosNext:
    * through LibraOS Next's local gateway with its sign-in; agent: directly, as configured.
    */
   reach: Schema.optionalKey(AgentdConnectorReach),

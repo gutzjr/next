@@ -422,10 +422,9 @@ it.effect("signs a server in and out from Settings, and only while T3 can serve 
     }
     // Labs off, a server signed in here is still served, so signing in needs no switch.
     const off = yield* toolsHarness(false).signIn;
-    assert.strictEqual(
-      (yield* off.gatewayServers).servers.find((s) => s.name === "logs")?.unavailable,
-      "labs-off",
-    );
+    const availableOff = (yield* off.gatewayServers).servers.find((s) => s.name === "logs");
+    assert.strictEqual(availableOff?.signIn, "signed-out");
+    assert.isUndefined(availableOff?.unavailable);
     yield* off.gatewaySignInStart(logs);
     yield* off.gatewaySignInComplete({ ...logs, callbackUrl });
     const servedOff = (yield* off.gatewayServers).servers.find((s) => s.name === "logs");
