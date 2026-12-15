@@ -249,7 +249,7 @@ describe("a cloud workspace as its own relay host", () => {
         // Disconnect: this computer signs the workspace out, the Console revokes the host and
         // closes its connections, and the workspace forgets its registration.
         const revoked = yield* revokeWorkspaceHost("dev").pipe(Effect.provide(outside));
-        expect(revoked).toEqual({ revoked: true, environmentId: "env-ws" });
+        expect(revoked).toEqual({ revoked: true, retry: false, environmentId: "env-ws" });
         expect(relay.hostRevoked()).toBe(true);
         expect(outsideSecrets.size).toBe(0);
         expect(yield* Effect.promise(() => session.closed)).toBeGreaterThan(0);

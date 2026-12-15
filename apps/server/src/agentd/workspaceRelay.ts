@@ -177,13 +177,14 @@ export const registerWorkspaceHost = Effect.fn("WorkspaceRelay.register")(functi
 
 /**
  * Signs the workspace's sign-in out, which revokes its host and every device paired with it.
- * Answers whether LibraOS confirmed it; the record here goes either way.
+ * `revoked`: LibraOS confirmed it. The record stays while LibraOS could not be reached, with the
+ * refresh token the trade rotated to, so Disconnect can try again; it goes once LibraOS answered.
  */
 export const revokeWorkspaceHost = Effect.fn("WorkspaceRelay.revoke")(function* (name: string) {
   const record = yield* readWorkspaceHost(name);
   if (record === null) return null;
-  const revoked = yield* Effect.gen(function* () {
-    if (record.refreshToken === "") return false;
+  const outcome = yield* Effect.gen(function* () {
+    if (record.refreshToken === "") return "refused" as const;
     const traded = yield* consoleCall(
       form(record.consoleUrl, "/v1/device/token", {
         grant_type: "refresh_token",
@@ -192,14 +193,22 @@ export const revokeWorkspaceHost = Effect.fn("WorkspaceRelay.revoke")(function* 
       }),
     );
     const read = readTokenAnswer(traded.status, traded.body);
-    if (read._tag !== "Token") return false;
+    // Refused: the sign-in is gone or the token expired; only My computers can revoke it now.
+    if (read._tag !== "Token")
+      return traded.status >= 500 ? ("unreachable" as const) : ("refused" as const);
+    // Each trade uses the token up; keep the next one before anything else can fail.
+    yield* writeWorkspaceHost(name, { ...record, refreshToken: refreshOf(traded.body) });
     const out = yield* consoleCall(
       HttpClientRequest.post(`${record.consoleUrl}/v1/device/sign-out`).pipe(
         HttpClientRequest.bearerToken(read.token),
       ),
     );
-    return out.status >= 200 && out.status < 300;
-  }).pipe(Effect.orElseSucceed(() => false));
-  yield* removeWorkspaceHost(name);
-  return { revoked, environmentId: record.environmentId };
+    return out.status >= 200 && out.status < 300 ? ("revoked" as const) : ("unreachable" as const);
+  }).pipe(Effect.orElseSucceed(() => "unreachable" as const));
+  if (outcome !== "unreachable") yield* removeWorkspaceHost(name);
+  return {
+    revoked: outcome === "revoked",
+    retry: outcome === "unreachable",
+    environmentId: record.environmentId,
+  };
 });

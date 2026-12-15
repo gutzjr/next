@@ -444,6 +444,8 @@ describe("AgentdWorkspaceSessions machine", () => {
         expect(script).toContain("T3_ARCHIVE_VERSION='0.7.2'");
         expect(script).toContain('AGENTD_BIN="$INSIDE_ENGINE"');
         expect(String(identity?.stdin)).toContain("relay workspace identity");
+        // The token's script runs in a plain sh: no login profile runs before it.
+        expect(adopt?.rest).toEqual(["--", "sh", "-s"]);
         expect(String(pairing?.stdin)).toContain("relay workspace pair");
         // No forward: the workspace is reached through the relay alone.
         expect(all.some((call) => call.sub === "forward")).toBe(false);
@@ -490,6 +492,33 @@ describe("AgentdWorkspaceSessions machine", () => {
         expect(String(after.at(-2)?.stdin)).toContain("relay workspace forget");
         expect(String(after.at(-1)?.stdin)).toContain('{"stopped":true}');
         expect(yield* run("status")).toEqual({ kind: "status", name: "dev", environmentId: null });
+      }).pipe(Effect.scoped),
+  );
+
+  it.effect(
+    "keeps the way to revoke while LibraOS can't be reached, and revokes on the next try",
+    () =>
+      Effect.gen(function* () {
+        const { run, consoleRelay, secrets } = yield* machines({});
+        expect((yield* connectApproved(run)).kind).toBe("connected");
+        // The Console is down: the sign-in can't be signed out, so nothing is forgotten here.
+        const fetchSpy = vi
+          .spyOn(globalThis, "fetch")
+          .mockRejectedValue(new TypeError("fetch failed"));
+        const failed = yield* run("disconnect");
+        fetchSpy.mockRestore();
+        expect(failed.kind === "error" && failed.error.code).toBe("unreachable");
+        expect(secrets.has("libraos-workspace-host-dev")).toBe(true);
+        expect(yield* run("status")).toEqual({
+          kind: "status",
+          name: "dev",
+          environmentId: "env-ws",
+        });
+        expect(consoleRelay.hostRevoked()).toBe(false);
+        // Back online, Disconnect again revokes it.
+        expect((yield* run("disconnect")).kind).toBe("disconnected");
+        expect(consoleRelay.hostRevoked()).toBe(true);
+        expect(secrets.has("libraos-workspace-host-dev")).toBe(false);
       }).pipe(Effect.scoped),
   );
 

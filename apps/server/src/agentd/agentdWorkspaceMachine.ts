@@ -89,14 +89,15 @@ export function identityCommand(name: string) {
 
 /**
  * Hands the inside server its relay host registration. The grant is in the script, which reaches
- * the workspace on stdin, and goes on to the CLI's stdin: never an argument or a file.
+ * the workspace on stdin, and goes on to the CLI's stdin: never an argument or a file. A plain
+ * `sh`, not a login shell, so no profile runs before the script and sees its stdin.
  */
 export function adoptCommand(
   name: string,
   grant: { consoleUrl: string; hostId: string; hostToken: string },
 ) {
   return {
-    args: exec(name, loginShell("")),
+    args: exec(name, ["sh", "-s"]),
     stdin: `set -eu\n${insideCli(name, "adopt")} <<'LIBRAOS_GRANT'\n${JSON.stringify(grant)}\nLIBRAOS_GRANT\n`,
   };
 }

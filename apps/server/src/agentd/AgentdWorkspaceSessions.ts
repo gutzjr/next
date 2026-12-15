@@ -520,6 +520,11 @@ const make = Effect.fn("AgentdWorkspaceSessions.make")(function* (given?: Remote
     const forgotten = yield* exec(forgetCommand(name), "1 minute");
     const stopped = yield* exec(stopCommand(name), "1 minute");
     if (forgotten === null || stopped === null) return machineError(engineMissing());
+    if (revoked?.retry === true)
+      return machineError({
+        code: "unreachable",
+        message: `Couldn’t reach LibraOS to remove workspace ${name} from your computers. Check your connection, then disconnect again.`,
+      });
     if (revoked !== null && !revoked.revoked)
       return machineError({
         code: "failed",
