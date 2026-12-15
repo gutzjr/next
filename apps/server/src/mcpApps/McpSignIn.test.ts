@@ -285,7 +285,7 @@ const toolsHarness = (
         holdsToken: (server) => Effect.succeed(signedIn.has(grantOf(server))),
         start: () => Effect.succeed({ authorizationUrl: "https://logs.example/authorize" }),
         complete: (server) => Effect.sync(() => void signedIn.add(grantOf(server))),
-        signOut: (server) =>
+        signOut: (server, onLocalSignOut = Effect.void) =>
           options.signOutFails
             ? Effect.fail(
                 new McpClientOAuth.McpClientOAuthError({
@@ -293,7 +293,9 @@ const toolsHarness = (
                   detail: `Couldn't sign out of ${server.name}.`,
                 }),
               )
-            : Effect.sync(() => void signedIn.delete(grantOf(server))),
+            : Effect.sync(() => void signedIn.delete(grantOf(server))).pipe(
+                Effect.andThen(onLocalSignOut),
+              ),
       }),
     ),
     Layer.provide(

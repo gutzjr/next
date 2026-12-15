@@ -638,11 +638,12 @@ const make = Effect.gen(function* () {
     if (server === undefined || Option.isNone(oauth)) {
       return yield* fail(input.server, `${input.server} isn't one of this environment's servers.`);
     }
+    const endRelays = Option.isSome(gateway)
+      ? gateway.value.serverChanged(input.server)
+      : Effect.void;
     yield* oauth.value
-      .signOut(server)
+      .signOut(server, endRelays)
       .pipe(Effect.mapError((error) => fail(input.server, error.detail)));
-    // Open relays end, so each routed agent's next call finds no sign-in and asks for one.
-    if (Option.isSome(gateway)) yield* gateway.value.serverChanged(input.server);
   });
 
   /**
@@ -739,6 +740,7 @@ const make = Effect.gen(function* () {
       before?.type === "http" &&
       (after === undefined || !(yield* sameAddress(input.name, before, after)))
     ) {
+      if (Option.isSome(gateway)) yield* gateway.value.serverChanged(input.name);
       const [previous] = yield* expanded([{ name: input.name, transport: before }]);
       // A project's own server at the old address still uses the grant.
       if (previous !== undefined && !(yield* projectUses(input.current, input.name, before))) {
@@ -752,7 +754,6 @@ const make = Effect.gen(function* () {
           ),
         );
       }
-      if (Option.isSome(gateway)) yield* gateway.value.serverChanged(input.name);
     }
     if (input.threadId === undefined || after?.type !== "http" || Option.isNone(settings)) return;
     // The server this thread reaches under that name, a project's own one included: only the one

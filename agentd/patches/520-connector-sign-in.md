@@ -4,7 +4,7 @@
 - `packages/contracts/src/clientRpcPermissions.ts` — the four new methods take maintain access, like adding a connector.
 - `apps/server/src/ws.ts` — route the four methods to `AgentdConnectorsService`.
 - `apps/server/src/observability/RpcInstrumentation.ts` — count them under `agentd`.
-- `apps/server/src/mcp/McpClientOAuth.ts` — register as "LibraOS Next · <this computer's name>": the service shows this name on its consent page and in its list of connected apps, and the computer's name tells a person's computers apart.
+- `apps/server/src/mcp/McpClientOAuth.ts` — register as "LibraOS Next · <this computer's name>" so people can tell their computers apart on the service's consent page, and end local relays before contacting the issuer to revoke a grant.
 - `apps/server/src/server.ts` — give the MCP sign-in the server environment, for that name.
 - `apps/web/src/i18n/translations/*.json` — the new Connectors strings in every locale, and "Needs sign-in", which they reuse.
 - `apps/server/src/mcp/McpGateway.ts` — with Labs off, `route` still points a server LibraOS Next holds a grant for at the gateway; every other server comes back exactly as configured and is not recorded, so the relay refuses it.

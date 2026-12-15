@@ -548,8 +548,10 @@ const make = Effect.gen(function* () {
     input: AgentdConnectorConnectInput,
   ) {
     const { server, client } = yield* appSignIn(input.name);
-    yield* client.signOut(server).pipe(Effect.mapError(signInFailed));
-    if (Option.isSome(mcpGateway)) yield* mcpGateway.value.serverChanged(input.name);
+    const endRelays = Option.isSome(mcpGateway)
+      ? mcpGateway.value.serverChanged(input.name)
+      : Effect.void;
+    yield* client.signOut(server, endRelays).pipe(Effect.mapError(signInFailed));
     return yield* relist(input);
   });
 
@@ -599,10 +601,12 @@ const make = Effect.gen(function* () {
     }
     const server = signInServer(name, config);
     if (server !== undefined && Option.isSome(oauth)) {
-      yield* oauth.value.signOut(server).pipe(Effect.mapError(signInFailed));
+      const endRelays = Option.isSome(mcpGateway)
+        ? mcpGateway.value.serverChanged(name)
+        : Effect.void;
+      yield* oauth.value.signOut(server, endRelays).pipe(Effect.mapError(signInFailed));
     }
     yield* writeSettings({ mcpServers: { [name]: null } });
-    if (Option.isSome(mcpGateway)) yield* mcpGateway.value.serverChanged(name);
   });
 
   const list = Effect.fn("AgentdConnectors.list")(function* (input: AgentdConnectorsListInput) {

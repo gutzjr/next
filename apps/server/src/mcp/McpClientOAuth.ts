@@ -269,9 +269,12 @@ export class McpClientOAuth extends Context.Service<
     readonly holdsToken: (server: ResolvedMcpServer) => Effect.Effect<boolean>;
     /**
      * Forgets T3's sign-in to the server, and any sign-in still waiting for its address, then
-     * asks the issuer to revoke the grant when its metadata offers that.
+     * ends local relays before asking the issuer to revoke the grant.
      */
-    readonly signOut: (server: ResolvedMcpServer) => Effect.Effect<void, McpClientOAuthError>;
+    readonly signOut: (
+      server: ResolvedMcpServer,
+      onLocalSignOut?: Effect.Effect<void>,
+    ) => Effect.Effect<void, McpClientOAuthError>;
   }
 >()("t3/mcp/McpClientOAuth") {}
 
@@ -851,7 +854,10 @@ const make = Effect.gen(function* () {
     }
   });
 
-  const signOut = Effect.fn("McpClientOAuth.signOut")(function* (server: ResolvedMcpServer) {
+  const signOut = Effect.fn("McpClientOAuth.signOut")(function* (
+    server: ResolvedMcpServer,
+    onLocalSignOut = Effect.void,
+  ) {
     const key = yield* keyOf(server);
     const dropped = yield* refreshLock.withLock(
       key,
@@ -866,8 +872,9 @@ const make = Effect.gen(function* () {
           .pipe(Effect.mapError(() => fail(server, `Couldn't sign out of ${server.name}.`)));
         // Only now: if the removal failed, a rotated grant held here is still the current one.
         unsaved.delete(key);
+        yield* onLocalSignOut;
         return stored;
-      }),
+      }).pipe(Effect.uninterruptible),
     );
     // Outside the lock, so a slow issuer holds no other request to this server.
     if (Option.isSome(dropped)) yield* revoke(server, dropped.value);

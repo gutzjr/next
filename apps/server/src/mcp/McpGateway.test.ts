@@ -62,6 +62,8 @@ const mockUpstream = Effect.acquireRelease(
         readonly heldClosed: Promise<void>;
         /** Resolves when a stalled call reached the upstream. */
         readonly stallArrived: Promise<void>;
+        readonly revokeArrived: Promise<void>;
+        readonly finishRevoke: () => void;
         readonly releaseHeld: () => void;
         readonly close: () => void;
       }>((resolve) => {
@@ -72,6 +74,8 @@ const mockUpstream = Effect.acquireRelease(
         const heldClosed = new Promise<void>((done) => (markClosed = done));
         let markStalled: () => void = () => undefined;
         const stallArrived = new Promise<void>((done) => (markStalled = done));
+        const revokeArrived = Promise.withResolvers<void>();
+        const finishRevoke = Promise.withResolvers<void>();
         const server = NodeHttp.createServer((request, response) => {
           let body = "";
           request.on("data", (chunk) => (body += chunk));
@@ -92,6 +96,7 @@ const mockUpstream = Effect.acquireRelease(
                 authorization_endpoint: `${base}/authorize`,
                 token_endpoint: `${base}/token`,
                 registration_endpoint: `${base}/register`,
+                revocation_endpoint: `${base}/revoke`,
               });
             }
             if (path === "/register") return json(201, { client_id: "registered" });
@@ -100,6 +105,11 @@ const mockUpstream = Effect.acquireRelease(
               return form.get("grant_type") === "refresh_token"
                 ? json(200, { access_token: "second", expires_in: 3600 })
                 : json(200, { access_token: "first", expires_in: 3600, refresh_token: "r" });
+            }
+            if (path === "/revoke") {
+              revokeArrived.resolve();
+              void finishRevoke.promise.then(() => json(200, {}));
+              return;
             }
             hits.push({ path, headers: request.headers, body });
             if (path === "/moved") {
@@ -194,8 +204,11 @@ const mockUpstream = Effect.acquireRelease(
             refused,
             heldClosed,
             stallArrived,
+            revokeArrived: revokeArrived.promise,
+            finishRevoke: () => finishRevoke.resolve(),
             releaseHeld: () => held?.end(),
             close: () => {
+              finishRevoke.resolve();
               held?.destroy();
               server.close();
             },
@@ -287,7 +300,11 @@ const shared = McpGateway.layer.pipe(
 /** The relay as settings currently configure it: these servers, and the Labs switch. */
 const handlerFor = (
   services: Context.Context<McpGateway.McpGateway | McpClientOAuth.McpClientOAuth>,
-  options: { readonly enabled: boolean; readonly servers: ReadonlyArray<ResolvedMcpServer> },
+  options: {
+    readonly enabled: boolean;
+    readonly servers: ReadonlyArray<ResolvedMcpServer>;
+    readonly disabledServer?: string;
+  },
 ) =>
   Effect.acquireRelease(
     Effect.sync(() =>
@@ -305,7 +322,7 @@ const handlerFor = (
               mcpServers: Object.fromEntries(
                 options.servers.map((server) => [
                   server.name,
-                  { enabled: true, transport: server.transport },
+                  { enabled: server.name !== options.disabledServer, transport: server.transport },
                 ]),
               ),
             }),
@@ -489,14 +506,31 @@ it.live("with Labs off, serves only servers connected here, to Claude and Codex 
       ["Bearer first", "Bearer first"],
     );
 
-    // Sign out stops access at once: an open stream ends, the next call finds no grant, and a
-    // new session gets the server back as configured.
+    const { handler: switchedOff } = yield* handlerFor(services, {
+      enabled: false,
+      servers,
+      disabledServer: "logs",
+    });
+    assert.strictEqual(
+      (yield* call(switchedOff, "/mcp/up/logs", { bearer: "session-a" })).status,
+      404,
+    );
+
+    // Local access stops before the issuer has answered the revocation request.
     const open = yield* openHeldStream(handler);
-    yield* Context.get(services, McpClientOAuth.McpClientOAuth).signOut(logs);
-    yield* gateway.serverChanged("logs");
+    const relay = yield* gateway.upstream(scopeOf(threadA, "credential-a"), "logs");
+    assert.isDefined(relay);
+    const oauth = Context.get(services, McpClientOAuth.McpClientOAuth);
+    const signOut = yield* oauth
+      .signOut(logs, gateway.serverChanged("logs"))
+      .pipe(Effect.forkScoped);
+    yield* Effect.promise(() => upstream.revokeArrived);
+    assert.isFalse(yield* relay!.active);
     assert.isTrue((yield* Effect.promise(() => open.reader.read())).done);
     const after = yield* call(handler, "/mcp/up/logs", { bearer: "session-a" });
     assert.strictEqual(after.status, 401);
+    upstream.finishRevoke();
+    yield* Fiber.join(signOut);
     const reopened = yield* newSession(threadA, claude, "credential-a");
     assert.deepStrictEqual(reopened, configured);
     assert.strictEqual((yield* call(handler, "/mcp/up/logs", { bearer: "session-a" })).status, 404);
