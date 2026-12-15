@@ -20,6 +20,8 @@ import * as Layer from "effect/Layer";
 import * as Logger from "effect/Logger";
 import * as Option from "effect/Option";
 import * as Path from "effect/Path";
+import * as PubSub from "effect/PubSub";
+import * as Queue from "effect/Queue";
 import * as Schema from "effect/Schema";
 import * as TestClock from "effect/testing/TestClock";
 import { HttpClient, HttpClientResponse } from "effect/http";
@@ -32,6 +34,7 @@ import * as ManagedPolicy from "../policy/ManagedPolicy.ts";
 import { mergeClaudeProcessEnvironment } from "../provider/Drivers/ClaudeHome.ts";
 import { relayEndpoint } from "../agentd/relay/relayApi.ts";
 import * as ProcessRunner from "../processRunner.ts";
+import { ProviderInstanceRegistryMutator } from "../provider/ProviderInstanceRegistryMutator.ts";
 import { ServerSettingsService } from "../serverSettings.ts";
 import {
   CLAUDE_SETTING_SOURCES,
@@ -45,6 +48,7 @@ import {
   GATEWAY_INSTANCE_IDS,
   gatewayProviderInstances,
 } from "./gatewaySetup.ts";
+import * as GatewayKeyRestart from "./gatewayKeyRestart.ts";
 import * as LibraosGateway from "./LibraosGateway.ts";
 
 // Another family's model keeps its Gateway id, sits under its family and has no agent options.
@@ -439,6 +443,41 @@ it.effect("connect keeps the key for agentd and the agents; disconnect removes i
     for (const id of GATEWAY_INSTANCES) assert.notInclude(remaining, id);
     assert.isFalse(yield* fs.exists(piDir));
     assert.isNull((yield* settings.getSettings).defaultModelSelection);
+  }).pipe(Effect.provide(layer));
+});
+
+it.effect("a new key with the same models restarts the Gateway Claude agent", () => {
+  const { layer } = setup();
+  return Effect.gen(function* () {
+    const gateway = yield* LibraosGateway.LibraosGateway;
+    const settings = yield* ServerSettingsService;
+    const changes = yield* gateway.subscribeKeyChanges;
+    const rebuilt = yield* Queue.unbounded<ReadonlyArray<string>>();
+    yield* Layer.build(
+      GatewayKeyRestart.layer.pipe(
+        Layer.provide(
+          Layer.mock(ProviderInstanceRegistryMutator)({
+            rebuild: (ids) => Queue.offer(rebuilt, ids).pipe(Effect.asVoid),
+          }),
+        ),
+        Layer.provide(Layer.succeed(LibraosGateway.LibraosGateway, gateway)),
+      ),
+    );
+
+    yield* gateway.connect(GOOD_KEY);
+    const claude = (yield* settings.getSettings).providerInstances[GATEWAY_INSTANCE_IDS.claude];
+    // The first key and the same key again replace nothing a running process holds.
+    yield* gateway.connect(GOOD_KEY);
+    assert.strictEqual(yield* PubSub.remaining(changes), 0);
+
+    yield* gateway.connect(SIGNED_IN_KEY);
+    // The agent stores no key, so its config alone would not make the registry rebuild it.
+    assert.deepStrictEqual(
+      (yield* settings.getSettings).providerInstances[GATEWAY_INSTANCE_IDS.claude],
+      claude,
+    );
+    assert.strictEqual(yield* PubSub.remaining(changes), 1);
+    assert.deepStrictEqual(yield* Queue.take(rebuilt), [GATEWAY_INSTANCE_IDS.claude]);
   }).pipe(Effect.provide(layer));
 });
 
