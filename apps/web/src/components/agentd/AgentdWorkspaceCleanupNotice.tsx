@@ -59,8 +59,8 @@ export function AgentdWorkspaceCleanupNotice({
     ? leftovers
         .filter(
           (each) =>
-            (each.accountEmail === undefined || each.accountEmail === signedInAs) &&
-            !discovery.environments.has(each.environmentId),
+            // Another account's list says nothing about this host.
+            each.accountEmail === signedInAs && !discovery.environments.has(each.environmentId),
         )
         .map((each) => each.key)
     : [];
