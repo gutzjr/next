@@ -46,9 +46,17 @@ const recordName = (name: string) => `libraos-workspace-host-${name}`;
 const decodeRecord = Schema.decodeUnknownOption(Schema.fromJsonString(WorkspaceHostRecord));
 const encodeRecord = Schema.encodeSync(Schema.fromJsonString(WorkspaceHostRecord));
 
+/** Fails when the secret store can't be read: that is not "no registration". */
 export const readWorkspaceHost = Effect.fn("WorkspaceRelay.read")(function* (name: string) {
   const secrets = yield* ServerSecretStore.ServerSecretStore;
-  const raw = yield* secrets.get(recordName(name)).pipe(Effect.orElseSucceed(Option.none));
+  const raw = yield* secrets.get(recordName(name)).pipe(
+    Effect.mapError(
+      () =>
+        new WorkspaceRelayError({
+          message: "Could not read the workspace's sign-in on this computer.",
+        }),
+    ),
+  );
   return Option.isNone(raw)
     ? null
     : Option.getOrNull(decodeRecord(new TextDecoder().decode(raw.value)));
@@ -99,6 +107,13 @@ const form = (consoleUrl: string, route: string, params: Record<string, string>)
     HttpClientRequest.bodyUrlParams(params),
   );
 
+/** The text with every given secret replaced, for a message that quotes LibraOS or the workspace. */
+export const redact = (text: string, secrets: ReadonlyArray<string>) =>
+  secrets.reduce(
+    (out, secret) => (secret === "" ? out : out.replaceAll(secret, "[redacted]")),
+    text,
+  );
+
 const refreshOf = (body: unknown) =>
   typeof body === "object" && body !== null && "refresh_token" in body
     ? String((body as { refresh_token: unknown }).refresh_token ?? "")
@@ -113,7 +128,13 @@ export const startWorkspaceSignIn = Effect.fn("WorkspaceRelay.startSignIn")(func
   );
   const code =
     answer.status >= 200 && answer.status < 300 ? parseDeviceCode(answer.body, consoleUrl) : null;
-  if (code === null)
+  // The page the app opens for the approval is the Console's own, never one an answer names.
+  const consoleOrigin = new URL(consoleUrl).origin;
+  if (
+    code === null ||
+    new URL(code.verificationUri).origin !== consoleOrigin ||
+    new URL(code.verificationUriComplete).origin !== consoleOrigin
+  )
     return yield* fail("LibraOS didn't start a sign-in for the workspace. Connect again.");
   return { code, expiresAt: (yield* Clock.currentTimeMillis) + code.expiresInSeconds * 1000 };
 });
@@ -140,17 +161,70 @@ export const awaitWorkspaceSignIn = Effect.fn("WorkspaceRelay.awaitSignIn")(func
     const read = readTokenAnswer(answer.value.status, answer.value.body);
     switch (read._tag) {
       case "Token":
-        return { accessToken: read.token, refreshToken: refreshOf(answer.value.body) };
+        return {
+          accessToken: read.token,
+          refreshToken: refreshOf(answer.value.body),
+          email: read.account.email,
+        };
       case "Pending":
         continue;
       case "SlowDown":
         interval += SLOW_DOWN_SECONDS;
         continue;
       case "Ended":
-        return yield* fail(read.message);
+        return yield* fail(redact(read.message, [code.deviceCode]));
     }
   }
 });
+
+/** Signs a sign-in out with its access token; true once LibraOS answered that it did. */
+export const signOutWorkspaceSignIn = Effect.fn("WorkspaceRelay.signOut")(function* (
+  consoleUrl: string,
+  accessToken: string,
+) {
+  const out = yield* consoleCall(
+    HttpClientRequest.post(`${consoleUrl}/v1/device/sign-out`).pipe(
+      HttpClientRequest.bearerToken(accessToken),
+    ),
+  ).pipe(Effect.option);
+  return Option.isSome(out) && out.value.status >= 200 && out.value.status < 300;
+});
+
+/**
+ * The environment ids of the computers already on the sign-in's account, from the Console's own
+ * list; null when it couldn't be read. A 401 answers "signed-out" (the sign-in no longer stands).
+ */
+export const accountEnvironmentIds = Effect.fn("WorkspaceRelay.accountEnvironments")(function* (
+  consoleUrl: string,
+  accessToken: string,
+) {
+  const answer = yield* consoleCall(
+    HttpClientRequest.get(`${consoleUrl}/v1/environments`).pipe(
+      HttpClientRequest.acceptJson,
+      HttpClientRequest.bearerToken(accessToken),
+    ),
+  ).pipe(Effect.option);
+  if (Option.isNone(answer)) return null;
+  if (answer.value.status === 401) return "signed-out" as const;
+  const { body, status } = answer.value;
+  if (status < 200 || status >= 300 || typeof body !== "object" || body === null) return null;
+  const environments = (body as { environments?: unknown }).environments;
+  if (!Array.isArray(environments)) return null;
+  return new Set(
+    environments.flatMap((entry: unknown) =>
+      typeof entry === "object" &&
+      entry !== null &&
+      typeof (entry as { environmentId?: unknown }).environmentId === "string"
+        ? [(entry as { environmentId: string }).environmentId]
+        : [],
+    ),
+  );
+});
+
+// The Console's host tokens carry this prefix (relayhosts.HostTokenPrefix); anything else, such as
+// an account token reflected back, never goes into a workspace.
+const HOST_TOKEN = /^lrh_[A-Za-z0-9_-]{16,256}$/;
+const HOST_ID = /^[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?$/;
 
 /** Registers the workspace with its own public keys and answers the one host token for it. */
 export const registerWorkspaceHost = Effect.fn("WorkspaceRelay.register")(function* (input: {
@@ -163,16 +237,27 @@ export const registerWorkspaceHost = Effect.fn("WorkspaceRelay.register")(functi
     readonly environmentKey: string;
   };
 }) {
-  return yield* registerLibraosHost({
+  const host = yield* registerLibraosHost({
     consoleUrl: input.consoleUrl,
     accessToken: input.accessToken,
     deviceName: `Workspace ${input.name}`,
     ...input.identity,
   }).pipe(
     Effect.mapError(
-      (error) => new WorkspaceRelayError({ message: error.message, notAllowed: error.notAllowed }),
+      (error) =>
+        new WorkspaceRelayError({
+          message: redact(error.message, [input.accessToken]),
+          notAllowed: error.notAllowed,
+        }),
     ),
   );
+  if (
+    !HOST_TOKEN.test(host.hostToken) ||
+    host.hostToken === input.accessToken ||
+    !HOST_ID.test(host.hostId)
+  )
+    return yield* fail("LibraOS answered with an unreadable relay registration.");
+  return host;
 });
 
 /**
@@ -181,7 +266,10 @@ export const registerWorkspaceHost = Effect.fn("WorkspaceRelay.register")(functi
  * refresh token the trade rotated to, so Disconnect can try again; it goes once LibraOS answered.
  */
 export const revokeWorkspaceHost = Effect.fn("WorkspaceRelay.revoke")(function* (name: string) {
-  const record = yield* readWorkspaceHost(name);
+  const kept = yield* readWorkspaceHost(name).pipe(Effect.result);
+  // Unreadable is not absent: nothing is dropped, and Disconnect says to try again.
+  if (kept._tag === "Failure") return { revoked: false, retry: true, environmentId: null };
+  const record = kept.success;
   if (record === null) return null;
   const outcome = yield* Effect.gen(function* () {
     if (record.refreshToken === "") return "refused" as const;
@@ -198,12 +286,12 @@ export const revokeWorkspaceHost = Effect.fn("WorkspaceRelay.revoke")(function* 
       return traded.status >= 500 ? ("unreachable" as const) : ("refused" as const);
     // Each trade uses the token up; keep the next one before anything else can fail.
     yield* writeWorkspaceHost(name, { ...record, refreshToken: refreshOf(traded.body) });
-    const out = yield* consoleCall(
-      HttpClientRequest.post(`${record.consoleUrl}/v1/device/sign-out`).pipe(
-        HttpClientRequest.bearerToken(read.token),
-      ),
-    );
-    return out.status >= 200 && out.status < 300 ? ("revoked" as const) : ("unreachable" as const);
+    if (!(yield* signOutWorkspaceSignIn(record.consoleUrl, read.token)))
+      return "unreachable" as const;
+    // A 204 alone isn't proof: the sign-in is out only once its token is refused. While it still
+    // works, the record (with the rotated refresh token) stays for the next try.
+    const after = yield* accountEnvironmentIds(record.consoleUrl, read.token);
+    return after === "signed-out" ? ("revoked" as const) : ("unreachable" as const);
   }).pipe(Effect.orElseSucceed(() => "unreachable" as const));
   if (outcome !== "unreachable") yield* removeWorkspaceHost(name);
   return {

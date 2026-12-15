@@ -50,7 +50,7 @@ vi.mock("~/components/ThreadTerminalDrawer", () => ({
   ),
 }));
 
-import { AgentdWorkspaceAccess } from "./AgentdWorkspaceAccess";
+import { AgentdSavedWorkspaceMachine, AgentdWorkspaceAccess } from "./AgentdWorkspaceAccess";
 
 const here = EnvironmentId.make("env-here");
 
@@ -305,7 +305,11 @@ it("signs the workspace in, adds it through its relay, and disconnect removes it
     input: { name: "dev", action: "await" },
   });
   // Through the relay alone: no loopback forward is added.
-  expect(fake.run).toHaveBeenLastCalledWith({ pairingUrl: RELAY_PAIRING_URL });
+  // Only the environment the workspace named is added from the link.
+  expect(fake.run).toHaveBeenLastCalledWith({
+    pairingUrl: RELAY_PAIRING_URL,
+    expectedEnvironmentId: "env-ws",
+  });
   await expect.element(page.getByText("WXYZ-1234")).not.toBeInTheDocument();
   await page.getByRole("button", { name: "Disconnect" }).click();
   expect(fake.run).toHaveBeenCalledWith({
@@ -314,6 +318,29 @@ it("signs the workspace in, adds it through its relay, and disconnect removes it
   });
   expect(fake.run).toHaveBeenLastCalledWith("env-ws");
   await expect.element(page.getByRole("button", { name: "Connect as machine" })).toBeVisible();
+});
+
+it("offers Disconnect for a saved workspace that is still connected, and nothing once it isn't", async () => {
+  using _bridge = desktop();
+  setup([{ kind: "disconnected", name: "dev", environmentId: "env-ws" }]);
+  const run = fake.run.getMockImplementation()!;
+  fake.run.mockImplementation(async (call: { input?: { action?: string } }) =>
+    call.input?.action === "status"
+      ? { _tag: "Success", value: { kind: "status", name: "dev", environmentId: "env-ws" } }
+      : run(call),
+  );
+  await using _screen = await render(
+    <AgentdSavedWorkspaceMachine environmentId={here} name="dev" />,
+  );
+  await page.getByRole("button", { name: "Disconnect" }).click();
+  expect(fake.run).toHaveBeenCalledWith({
+    environmentId: here,
+    input: { name: "dev", action: "disconnect" },
+  });
+  await expect
+    .element(page.getByRole("button", { name: "Connect as machine" }))
+    .not.toBeInTheDocument();
+  await expect.element(page.getByRole("button", { name: "Disconnect" })).not.toBeInTheDocument();
 });
 
 it("shows why a workspace couldn't be connected", async () => {

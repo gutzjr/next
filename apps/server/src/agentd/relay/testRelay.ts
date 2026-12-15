@@ -16,7 +16,8 @@ import { WebSocketServer, type WebSocket as WsSocket } from "ws";
 const { WebSocket } = loadUndici();
 type WebSocket = Undici.WebSocket;
 
-export const TEST_HOST_TOKEN = "host-token";
+/** In the Console's own form (relayhosts.HostTokenPrefix), which a workspace host must have. */
+export const TEST_HOST_TOKEN = "lrh_test-host-token-0123456789";
 export const TEST_HOST_ID = "0123456789abcdef0123456789abcdef";
 /** A LibraOS device sign-in's access token, which POST /v1/relay/hosts takes as the Console does. */
 export const TEST_SIGN_IN_TOKEN = "device-sign-in-token";
@@ -112,6 +113,12 @@ export const startTestRelay = async () => {
   // The sign-in that registered the host was signed out: the host and its token are revoked.
   let hostRevoked = false;
   let signOuts = 0;
+  // The account's computers, as GET /v1/environments lists them.
+  const environments: Array<string> = [];
+  // The Console answers a sign-out but leaves the sign-in standing, as a failed store would.
+  let signOutIgnored = false;
+  // What the next registration answers instead of the host's id and token.
+  let registrationAnswer: Record<string, unknown> | null = null;
   // The person's plans don't include remote access: every socket closes with 4405.
   let notAllowed = false;
   let nextId = 0;
@@ -163,7 +170,7 @@ export const startTestRelay = async () => {
     }
     // Signing a device out revokes the host it registered, as on the Console's Devices page.
     if (request.method === "POST" && request.url === "/v1/device/sign-out") {
-      if (bearer(request) === TEST_SIGN_IN_TOKEN) {
+      if (bearer(request) === TEST_SIGN_IN_TOKEN && !signOutIgnored) {
         signOuts += 1;
         hostRevoked = true;
         // As the Console does: every connection of the host and its devices closes.
@@ -171,6 +178,21 @@ export const startTestRelay = async () => {
         control = undefined;
       }
       response.writeHead(204).end();
+      return;
+    }
+    // The account's computers; a signed-out sign-in's token is refused.
+    if (request.method === "GET" && request.url === "/v1/environments") {
+      if (bearer(request) !== TEST_SIGN_IN_TOKEN || hostRevoked) {
+        response.writeHead(401, { "content-type": "application/json" });
+        response.end(JSON.stringify({ error: "invalid_bearer" }));
+        return;
+      }
+      response.writeHead(200, { "content-type": "application/json" });
+      response.end(
+        JSON.stringify({
+          environments: environments.map((environmentId) => ({ environmentId, label: "computer" })),
+        }),
+      );
       return;
     }
     // The Console's registration: a signed-in computer gets its host id and token, the token once.
@@ -192,6 +214,11 @@ export const startTestRelay = async () => {
         }
         registrations.push(Buffer.concat(chunks).toString("utf8"));
         hostRevoked = false;
+        if (registrationAnswer !== null) {
+          response.writeHead(201, { "content-type": "application/json" });
+          response.end(JSON.stringify(registrationAnswer));
+          return;
+        }
         response.writeHead(201, {
           "content-type": "application/json",
           "cache-control": "no-store",
@@ -292,6 +319,12 @@ export const startTestRelay = async () => {
     /** Whether a sign-out revoked the registered host, and how many sign-outs came. */
     hostRevoked: () => hostRevoked,
     signOuts: () => signOuts,
+    /** Puts a computer with this environment id on the account. */
+    addEnvironment: (environmentId: string) => void environments.push(environmentId),
+    /** Answers sign-outs without signing anything out. */
+    ignoreSignOuts: (value: boolean) => void (signOutIgnored = value),
+    /** Answers the next registrations with this body. */
+    answerRegistration: (body: Record<string, unknown> | null) => void (registrationAnswer = body),
     /** The method and path of every HTTP request, answered or not. */
     requests,
     /** Each WebSocket upgrade's request URL and the subprotocol the relay selected. */

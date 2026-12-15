@@ -118,12 +118,15 @@ workspace: the list then shows what the workspace last reported, and says so.
 
 **Connect as machine**, on a running workspace's row in the desktop app, starts LibraOS Next inside
 the workspace and adds it as one of your machines. The first time, your browser opens to approve
-the workspace's own LibraOS sign-in: check that it shows the same code as the app. After that, every
+the workspace's own LibraOS sign-in: check that it shows the same code as the app, and approve it
+with the LibraOS account this computer is signed in to. After that, every
 phone and computer signed in to your LibraOS account lists the workspace and opens it, even with
 this computer closed. A saved workspace shows as offline there until you wake it and connect again.
 
 **Disconnect** removes the workspace from your account's machines, signs it out, and stops LibraOS
-Next inside. Its disk and work stay.
+Next inside. Its disk and work stay. It shows on a saved workspace too, so you can remove one you
+can't wake. If LibraOS can't confirm the removal, the app says so: disconnect again later, or remove
+it on My computers in LibraOS.
 
 ## Allow AI sessions
 

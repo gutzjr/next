@@ -34,6 +34,7 @@ import {
   TEST_SIGN_IN_TOKEN,
   TEST_USER_CODE,
 } from "./relay/testRelay.ts";
+import { ACCOUNT_SECRET_NAME } from "../gateway/deviceSignIn.ts";
 import {
   AgentdWorkspaceSessions,
   dashLineOf,
@@ -297,11 +298,16 @@ process.stdin.on("end", () => {
   else if (stdin.includes("relay workspace identity"))
     console.log(JSON.stringify({ environmentId: "env-ws", environmentKey: "PEM", hostKey: "HOSTKEY", relay }));
   else if (stdin.includes("relay workspace adopt")) {
-    if (scenario === "adopt_fails") { process.stderr.write("cannot keep it\\n"); process.exit(1); }
-    fs.writeFileSync("adopted", "1");
+    const grant = JSON.parse(stdin.split("\\n").find((line) => line.startsWith("{")));
+    if (scenario === "adopt_fails") { process.stderr.write("cannot keep " + grant.hostToken + "\\n"); process.exit(1); }
+    fs.writeFileSync("adopted", JSON.stringify(grant));
     console.log(JSON.stringify({ adopted: true, hostId: "h" }));
-  } else if (stdin.includes("relay workspace pair"))
-    console.log(JSON.stringify({ credential: "PAIRCODE123", pairingUrl: "https://h.relay.invalid/pair#token=PAIRCODE123" }));
+  } else if (stdin.includes("relay workspace pair")) {
+    const grant = JSON.parse(fs.readFileSync("adopted", "utf8"));
+    const host = scenario === "other_host" ? "fedcba9876543210fedcba9876543210" : grant.hostId;
+    const fragment = new URLSearchParams({ token: "PAIRCODE123", relay: grant.consoleUrl, host, hk: "HOSTKEY", dt: "device-token" });
+    console.log(JSON.stringify({ credential: "PAIRCODE123", pairingUrl: "https://" + host + ".relay.invalid/pair#" + fragment }));
+  }
   else if (stdin.includes("relay workspace forget")) { fs.rmSync("adopted", { force: true }); console.log('{"forgotten":true}'); }
   else if (stdin.includes('{"stopped":true}')) console.log('{"stopped":true}');
   process.exit(0);
@@ -419,12 +425,14 @@ describe("AgentdWorkspaceSessions machine", () => {
         const logged = vi.spyOn(console, "log");
         const connected = yield* connectApproved(run);
         logged.mockRestore();
-        expect(connected).toEqual({
+        expect(connected).toMatchObject({
           kind: "connected",
           name: "dev",
-          pairingUrl: "https://h.relay.invalid/pair#token=PAIRCODE123",
           environmentId: "env-ws",
         });
+        // The link leads to the registered host through the Console's relay.
+        const link = connected.kind === "connected" ? new URL(connected.pairingUrl) : null;
+        expect(link?.hostname).toBe(`${TEST_HOST_ID}.relay.invalid`);
         // The Console got the workspace's own keys, never this computer's.
         expect(consoleRelay.registrations.map((body) => JSON.parse(body))).toEqual([
           {
@@ -527,8 +535,102 @@ describe("AgentdWorkspaceSessions machine", () => {
       expect(answer.kind === "error" && answer.error.message).toContain(
         "couldn’t turn on remote access",
       );
+      // The workspace printed the token it was handed; the answer never carries it.
+      expect(answer.kind === "error" && answer.error.message).toContain("[redacted]");
+      expect(JSON.stringify(answer)).not.toContain(TEST_HOST_TOKEN);
       expect(consoleRelay.hostRevoked()).toBe(true);
       expect(secrets.size).toBe(0);
+    }).pipe(Effect.scoped),
+  );
+
+  it.effect(
+    "refuses a workspace that reports a computer already on the account, and signs its sign-in out",
+    () =>
+      Effect.gen(function* () {
+        const { run, calls, consoleRelay, secrets } = yield* machines({});
+        // This computer's own environment, which the Console would replace by id.
+        consoleRelay.addEnvironment("env-ws");
+        const answer = yield* connectApproved(run);
+        expect(answer.kind === "error" && answer.error.message).toContain(
+          "names a computer already on your LibraOS account",
+        );
+        expect(consoleRelay.registrations).toEqual([]);
+        expect(consoleRelay.signOuts()).toBe(1);
+        expect(secrets.has("libraos-workspace-host-dev")).toBe(false);
+        expect(calls().some((call) => String(call.stdin).includes("relay workspace adopt"))).toBe(
+          false,
+        );
+      }).pipe(Effect.scoped),
+  );
+
+  it.effect("refuses a sign-in approved by another account than this computer's", () =>
+    Effect.gen(function* () {
+      const { run, consoleRelay, secrets } = yield* machines({});
+      secrets.set(
+        ACCOUNT_SECRET_NAME,
+        new TextEncoder().encode(
+          JSON.stringify({ keyId: "k", email: "owner@example.test", workspace: "" }),
+        ),
+      );
+      const answer = yield* connectApproved(run);
+      expect(answer.kind === "error" && answer.error.message).toContain("owner@example.test");
+      expect(consoleRelay.registrations).toEqual([]);
+      expect(consoleRelay.signOuts()).toBe(1);
+    }).pipe(Effect.scoped),
+  );
+
+  it.effect("hands nothing in when LibraOS answers a registration that isn't a host token", () =>
+    Effect.gen(function* () {
+      const { run, calls, consoleRelay, secrets } = yield* machines({});
+      // A reply that reflects the sign-in's own token as the host's.
+      consoleRelay.answerRegistration({ host_id: TEST_HOST_ID, host_token: TEST_SIGN_IN_TOKEN });
+      const answer = yield* connectApproved(run);
+      expect(answer.kind === "error" && answer.error.message).toContain("unreadable");
+      expect(JSON.stringify(answer)).not.toContain(TEST_SIGN_IN_TOKEN);
+      expect(JSON.stringify(calls())).not.toContain(TEST_SIGN_IN_TOKEN);
+      expect(consoleRelay.hostRevoked()).toBe(true);
+      expect(secrets.has("libraos-workspace-host-dev")).toBe(false);
+    }).pipe(Effect.scoped),
+  );
+
+  it.effect("refuses a pairing link for another host than the one registered", () =>
+    Effect.gen(function* () {
+      const { run } = yield* machines({ scenario: "other_host" });
+      const answer = yield* connectApproved(run);
+      expect(answer.kind === "error" && answer.error.message).toContain(
+        "pairing link for another computer",
+      );
+    }).pipe(Effect.scoped),
+  );
+
+  it.effect("keeps the way to revoke while LibraOS answers a sign-out it didn't do", () =>
+    Effect.gen(function* () {
+      const { run, consoleRelay, secrets } = yield* machines({});
+      expect((yield* connectApproved(run)).kind).toBe("connected");
+      consoleRelay.ignoreSignOuts(true);
+      const failed = yield* run("disconnect");
+      expect(failed.kind === "error" && failed.error.code).toBe("unreachable");
+      expect(consoleRelay.hostRevoked()).toBe(false);
+      expect(secrets.has("libraos-workspace-host-dev")).toBe(true);
+      consoleRelay.ignoreSignOuts(false);
+      expect((yield* run("disconnect")).kind).toBe("disconnected");
+      expect(consoleRelay.hostRevoked()).toBe(true);
+    }).pipe(Effect.scoped),
+  );
+
+  it.effect("a sign-in approved after Disconnect registers nothing and is signed out", () =>
+    Effect.gen(function* () {
+      const { run, consoleRelay, secrets } = yield* machines({});
+      expect((yield* run("connect")).kind).toBe("signIn");
+      const finishing = yield* run("await").pipe(Effect.forkChild);
+      yield* Effect.yieldNow;
+      expect((yield* run("disconnect")).kind).toBe("disconnected");
+      yield* TestClock.adjust("2 seconds");
+      const answer = yield* Fiber.join(finishing);
+      expect(answer.kind === "error" && answer.error.message).toContain("was disconnected");
+      expect(consoleRelay.registrations).toEqual([]);
+      expect(consoleRelay.signOuts()).toBe(1);
+      expect(secrets.has("libraos-workspace-host-dev")).toBe(false);
     }).pipe(Effect.scoped),
   );
 

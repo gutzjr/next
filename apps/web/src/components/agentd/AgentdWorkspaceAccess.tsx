@@ -386,6 +386,30 @@ export function DetailRow({
   );
 }
 
+/** Disconnect for a saved workspace that is still a relay host, on this computer's desktop app. */
+export function AgentdSavedWorkspaceMachine({
+  environmentId,
+  name,
+}: {
+  readonly environmentId: EnvironmentId;
+  readonly name: string;
+}) {
+  const primary = usePrimaryEnvironmentId();
+  const [error, setError] = useState<AgentdWorkspaceError | null>(null);
+  if (!window.desktopBridge || environmentId !== primary) return null;
+  return (
+    <div className="space-y-2">
+      <AgentdWorkspaceMachine
+        environmentId={environmentId}
+        name={name}
+        onError={setError}
+        disconnectOnly
+      />
+      {error === null ? null : <WorkspaceError error={error} />}
+    </div>
+  );
+}
+
 export function WorkspaceError({ error }: { readonly error: AgentdWorkspaceError }) {
   return (
     <p role="alert" className="whitespace-pre-wrap break-words text-destructive">

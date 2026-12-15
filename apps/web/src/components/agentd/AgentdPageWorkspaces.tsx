@@ -46,6 +46,7 @@ import { Select, SelectItem, SelectPopup, SelectTrigger, SelectValue } from "../
 import { AgentdLoading, AgentdReadError, AgentdSection } from "./AgentdPageReads";
 import { LibraosAccountNeeded, useLibraosSignedOut } from "./LibraosSignIn";
 import {
+  AgentdSavedWorkspaceMachine,
   AgentdWorkspaceAccess,
   WorkspaceDetails,
   WorkspaceError,
@@ -494,9 +495,14 @@ function WorkspaceCard({
           open={open}
           details={details}
         />
-      ) : expandable && open ? (
-        <WorkspaceDetails name={workspace.name}>{details}</WorkspaceDetails>
-      ) : null}
+      ) : (
+        <>
+          <AgentdSavedWorkspaceMachine environmentId={environmentId} name={workspace.name} />
+          {expandable && open ? (
+            <WorkspaceDetails name={workspace.name}>{details}</WorkspaceDetails>
+          ) : null}
+        </>
+      )}
     </li>
   );
 }

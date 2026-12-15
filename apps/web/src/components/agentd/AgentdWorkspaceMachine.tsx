@@ -30,10 +30,13 @@ export function AgentdWorkspaceMachine({
   environmentId,
   name,
   onError,
+  disconnectOnly = false,
 }: {
   readonly environmentId: EnvironmentId;
   readonly name: string;
   readonly onError: (error: AgentdWorkspaceError | null) => void;
+  /** A saved workspace: nothing can connect it, but a connected one can still be revoked. */
+  readonly disconnectOnly?: boolean;
 }) {
   const gt = useGT();
   const allowed = useAtomValue(agentdEnvironment.workspaceMachine.permissionAtom(environmentId));
@@ -67,7 +70,7 @@ export function AgentdWorkspaceMachine({
     });
   }, [run, allowed, environmentId, name]);
 
-  if (!allowed) return null;
+  if (!allowed || (disconnectOnly && !connected)) return null;
 
   async function connect() {
     onError(null);
@@ -84,7 +87,11 @@ export function AgentdWorkspaceMachine({
       return onError(answer?.kind === "error" ? answer.error : unanswered);
     }
     setConnected(true);
-    const added = await pair({ pairingUrl: answer.pairingUrl });
+    // Only the environment the workspace's server named is added, never another the link leads to.
+    const added = await pair({
+      pairingUrl: answer.pairingUrl,
+      expectedEnvironmentId: EnvironmentId.make(answer.environmentId),
+    });
     setBusy(null);
     if (added._tag === "Failure") {
       if (isAtomCommandInterrupted(added)) return;
