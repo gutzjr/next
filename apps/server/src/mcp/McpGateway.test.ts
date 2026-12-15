@@ -16,6 +16,7 @@ import {
   TurnItemId,
 } from "@t3tools/contracts";
 import * as IdAllocator from "@t3tools/provider-core/server/IdAllocator";
+import type { McpProviderSessionConfig } from "@t3tools/provider-core/server/mcpSession";
 import * as Context from "effect/Context";
 import * as Effect from "effect/Effect";
 import * as Fiber from "effect/Fiber";
@@ -24,6 +25,8 @@ import { HttpRouter } from "effect/http";
 
 import * as ServerSecretStore from "../auth/ServerSecretStore.ts";
 import * as ServerConfig from "../config.ts";
+import * as ClaudeAdapterV2 from "../orchestration-v2/Adapters/ClaudeAdapterV2.ts";
+import * as CodexAdapterV2 from "../orchestration-v2/Adapters/CodexAdapterV2.ts";
 import * as EventSink from "../orchestration-v2/EventSink.ts";
 import * as McpSignInNotices from "./McpSignInNotices.ts";
 import * as ProjectionStore from "../orchestration-v2/ProjectionStore.ts";
@@ -406,6 +409,102 @@ const openHeldStream = Effect.fn("openHeldStream")(function* (
   return { reader, first: new TextDecoder().decode(first.value) };
 });
 
+it.live("with Labs off, serves only servers connected here, to Claude and Codex alike", () =>
+  Effect.gen(function* () {
+    const { services, gateway, upstream, servers, logs } = yield* setup;
+    const codex = ProviderInstanceId.make("codex");
+    const sessionFor = (
+      threadId: ThreadId,
+      providerInstanceId: ProviderInstanceId,
+      bearer: string,
+      tools: ReturnType<typeof agentTools>,
+    ): McpProviderSessionConfig => ({
+      environmentId: EnvironmentId.make("environment:gateway-test"),
+      threadId,
+      providerSessionId: bearer,
+      providerInstanceId,
+      endpoint: "http://127.0.0.1:3773/mcp",
+      authorizationHeader: `Bearer ${bearer}`,
+      browserToolsAvailable: false,
+      tools,
+    });
+    const configured = agentTools(servers, []);
+    const newSession = (threadId: ThreadId, provider: ProviderInstanceId, credential: string) =>
+      gateway.route({
+        enabled: false,
+        providerInstanceId: provider,
+        threadId,
+        credentialId: credential,
+        endpoint: "http://127.0.0.1:3773/mcp",
+        authorizationHeader: `Bearer ${credential === "credential-a" ? "session-a" : "session-b"}`,
+        tools: configured,
+      });
+    const claudeTools = yield* newSession(threadA, claude, "credential-a");
+    const codexTools = yield* newSession(threadB, codex, "credential-b");
+
+    // Each agent's config: the connected server points at the gateway with the session's bearer;
+    // the unconnected one, and the command server, are exactly what the agent got before.
+    const claudeServers = (tools: ReturnType<typeof agentTools>) =>
+      ClaudeAdapterV2.claudeMcpQueryOverrides({
+        mcpSession: sessionFor(threadA, claude, "session-a", tools),
+        readOnlySandbox: false,
+      }).mcpServers ?? {};
+    const claudeRouted = claudeServers(claudeTools);
+    const claudeBefore = claudeServers(configured);
+    assert.deepStrictEqual(claudeRouted.logs, {
+      type: "http",
+      url: "http://127.0.0.1:3773/mcp/up/logs",
+      headers: { Authorization: "Bearer session-a" },
+    });
+    assert.deepStrictEqual(claudeRouted.docs, claudeBefore.docs);
+    assert.deepStrictEqual(claudeRouted.files, claudeBefore.files);
+    const codexConfig = (tools: ReturnType<typeof agentTools>) =>
+      CodexAdapterV2.codexThreadRuntimeParams({
+        threadId: threadB,
+        mcpSession: sessionFor(threadB, codex, "session-b", tools),
+      }).config;
+    const codexRouted = codexConfig(codexTools);
+    const codexBefore = codexConfig(configured);
+    assert.deepStrictEqual(codexRouted["mcp_servers.logs"], {
+      url: "http://127.0.0.1:3773/mcp/up/logs",
+      http_headers: { Authorization: "Bearer session-b" },
+    });
+    assert.deepStrictEqual(codexRouted["mcp_servers.docs"], codexBefore["mcp_servers.docs"]);
+    assert.deepStrictEqual(codexRouted["mcp_servers.files"], codexBefore["mcp_servers.files"]);
+    // The grant and the upstream's own credentials never reach a routed server's config.
+    for (const config of [claudeRouted.logs, codexRouted["mcp_servers.logs"]]) {
+      for (const secret of ["first", "client-secret", upstream.base, "X-Team"]) {
+        assert.notInclude(JSON.stringify(config), secret);
+      }
+    }
+
+    // The relay serves the connected server to both sessions, and refuses the unconnected one.
+    const { handler } = yield* handlerFor(services, { enabled: false, servers });
+    for (const bearer of ["session-a", "session-b"]) {
+      assert.strictEqual((yield* call(handler, "/mcp/up/logs", { bearer })).status, 200);
+      assert.strictEqual((yield* call(handler, "/mcp/up/docs", { bearer })).status, 404);
+    }
+    assert.deepStrictEqual(
+      upstream.hits.map((hit) => hit.headers.authorization),
+      ["Bearer first", "Bearer first"],
+    );
+
+    // Sign out stops access at once: an open stream ends, the next call finds no grant, and a
+    // new session gets the server back as configured.
+    const open = yield* openHeldStream(handler);
+    yield* Context.get(services, McpClientOAuth.McpClientOAuth).signOut(logs);
+    yield* gateway.serverChanged("logs");
+    assert.isTrue((yield* Effect.promise(() => open.reader.read())).done);
+    const after = yield* call(handler, "/mcp/up/logs", { bearer: "session-a" });
+    assert.strictEqual(after.status, 401);
+    const reopened = yield* newSession(threadA, claude, "credential-a");
+    assert.deepStrictEqual(reopened, configured);
+    assert.strictEqual((yield* call(handler, "/mcp/up/logs", { bearer: "session-a" })).status, 404);
+    // Two handshakes and the held call; nothing after the sign-out reached the server.
+    assert.strictEqual(upstream.hits.length, 3);
+  }).pipe(Effect.scoped),
+);
+
 it.live("points every agent at the gateway while Labs is on", () =>
   Effect.gen(function* () {
     const { route, upstream, gateway } = yield* setup;
@@ -568,9 +667,7 @@ it.live("refuses every request it can't tie to the routed session and current se
       }),
       404,
     );
-    // Labs off, the server removed, or moved since the route was made: nothing gets through.
-    const { handler: off } = yield* handlerFor(services, { enabled: false, servers });
-    assert.strictEqual(yield* status(off, "/mcp/up/logs", { bearer: "session-a" }), 404);
+    // The server removed, or moved since the route was made: nothing gets through.
     const { handler: removed } = yield* handlerFor(services, {
       enabled: true,
       servers: servers.filter((server) => server.name !== "logs"),

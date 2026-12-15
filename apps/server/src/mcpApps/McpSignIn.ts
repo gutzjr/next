@@ -49,7 +49,8 @@ import * as ThreadManagementService from "../orchestration-v2/ThreadManagementSe
 /**
  * Signs an agent's MCP server in through the session that reported it needs
  * one. Agents keep the credential themselves, so this never starts a session.
- * With the Labs MCP gateway, T3 signs a server it can relay in itself and keeps the token.
+ * T3 signs a server it can relay in itself and keeps the token: from Settings or Connect always,
+ * and from a thread's card with the Labs MCP gateway or for a server the thread already routes.
  */
 export class McpSignIn extends Context.Service<
   McpSignIn,
@@ -151,13 +152,15 @@ const make = Effect.gen(function* () {
     `${input.threadId}\u0000${input.providerThreadId}\u0000${input.server}`;
 
   /**
-   * The server, when T3 signs it in itself for the gateway rather than the agent: Labs on now,
-   * and the card's provider thread on the provider instance the gateway routed for.
+   * The server, when T3 signs it in itself for the gateway rather than the agent: the card's
+   * provider thread on the provider instance the gateway routed for. With Labs off that is only
+   * a server the session routes already, one connected here; a new candidate needs Labs.
    */
   const gatewayTarget = Effect.fn("McpSignIn.gatewayTarget")(function* (
     input: ProviderMcpSignInStartInput,
   ) {
-    if (Option.isNone(gateway) || Option.isNone(oauth) || !(yield* gatewayEnabled)) {
+    if (Option.isNone(gateway) || Option.isNone(oauth)) return undefined;
+    if (!(yield* gatewayEnabled) && !(yield* gateway.value.routes(input.threadId, input.server))) {
       return undefined;
     }
     const projection = yield* threadManagement.getThreadRecords(input.threadId, [
@@ -181,7 +184,8 @@ const make = Effect.gen(function* () {
     const [current, thread] = read.value;
     // A route was recorded when the session was prepared; the server must still be configured the
     // same way now. One added since isn't routed yet: signed in, its session reopens with it.
-    // Configured differently since, the route gives way to the server as it is now.
+    // Configured differently since, the route gives way to the server as it is now (Labs only:
+    // gatewayCandidate finds none with it off).
     const candidate =
       routed !== undefined && gatewayStillAllows(current, thread, routed)
         ? routed
@@ -507,7 +511,6 @@ const make = Effect.gen(function* () {
       servers,
       (server) =>
         Effect.gen(function* () {
-          const unavailable = unavailableReason(enabled, switchedOn, server);
           // A grant T3 holds is a sign-in, through any outage, and it must stay possible to sign
           // out of. Only without one is the server asked: a status check may refresh a held
           // grant, and a timeout cutting that short could lose a rotated token.
@@ -515,6 +518,8 @@ const make = Effect.gen(function* () {
             Option.isSome(oauth) &&
             server.transport.type === "http" &&
             (yield* oauth.value.holdsToken(server));
+          // A held grant is served with Labs off too (McpGateway.route).
+          const unavailable = unavailableReason(enabled || holds, switchedOn, server);
           const signIn = holds
             ? ("signedIn" as const)
             : Option.isNone(oauth) ||
@@ -552,16 +557,16 @@ const make = Effect.gen(function* () {
     return { enabled, servers: listed };
   }).pipe(Effect.withSpan("McpSignIn.gatewayServers"));
 
-  /** A server T3 may sign in to for the gateway right now. */
+  /**
+   * A server T3 may sign in to for the gateway right now. Labs isn't needed: a server signed in
+   * here reaches agents through the gateway with it off too, as Customize → Connectors' Connect.
+   */
   const gatewayServer = Effect.fn("McpSignIn.gatewayServer")(function* (name: string) {
-    const { enabled, servers, switchedOn } = yield* serversFor(name);
+    const { servers, switchedOn } = yield* serversFor(name);
     const server = servers.find((candidate) => candidate.name === name);
     if (server === undefined)
       return yield* fail(name, `${name} isn't one of this environment's servers.`);
-    const unavailable = unavailableReason(enabled, switchedOn, server);
-    if (unavailable === "labs-off") {
-      return yield* fail(name, "Turn on Labs → MCP gateway to sign servers in here.");
-    }
+    const unavailable = unavailableReason(true, switchedOn, server);
     if (unavailable !== undefined || Option.isNone(oauth)) {
       return yield* fail(name, `LibraOS Next can't sign ${name} in for the gateway.`);
     }

@@ -71,9 +71,15 @@ agent like any other key:
 }
 ```
 
-With **Settings → Labs → MCP gateway** on, LibraOS Next signs in to such servers itself, and every agent
-that gets your servers reaches them through LibraOS Next, which keeps the sign-in out of the agent's
-config. With it off, only Claude and Codex use `oauth`; other agents connect without it.
+To sign a server in once for every agent, use **Sign in** in Settings → Tools or **Connect** in
+Customize → Connectors. No Labs switch is needed. LibraOS Next keeps the sign-in, and each new agent
+session reaches that server through LibraOS Next, so the sign-in never goes into the agent's config.
+A session already running picks it up when it next starts. **Sign out** stops access at once and
+revokes the sign-in with the service; new sessions then get the server as configured again.
+
+Servers you haven't signed in to this way reach agents exactly as configured. With **Settings →
+Labs → MCP gateway** on, LibraOS Next also signs in to them itself when a thread's notice asks.
+With it off, only Claude and Codex use `oauth`; other agents connect without it.
 
 Set `"enabled": false` on a server to switch it off without removing it. The names `agentd-next`, `agentd-next-direct`, `t3-code`, and
 `t3-code-direct` are reserved by LibraOS Next's own servers.
@@ -81,7 +87,7 @@ Set `"enabled": false` on a server to switch it off without removing it. The nam
 These servers come on top of the ones each agent loads from its own config, which LibraOS Next never
 edits. Claude, Codex, OpenCode and the ACP agents (such as Kiro and Antigravity) get
 them. An ACP agent that doesn't support URL servers gets only the command ones, plus the servers
-LibraOS Next signed in to through the MCP gateway. OpenCode 1.x gets
+LibraOS Next signed in to. OpenCode 1.x gets
 them only when LibraOS Next starts the OpenCode server, not on one set by URL. Muse Code and Pi aren't
 supported yet.
 

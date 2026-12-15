@@ -317,6 +317,7 @@ describe("AgentdConnectors", () => {
                   toggle: "none",
                   removable: true,
                   signIn: "needsSignIn",
+                  reach: "libraosNext",
                 },
               ]);
 
@@ -353,7 +354,7 @@ describe("AgentdConnectors", () => {
       }).pipe(Effect.scoped),
   );
 
-  it.effect("a server without OAuth keeps its headers, and Connect waits for the gateway", () =>
+  it.effect("a server without OAuth keeps its headers, and Connect needs no Labs switch", () =>
     Effect.gen(function* () {
       const mcp = yield* fakeOAuthMcp;
       yield* withService(
@@ -382,12 +383,25 @@ describe("AgentdConnectors", () => {
               server: { transport: "http", url: mcp.url, headers: {} },
             });
             expect(added.app?.gatewayEnabled).toBe(false);
-            expect(added.app?.connectors.find((row) => row.name === "casebook")).toMatchObject({
-              signIn: "needsSignIn",
-              connectReason: expect.stringContaining("MCP gateway"),
+            const unconnected = added.app?.connectors.find((row) => row.name === "casebook");
+            expect(unconnected).toMatchObject({ signIn: "needsSignIn", reach: "agent" });
+            expect(unconnected?.connectReason).toBeUndefined();
+            expect(keyed?.reach).toBe("agent");
+
+            const { authorizationUrl } = yield* connectors.connectStart({ name: "casebook" });
+            const connected = yield* connectors.connectComplete({
+              name: "casebook",
+              callbackUrl: mcp.approve(authorizationUrl),
             });
-            const refused = yield* connectors.connectStart({ name: "casebook" }).pipe(Effect.flip);
-            expect(refused.reason).toBe("unsupported");
+            expect(connected.app?.connectors.find((row) => row.name === "casebook")).toMatchObject({
+              signIn: "signedIn",
+              reach: "libraosNext",
+            });
+            const signedOut = yield* connectors.disconnect({ name: "casebook" });
+            expect(signedOut.app?.connectors.find((row) => row.name === "casebook")).toMatchObject({
+              signIn: "needsSignIn",
+              reach: "agent",
+            });
           }),
         undefined,
         { mcpGatewayEnabled: false },

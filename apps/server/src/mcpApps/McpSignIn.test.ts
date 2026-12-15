@@ -411,19 +411,24 @@ it.effect("signs a server in and out from Settings, and only while T3 can serve 
     // Only that server's relays end.
     assert.deepStrictEqual(calls.serverChanged, ["logs"]);
 
-    // Nothing to sign in for a command server, plain HTTP off this machine, or with Labs off.
+    // Nothing to sign in for a command server or plain HTTP off this machine.
     for (const name of ["files", "plain"]) {
       const error = yield* Effect.flip(
         service.gatewaySignInStart({ server: McpServerName.make(name) }),
       );
       assert.include(error.detail, "can't sign");
     }
+    // Labs off, a server signed in here is still served, so signing in needs no switch.
     const off = yield* toolsHarness(false).signIn;
-    assert.include((yield* Effect.flip(off.gatewaySignInStart(logs))).detail, "Turn on Labs");
     assert.strictEqual(
       (yield* off.gatewayServers).servers.find((s) => s.name === "logs")?.unavailable,
       "labs-off",
     );
+    yield* off.gatewaySignInStart(logs);
+    yield* off.gatewaySignInComplete({ ...logs, callbackUrl });
+    const servedOff = (yield* off.gatewayServers).servers.find((s) => s.name === "logs");
+    assert.strictEqual(servedOff?.signIn, "signed-in");
+    assert.isUndefined(servedOff?.unavailable);
   }),
 );
 

@@ -453,6 +453,14 @@ const make = Effect.gen(function* () {
     const server = signInServer(name, config);
     const signIn: AgentdConnectorSignIn | undefined =
       server === undefined ? undefined : yield* signInOf(server);
+    // As McpGateway.route decides for a new session: a held grant always goes through LibraOS
+    // Next; with Labs on so does any server it may sign in to; the rest reach agents as saved.
+    const reach =
+      transport.type !== "http" || !config.enabled
+        ? undefined
+        : server !== undefined && (signIn === "signedIn" || gatewayEnabled)
+          ? ("libraosNext" as const)
+          : ("agent" as const);
     return {
       name,
       ...(transport.type === "stdio"
@@ -474,14 +482,10 @@ const make = Effect.gen(function* () {
       toggle: "none",
       removable: true,
       ...(signIn === undefined ? {} : { signIn }),
-      ...(signIn === "needsSignIn" && !gatewayEnabled
-        ? {
-            connectReason:
-              "Turn on Labs → MCP gateway: agents get LibraOS Next’s sign-in through it.",
-          }
-        : transport.type === "http" && server === undefined
-          ? { connectReason: "Sign it in from Settings → Tools." }
-          : {}),
+      ...(reach === undefined ? {} : { reach }),
+      ...(transport.type === "http" && server === undefined
+        ? { connectReason: "Sign it in from Settings → Tools." }
+        : {}),
     } satisfies AgentdConnector;
   });
 
@@ -520,16 +524,11 @@ const make = Effect.gen(function* () {
   const signInFailed = (error: McpClientOAuth.McpClientOAuthError) =>
     refuse("failed", error.detail);
 
+  // No Labs switch: a server connected here reaches agents through the local gateway either way.
   const connectStart = Effect.fn("AgentdConnectors.connectStart")(function* (
     input: AgentdConnectorConnectInput,
   ) {
-    const { settings, server, client } = yield* appSignIn(input.name);
-    if (!settings.mcpGatewayEnabled) {
-      return yield* refuse(
-        "unsupported",
-        "Turn on Labs → MCP gateway: agents get LibraOS Next’s sign-in through it.",
-      );
-    }
+    const { server, client } = yield* appSignIn(input.name);
     const { authorizationUrl } = yield* client.start(server).pipe(Effect.mapError(signInFailed));
     return { authorizationUrl } satisfies AgentdConnectorConnectStarted;
   });
@@ -539,6 +538,8 @@ const make = Effect.gen(function* () {
   ) {
     const { server, client } = yield* appSignIn(input.name);
     yield* client.complete(server, input.callbackUrl).pipe(Effect.mapError(signInFailed));
+    // Open relays to an older grant's route end; new sessions route to the server.
+    if (Option.isSome(mcpGateway)) yield* mcpGateway.value.serverChanged(input.name);
     return yield* relist(input);
   });
 
