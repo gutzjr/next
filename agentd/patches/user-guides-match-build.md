@@ -19,7 +19,8 @@ ship. Docs only; no code changes. `diffs.md` and `terminal.md` needed nothing.
 - `docs/user/permission-modes.md`, `docs/user/source-control.md`, `docs/user/remote-access.md`:
   the agent tools for pull requests, issues and threads are off by default (patch 6). Each says so
   where it describes them; `source-control.md` and `remote-access.md` name the setting that turns
-  them on.
+  them on, and `source-control.md` names its file for both server homes (`~/.agentd-desktop`, and
+  `~/.t3` on an SSH host).
 - `docs/user/browser.md`: the browser is in project threads only (patch 81), and by default the
   right panel opens on it when an agent uses it (patch 89).
 - `docs/user/providers-claude.md`: **Do it in a terminal instead** is in no build of ours.
@@ -28,7 +29,8 @@ ship. Docs only; no code changes. `diffs.md` and `terminal.md` needed nothing.
   is **Refresh providers**.
 - `docs/user/remote-access.md`: `lnext up` and the SSH runner need a release mirror (patch 4,
   libraos/next#552), and the SSH runner installs to `~/.t3/runtime`; the phone app is not in the
-  stores yet; **Sign in to LibraOS** is under **Settings → Environments**; the scheduled tasks
+  stores yet, and its browser fallback pairs only on this computer's network (release builds set no
+  `VITE_HOSTED_APP_URL`); **Sign in to LibraOS** is under **Settings → Environments**; the scheduled tasks
   sentence and the hosted relay's `relay:configure` scope are gone; the empty Troubleshooting
   heading left by patch 233 is gone.
 

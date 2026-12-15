@@ -48,13 +48,13 @@ Signing in to some other relay is not enough.
 
 Open **Settings → Phone** on the computer and scan the code with the LibraOS app
 on your phone. The app is not in the App Store or Google Play yet (see
-[Install](./install.md#mobile-app)). Without it, the phone's camera opens the
-code as a link in its browser, which pairs only where the phone reaches this
-computer's own address, as in
-[Pair over a LAN or private network](#pair-over-a-lan-or-private-network). The
-code is ready when the page opens and is replaced every few
-minutes. With remote access on it works from any network; without it, the phone
-has to be on this computer's network. If no code can be made, the page says why,
+[Install](./install.md#mobile-app)). The code is ready when the page opens and
+is replaced every few minutes. With remote access on, the app reaches this
+computer from any network; without it, the phone has to be on this computer's
+network. Without the app, the phone's camera opens the code as a link in its
+browser, which pairs only where the phone reaches this computer's own address,
+as in [Pair over a LAN or private network](#pair-over-a-lan-or-private-network).
+If no code can be made, the page says why,
 for example that too many were made in a short time, and **Show a new code**
 tries again.
 
