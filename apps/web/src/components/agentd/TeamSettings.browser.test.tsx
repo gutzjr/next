@@ -9,12 +9,20 @@ const state = vi.hoisted(() => ({
   connected: true,
   credits: null as LibraosGatewayCredits | null,
   team: undefined as LibraosTeamUsage | null | undefined,
+  missingScope: false,
 }));
 
 vi.mock("../../lib/libraosGatewayState", () => ({
   useGatewayEnvironment: () => "env-1",
-  useLibraosCredits: () => ({ connected: state.connected, data: state.credits }),
-  useLibraosTeamUsage: () => ({ data: state.team, error: null }),
+  useLibraosCredits: () => ({
+    connected: state.connected,
+    data: state.credits,
+    missingScope: false,
+  }),
+  useLibraosTeamUsage: () =>
+    state.missingScope
+      ? { data: null, error: "refused", missingScope: true }
+      : { data: state.team, error: null, missingScope: false },
 }));
 vi.mock("./LibraosSignIn", () => ({
   LibraosAccountNeeded: () => <p>This needs a LibraOS account</p>,
@@ -86,4 +94,14 @@ it("shows the owner each person's use under their name, and a member only where 
   state.connected = false;
   await using _screen = await render(<TeamSettings />);
   await expect.element(page.getByText("This needs a LibraOS account")).toBeVisible();
+});
+
+it("says a key without the budget scope can't read usage, not that only the owner sees it", async () => {
+  state.connected = true;
+  state.credits = null;
+  state.missingScope = true;
+  await using _screen = await render(<TeamSettings />);
+  await expect.element(page.getByText(/This LibraOS key can't read usage/)).toBeVisible();
+  expect(page.getByText(/Only your team’s owner/).all()).toHaveLength(0);
+  state.missingScope = false;
 });

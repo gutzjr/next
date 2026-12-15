@@ -201,6 +201,73 @@ it("never opens or shows another computer's dash link in the desktop app", async
   expect(fake.openExternal).not.toHaveBeenCalled();
 });
 
+/** The dash and terminal calls, without the machine button's status reads. */
+const sessionCalls = () =>
+  fake.run.mock.calls
+    .map(([call]) => (call as { input?: { kind?: string; open?: boolean } }).input)
+    .filter((input) => input?.kind !== undefined);
+
+it("ends a dash or terminal that answers after its page closed, opening nothing", async () => {
+  using _bridge = desktop();
+  setup([]);
+  const answers: Array<(value: AgentdWorkspaceSession) => void> = [];
+  fake.run.mockImplementation(({ input }: { input: { open?: boolean; action?: string } }) =>
+    input.action === "status"
+      ? Promise.resolve({
+          _tag: "Success",
+          value: { kind: "status", name: "dev", environmentId: null },
+        })
+      : input.open
+        ? new Promise((resolve) => answers.push((value) => resolve({ _tag: "Success", value })))
+        : Promise.resolve({ _tag: "Success", value: { kind: "closed" } }),
+  );
+  await using screen = await render(<AgentdWorkspaceAccess environmentId={here} name="dev" open />);
+  await page.getByRole("button", { name: "Open dash" }).click();
+  await page.getByRole("button", { name: "Terminal", exact: true }).click();
+  expect(answers).toHaveLength(2);
+  await screen.unmount();
+  answers[0]?.({ kind: "dash", address: ADDRESS, signInUrl: LINK });
+  answers[1]?.({ kind: "terminal", threadId: "agentd-workspace-dev", terminalId: "ssh", cwd: "/" });
+  await expect.poll(() => sessionCalls().length).toBe(4);
+  expect(sessionCalls().slice(2)).toEqual([
+    { name: "dev", kind: "dash", open: false },
+    { name: "dev", kind: "terminal", open: false },
+  ]);
+  expect(fake.openExternal).not.toHaveBeenCalled();
+});
+
+it("never lets a left page's late answer close the terminal a newer page opened", async () => {
+  using _bridge = desktop();
+  setup([]);
+  const answers: Array<(value: AgentdWorkspaceSession) => void> = [];
+  fake.run.mockImplementation(({ input }: { input: { open?: boolean; action?: string } }) =>
+    input.action === "status"
+      ? Promise.resolve({
+          _tag: "Success",
+          value: { kind: "status", name: "dev", environmentId: null },
+        })
+      : input.open
+        ? new Promise((resolve) => answers.push((value) => resolve({ _tag: "Success", value })))
+        : Promise.resolve({ _tag: "Success", value: { kind: "closed" } }),
+  );
+  const opened = {
+    kind: "terminal",
+    threadId: "agentd-workspace-dev",
+    terminalId: "ssh",
+    cwd: "/",
+  };
+  const left = await render(<AgentdWorkspaceAccess environmentId={here} name="dev" open />);
+  await page.getByRole("button", { name: "Terminal", exact: true }).click();
+  await left.unmount();
+  await using screen = await render(<AgentdWorkspaceAccess environmentId={here} name="dev" open />);
+  await page.getByRole("button", { name: "Terminal", exact: true }).click();
+  expect(answers).toHaveLength(2);
+  answers[0]?.(opened as AgentdWorkspaceSession);
+  answers[1]?.(opened as AgentdWorkspaceSession);
+  await expect.element(screen.getByRole("button", { name: "Close terminal" })).toBeVisible();
+  expect(sessionCalls().map((input) => input.open)).toEqual([true, true]);
+});
+
 /** `window.open`, so Open loads nothing, restored when the test ends. */
 function stubOpen() {
   const open = vi.spyOn(window, "open").mockReturnValue(null);

@@ -1,5 +1,6 @@
 import { createMemoryHistory } from "@tanstack/react-router";
 import {
+  LibraosGatewayError,
   WS_METHODS,
   type LibraosGatewayCredits,
   type LibraosPlanResetUseInput,
@@ -64,6 +65,11 @@ it("the plan's owner uses a reset in Settings, and the balance and resets are re
     history: [{ id: "rg_old", kind: "five_hour", state: "expired", at: "2026-11-01T12:00:00Z" }],
   };
   let creditReads = 0;
+  let budgetWithheld = false;
+  const missingBudget = new LibraosGatewayError({
+    message: "This key lacks the budget scope.",
+    reason: "missing_scope",
+  });
   const uses: LibraosPlanResetUseInput[] = [];
   using _status = answerRpc(WS_METHODS.libraosGatewayStatus, () =>
     Effect.succeed({
@@ -76,17 +82,19 @@ it("the plan's owner uses a reset in Settings, and the balance and resets are re
     }),
   );
   using _credits = answerRpc(WS_METHODS.libraosGatewayCredits, () =>
-    Effect.sync(() => {
+    Effect.suspend(() => {
       creditReads += 1;
-      return credits;
+      return budgetWithheld ? Effect.fail(missingBudget) : Effect.succeed(credits);
     }),
   );
   using _plans = answerRpc(WS_METHODS.libraosGatewayPlans, () => Effect.succeed(null));
-  using _resets = answerRpc(WS_METHODS.libraosGatewayPlanResets, () => Effect.sync(() => resets));
+  using _resets = answerRpc(WS_METHODS.libraosGatewayPlanResets, () =>
+    Effect.suspend(() => (budgetWithheld ? Effect.fail(missingBudget) : Effect.succeed(resets))),
+  );
   using _use = answerRpc(WS_METHODS.libraosGatewayUsePlanReset, (input: LibraosPlanResetUseInput) =>
     Effect.sync((): LibraosPlanResetUseResult => {
       uses.push(input);
-      if (input.id === "rg_week") return { refused: "month_used_up" };
+      if (input.id === "rg_week" && !budgetWithheld) return { refused: "month_used_up" };
       resets = {
         ...resets,
         available: resets.available.filter((grant) => grant.id !== input.id),
@@ -145,4 +153,15 @@ it("the plan's owner uses a reset in Settings, and the balance and resets are re
     .toBeVisible();
   expect(uses).toEqual([{ id: "rg_full" }, { id: "rg_week" }]);
   await expect.element(page.getByText("Weekly reset")).toBeVisible();
+
+  // Using a reset still works with the narrowed key, but the follow-up reads refuse budget data.
+  budgetWithheld = true;
+  await page.getByRole("button", { name: "Use reset" }).click();
+  await page.getByRole("alertdialog").getByRole("button", { name: "Use reset" }).click();
+  await expect.element(page.getByText(/This LibraOS key can't read usage/)).toBeVisible();
+  await expect
+    .element(page.getByRole("heading", { name: "Usage limit resets" }))
+    .not.toBeInTheDocument();
+  await expect.element(page.getByText(/\$44\.48 available/)).not.toBeInTheDocument();
+  expect(uses).toEqual([{ id: "rg_full" }, { id: "rg_week" }, { id: "rg_week" }]);
 });

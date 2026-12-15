@@ -89,7 +89,7 @@ vi.mock("~/lib/libraosGatewayState", () => ({
   }),
   openLibraosSignInPage: () => {},
 }));
-vi.mock("./taskPlan", () => ({ useTaskDirectory: () => ({ cwd: "/repo" }) }));
+vi.mock("./taskPlan", () => ({ useModalReturnDirectory: () => "/repo" }));
 vi.mock("~/state/environments", async (importOriginal) => ({
   ...(await importOriginal<typeof import("~/state/environments")>()),
   usePrimaryEnvironmentId: () => here,

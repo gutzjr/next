@@ -26,7 +26,6 @@ import {
   useAgentdWorkspaceDefaults,
   useAgentdWorkspaces,
 } from "../../lib/agentdState";
-import { getAppModalReturnThreadTarget } from "../sidebar/mainAppLocation";
 import { cn } from "../../lib/utils";
 import { useAtomCommand } from "../../state/use-atom-command";
 import {
@@ -54,21 +53,16 @@ import {
 } from "./AgentdWorkspaceAccess";
 import { WorkspaceAgentAccessRow } from "./AgentdWorkspaceAgentAccess";
 import { useWorkspaceSource, WorkspaceSourceLine } from "./AgentdWorkspaceSource";
-import { useTaskDirectory } from "./taskPlan";
+import { useModalReturnDirectory } from "./taskPlan";
 
 const NAME = /^[a-z0-9][a-z0-9-]{0,39}$/;
 const isRepository = Schema.is(AgentdGitHubRepository);
 
 type OpenOptions = Pick<AgentdWorkspaceActionInput, "limit" | "copyGithub" | "repo">;
 
-/** The GitHub OWNER/REPO of the project the page was opened over, when it has one. */
+/** The GitHub OWNER/REPO of the project (or unsent chat) the page opened over, when it has one. */
 function useProjectRepository(environmentId: EnvironmentId): string | null {
-  const previous = getAppModalReturnThreadTarget();
-  const { cwd } = useTaskDirectory(
-    previous?.kind === "server" && previous.threadRef.environmentId === environmentId
-      ? previous.threadRef
-      : null,
-  );
+  const cwd = useModalReturnDirectory(environmentId);
   return useAgentdCloudSetup(cwd, environmentId, false).data?.project ?? null;
 }
 

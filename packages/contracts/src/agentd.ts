@@ -1657,6 +1657,11 @@ export const AgentdCloudSetup = Schema.Struct({
   project: Schema.NullOr(Schema.String),
   balanceUsd: Schema.NullOr(Schema.Number),
   balanceText: Schema.NullOr(Schema.String),
+  /**
+   * Engine read the account with its Cloud Workers key, so it is signed in even when the balance is
+   * null (Console withholds it from a key without the budget scope). Absent: not read, or older.
+   */
+  accountRead: Schema.optionalKey(Schema.Boolean),
   /** Absent when the balance was not read or the account has no plan. */
   plan: Schema.optionalKey(Schema.NullOr(AgentdCloudPlanUsage)),
   defaultBudget: Schema.NullOr(AgentdCloudBudget),
