@@ -1213,6 +1213,26 @@ it.effect("a Console without the balance endpoint or without credits answers no 
   }),
 );
 
+it.effect(
+  "a key without the budget scope fails credits with missing_scope and stays usable",
+  () => {
+    const { layer } = setup({
+      credits: {
+        status: 403,
+        body: { error: { type: "missing_scope", code: "missing_scope", scope: "budget" } },
+      },
+    });
+    return Effect.gen(function* () {
+      const gateway = yield* LibraosGateway.LibraosGateway;
+      yield* gateway.connect(GOOD_KEY);
+      const error = yield* Effect.flip(gateway.credits);
+      assert.strictEqual(error.reason, "missing_scope");
+      assert.include(error.message, "can't read usage");
+      assert.isNull((yield* gateway.status).refusal);
+    }).pipe(Effect.provide(layer));
+  },
+);
+
 it.effect("a key Console refuses fails credits with Console's message", () => {
   const { gatewayState, layer } = setup({
     credits: {

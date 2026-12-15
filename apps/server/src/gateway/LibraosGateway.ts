@@ -68,6 +68,7 @@ import {
   readPlanResetsAnswer,
   readTeamUsageAnswer,
   readPlansAnswer,
+  type UsageRefusal,
 } from "./gatewayCredits.ts";
 import { askGatewayModels } from "./gatewayKeyModels.ts";
 import {
@@ -195,6 +196,11 @@ class KeyFileError extends Schema.TaggedError<KeyFileError>()("KeyFileError", {
 }) {}
 
 const fail = (message: string) => new LibraosGatewayError({ message });
+const usageFailure = (read: UsageRefusal) =>
+  new LibraosGatewayError({
+    message: read.refusal,
+    ...(read.missingScope ? { reason: "missing_scope" as const } : {}),
+  });
 const relayFailure = (error: LibraosRelayError) =>
   new LibraosGatewayError({
     message: error.message,
@@ -999,8 +1005,9 @@ export const make = Effect.fn("LibraosGateway.make")(function* () {
 
   // The balance is read on focus, so a key revoked while the app runs shows as refused then,
   // not at the next start: the Gateway's answer decides, as at startup.
-  const recheckRefusedKey = (status: number) =>
-    status === 401 || status === 403 ? refreshModels : Effect.void;
+  // A key only short of the `budget` scope still serves models: nothing to recheck.
+  const recheckRefusedKey = (status: number, read: object) =>
+    (status === 401 || status === 403) && !("missingScope" in read) ? refreshModels : Effect.void;
 
   const credits: LibraosGateway["Service"]["credits"] = Effect.gen(function* () {
     const key = yield* readKey;
@@ -1009,9 +1016,9 @@ export const make = Effect.fn("LibraosGateway.make")(function* () {
       HttpClientRequest.acceptJson,
     );
     const answer = yield* cloudCall(request, key.value);
-    yield* recheckRefusedKey(answer.status);
     const read = readCreditsAnswer(answer.status, answer.body, consoleOrigin);
-    if ("refusal" in read) return yield* fail(read.refusal);
+    yield* recheckRefusedKey(answer.status, read);
+    if ("refusal" in read) return yield* usageFailure(read);
     return read.credits;
   }).pipe(Effect.withSpan("LibraosGateway.credits"));
 
@@ -1037,9 +1044,9 @@ export const make = Effect.fn("LibraosGateway.make")(function* () {
       HttpClientRequest.acceptJson,
     );
     const answer = yield* cloudCall(request, key.value);
-    yield* recheckRefusedKey(answer.status);
     const read = readPlansAnswer(answer.status, answer.body, consoleOrigin);
-    if ("refusal" in read) return yield* fail(read.refusal);
+    yield* recheckRefusedKey(answer.status, read);
+    if ("refusal" in read) return yield* usageFailure(read);
     return read.plans;
   }).pipe(Effect.withSpan("LibraosGateway.plans"));
 
@@ -1096,9 +1103,9 @@ export const make = Effect.fn("LibraosGateway.make")(function* () {
       HttpClientRequest.acceptJson,
     );
     const answer = yield* cloudCall(request, key.value);
-    yield* recheckRefusedKey(answer.status);
     const read = readPlanResetsAnswer(answer.status, answer.body);
-    if ("refusal" in read) return yield* fail(read.refusal);
+    yield* recheckRefusedKey(answer.status, read);
+    if ("refusal" in read) return yield* usageFailure(read);
     return read.resets;
   }).pipe(Effect.withSpan("LibraosGateway.planResets"));
 
@@ -1109,9 +1116,9 @@ export const make = Effect.fn("LibraosGateway.make")(function* () {
       HttpClientRequest.acceptJson,
     );
     const answer = yield* cloudCall(request, key.value);
-    yield* recheckRefusedKey(answer.status);
     const read = readTeamUsageAnswer(answer.status, answer.body);
-    if ("refusal" in read) return yield* fail(read.refusal);
+    yield* recheckRefusedKey(answer.status, read);
+    if ("refusal" in read) return yield* usageFailure(read);
     return read.team;
   }).pipe(Effect.withSpan("LibraosGateway.teamUsage"));
 

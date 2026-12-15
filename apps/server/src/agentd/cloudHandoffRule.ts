@@ -28,17 +28,26 @@ export interface HandoffRuleInput {
   readonly routing: boolean;
   /** The setting in the route block Engine reads with its own Cloud Workers key. */
   readonly engineSetting: LibraosCloudRouteSetting | null | undefined;
-  /** The LibraOS sign-in's setting; unknown when Next isn't signed in. */
-  readonly signedInSetting: LibraosCloudRouteSetting | null | undefined;
+  /**
+   * The LibraOS sign-in's setting; unknown when Next isn't signed in or the read failed.
+   * missing_scope: the signed-in key may not read it, so its setting cannot be known.
+   */
+  readonly signedInSetting: SignedInSetting | null | undefined;
   /** The thread's checkout has a GitHub origin. */
   readonly githubOrigin: boolean;
 }
 
-/** Cloud only when both accounts allow it and the checkout is on GitHub: This machine from either wins. */
+export type SignedInSetting = LibraosCloudRouteSetting | "missing_scope";
+
+/**
+ * Cloud only when both accounts allow it and the checkout is on GitHub: This machine from either
+ * wins, and so does a signed-in key that may not read its setting.
+ */
 export function handoffRuleMode(input: HandoffRuleInput): "cloud" | "local" {
   return input.routing &&
     input.engineSetting === "auto" &&
     input.signedInSetting !== "local" &&
+    input.signedInSetting !== "missing_scope" &&
     input.githubOrigin
     ? "cloud"
     : "local";
@@ -46,7 +55,7 @@ export function handoffRuleMode(input: HandoffRuleInput): "cloud" | "local" {
 
 export function handoffRuleInput(
   setup: Pick<AgentdCloudSetup, "routing" | "routeSetting" | "project" | "checkoutUnknown"> | null,
-  signedInSetting: LibraosCloudRouteSetting | null | undefined,
+  signedInSetting: SignedInSetting | null | undefined,
 ): HandoffRuleInput {
   return {
     routing: setup?.routing === true,
@@ -76,8 +85,7 @@ const make = Effect.gen(function* () {
     string,
     { readonly at: number; readonly setup: AgentdCloudSetup | null }
   >();
-  let signedIn: { readonly at: number; readonly setting: LibraosCloudRouteSetting | null } | null =
-    null;
+  let signedIn: { readonly at: number; readonly setting: SignedInSetting | null } | null = null;
   // The last mode each thread was told, so a switch back to This machine is said once.
   const told = new Map<ThreadId, "cloud" | "local">();
 
@@ -97,10 +105,14 @@ const make = Effect.gen(function* () {
     if (Option.isNone(gateway)) return null;
     const now = yield* Clock.currentTimeMillis;
     if (signedIn !== null && now - signedIn.at < ACCOUNT_TTL_MS) return signedIn.setting;
-    const setting = yield* gateway.value.credits.pipe(
+    const setting: SignedInSetting | null = yield* gateway.value.credits.pipe(
       Effect.timeout(READ_TIMEOUT),
       Effect.map((credits) => credits?.route?.setting ?? null),
-      Effect.orElseSucceed(() => null),
+      Effect.catch((error) =>
+        Effect.succeed(
+          "reason" in error && error.reason === "missing_scope" ? ("missing_scope" as const) : null,
+        ),
+      ),
     );
     signedIn = { at: now, setting };
     return setting;

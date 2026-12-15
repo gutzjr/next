@@ -547,3 +547,38 @@ describe("Console team usage answer", () => {
     expect(readTeamUsageAnswer(500, null)).toHaveProperty("refusal");
   });
 });
+
+describe("a key without the budget scope", () => {
+  const missingScope = {
+    error: {
+      type: "missing_scope",
+      code: "missing_scope",
+      scope: "budget",
+      message: "This key lacks the budget scope.",
+    },
+  };
+
+  it("fails every usage read as such, and Team does not take it for a member's key", () => {
+    for (const read of [
+      readCreditsAnswer(403, missingScope, ORIGIN),
+      readPlansAnswer(403, missingScope, ORIGIN),
+      readPlanResetsAnswer(403, missingScope),
+      readTeamUsageAnswer(403, missingScope),
+    ]) {
+      expect(read).toEqual({
+        refusal: expect.stringContaining("can't read usage"),
+        missingScope: true,
+      });
+    }
+  });
+
+  it("leaves another scope or another 403 as before", () => {
+    const otherScope = { error: { code: "missing_scope", scope: "workers", message: "No." } };
+    expect(readCreditsAnswer(403, otherScope, ORIGIN)).toEqual({
+      refusal: "LibraOS could not read the balance: No.",
+    });
+    expect(readCreditsAnswer(403, { error: { code: "forbidden" } }, ORIGIN)).not.toHaveProperty(
+      "missingScope",
+    );
+  });
+});

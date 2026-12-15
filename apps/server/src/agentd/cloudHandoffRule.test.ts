@@ -1,5 +1,10 @@
 import { assert, describe, it } from "@effect/vitest";
-import { ThreadId, type AgentdCloudSetup, type LibraosGatewayCredits } from "@t3tools/contracts";
+import {
+  LibraosGatewayError,
+  ThreadId,
+  type AgentdCloudSetup,
+  type LibraosGatewayCredits,
+} from "@t3tools/contracts";
 import * as Effect from "effect/Effect";
 import * as Layer from "effect/Layer";
 
@@ -32,6 +37,10 @@ describe("handoffRuleMode", () => {
     assert.equal(handoffRuleMode({ ...routed, engineSetting: null }), "local");
   });
 
+  it("stays local when the signed-in key may not read its setting (missing_scope)", () => {
+    assert.equal(handoffRuleMode({ ...routed, signedInSetting: "missing_scope" }), "local");
+  });
+
   it("stays local without a GitHub origin or an Engine that places tasks", () => {
     assert.equal(handoffRuleMode({ ...routed, githubOrigin: false }), "local");
     assert.equal(handoffRuleMode({ ...routed, routing: false }), "local");
@@ -54,7 +63,7 @@ const world = {
     routeSetting: "auto",
     project: "acme/app",
   } as unknown as AgentdCloudSetup,
-  signedIn: "auto" as "auto" | "local",
+  signedIn: "auto" as "auto" | "local" | "missing_scope" | "failed",
   setupReads: 0,
 };
 
@@ -72,11 +81,16 @@ const layerFor = () =>
     ),
     Layer.provide(
       Layer.mock(LibraosGateway.LibraosGateway)({
-        credits: Effect.sync(
-          () =>
-            ({
-              route: { setting: world.signedIn },
-            }) as unknown as LibraosGatewayCredits,
+        credits: Effect.suspend(() =>
+          world.signedIn === "missing_scope"
+            ? Effect.fail(
+                new LibraosGatewayError({ message: "no budget scope", reason: "missing_scope" }),
+              )
+            : world.signedIn === "failed"
+              ? Effect.fail(new LibraosGatewayError({ message: "LibraOS could not read" }))
+              : Effect.succeed({
+                  route: { setting: world.signedIn },
+                } as unknown as LibraosGatewayCredits),
         ),
       }),
     ),
@@ -117,5 +131,28 @@ it.effect("keeps today's text for a thread with no checkout", () =>
   Effect.gen(function* () {
     const rule = yield* CloudHandoffRule;
     assert.isUndefined(yield* rule.forTurn({ threadId: ThreadId.make("thread:chat"), cwd: null }));
+  }).pipe(Effect.provide(layerFor())),
+);
+
+it.effect(
+  "keeps tasks here for a signed-in key without the budget scope, not for another failure",
+  () =>
+    Effect.gen(function* () {
+      const rule = yield* CloudHandoffRule;
+      world.signedIn = "missing_scope";
+      assert.isUndefined(yield* rule.forTurn({ threadId: ThreadId.make("thread:s1"), cwd: "/a" }));
+      world.signedIn = "auto";
+    }).pipe(Effect.provide(layerFor())),
+);
+
+it.effect("still hands off when the signed-in read fails for another reason", () =>
+  Effect.gen(function* () {
+    const rule = yield* CloudHandoffRule;
+    world.signedIn = "failed";
+    assert.include(
+      yield* rule.forTurn({ threadId: ThreadId.make("thread:s2"), cwd: "/b" }),
+      "where=auto",
+    );
+    world.signedIn = "auto";
   }).pipe(Effect.provide(layerFor())),
 );
