@@ -2,6 +2,7 @@ import type { AgentdWorkspaceError, AgentdWorkspaces } from "@t3tools/contracts"
 import { CLI_RELEASE_BASE_URL_ENV, cliArchiveChecksumsFor } from "@t3tools/shared/cliRelease";
 import {
   buildRemoteLaunchScript,
+  buildRemoteRunnerSetupScript,
   buildRemoteStopScript,
   type RemoteT3RunnerOptions,
 } from "@t3tools/ssh/tunnel";
@@ -83,8 +84,12 @@ const insideCli = (name: string, words: string) =>
   `"$HOME/.t3/ssh-launch/${workspaceStateKey(name)}/run-t3.sh" relay workspace ${words} --base-dir "$HOME/.t3"`;
 
 /** The inside server's environment id and public keys; its last line is that JSON. */
-export function identityCommand(name: string) {
-  return { args: exec(name, loginShell("")), stdin: `set -eu\n${insideCli(name, "identity")}\n` };
+export function identityCommand(name: string, release?: RemoteT3RunnerOptions) {
+  const setup =
+    release === undefined
+      ? "set -eu\n"
+      : buildRemoteRunnerSetupScript(workspaceStateKey(name), release);
+  return { args: exec(name, loginShell("")), stdin: `${setup}${insideCli(name, "identity")}\n` };
 }
 
 /**
@@ -156,12 +161,13 @@ export interface InsideIdentity {
   readonly relay: boolean;
   /** The relay host it is, when it is one. */
   readonly hostId: string | null;
+  readonly relayUrl: string | null;
 }
 
 export function identityOf(output: Output): InsideIdentity | null {
   const read = output.code === 0 ? lastJson(output.stdout) : null;
   if (read === null) return null;
-  const { environmentId, environmentKey, hostKey, relay, hostId } = read;
+  const { environmentId, environmentKey, hostKey, relay, hostId, relayUrl } = read;
   return typeof environmentId === "string" &&
     environmentId !== "" &&
     typeof environmentKey === "string" &&
@@ -174,6 +180,7 @@ export function identityOf(output: Output): InsideIdentity | null {
         hostKey,
         relay: relay === true,
         hostId: typeof hostId === "string" && hostId !== "" ? hostId : null,
+        relayUrl: typeof relayUrl === "string" && URL.canParse(relayUrl) ? relayUrl : null,
       }
     : null;
 }
@@ -189,7 +196,7 @@ export function pairingUrlOf(output: Output): string | null {
 }
 
 export const stoppedOf = (output: Output) =>
-  output.code === 0 && lastJson(output.stdout)?.stopped !== undefined;
+  output.code === 0 && lastJson(output.stdout)?.stopped === true;
 
 const fault = (code: AgentdWorkspaceError["code"], message: string): AgentdWorkspaceError => ({
   code,

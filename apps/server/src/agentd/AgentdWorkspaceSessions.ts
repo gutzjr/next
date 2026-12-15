@@ -451,26 +451,29 @@ const make = Effect.fn("AgentdWorkspaceSessions.make")(function* (given?: Remote
     if (listed._tag === "None") return machineError(engineMissing());
     const notReady = workspaceNotReady(name, listed.value);
     if (notReady !== null) return machineError(notReady);
-    // The runner refuses a version that can't name a release directory.
-    const launch = yield* Effect.try({
-      try: () => launchCommand(name, release),
+    // The identity command installs the CLI without starting a server that could use copied credentials.
+    const inspect = yield* Effect.try({
+      try: () => identityCommand(name, release),
       catch: () => "no release" as const,
     }).pipe(Effect.option);
-    if (launch._tag === "None")
+    if (inspect._tag === "None")
       return machineError({
         code: "failed",
         message: `This LibraOS Next build (${release.archiveVersion ?? ""}) names no server release a workspace can install. Use a released LibraOS Next, then connect again.`,
       });
-    // A first connect downloads and unpacks the archive inside, as an SSH host's does.
-    const launched = yield* exec(launch.value, "15 minutes");
-    if (launched === null) return machineError(engineMissing());
-    if (launchedPortOf(launched) === null)
-      return machineError(execFailureOf(name, "launch", launched));
-    const identified = yield* exec(identityCommand(name), "2 minutes");
+    const identified = yield* exec(inspect.value, "15 minutes");
     if (identified === null) return machineError(engineMissing());
     const identity = identityOf(identified);
     if (identity === null) return machineError(execFailureOf(name, "relay", identified));
     return identity;
+  });
+
+  const launchInside = Effect.fn("AgentdWorkspaceSessions.launchInside")(function* (name: string) {
+    const launched = yield* exec(launchCommand(name, release), "15 minutes");
+    if (launched === null) return machineError(engineMissing());
+    return launchedPortOf(launched) === null
+      ? machineError(execFailureOf(name, "launch", launched))
+      : null;
   });
 
   /** A pairing link through the workspace's relay; the environment it adds is the workspace. */
@@ -548,16 +551,15 @@ const make = Effect.fn("AgentdWorkspaceSessions.make")(function* (given?: Remote
       Effect.provideService(ServerSecretStore.ServerSecretStore, secrets),
     );
 
-  /** Renews the inside server's identity: stop, renew, start again; null when it couldn't. */
+  /** Renews the inside server's identity while it is stopped. */
   const renewInside = Effect.fn("AgentdWorkspaceSessions.renewInside")(function* (name: string) {
     const stopped = yield* exec(stopCommand(name), "1 minute");
-    if (stopped === null || !(stoppedOf(stopped) || stopped.code === 0)) return null;
+    if (stopped === null || !stoppedOf(stopped)) return null;
     const renewed = yield* exec(renewCommand(name), "1 minute");
     if (renewed === null || !renewedOf(renewed)) return null;
-    const launched = yield* exec(launchCommand(name, release), "15 minutes");
-    if (launched === null || launchedPortOf(launched) === null) return null;
     const identified = yield* exec(identityCommand(name), "2 minutes");
-    return identified === null ? null : identityOf(identified);
+    const identity = identified === null ? null : identityOf(identified);
+    return identity?.relay ? null : identity;
   });
 
   // This computer's own identity: a copied workspace may report it as its own.
@@ -591,9 +593,13 @@ const make = Effect.fn("AgentdWorkspaceSessions.make")(function* (given?: Remote
       kept.consoleUrl === consoleUrl &&
       kept.hostId !== "" &&
       prepared.hostId === kept.hostId &&
-      prepared.environmentId === kept.environmentId
-    )
-      return yield* pair(name, { ...kept, hostKey: kept.hostKey ?? prepared.hostKey });
+      prepared.environmentId === kept.environmentId &&
+      prepared.relayUrl === consoleUrl &&
+      prepared.hostKey === kept.hostKey
+    ) {
+      const failure = yield* launchInside(name);
+      return failure ?? (yield* pair(name, { ...kept, hostKey: kept.hostKey }));
+    }
     if (consoleUrl === null)
       return machineError({
         code: "failed",
@@ -870,6 +876,8 @@ const make = Effect.fn("AgentdWorkspaceSessions.make")(function* (given?: Remote
           : machineError(execFailureOf(name, "relay", adopted)),
       );
     }
+    const launchFailure = yield* launchInside(name);
+    if (launchFailure !== null) return yield* giveUp(launchFailure);
     const keptHost = yield* withRelay(
       writeWorkspaceHost(name, { ...registered, revoke: "none" }),
     ).pipe(Effect.result);

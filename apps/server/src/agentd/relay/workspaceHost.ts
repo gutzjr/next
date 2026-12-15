@@ -40,6 +40,7 @@ export const workspaceHostIdentity = Effect.fn("WorkspaceHost.identity")(functio
     relay: config?.source === "libraos" && config.hostId !== null,
     /** The relay host it is, which this computer matches against the one it registered. */
     hostId: config?.source === "libraos" ? config.hostId : null,
+    relayUrl: config?.source === "libraos" ? config.relayUrl : null,
   };
 });
 

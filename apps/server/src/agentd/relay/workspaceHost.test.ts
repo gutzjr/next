@@ -158,7 +158,6 @@ describe("a cloud workspace as its own relay host", () => {
           refreshToken: TEST_REFRESH_TOKEN,
           accessToken: TEST_SIGN_IN_TOKEN,
           accessExpiresAt: Number.MAX_SAFE_INTEGER,
-          signOutSent: false,
           revoke: "none",
         }).pipe(Effect.provide(outside));
 

@@ -162,7 +162,7 @@ const isRecord = (value: unknown): value is Record<string, unknown> =>
   typeof value === "object" && value !== null && !Array.isArray(value);
 
 const refreshOf = (body: unknown) =>
-  isRecord(body) && typeof body.refresh_token === "string" ? body.refresh_token : "";
+  isRecord(body) && typeof body.refresh_token === "string" ? body.refresh_token.trim() : "";
 
 /** When the access token stops working; Console's `expires_in`, or an hour when it named none. */
 const expiresAtOf = (body: unknown, now: number) => {

@@ -135,6 +135,7 @@ export const startTestRelay = async () => {
   ]);
   const refreshTokens = new Map<string, string>([[TEST_REFRESH_TOKEN, TEST_SIGN_IN_TOKEN]]);
   let approvals = 0;
+  let initialRefreshToken = TEST_REFRESH_TOKEN;
   let signOuts = 0;
   let refreshTrades = 0;
   // A sign-out answered 204 that ends nothing, as when the Console's store fails; the refresh
@@ -251,15 +252,15 @@ export const startTestRelay = async () => {
       approvals += 1;
       const n = approvals === 1 ? "" : `-${String(approvals)}`;
       const accessToken = `${TEST_SIGN_IN_TOKEN}${n}`;
-      const refreshToken = `${TEST_REFRESH_TOKEN}${n}`;
+      const refreshToken = `${initialRefreshToken}${n}`;
       if (approvals > 1) {
         signIns.set(accessToken, {
           session: `s${String(approvals)}`,
           signedOut: false,
           refreshRevoked: false,
         });
-        refreshTokens.set(refreshToken, accessToken);
       }
+      refreshTokens.set(refreshToken, accessToken);
       return json(response, 200, {
         access_token: accessToken,
         refresh_token: refreshToken,
@@ -500,6 +501,7 @@ export const startTestRelay = async () => {
     answerRegistration: (body: Record<string, unknown> | null) => void (registrationAnswer = body),
     answerEnvironments: (body?: Record<string, unknown>) => void (environmentsAnswer = body),
     setVerificationPage: (url: string) => void (verificationPage = url),
+    setRefreshToken: (token: string) => void (initialRefreshToken = token),
     /** The method and path of every HTTP request, answered or not. */
     requests,
     /** Each WebSocket upgrade's request URL and the subprotocol the relay selected. */
