@@ -18,6 +18,7 @@ import { BuyLibraosCreditsButton } from "./LibraosCredits";
 import { formatCreditsUsd } from "./libraosCredits.logic";
 import { libraosBalance, libraosConnection, libraosReadyAgents } from "./libraosAccount.logic";
 import { useLibraosMemberLines } from "./useLibraosMemberLines";
+import { useMissingUsageScopeLine } from "./useMissingUsageScopeLine";
 
 /**
  * The welcome page's LibraOS row, shaped like an agent row: the account (cloud workers, every
@@ -43,6 +44,7 @@ export function WelcomeLibraosRow({
   const connection = libraosConnection(gateway);
   const balance = libraosBalance(credits, credits.data?.plan != null);
   const member = useLibraosMemberLines(credits.data);
+  const missingScope = useMissingUsageScopeLine();
   const link = (action: string) => (
     <Button
       className="shrink-0"
@@ -119,7 +121,9 @@ export function WelcomeLibraosRow({
         ) : balance.kind === "reading" ? (
           <Line>{gt`Reading balance…`}</Line>
         ) : balance.kind === "failed" ? (
-          <Line>{gt`Balance unavailable`}</Line>
+          <Line tone={credits.missingScope ? "warning" : "muted"}>
+            {credits.missingScope ? missingScope : gt`Balance unavailable`}
+          </Line>
         ) : null;
       lines = (
         <>

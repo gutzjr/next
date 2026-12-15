@@ -16,6 +16,7 @@ const state = vi.hoisted(() => ({
     data: null as LibraosGatewayCredits | null,
     error: null as string | null,
     isPending: false,
+    missingScope: false,
     refresh: () => {},
   },
   buying: {
@@ -32,7 +33,7 @@ vi.mock("../../lib/libraosGatewayState", () => ({
   useBuyLibraosCredits: () => state.buying,
 }));
 
-import { LibraosCreditsPanel } from "./LibraosCredits";
+import { LibraosCreditsPanel, LibraosCreditsUsageRow } from "./LibraosCredits";
 
 const environmentId = "env-1" as EnvironmentId;
 const balance = (
@@ -49,7 +50,14 @@ const balance = (
 
 function setup(credits: Partial<typeof state.credits>, buying: Partial<typeof state.buying> = {}) {
   const buy = vi.fn((_usd: number) => Promise.resolve());
-  state.credits = { ...state.credits, data: null, error: null, isPending: false, ...credits };
+  state.credits = {
+    ...state.credits,
+    data: null,
+    error: null,
+    isPending: false,
+    missingScope: false,
+    ...credits,
+  };
   state.buying = { canBuy: true, buy, buying: null, error: null, opened: null, ...buying };
   return buy;
 }
@@ -140,4 +148,15 @@ it("cannot buy without permission to change this environment", async () => {
   setup({ data: balance() }, { canBuy: false });
   await using _screen = await render(<LibraosCreditsPanel environmentId={environmentId} />);
   await expect.element(page.getByRole("button", { name: "Buy $10" })).toBeDisabled();
+});
+
+it("on Usage, a key without the budget scope says in one line it can't read usage", async () => {
+  setup({ error: "LibraOS could not read the balance (HTTP 403).", missingScope: true });
+  await using screen = await render(<LibraosCreditsUsageRow />);
+  await expect
+    .element(screen.getByRole("status"))
+    .toHaveTextContent(
+      "This LibraOS key can't read usage. Sign out and sign in again, or connect a key that has the budget scope.",
+    );
+  expect(screen.getByText(/HTTP 403/).all()).toHaveLength(0);
 });

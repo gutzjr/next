@@ -2622,6 +2622,31 @@ describe("AgentdBridge", () => {
         }
       });
       const setup = bridge.cloudSetup({ cwd: null, includeBalance: true });
+      // A key without the budget scope: the Job API withholds the balance, the key still works.
+      const withheld = output(
+        JSON.stringify({
+          available_usd: null,
+          held_usd: null,
+          route: { setting: "auto", available_now_usd: "10000.00" },
+        }),
+      );
+      const scopeless = yield* makeBridge({ AGENTD_BIN: process.execPath }, (input) =>
+        input.args.slice(0, 2).join(" ") === "cloud balance"
+          ? Effect.succeed(withheld)
+          : input.args[0] === "version"
+            ? Effect.succeed(output("agentd v0.1.36"))
+            : Effect.succeed(output("usage: agentd handoff offer [--cloud]")),
+      );
+      expect(
+        yield* encodeCloudSetup(yield* scopeless.cloudSetup({ cwd: null, includeBalance: true })),
+      ).toMatchObject({
+        accountRead: true,
+        balanceUsd: null,
+        balanceText: null,
+        plan: null,
+        problem: null,
+        routeSetting: "auto",
+      });
       const expected = {
         usedPercent: 12.5,
         reservedPercent: 3,
@@ -2728,6 +2753,7 @@ describe("AgentdBridge", () => {
         setupUrl: null,
         subscription: null,
         project: "fork-owner/its-fork",
+        accountRead: true,
         balanceUsd: 12.75,
         balanceText: null,
         plan: null,

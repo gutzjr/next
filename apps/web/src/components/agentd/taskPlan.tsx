@@ -476,11 +476,12 @@ export function useTaskPlan({
     if (!cloud.enabled && cwd !== null && git.error) return git.error;
     return null;
   })();
-  const checking = cloud.enabled
+  const checkingTask = cloud.enabled
     ? cloud.checkingBalance
     : cloud.waiting ||
       readiness.kind === "unknown" ||
       (cwd !== null && inWorkspace === null && (git.data === null || gitIdentity.isPending));
+  const checking = cloud.checkingPlacement || checkingTask;
 
   // A local dollar limit is promised only when agentd can hold it. An automatic task bound for the
   // cloud, now or once pushed, promises the budget Start sends, without the local default's dollars.
@@ -683,7 +684,7 @@ export function useTaskPlan({
     trustClaudeFolder = false,
     route: TaskStartRoute = {},
   ): Promise<TaskStartOutcome | null> {
-    if (startingRef.current) return Promise.resolve(null);
+    if (startingRef.current || cloud.checkingPlacement) return Promise.resolve(null);
     startingRef.current = true;
     setStarting(true);
     return run(cloud.enabled ? replacing : null, trustClaudeFolder, route)
@@ -723,6 +724,7 @@ export function useTaskPlan({
     needsGitHubApp: problem === repositoryReason && isLibraosJobApi(cloud.setup?.setupUrl),
     missing,
     checking,
+    checkingPlacement: cloud.checkingPlacement,
     summary,
     estimateLine,
     cloudCost,
@@ -758,6 +760,7 @@ export function TaskPlanSummary({
     | "cloudCost"
     | "whereLine"
     | "problem"
+    | "checkingPlacement"
     | "needsCredits"
     | "needsGitHubApp"
     | "environmentId"
@@ -781,6 +784,11 @@ export function TaskPlanSummary({
   const blocked = plan.readinessBlocks;
   return (
     <div className="min-w-0 space-y-1">
+      {plan.checkingPlacement ? (
+        <p role="status" className="text-muted-foreground text-xs">
+          <T>Checking your LibraOS account…</T>
+        </p>
+      ) : null}
       <TaskPlacement
         placementText={plan.placementText}
         pushOffer={plan.pushOffer}
