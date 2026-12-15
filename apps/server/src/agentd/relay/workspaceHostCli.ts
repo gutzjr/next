@@ -162,6 +162,8 @@ const forgetCommand = Command.make("forget", authLocationFlags).pipe(
 );
 
 export const workspaceHostCommand = Command.make("workspace").pipe(
+  // The app runs these inside a workspace; nobody types them.
+  Command.unlisted,
   Command.withDescription(
     "Make a cloud workspace's server its own relay host; run inside the workspace by LibraOS Next.",
   ),
