@@ -16,7 +16,7 @@ import type {
 import {
   isEndpointDecidedModel,
   isLibraosGatewayInstanceId,
-  LIBRAOS_GATEWAY_ORIGIN,
+  libraosGatewayOrigin,
   isManagedDriverAllowed,
   isProviderDriverKind,
   resolveProjectProviderInstanceEnabled,
@@ -224,7 +224,7 @@ function isDroppedGatewayModel(
   return (
     provider !== undefined &&
     (isLibraosGatewayInstanceId(selection.instanceId) ||
-      provider.auth.endpoint === LIBRAOS_GATEWAY_ORIGIN ||
+      provider.auth.endpoint === libraosGatewayOrigin() ||
       isEndpointDecidedModel(provider.auth, selection.model)) &&
     !provider.models.some((model) => model.slug === selection.model)
   );

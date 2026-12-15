@@ -15840,6 +15840,14 @@
       "v": "v"
     }
   ],
+  "89e174a0234ffab0": [
+    "LibraOS Gateway did not answer, so its agents are not added yet. They appear here and in the model picker once it does; no need to sign in again. What it said:",
+    " ",
+    {
+      "i": 1,
+      "v": "v"
+    }
+  ],
   "3e8762a005463ae3": [
     "Signed in as ",
     {
