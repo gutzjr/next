@@ -38,11 +38,6 @@ const fold = (text: string) =>
     .replace(/\p{Diacritic}/gu, "")
     .toLocaleLowerCase();
 
-/** The account the connected key is for. */
-export const currentTeamAccount = <A extends Pick<LibraosTeamAccount, "current">>(
-  accounts: ReadonlyArray<A> | null,
-): A | null => accounts?.find((account) => account.current) ?? null;
-
 /** Someone with more than their own account: the account button names the Team and the role. */
 export const hasTeams = (accounts: ReadonlyArray<LibraosTeamAccount> | null): boolean =>
   accounts !== null &&

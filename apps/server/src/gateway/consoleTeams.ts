@@ -52,7 +52,7 @@ const ok = (status: number) => status >= 200 && status < 300;
 const absent = (status: number) => status === 404 || status === 405 || status === 501;
 
 /** Console's refusal code: the contract's `code`, else an older answer's `error.type` or `error.code`. */
-export function teamRefusalCode(body: unknown): string | null {
+function teamRefusalCode(body: unknown): string | null {
   if (!isRecord(body)) return null;
   const error = isRecord(body.error) ? body.error : body;
   const code = typeof error.code === "string" ? error.code : error.type;
@@ -60,7 +60,7 @@ export function teamRefusalCode(body: unknown): string | null {
 }
 
 /** A refused call, carrying Console's code for the app to word and its own English line. */
-export function teamFailure(status: number, body: unknown, what: string): LibraosGatewayError {
+function teamFailure(status: number, body: unknown, what: string): LibraosGatewayError {
   const code = teamRefusalCode(body);
   const said = cloudSaid(body);
   return new LibraosGatewayError({
@@ -106,7 +106,7 @@ function parseAccount(value: unknown): LibraosTeamAccount | null {
   };
 }
 
-export function readAccountsAnswer(status: number, body: unknown): LibraosTeamAccounts | null {
+function readAccountsAnswer(status: number, body: unknown): LibraosTeamAccounts | null {
   if (!ok(status) || !Array.isArray(body)) return null;
   return { accounts: body.flatMap((entry) => parseAccount(entry) ?? []) };
 }
@@ -126,7 +126,7 @@ function parseSummaryRow(value: unknown): LibraosTeamSummaryRow | null {
   };
 }
 
-export function readSummaryAnswer(status: number, body: unknown): LibraosTeamsSummary | null {
+function readSummaryAnswer(status: number, body: unknown): LibraosTeamsSummary | null {
   if (!ok(status) || !isRecord(body) || !Array.isArray(body.rows)) return null;
   const rows = body.rows.flatMap((row) => parseSummaryRow(row) ?? []);
   const totals = isRecord(body.totals) ? body.totals : {};
@@ -189,7 +189,7 @@ function parseSeats(value: unknown): LibraosTeamSeats {
 export type TeamAnswer = { readonly team: LibraosTeam | null } | LibraosGatewayError;
 
 /** GET /v1/team: a Member's key is refused (owner_only), as the team's use is its owner's to see. */
-export function readTeamAnswer(status: number, body: unknown): TeamAnswer {
+function readTeamAnswer(status: number, body: unknown): TeamAnswer {
   if (ok(status)) {
     if (!isRecord(body)) return { team: null };
     const account = parseAccount(body.account);
@@ -230,7 +230,7 @@ function parseEffect(
   };
 }
 
-export function readInviteAnswer(
+function readInviteAnswer(
   status: number,
   body: unknown,
   input: LibraosTeamInviteInput,
@@ -263,10 +263,7 @@ export interface SwitchAnswer {
   readonly account: LibraosTeamAccount;
 }
 
-export function readSwitchAnswer(
-  status: number,
-  body: unknown,
-): SwitchAnswer | LibraosGatewayError {
+function readSwitchAnswer(status: number, body: unknown): SwitchAnswer | LibraosGatewayError {
   if (!ok(status)) return teamFailure(status, body, "switch teams");
   const answer = isRecord(body) ? body : {};
   const key = text(answer.key);
@@ -289,10 +286,7 @@ const httpsUrl = (value: unknown): string | null => {
   }
 };
 
-export function readNewTeamAnswer(
-  status: number,
-  body: unknown,
-): LibraosNewTeam | LibraosGatewayError {
+function readNewTeamAnswer(status: number, body: unknown): LibraosNewTeam | LibraosGatewayError {
   if (!ok(status)) return teamFailure(status, body, "open a team");
   const answer = isRecord(body) ? body : {};
   const accountId = text(answer.account_id);

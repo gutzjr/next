@@ -20,7 +20,7 @@ export function useLibraosNoModels(
 }
 
 /** The one line that says why, and what to use instead. */
-export function LibraosNoModelsLine({
+function LibraosNoModelsLine({
   kind,
   team,
 }: {

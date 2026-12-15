@@ -76,7 +76,7 @@ function refusalCode(result: AtomCommandResult<unknown, unknown>): string | null
 }
 
 /** A refused team call in the person's language; Console's own English for a code not known here. */
-export function useTeamRefusalText() {
+function useTeamRefusalText() {
   const gt = useGT();
   const m = useMessages();
   return (result: AtomCommandResult<unknown, unknown>): string => {
