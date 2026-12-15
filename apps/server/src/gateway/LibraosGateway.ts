@@ -29,6 +29,7 @@ import * as FileSystem from "effect/FileSystem";
 import * as Layer from "effect/Layer";
 import * as Option from "effect/Option";
 import * as Path from "effect/Path";
+import * as PubSub from "effect/PubSub";
 import * as Ref from "effect/Ref";
 import * as Signature from "effect/crypto/Signature";
 import * as Schema from "effect/Schema";
@@ -168,6 +169,8 @@ export class LibraosGateway extends Context.Service<
     readonly usePlanReset: (
       id: string,
     ) => Effect.Effect<LibraosPlanResetUseResult, LibraosGatewayError>;
+    /** Signals each time a connect replaces the stored key with a different one. */
+    readonly subscribeKeyChanges: Effect.Effect<PubSub.Subscription<void>, never, Scope.Scope>;
   }
 >()("t3/gateway/LibraosGateway") {}
 
@@ -246,6 +249,8 @@ export const make = Effect.fn("LibraosGateway.make")(function* () {
   const models = yield* Ref.make<ReadonlyArray<LibraosGatewayModel> | null>(null);
   const agentdSetup = yield* Ref.make<LibraosGatewayAgentdSetup | null>(null);
   const refusal = yield* Ref.make<string | null>(null);
+  const keyChanges = yield* PubSub.unbounded<void>();
+  yield* Effect.addFinalizer(() => PubSub.shutdown(keyChanges));
   const keyRevision = yield* Ref.make(0);
   const gatewayMcp = yield* Effect.serviceOption(GatewayMcpService);
   const probeMcp = (key: string) =>
@@ -535,9 +540,16 @@ export const make = Effect.fn("LibraosGateway.make")(function* () {
         const list = yield* listModels(key).pipe(
           Effect.catchTags({ KeyRefusedError: (error) => fail(error.message) }),
         );
+        // Unreadable counts as replaced: a rebuild costs a restart, a missed one a 401 per turn.
+        const replaced = yield* readKey.pipe(
+          Effect.map((previous) => Option.isSome(previous) && previous.value !== key),
+          Effect.orElseSucceed(() => true),
+        );
         yield* secrets
           .set(GATEWAY_KEY_SECRET, textEncoder.encode(key))
           .pipe(Effect.catch(storageFailure("store the LibraOS Gateway key")));
+        // Claude processes hold the key they launched with; the rest of connect may yet fail.
+        if (replaced) yield* PubSub.publish(keyChanges, undefined);
         yield* Ref.update(keyRevision, (n) => n + 1);
         yield* writeKeyFile(key);
         // Before the instance, so its first probe already reads the Gateway's models.
@@ -1161,6 +1173,7 @@ export const make = Effect.fn("LibraosGateway.make")(function* () {
     planResets,
     teamUsage,
     usePlanReset,
+    subscribeKeyChanges: PubSub.subscribe(keyChanges),
   });
 });
 
