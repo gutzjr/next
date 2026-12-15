@@ -24,6 +24,9 @@ const state = vi.hoisted(() => ({
   credits: { data: null as LibraosGatewayCredits | null, error: null, isSuccess: true },
   plans: { data: null as LibraosGatewayPlans | null, error: null, isSuccess: true },
   openPage: vi.fn((_url: string) => {}),
+  canChange: true,
+  disconnect: vi.fn(),
+  signInStart: vi.fn(),
 }));
 
 vi.mock("../../lib/libraosGatewayState", () => ({
@@ -31,6 +34,11 @@ vi.mock("../../lib/libraosGatewayState", () => ({
   useLibraosGateway: () => state.gateway,
   useLibraosCredits: () => state.credits,
   useLibraosPlans: () => state.plans,
+  useLibraosGatewayCommands: () => ({
+    canChange: state.canChange,
+    disconnect: state.disconnect,
+    signInStart: state.signInStart,
+  }),
 }));
 
 import { SidebarAccountChip } from "./SidebarAccountChip";
@@ -67,6 +75,12 @@ function signIn(
   state.credits = { data: credits, error: null, isSuccess: true };
   state.plans = { data: plans, error: null, isSuccess: true };
   state.openPage.mockClear();
+  state.canChange = true;
+  state.disconnect.mockReset().mockResolvedValue({ _tag: "Success", value: {} });
+  state.signInStart.mockReset().mockResolvedValue({
+    _tag: "Success",
+    value: { userCode: "ABCD-1234", verificationUriComplete: "https://console.example/device" },
+  });
 }
 
 function signOut() {
@@ -107,14 +121,13 @@ it("signed in as an owner, shows the email and plan, and its menu leads to the a
   const menu = page.getByRole("menu");
   await expect.element(menu.getByText("ada@example.com", { exact: true })).toBeVisible();
   await expect.element(menu.getByText("Ada's Lab · Owner", { exact: true })).toBeVisible();
-  expect(menu.getByText(/switch|disconnect|sign out/i).all()).toHaveLength(0);
 
   await page.getByRole("menuitem", { name: "Plans & billing" }).click();
   expect(state.openPage).toHaveBeenCalledExactlyOnceWith("https://console.libraos.com/plans");
 
   await trigger.click();
   await page.getByRole("menuitem", { name: "Account & credits" }).click();
-  expect(screen.router?.state.location.pathname).toBe("/settings/providers");
+  expect(screen.router?.state.location.pathname).toBe("/settings/account");
   expect(screen.router?.state.location.hash).toBe("libraos-credits");
 
   await trigger.click();
@@ -158,7 +171,7 @@ it("signed out, offers Sign in to LibraOS, which opens the account card", async 
   signOut();
   await using screen = await render(<Footer />);
   await chip("Sign in to LibraOS").click();
-  expect(screen.router?.state.location.pathname).toBe("/settings/providers");
+  expect(screen.router?.state.location.pathname).toBe("/settings/account");
   expect(screen.router?.state.location.hash).toBe("libraos-credits");
   expect(page.getByText(/@/).all()).toHaveLength(0);
 });
@@ -203,4 +216,23 @@ it("collapsed, shows only the avatar, with the email in its tooltip", async () =
   await expect
     .poll(() => document.querySelector('[data-slot="tooltip-popup"]')?.textContent)
     .toBe("ada@example.com");
+});
+
+it("signs out from the menu by removing the key here, with nothing to approve in a browser", async () => {
+  await page.viewport(1280, 800);
+  signIn({ email: "ada@example.com", workspace: "Ada's Lab" }, ownerCredits);
+  {
+    await using _screen = await render(<Footer />);
+    await chip("LibraOS account: ada@example.com").click();
+    await page.getByRole("menuitem", { name: "Sign out" }).click();
+    await expect.poll(() => state.disconnect.mock.calls.length).toBe(1);
+    expect(state.signInStart).not.toHaveBeenCalled();
+    expect(state.openPage).not.toHaveBeenCalled();
+  }
+  // Someone who can't change the account is offered no Sign out.
+  state.canChange = false;
+  await using _screen = await render(<Footer />);
+  await chip("LibraOS account: ada@example.com").click();
+  await expect.element(page.getByRole("menuitem", { name: "Settings" })).toBeVisible();
+  expect(page.getByRole("menuitem", { name: "Sign out" }).all()).toHaveLength(0);
 });
