@@ -139,6 +139,7 @@ describe("a cloud workspace as its own relay host", () => {
         const registered = yield* registerWorkspaceHost({
           consoleUrl: relay.url,
           accessToken: TEST_SIGN_IN_TOKEN,
+          refreshToken: TEST_REFRESH_TOKEN,
           name: "dev",
           identity,
         }).pipe(Effect.provide(outside));

@@ -225,11 +225,9 @@ export function workspaceNotReady(
 
 // Engine's own failure line for `workspace exec`, as it prints it without --json.
 const ENGINE_LINE = /^workspace exec: (.+)$/m;
-const said = (text: string) => text.trim().split("\n").at(-1)?.trim().slice(0, 300) ?? "";
 
 /**
- * A failed `workspace exec`: Engine's own refusal, or what the server's runner said inside. Each
- * says what to do next; the runner's own words are kept only where they help.
+ * Classify a failed `workspace exec` without echoing output that may contain credentials.
  */
 export function execFailureOf(
   name: string,
@@ -263,7 +261,7 @@ export function execFailureOf(
       );
     return fault(
       "unreachable",
-      `LibraOS Engine couldn’t reach workspace ${name}: ${engine.slice(0, 300)} Connect again in a minute; if it fails again, stop and wake the workspace.`,
+      `LibraOS Engine couldn’t reach workspace ${name}. Connect again in a minute; if it fails again, stop and wake the workspace.`,
     );
   }
   if (/has no t3 release source/.test(text))
@@ -276,25 +274,23 @@ export function execFailureOf(
       "failed",
       `Workspace ${name} couldn’t download the LibraOS Next server. Check that the workspace can reach the internet, then connect again.`,
     );
-  const detail = said(output.stderr);
-  const suffix = detail === "" ? "" : ` It said: ${detail}`;
   if (stage === "stop")
     return fault(
       "failed",
-      `The LibraOS Next server in workspace ${name} may still be running. Disconnect again to stop it.${suffix}`,
+      `The LibraOS Next server in workspace ${name} may still be running. Disconnect again to stop it.`,
     );
   if (stage === "relay")
     return fault(
       "failed",
-      `The LibraOS Next server in workspace ${name} couldn’t turn on remote access. Connect again.${suffix}`,
+      `The LibraOS Next server in workspace ${name} couldn’t turn on remote access. Connect again.`,
     );
   if (stage === "pairing")
     return fault(
       "failed",
-      `The LibraOS Next server in workspace ${name} didn’t give a pairing code. Connect again.${suffix}`,
+      `The LibraOS Next server in workspace ${name} didn’t give a pairing code. Connect again.`,
     );
   return fault(
     "failed",
-    `The LibraOS Next server in workspace ${name} didn’t start. Connect again; if it fails again, read ~/.t3/ssh-launch/${workspaceStateKey(name)}/server.log in the workspace’s Terminal.${suffix}`,
+    `The LibraOS Next server in workspace ${name} didn’t start. Connect again; if it fails again, read ~/.t3/ssh-launch/${workspaceStateKey(name)}/server.log in the workspace’s Terminal.`,
   );
 }

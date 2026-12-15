@@ -46,7 +46,7 @@ export function parseDeviceCode(
 }
 
 export type TokenAnswer =
-  | { readonly _tag: "Token"; readonly token: string; readonly account: LibraosGatewayAccount }
+  | { readonly _tag: "Token"; readonly token: string; readonly account: DeviceAccount }
   | { readonly _tag: "Pending" }
   | { readonly _tag: "SlowDown" }
   | {
@@ -60,10 +60,15 @@ export function readTokenAnswer(status: number, body: unknown): TokenAnswer {
   if (status >= 200 && status < 300 && isRecord(body)) {
     const token = text(body.access_token);
     if (token) {
+      const tenantId = text(body.tenant_id);
       return {
         _tag: "Token",
         token,
-        account: { email: text(body.email), workspace: text(body.workspace) },
+        account: {
+          email: text(body.email),
+          workspace: text(body.workspace),
+          ...(tenantId === "" ? {} : { tenantId }),
+        },
       };
     }
   }
@@ -137,7 +142,11 @@ export function gatewayKeyName(hostname: string): string {
 /** The secret a sign-in keeps its account in; `lnext remote-control status` reads it too. */
 export const ACCOUNT_SECRET_NAME = "libraos-gateway-account";
 
-export interface StoredAccount extends LibraosGatewayAccount {
+export interface DeviceAccount extends LibraosGatewayAccount {
+  readonly tenantId?: string;
+}
+
+export interface StoredAccount extends DeviceAccount {
   readonly keyId: string;
 }
 
@@ -146,6 +155,7 @@ export function serializeStoredAccount(account: StoredAccount): string {
     keyId: account.keyId,
     email: account.email,
     workspace: account.workspace,
+    tenantId: account.tenantId,
   });
 }
 
@@ -153,7 +163,13 @@ export function parseStoredAccount(raw: string): StoredAccount | null {
   try {
     const value: unknown = JSON.parse(raw);
     if (!isRecord(value) || !text(value.keyId)) return null;
-    return { keyId: text(value.keyId), email: text(value.email), workspace: text(value.workspace) };
+    const tenantId = text(value.tenantId);
+    return {
+      keyId: text(value.keyId),
+      email: text(value.email),
+      workspace: text(value.workspace),
+      ...(tenantId === "" ? {} : { tenantId }),
+    };
   } catch {
     return null;
   }

@@ -1408,9 +1408,8 @@ export const AgentdWorkspacePorts = Schema.Union([
 export type AgentdWorkspacePorts = typeof AgentdWorkspacePorts.Type;
 
 /**
- * A running workspace as a machine: `connect` starts the LibraOS Next server inside through
- * `workspace exec` and forwards its port to the Engine computer's loopback; `disconnect` ends the
- * forward and stops that server; `status` only reads whether the forward is held.
+ * A running workspace as a machine: `connect` pairs through the workspace's relay,
+ * `disconnect` revokes its relay host and stops the server, and `status` reads its registration.
  */
 export const AgentdWorkspaceMachineInput = Schema.Struct({
   name: AgentdWorkspaceName,
@@ -1446,6 +1445,7 @@ export const AgentdWorkspaceMachine = Schema.Union([
     kind: Schema.Literal("status"),
     name: AgentdWorkspaceName,
     environmentId: Schema.NullOr(Schema.String),
+    relayHostId: Schema.optionalKey(Schema.String),
     disconnecting: Schema.optionalKey(Schema.Literals(["retrying", "stuck"])),
   }),
   /** Stopped inside; LibraOS hasn't confirmed the host's removal yet, and this computer retries. */
@@ -1453,12 +1453,14 @@ export const AgentdWorkspaceMachine = Schema.Union([
     kind: Schema.Literal("disconnecting"),
     name: AgentdWorkspaceName,
     environmentId: Schema.String,
+    relayHostId: Schema.optionalKey(Schema.String),
   }),
-  /** `environmentId`: the saved environment to remove, when one was registered. */
+  /** The confirmed workspace relay route the client may remove. */
   Schema.Struct({
     kind: Schema.Literal("disconnected"),
     name: AgentdWorkspaceName,
     environmentId: Schema.NullOr(Schema.String),
+    relayHostId: Schema.optionalKey(Schema.String),
   }),
   Schema.Struct({ kind: Schema.Literal("error"), error: AgentdWorkspaceError }),
 ]);

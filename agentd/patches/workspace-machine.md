@@ -1,16 +1,21 @@
 # A running cloud workspace as a machine
 
 - `packages/contracts/src/rpc.ts`: declare `agentd.workspaceMachine`.
+- `packages/contracts/src/agentd.ts`: include the revoked relay host ID so Disconnect removes only its saved route.
 - `packages/contracts/src/clientRpcPermissions.ts`: it needs the maintain scope, like the workspace's other actions: it installs and starts a server inside and signs it in.
 - `packages/ssh/src/tunnel.ts`: export the stop script builder, so a workspace stops its server as an SSH host does.
-- `apps/server/src/ws.ts`: route the method to the workspace sessions service.
+- `apps/server/src/ws.ts`: route the method to the workspace sessions service and identify the local desktop session that started the sign-in.
+- `packages/client-runtime/src/connection/onboarding.ts`: check the expected environment ID and its saved address together for workspace pairing.
+- `packages/client-runtime/src/connection/onboarding.test.ts`: cover pairing that reports a saved ID from a different address.
 - `apps/server/src/server.ts`: give the workspace sessions service the secret store, which keeps each workspace's sign-in.
 - `apps/server/src/observability/RpcInstrumentation.ts`: count the method under `agentd`.
 - `apps/server/vite.config.ts`: the server build carries the release source and the archive hashes, as the desktop build does since #500.
 - `apps/web/src/i18n/translations/*.json`: the button's, the sign-in's and Disconnecting's copy.
 - `apps/server/src/cloud/environmentKeys.ts`: a way to forget the signing key pair, for a copied workspace's new identity.
 - `packages/contracts/src/libraosGateway.ts`: the gateway error names a 409 `too_many_computers` or `environment_in_use` from turning on remote access, so Settings → Phone says why and links to My computers.
-- `apps/server/src/gateway/LibraosGateway.ts`: carry that reason from the relay registration's error.
+- `apps/server/src/gateway/LibraosGateway.ts`: carry the relay refusal and preserve the Console's tenant ID on desktop sign-in.
+- `apps/server/src/gateway/LibraosGateway.test.ts`: verify that sign-in stores the tenant ID without returning it or storing the bearer.
+- `apps/server/src/gateway/deviceSignIn.ts`: read and save the Console's tenant ID for workspace account matching.
 
 The action is on a running workspace's row on the Machines page (and wherever else the workspace card's actions show). A workspace's sshd forces `workspace _launch` and allows no forwarding, so the SSH host path cannot reach it. Connect as machine runs, through LibraOS Engine on this computer, the SSH host's own launch script with `workspace exec NAME -- sh …` (the script on stdin): it installs this app version's server archive inside, checked against the build's pin, and starts or reuses the server on the workspace's loopback. The server uses the workspace's own `libraos-engine` as `AGENTD_BIN` when it has one, so tasks started there reach the workspace's own ledger. A workspace that cannot download the archive is told to; the app does not send it over `workspace exec`.
 
@@ -21,11 +26,11 @@ The client pairs with a link at the host's relay address (`relay workspace pair`
 Guards around the registration, since a workspace's output and the Console's answers are not trusted.
 
 - Identity. Before registering, the app reads the account's computers (`GET /v1/environments`) with the new sign-in. A workspace whose environment id is listed, or is this computer's own id, or whose host key is this computer's, runs `relay workspace renew` inside (stopped first): a new environment id, signing key and host key, and no relay state, then starts again. The Console replaces a host by environment id too, so a copied `~/.t3` would otherwise revoke this computer's host and its paired devices. The same workspace reconnecting is matched by the host id this computer registered, and keeps its id. An unreadable list registers nothing. A Console with libraos/cloud#858 answers 409 `environment_in_use` for another member's computer; the workspace is renewed once and tried again, then the app stops and names that computer.
-- Account. Connect needs this app signed in to LibraOS, and the browser must approve with that account; otherwise the new sign-in is signed out and nothing is registered.
+- Account. Connect checks both the verified email and the Console tenant ID against the desktop sign-in that started approval. A desktop sign-in stored without a tenant ID needs to sign in again once.
 - Plan limit. A 409 `too_many_computers` is its own error code with a link to My computers, and the new sign-in is signed out. Limits are not hardcoded, so it is not predicted before the browser opens: the account list doesn't carry them.
-- Revocation. The record (refresh token, access token and its expiry) is written before registering, and kept through any unclear answer, which revokes through it. Disconnect signs out with the kept access token (Console revokes the refresh token even when the sign-out failed, so a trade after one would fail), and counts the host gone only once the token is refused or the computer is off the account's list. Until then it answers `disconnecting` and retries in the background with a capped backoff, honouring a 503's Retry-After, and resumes after a restart from an index of records in the secret store. Once the access token expires with the host still listed, it stops, keeps the record and points to My computers. Connect and Disconnect run one at a time per workspace. An unreadable store is an error, never "nothing to revoke".
+- Revocation. The record is indexed and marked for cleanup before registration and stays that way until adoption succeeds. Disconnect tries the saved access token, and can trade the refresh token if it expires during retries. A successful sign-out is checked against the account's list. An expired or refused bearer cannot confirm removal; if recovery fails, the record stays and the app points to My computers. Cleanup resumes after a restart. Connect and Disconnect run one at a time per workspace, including the commands inside.
 - Credentials in answers. Console's and the workspace's own text never reaches an answer at those boundaries: every message is fixed. The one exception is the pairing link answered to the desktop app that asked: it holds a one-time pairing code and a relay device token, which onboarding redeems at once; it is never logged.
-- Pairing link. It must name the registered host id, the workspace's Noise key and the Console's relay; the client adds only the environment id the server named and Disconnect removes that one.
+- Pairing link. Only the desktop session that started sign-in can finish it. The link uses the registered host ID, the workspace's Noise key and the Console's exact relay base. Onboarding checks the reported environment ID and its saved address. Disconnect removes the confirmed relay route by host ID and preserves other routes.
 - Verification page and host token. The sign-in page must be on the configured Console; the host token must be in Console's `lrh_` format and not the sign-in's own token.
 
 What only the Console can close: a host-bound, revocation-only credential instead of a full device sign-in kept here; a sign-out that is confirmed or retryable in one answer (libraos/cloud#858's 503); refusing an environment id owned by another sign-in instead of replacing it (#858's 409); and the plan limit readable before sign-in.

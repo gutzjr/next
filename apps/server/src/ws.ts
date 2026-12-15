@@ -4888,7 +4888,10 @@ export const layerWsRpc = (
             .pipe(Effect.provideService(TerminalManager.TerminalManager, terminalManager)),
         [WS_METHODS.agentdWorkspacePorts]: (input) => workspaceSessions.ports(input),
         [WS_METHODS.agentdWorkspaceMachine]: (input) =>
-          workspaceSessions.machine(input, currentSession.subject === "desktop-bootstrap"),
+          workspaceSessions.machine(
+            input,
+            currentSession.subject === "desktop-bootstrap" ? currentSession.sessionId : null,
+          ),
         [WS_METHODS.agentdCloudReview]: (input) =>
           agentd.cloudReview(input, currentSession.scopes.includes(AuthFilesystemReadScope)),
         [WS_METHODS.agentdCloudConfigure]: (input) => agentd.cloudConfigure(input),

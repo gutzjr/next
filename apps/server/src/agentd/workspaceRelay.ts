@@ -4,6 +4,7 @@ import * as Duration from "effect/Duration";
 import * as Effect from "effect/Effect";
 import * as Option from "effect/Option";
 import * as Schema from "effect/Schema";
+import * as Semaphore from "effect/Semaphore";
 import { FetchHttpClient, HttpClient, HttpClientRequest } from "effect/http";
 
 import * as ServerSecretStore from "../auth/ServerSecretStore.ts";
@@ -32,17 +33,18 @@ const fail = (message: string) => Effect.fail(new WorkspaceRelayError({ message 
 /**
  * What this computer keeps for a workspace's sign-in, in its own secret store, from before the
  * registration until LibraOS confirms the host is gone. `hostId` is empty until registered.
- * `revoke`: Disconnect asked for it (`pending`), or the token ran out first (`stuck`).
+ * `pending` covers incomplete registration and disconnect. `stuck` needs manual cleanup.
  */
 export const WorkspaceHostRecord = Schema.Struct({
   consoleUrl: Schema.String,
+  accountEmail: Schema.optionalKey(Schema.String),
+  tenantId: Schema.optionalKey(Schema.String),
   hostId: Schema.String,
+  hostKey: Schema.optionalKey(Schema.String),
   environmentId: Schema.String,
   refreshToken: Schema.String,
   accessToken: Schema.String,
   accessExpiresAt: Schema.Number,
-  /** A sign-out was sent: the Console revokes the refresh token then, whatever else failed. */
-  signOutSent: Schema.Boolean,
   revoke: Schema.Literals(["none", "pending", "stuck"]),
 });
 export type WorkspaceHostRecord = typeof WorkspaceHostRecord.Type;
@@ -69,13 +71,19 @@ const INDEX_NAME = "libraos-workspace-hosts";
 const WorkspaceIndex = Schema.fromJsonString(Schema.Array(Schema.String));
 const decodeIndex = Schema.decodeUnknownOption(WorkspaceIndex);
 const encodeIndex = Schema.encodeSync(WorkspaceIndex);
+const indexLock = Semaphore.makeUnsafe(1);
+const indexError = new WorkspaceRelayError({
+  message: "Could not keep the list of workspace sign-ins on this computer.",
+});
 
-/** The names of the workspaces that have a record; empty when the index can't be read. */
+/** The names of the workspaces that have a record. */
 export const workspaceHostNames = Effect.fn("WorkspaceRelay.names")(function* () {
   const secrets = yield* ServerSecretStore.ServerSecretStore;
-  const raw = yield* secrets.get(INDEX_NAME).pipe(Effect.orElseSucceed(() => Option.none()));
+  const raw = yield* secrets.get(INDEX_NAME).pipe(Effect.mapError(() => indexError));
   if (Option.isNone(raw)) return [] as ReadonlyArray<string>;
-  return Option.getOrElse(decodeIndex(new TextDecoder().decode(raw.value)), () => []);
+  const decoded = decodeIndex(new TextDecoder().decode(raw.value));
+  if (Option.isNone(decoded)) return yield* indexError;
+  return decoded.value;
 });
 
 const setIndex = Effect.fn("WorkspaceRelay.setIndex")(function* (
@@ -85,8 +93,10 @@ const setIndex = Effect.fn("WorkspaceRelay.setIndex")(function* (
   const before = yield* workspaceHostNames();
   const after = change(before);
   if (after.length === before.length && after.every((name, i) => name === before[i])) return;
-  yield* secrets.set(INDEX_NAME, new TextEncoder().encode(encodeIndex(after))).pipe(Effect.ignore);
-});
+  yield* secrets
+    .set(INDEX_NAME, new TextEncoder().encode(encodeIndex(after)))
+    .pipe(Effect.mapError(() => indexError));
+}, indexLock.withPermit);
 
 export const writeWorkspaceHost = Effect.fn("WorkspaceRelay.write")(function* (
   name: string,
@@ -106,8 +116,14 @@ export const writeWorkspaceHost = Effect.fn("WorkspaceRelay.write")(function* (
 
 export const removeWorkspaceHost = Effect.fn("WorkspaceRelay.remove")(function* (name: string) {
   const secrets = yield* ServerSecretStore.ServerSecretStore;
-  yield* secrets.remove(recordName(name)).pipe(Effect.ignore);
-  yield* setIndex((names) => names.filter((entry) => entry !== name));
+  yield* secrets
+    .remove(recordName(name))
+    .pipe(
+      Effect.mapError(
+        () => new WorkspaceRelayError({ message: "Could not remove the workspace's sign-in." }),
+      ),
+    );
+  yield* setIndex((names) => names.filter((entry) => entry !== name)).pipe(Effect.ignore);
 });
 
 type Answer = { readonly status: number; readonly body: unknown; readonly retryAfter: number };
@@ -120,8 +136,7 @@ const consoleCall = Effect.fn("WorkspaceRelay.consoleCall")(function* (
   return yield* http.execute(request).pipe(
     // A bearer must not follow a redirect elsewhere.
     Effect.provideService(FetchHttpClient.RequestInit, { redirect: "error" }),
-    Effect.provideService(HttpClient.TracerPropagationEnabled, false),
-    Effect.timeout(CONSOLE_TIMEOUT),
+    Effect.provideService(HttpClient.TracerDisabledWhen, () => true),
     Effect.flatMap((response) =>
       response.json.pipe(
         Effect.orElseSucceed((): unknown => undefined),
@@ -132,6 +147,7 @@ const consoleCall = Effect.fn("WorkspaceRelay.consoleCall")(function* (
         })),
       ),
     ),
+    Effect.timeout(CONSOLE_TIMEOUT),
     Effect.orElseSucceed(() => null),
   );
 });
@@ -166,11 +182,20 @@ export const startWorkspaceSignIn = Effect.fn("WorkspaceRelay.startSignIn")(func
       ? parseDeviceCode(answer.body, consoleUrl)
       : null;
   // The page the app opens for the approval is the Console's own, never one an answer names.
-  const consoleOrigin = new URL(consoleUrl).origin;
+  const verificationPage = new URL("/device", consoleUrl);
+  const isVerificationPage = (value: string) => {
+    const url = new URL(value);
+    return (
+      url.origin === verificationPage.origin &&
+      url.pathname === verificationPage.pathname &&
+      url.username === "" &&
+      url.password === ""
+    );
+  };
   if (
     code === null ||
-    new URL(code.verificationUri).origin !== consoleOrigin ||
-    new URL(code.verificationUriComplete).origin !== consoleOrigin
+    !isVerificationPage(code.verificationUri) ||
+    !isVerificationPage(code.verificationUriComplete)
   )
     return yield* fail("LibraOS didn't start a sign-in for the workspace. Connect again.");
   return { code, expiresAt: (yield* Clock.currentTimeMillis) + code.expiresInSeconds * 1000 };
@@ -181,6 +206,7 @@ export interface WorkspaceSignIn {
   readonly refreshToken: string;
   readonly accessExpiresAt: number;
   readonly email: string;
+  readonly tenantId: string;
 }
 
 /** Waits for the approval. Its failures are fixed texts: none quotes LibraOS's answer. */
@@ -211,6 +237,7 @@ export const awaitWorkspaceSignIn = Effect.fn("WorkspaceRelay.awaitSignIn")(func
           refreshToken: refreshOf(answer.body),
           accessExpiresAt: expiresAtOf(answer.body, now),
           email: read.account.email,
+          tenantId: read.account.tenantId ?? "",
         } satisfies WorkspaceSignIn;
       case "Pending":
         continue;
@@ -259,13 +286,13 @@ export const accountComputers = Effect.fn("WorkspaceRelay.accountComputers")(fun
   if (answer.status === 401) return "signed-out" as const;
   const environments = isRecord(answer.body) ? answer.body.environments : undefined;
   if (answer.status < 200 || answer.status >= 300 || !Array.isArray(environments)) return null;
-  return new Map(
-    environments.flatMap((entry: unknown) =>
-      isRecord(entry) && typeof entry.environmentId === "string"
-        ? [[entry.environmentId, typeof entry.label === "string" ? entry.label : ""] as const]
-        : [],
-    ),
-  );
+  const ids = new Set<string>();
+  for (const entry of environments as ReadonlyArray<unknown>) {
+    if (!isRecord(entry) || typeof entry.environmentId !== "string" || entry.environmentId === "")
+      return null;
+    ids.add(entry.environmentId);
+  }
+  return ids;
 });
 
 // The Console's host tokens carry this prefix (relayhosts.HostTokenPrefix); anything else, such as
@@ -273,21 +300,12 @@ export const accountComputers = Effect.fn("WorkspaceRelay.accountComputers")(fun
 const HOST_TOKEN = /^lrh_[A-Za-z0-9_-]{16,256}$/;
 const HOST_ID = /^[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?$/;
 
-/** A name LibraOS gives a computer, fit to quote in one line. */
-const computerName = (value: unknown) =>
-  typeof value === "string"
-    ? value
-        .replace(/[\u0000-\u001f\u007f]/g, "")
-        .trim()
-        .slice(0, 80)
-    : "";
-
 export type Registration =
   | { readonly kind: "registered"; readonly hostId: string; readonly hostToken: string }
   /** Another sign-in's computer has this environment id (Console's 409 environment_in_use). */
-  | { readonly kind: "in_use"; readonly computer: string }
+  | { readonly kind: "in_use" }
   /** The plan's computers are used up (409 too_many_computers). */
-  | { readonly kind: "too_many"; readonly planNeeded: string }
+  | { readonly kind: "too_many" }
   /** The account's plan has no remote access (403 relay_not_allowed). */
   | { readonly kind: "not_allowed" }
   /** The sign-in no longer stands (401): it registered nothing. */
@@ -301,6 +319,7 @@ export type Registration =
 export const registerWorkspaceHost = Effect.fn("WorkspaceRelay.register")(function* (input: {
   readonly consoleUrl: string;
   readonly accessToken: string;
+  readonly refreshToken: string;
   readonly name: string;
   readonly identity: {
     readonly hostKey: string;
@@ -324,12 +343,9 @@ export const registerWorkspaceHost = Effect.fn("WorkspaceRelay.register")(functi
   const code = relayErrorCode(answer.body);
   const body = isRecord(answer.body) ? answer.body : {};
   if (answer.status === 409 && code === "environment_in_use")
-    return {
-      kind: "in_use",
-      computer: computerName(isRecord(body.computer) ? body.computer.name : undefined),
-    } satisfies Registration;
+    return { kind: "in_use" } satisfies Registration;
   if (answer.status === 409 && code === "too_many_computers")
-    return { kind: "too_many", planNeeded: computerName(body.plan_needed) } satisfies Registration;
+    return { kind: "too_many" } satisfies Registration;
   if (answer.status === 403 && code === "relay_not_allowed")
     return { kind: "not_allowed" } satisfies Registration;
   if (answer.status === 401) return { kind: "signed_out" } satisfies Registration;
@@ -341,6 +357,7 @@ export const registerWorkspaceHost = Effect.fn("WorkspaceRelay.register")(functi
     typeof hostToken !== "string" ||
     !HOST_TOKEN.test(hostToken) ||
     hostToken === input.accessToken ||
+    hostToken === input.refreshToken ||
     !HOST_ID.test(hostId)
   )
     return { kind: "unclear" } satisfies Registration;
@@ -348,16 +365,15 @@ export const registerWorkspaceHost = Effect.fn("WorkspaceRelay.register")(functi
 });
 
 /** A token for the record's sign-in: the kept one while it lasts, else a refresh trade. */
-export const recordToken = Effect.fn("WorkspaceRelay.recordToken")(function* (
+const recordToken = Effect.fn("WorkspaceRelay.recordToken")(function* (
   name: string,
   record: WorkspaceHostRecord,
 ) {
   const now = yield* Clock.currentTimeMillis;
-  // A minute's margin, so a call doesn't start with a token about to be refused.
-  if (record.accessToken !== "" && record.accessExpiresAt - 60_000 > now)
+  if (record.accessToken !== "" && record.accessExpiresAt > now)
     return { token: record.accessToken, record };
-  // After a sign-out the refresh token is revoked; a new one never comes.
-  if (record.signOutSent || record.refreshToken === "") return "expired" as const;
+  // A failed sign-out can leave the refresh token usable on newer Consoles.
+  if (record.refreshToken === "") return "expired" as const;
   const traded = yield* consoleCall(
     form(record.consoleUrl, "/v1/device/token", {
       grant_type: "refresh_token",
@@ -365,7 +381,8 @@ export const recordToken = Effect.fn("WorkspaceRelay.recordToken")(function* (
       client_id: LIBRAOS_DEVICE_CLIENT_ID,
     }),
   );
-  if (traded === null || traded.status >= 500) return "unreachable" as const;
+  if (traded === null || traded.status === 429 || traded.status >= 500)
+    return "unreachable" as const;
   const read = readTokenAnswer(traded.status, traded.body);
   if (read._tag !== "Token") return "expired" as const;
   // Each trade uses the refresh token up; keep the next one before anything else can fail.
@@ -384,7 +401,7 @@ export type RevokeAttempt =
   /** Try again, not before `afterSeconds` when LibraOS named a time. */
   | { readonly kind: "retry"; readonly afterSeconds: number }
   /** The sign-in's token ran out with the host maybe still listed: only My computers can now. */
-  | { readonly kind: "stuck" };
+  | { readonly kind: "stuck"; readonly record: WorkspaceHostRecord };
 
 /**
  * One try at signing the workspace's sign-in out, which revokes its host and the devices paired
@@ -397,18 +414,22 @@ export const revokeAttempt = Effect.fn("WorkspaceRelay.revokeAttempt")(function*
 ) {
   const token = yield* recordToken(name, record);
   if (token === "unreachable") return { kind: "retry", afterSeconds: 0 } satisfies RevokeAttempt;
-  if (token === "expired") return { kind: "stuck" } satisfies RevokeAttempt;
-  if (!token.record.signOutSent)
-    yield* writeWorkspaceHost(name, { ...token.record, signOutSent: true });
+  if (token === "expired") return { kind: "stuck", record } satisfies RevokeAttempt;
   const out = yield* signOutWorkspaceSignIn(record.consoleUrl, token.token);
-  // 401: the sign-in was already out (signed out on My computers or Devices); confirmed below.
-  if (out === null || (out.status !== 204 && out.status !== 401))
+  // A refused bearer cannot ask Console to clean up anything it left.
+  if (out?.status === 401) return { kind: "stuck", record: token.record } satisfies RevokeAttempt;
+  if (out?.status !== 204)
     return {
       kind: "retry",
       afterSeconds: out?.status === 503 ? out.retryAfter : 0,
     } satisfies RevokeAttempt;
   const after = yield* accountComputers(record.consoleUrl, token.token);
-  if (after === "signed-out") return { kind: "revoked" } satisfies RevokeAttempt;
+  if (after === "signed-out") {
+    const now = yield* Clock.currentTimeMillis;
+    return now < token.record.accessExpiresAt
+      ? ({ kind: "revoked" } satisfies RevokeAttempt)
+      : ({ kind: "retry", afterSeconds: 0 } satisfies RevokeAttempt);
+  }
   if (after !== null && !after.has(record.environmentId))
     return { kind: "revoked" } satisfies RevokeAttempt;
   return { kind: "retry", afterSeconds: 0 } satisfies RevokeAttempt;

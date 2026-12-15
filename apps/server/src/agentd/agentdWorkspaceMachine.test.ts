@@ -71,16 +71,16 @@ describe("execFailureOf", () => {
     expect(unreachable.message).toContain("stop and wake the workspace");
   });
 
-  it("keeps the runner's last line after its own advice", () => {
+  it("keeps workspace output out of errors", () => {
     expect(
       execFailureOf("dev", "launch", failed("Remote LibraOS Next server did not become ready.")),
     ).toEqual({
       code: "failed",
       message:
-        "The LibraOS Next server in workspace dev didn’t start. Connect again; if it fails again, read ~/.t3/ssh-launch/libraos-workspace-dev/server.log in the workspace’s Terminal. It said: Remote LibraOS Next server did not become ready.",
+        "The LibraOS Next server in workspace dev didn’t start. Connect again; if it fails again, read ~/.t3/ssh-launch/libraos-workspace-dev/server.log in the workspace’s Terminal.",
     });
-    expect(execFailureOf("dev", "stop", failed("")).message).toBe(
-      "The LibraOS Next server in workspace dev may still be running. Disconnect again to stop it.",
-    );
+    const stop = execFailureOf("dev", "stop", failed("workspace exec: remote diagnostic"));
+    expect(stop.code).toBe("unreachable");
+    expect(stop.message).not.toContain("remote diagnostic");
   });
 });

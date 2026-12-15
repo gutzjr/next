@@ -9,6 +9,7 @@ import type {
   AgentdWorkspaceSession,
   AgentdWorkspaceSessionInput,
 } from "@t3tools/contracts";
+import { PAIRING_CODE_ALPHABET, PAIRING_CODE_LENGTH } from "@t3tools/contracts";
 import * as HostProcess from "@t3tools/shared/HostProcess";
 import type { RemoteT3RunnerOptions } from "@t3tools/ssh/tunnel";
 import { resolveSpawnCommand } from "@t3tools/shared/shell";
@@ -63,13 +64,16 @@ import {
   workspaceNotReady,
   workspaceServerRelease,
 } from "./agentdWorkspaceMachine.ts";
-import { readRelayRouteFromUrl, relayHostLabelOfUrl } from "@t3tools/relay-session/route";
+import {
+  readRelayRouteFromUrl,
+  relayBaseUrl,
+  setRelayRouteOnUrl,
+} from "@t3tools/relay-session/route";
 import { readHostPublicKey } from "./relay/relayStore.ts";
 import {
   accountComputers,
   awaitWorkspaceSignIn,
   readWorkspaceHost,
-  recordToken,
   type Registration,
   registerWorkspaceHost,
   removeWorkspaceHost,
@@ -169,6 +173,9 @@ const dashKey = (name: string) => `dash:${name}`;
 const forwardKey = (name: string, port: number) => `forward:${name}:${port}`;
 
 const FORWARD_FAILED = "LibraOS Engine didn’t start forwarding the port.";
+const WORKSPACE_PAIRING_CODE = new RegExp(`^[${PAIRING_CODE_ALPHABET}]{${PAIRING_CODE_LENGTH}}$`);
+// Console's relay device grant, separate from the workspace's lrh_ host token.
+const RELAY_DEVICE_TOKEN = /^lrd_[A-Za-z0-9_-]{43}$/;
 const FORWARD_NOT_STARTED: AgentdWorkspacePorts = {
   kind: "error",
   error: { code: "failed", message: FORWARD_FAILED },
@@ -239,12 +246,12 @@ export class AgentdWorkspaceSessions extends Context.Service<
     ) => Effect.Effect<AgentdWorkspacePorts, AgentdError>;
     /**
      * The workspace as a machine: the server inside, made its own LibraOS relay host with a sign-in
-     * of its own, so every device of the account reaches it with this computer closed. `local`: the
-     * client is the desktop app on this computer, which signs the workspace in.
+     * of its own, so every device of the account reaches it with this computer closed.
+     * Only the local desktop session can start and finish its sign-in.
      */
     readonly machine: (
       input: AgentdWorkspaceMachineInput,
-      local: boolean,
+      localSessionId: string | null,
     ) => Effect.Effect<AgentdWorkspaceMachine>;
   }
 >()("t3/agentd/AgentdWorkspaceSessions") {}
@@ -266,7 +273,14 @@ const make = Effect.fn("AgentdWorkspaceSessions.make")(function* (given?: Remote
   // A workspace's sign-in waiting for approval, by name, with the identity it registers.
   const signIns = new Map<
     string,
-    { readonly code: DeviceCode; readonly expiresAt: number; readonly identity: InsideIdentity }
+    {
+      readonly code: DeviceCode;
+      readonly expiresAt: number;
+      readonly identity: InsideIdentity;
+      readonly accountEmail: string;
+      readonly tenantId: string;
+      readonly sessionId: string;
+    }
   >();
   const secrets = yield* ServerSecretStore.ServerSecretStore;
   const http = yield* HttpClient.HttpClient;
@@ -473,28 +487,33 @@ const make = Effect.fn("AgentdWorkspaceSessions.make")(function* (given?: Remote
     if (paired === null) return machineError(engineMissing());
     const pairingUrl = pairingUrlOf(paired);
     // The output carries a one-time pairing code and a relay device token: never quoted.
-    if (pairingUrl === null)
-      return machineError(execFailureOf(name, "pairing", { ...paired, stdout: "", stderr: "" }));
+    if (pairingUrl === null) return machineError(execFailureOf(name, "pairing", paired));
     // The link must lead to the host this computer registered, through the Console's relay, and
     // nowhere else the workspace might name.
     const route = readRelayRouteFromUrl(pairingUrl);
+    const url = new URL(pairingUrl);
+    const credential = new URLSearchParams(url.hash.slice(1)).get("token")?.trim();
     if (
       route === null ||
-      route.hostId.toLowerCase() !== host.hostId.toLowerCase() ||
+      !credential ||
+      !WORKSPACE_PAIRING_CODE.test(credential) ||
+      !RELAY_DEVICE_TOKEN.test(route.deviceToken) ||
+      route.hostId !== host.hostId ||
       route.hostKey !== host.hostKey ||
-      relayHostLabelOfUrl(pairingUrl) !== host.hostId.toLowerCase() ||
-      new URL(route.relayUrl).origin !== new URL(host.consoleUrl).origin
+      new URL(route.relayUrl).href !== new URL(host.consoleUrl).href ||
+      url.href !== `${new URL("pair", relayBaseUrl(route)).href}${url.hash}`
     )
       return machineError({
         code: "failed",
         message: `The LibraOS Next server in workspace ${name} gave a pairing link for another computer, so it wasn’t used. Disconnect, then connect again.`,
       });
-    // Answered only to the desktop app that connects: it redeems the code at once and keeps
-    // nothing else of it. Never logged.
+    // Rebuild the link from the verified route and its two credentials. Onboarding also
+    // accepts hosted pairing links, whose query can name a different backend.
+    url.hash = new URLSearchParams({ token: credential }).toString();
     return {
       kind: "connected",
       name,
-      pairingUrl,
+      pairingUrl: setRelayRouteOnUrl(url.href, route),
       environmentId: host.environmentId,
     } satisfies AgentdWorkspaceMachine;
   });
@@ -503,19 +522,22 @@ const make = Effect.fn("AgentdWorkspaceSessions.make")(function* (given?: Remote
     machineError({ code: "failed", message: error.message });
 
   /** The LibraOS account this computer is signed in to; null when it isn't, or can't be read. */
-  const signedInEmail = Effect.suspend(() => secrets.get(ACCOUNT_SECRET_NAME)).pipe(
-    Effect.map((raw) =>
-      Option.isNone(raw)
+  const signedInAccount = Effect.suspend(() => secrets.get(ACCOUNT_SECRET_NAME)).pipe(
+    Effect.map((raw) => {
+      const account = Option.isNone(raw)
         ? null
-        : parseStoredAccount(new TextDecoder().decode(raw.value))?.email || null,
-    ),
+        : parseStoredAccount(new TextDecoder().decode(raw.value));
+      return !account?.tenantId || account.email === ""
+        ? null
+        : { email: account.email, tenantId: account.tenantId };
+    }),
     Effect.orElseSucceed(() => null),
   );
 
   const notSignedIn = machineError({
     code: "sign_in_needed",
     message:
-      "Sign in to LibraOS in this app first: the workspace joins the account this computer is signed in to.",
+      "Sign in to LibraOS in this app before connecting a workspace. If you are already signed in, sign out and sign in again.",
   });
 
   const withRelay = <A, E>(
@@ -543,9 +565,10 @@ const make = Effect.fn("AgentdWorkspaceSessions.make")(function* (given?: Remote
     readHostPublicKey(serverConfig.stateDir).catch(() => null),
   );
 
-  const connect = Effect.fn("AgentdWorkspaceSessions.connect")(function* (name: string) {
-    const prepared = yield* prepare(name);
-    if ("kind" in prepared) return prepared;
+  const connect = Effect.fn("AgentdWorkspaceSessions.connect")(function* (
+    name: string,
+    sessionId: string,
+  ) {
     const read = yield* withRelay(readWorkspaceHost(name)).pipe(Effect.result);
     if (read._tag === "Failure") return relayFailure(read.failure);
     const kept = read.success;
@@ -554,25 +577,39 @@ const make = Effect.fn("AgentdWorkspaceSessions.make")(function* (given?: Remote
         code: "failed",
         message: `Workspace ${name} is still being disconnected. Wait until it is, then connect again.`,
       });
-    // The same workspace again: the host this computer registered, matched by its id.
+    const account = yield* signedInAccount;
+    if (account === null) return notSignedIn;
+    const prepared = yield* prepare(name);
+    if ("kind" in prepared) return prepared;
+    // Reuse the registration only while this computer is signed in to the account that made it.
     if (
       prepared.relay &&
       kept !== null &&
       kept.revoke === "none" &&
+      kept.accountEmail === account.email.toLowerCase() &&
+      kept.tenantId === account.tenantId &&
+      kept.consoleUrl === consoleUrl &&
       kept.hostId !== "" &&
-      prepared.hostId === kept.hostId
+      prepared.hostId === kept.hostId &&
+      prepared.environmentId === kept.environmentId
     )
-      return yield* pair(name, { ...kept, hostKey: prepared.hostKey });
+      return yield* pair(name, { ...kept, hostKey: kept.hostKey ?? prepared.hostKey });
     if (consoleUrl === null)
       return machineError({
         code: "failed",
         message: "This LibraOS Next can’t reach LibraOS, so it can’t connect a workspace.",
       });
-    if ((yield* signedInEmail) === null) return notSignedIn;
     const started = yield* withRelay(startWorkspaceSignIn(consoleUrl)).pipe(Effect.result);
     if (started._tag === "Failure") return relayFailure(started.failure);
     const { code, expiresAt } = started.success;
-    signIns.set(name, { code, expiresAt, identity: prepared });
+    signIns.set(name, {
+      code,
+      expiresAt,
+      identity: prepared,
+      accountEmail: account.email,
+      tenantId: account.tenantId,
+      sessionId,
+    });
     return {
       kind: "signIn",
       name,
@@ -586,14 +623,12 @@ const make = Effect.fn("AgentdWorkspaceSessions.make")(function* (given?: Remote
   const uniqueIdentity = Effect.fn("AgentdWorkspaceSessions.uniqueIdentity")(function* (
     name: string,
     identity: InsideIdentity,
-    listed: ReadonlyMap<string, string>,
-    /** The id this computer registered for this workspace before: its own, not another's. */
-    earlier: string | null,
+    listed: ReadonlySet<string>,
   ) {
     const here = yield* ownEnvironmentId;
     const ownKey = yield* ownHostKey;
     const taken = (candidate: InsideIdentity) =>
-      (listed.has(candidate.environmentId) && candidate.environmentId !== earlier) ||
+      listed.has(candidate.environmentId) ||
       candidate.environmentId === here ||
       candidate.hostKey === ownKey;
     if (!taken(identity)) return identity;
@@ -605,9 +640,12 @@ const make = Effect.fn("AgentdWorkspaceSessions.make")(function* (given?: Remote
     withRelay(signOutWorkspaceSignIn(consoleUrl, accessToken)).pipe(Effect.asVoid);
 
   /** After the approval: register the workspace, hand its host token in, and pair through it. */
-  const finish = Effect.fn("AgentdWorkspaceSessions.finish")(function* (name: string) {
+  const finish = Effect.fn("AgentdWorkspaceSessions.finish")(function* (
+    name: string,
+    sessionId: string,
+  ) {
     const waiting = signIns.get(name);
-    if (waiting === undefined || consoleUrl === null)
+    if (waiting === undefined || waiting.sessionId !== sessionId || consoleUrl === null)
       return machineError({
         code: "failed",
         message: `No sign-in waits for workspace ${name}. Connect again.`,
@@ -631,16 +669,23 @@ const make = Effect.fn("AgentdWorkspaceSessions.make")(function* (given?: Remote
           });
         }
         signIns.delete(name);
-        const here = yield* signedInEmail;
-        if (here === null) {
+        const here = yield* signedInAccount;
+        if (
+          here === null ||
+          here.tenantId !== waiting.tenantId ||
+          here.email.toLowerCase() !== waiting.accountEmail.toLowerCase()
+        ) {
           yield* signedOutNow(consoleUrl, token.accessToken);
           return notSignedIn;
         }
-        if (token.email.toLowerCase() !== here.toLowerCase()) {
+        if (
+          token.email.toLowerCase() !== here.email.toLowerCase() ||
+          token.tenantId !== here.tenantId
+        ) {
           yield* signedOutNow(consoleUrl, token.accessToken);
           return machineError({
             code: "sign_in_needed",
-            message: `The browser approved the workspace’s sign-in with another LibraOS account, not ${here}, the account this computer is signed in to. Sign in to ${here} in the browser, then connect again.`,
+            message: `The browser approved the workspace’s sign-in with a different LibraOS account. Select the same account as this computer (${here.email}) in the browser, then connect again.`,
           });
         }
         // Without a refresh token this computer couldn't revoke the host once the token expires.
@@ -652,7 +697,9 @@ const make = Effect.fn("AgentdWorkspaceSessions.make")(function* (given?: Remote
               "LibraOS didn’t give the workspace’s sign-in a way to sign out later. Connect again.",
           });
         }
-        return yield* register(name, consoleUrl, token, waiting.identity);
+        return yield* register(name, consoleUrl, token, waiting.identity).pipe(
+          Effect.onInterrupt(() => retryLater(name, null)),
+        );
       }),
     );
   });
@@ -663,6 +710,22 @@ const make = Effect.fn("AgentdWorkspaceSessions.make")(function* (given?: Remote
     token: WorkspaceSignIn,
     prepared: InsideIdentity,
   ) {
+    const read = yield* withRelay(readWorkspaceHost(name)).pipe(Effect.result);
+    if (read._tag === "Failure") {
+      yield* signedOutNow(consoleUrl, token.accessToken);
+      return relayFailure(read.failure);
+    }
+    const before = read.success;
+    if (before !== null && before.revoke !== "stuck") {
+      const revoked = yield* startRevoke(name, before);
+      if (revoked !== "revoked") {
+        yield* signedOutNow(consoleUrl, token.accessToken);
+        return machineError({
+          code: revoked === "stuck" ? "revoke_stuck" : "failed",
+          message: `LibraOS hasn’t confirmed removal of the previous connection for workspace ${name}. Finish Disconnect, then connect again.`,
+        });
+      }
+    }
     // The Console replaces a computer registered with the same environment id: a workspace whose
     // home was copied from this computer (or another) gets its own id and keys first.
     const listed = yield* withRelay(accountComputers(consoleUrl, token.accessToken));
@@ -674,52 +737,42 @@ const make = Effect.fn("AgentdWorkspaceSessions.make")(function* (given?: Remote
           "Couldn’t read your computers from LibraOS, so nothing was registered. Connect again.",
       });
     }
-    const full = (planNeeded: string) => {
-      const plan = planNeeded === "" ? "" : ` (${planNeeded} allows more)`;
-      return machineError({
-        code: "too_many_computers",
-        message: `Your LibraOS plan’s computers are all in use${plan}, so workspace ${name} wasn’t added. Remove one on My computers, then connect again.`,
-      });
-    };
-    const before = yield* withRelay(readWorkspaceHost(name)).pipe(Effect.orElseSucceed(() => null));
     // Disconnect couldn't finish an earlier registration that is still listed: it comes first.
-    if (before?.revoke === "stuck" && listed.has(before.environmentId)) {
+    if (
+      before?.revoke === "stuck" &&
+      (before.consoleUrl !== consoleUrl ||
+        before.accountEmail !== token.email.toLowerCase() ||
+        before.tenantId !== token.tenantId ||
+        listed.has(before.environmentId))
+    ) {
       yield* signedOutNow(consoleUrl, token.accessToken);
       return machineError({
         code: "revoke_stuck",
         message: `Workspace ${name} is still on your LibraOS account from before. Remove “Workspace ${name}” on My computers, then connect again.`,
       });
     }
-    const earlier = before?.revoke === "none" && before.hostId !== "" ? before : null;
-    let identity = yield* uniqueIdentity(name, prepared, listed, earlier?.environmentId ?? null);
-    // The record, with the sign-in's tokens, is kept before anything is registered with them.
+    let identity = yield* uniqueIdentity(name, prepared, listed);
+    // A restart before adoption finishes should revoke this registration.
     const record: WorkspaceHostRecord = {
       consoleUrl,
+      accountEmail: token.email.toLowerCase(),
+      tenantId: token.tenantId,
       hostId: "",
-      environmentId: identity?.environmentId ?? prepared.environmentId,
+      environmentId: identity?.environmentId ?? "",
       refreshToken: token.refreshToken,
       accessToken: token.accessToken,
       accessExpiresAt: token.accessExpiresAt,
-      signOutSent: false,
-      revoke: "none",
+      revoke: "pending",
     };
-    // The sign-in of an earlier registration this one replaces is signed out, best effort.
-    if (earlier !== null) {
-      const old = yield* withRelay(recordToken(name, earlier)).pipe(
-        Effect.orElseSucceed(() => "unreachable" as const),
-      );
-      if (typeof old === "object") yield* signedOutNow(consoleUrl, old.token);
-    }
     const kept = yield* withRelay(writeWorkspaceHost(name, record)).pipe(Effect.result);
     if (kept._tag === "Failure") {
       yield* signedOutNow(consoleUrl, token.accessToken);
       return relayFailure(kept.failure);
     }
     // From here a failure leaves the record and revokes through it, with retries.
+    let current = record;
     const giveUp = (answer: AgentdWorkspaceMachine) =>
-      startRevoke(name, { ...record, environmentId: identity?.environmentId ?? "" }).pipe(
-        Effect.as(answer),
-      );
+      startRevoke(name, current).pipe(Effect.as(answer));
     if (identity === null)
       return yield* giveUp(
         machineError({
@@ -730,21 +783,27 @@ const make = Effect.fn("AgentdWorkspaceSessions.make")(function* (given?: Remote
     let host: Registration = { kind: "unclear" };
     for (let attempt = 0; attempt < 2; attempt += 1) {
       host = yield* withRelay(
-        registerWorkspaceHost({ consoleUrl, accessToken: token.accessToken, name, identity }),
+        registerWorkspaceHost({
+          consoleUrl,
+          accessToken: token.accessToken,
+          refreshToken: token.refreshToken,
+          name,
+          identity,
+        }),
       );
       if (host.kind !== "in_use" || attempt === 1) break;
       // Another sign-in's computer has this id (libraos/cloud#858): a new one, once.
       const renewed = yield* renewInside(name);
       const again = yield* withRelay(accountComputers(consoleUrl, token.accessToken));
       if (renewed === null || again === null || again === "signed-out") break;
-      const unique = yield* uniqueIdentity(name, renewed, again, null);
+      const unique = yield* uniqueIdentity(name, renewed, again);
       if (unique === null) break;
+      const updated = { ...current, environmentId: unique.environmentId };
+      const saved = yield* withRelay(writeWorkspaceHost(name, updated)).pipe(Effect.result);
+      if (saved._tag === "Failure") return yield* giveUp(relayFailure(saved.failure));
       identity = unique;
-      yield* withRelay(
-        writeWorkspaceHost(name, { ...record, environmentId: identity.environmentId }),
-      ).pipe(Effect.ignore);
+      current = updated;
     }
-    const current = { ...record, environmentId: identity.environmentId };
     switch (host.kind) {
       case "registered":
         break;
@@ -752,11 +811,16 @@ const make = Effect.fn("AgentdWorkspaceSessions.make")(function* (given?: Remote
         return yield* giveUp(
           machineError({
             code: "failed",
-            message: `Workspace ${name} names the same machine as ${host.computer || "another computer"} on your LibraOS account, so it wasn’t added. Connect again; if it fails again, remove that computer on My computers first.`,
+            message: `Workspace ${name} names the same machine as another computer on your LibraOS account, so it wasn’t added. Check My computers, then connect again.`,
           }),
         );
       case "too_many":
-        return yield* giveUp(full(host.planNeeded));
+        return yield* giveUp(
+          machineError({
+            code: "too_many_computers",
+            message: `Your LibraOS plan’s computers are all in use, so workspace ${name} wasn’t added. Remove one on My computers, then connect again.`,
+          }),
+        );
       case "not_allowed":
         return yield* giveUp(
           machineError({
@@ -789,9 +853,10 @@ const make = Effect.fn("AgentdWorkspaceSessions.make")(function* (given?: Remote
           }),
         );
     }
-    const registered = { ...current, hostId: host.hostId };
+    const registered = { ...current, hostId: host.hostId, hostKey: identity.hostKey };
     const saved = yield* withRelay(writeWorkspaceHost(name, registered)).pipe(Effect.result);
     if (saved._tag === "Failure") return yield* giveUp(relayFailure(saved.failure));
+    current = registered;
     const adopted = yield* exec(
       adoptCommand(name, { consoleUrl, hostId: host.hostId, hostToken: host.hostToken }),
       "2 minutes",
@@ -802,9 +867,13 @@ const make = Effect.fn("AgentdWorkspaceSessions.make")(function* (given?: Remote
       return yield* giveUp(
         adopted === null
           ? machineError(engineMissing())
-          : machineError(execFailureOf(name, "relay", { ...adopted, stdout: "", stderr: "" })),
+          : machineError(execFailureOf(name, "relay", adopted)),
       );
     }
+    const keptHost = yield* withRelay(
+      writeWorkspaceHost(name, { ...registered, revoke: "none" }),
+    ).pipe(Effect.result);
+    if (keptHost._tag === "Failure") return yield* giveUp(relayFailure(keptHost.failure));
     return yield* pair(name, {
       environmentId: identity.environmentId,
       hostId: host.hostId,
@@ -819,16 +888,21 @@ const make = Effect.fn("AgentdWorkspaceSessions.make")(function* (given?: Remote
     record: WorkspaceHostRecord,
   ) {
     const marked = { ...record, revoke: "pending" as const };
-    if (record.revoke !== "pending")
-      yield* withRelay(writeWorkspaceHost(name, marked)).pipe(Effect.ignore);
+    if (record.revoke !== "pending") {
+      const saved = yield* withRelay(writeWorkspaceHost(name, marked)).pipe(Effect.result);
+      if (saved._tag === "Failure") return { kind: "unreadable" } as const;
+    }
     const attempt = yield* withRelay(revokeAttempt(name, marked)).pipe(
       Effect.orElseSucceed((): RevokeAttempt => ({ kind: "retry", afterSeconds: 0 })),
     );
-    if (attempt.kind === "revoked") yield* withRelay(removeWorkspaceHost(name));
-    if (attempt.kind === "stuck")
-      yield* withRelay(writeWorkspaceHost(name, { ...marked, revoke: "stuck" })).pipe(
-        Effect.ignore,
-      );
+    if (attempt.kind === "revoked" || attempt.kind === "stuck") {
+      const saved = yield* (
+        attempt.kind === "revoked"
+          ? withRelay(removeWorkspaceHost(name))
+          : withRelay(writeWorkspaceHost(name, { ...attempt.record, revoke: "stuck" }))
+      ).pipe(Effect.result);
+      if (saved._tag === "Failure") return { kind: "retry", afterSeconds: 0 } as const;
+    }
     return attempt;
   });
 
@@ -875,25 +949,18 @@ const make = Effect.fn("AgentdWorkspaceSessions.make")(function* (given?: Remote
   ) {
     const attempt = yield* revokeHeld(name, record);
     if (attempt.kind === "retry") yield* retryLater(name, attempt.afterSeconds);
+    return attempt.kind;
   });
 
   /** The first try runs now, so a quick answer is shown at once; retries go on in the background. */
   const revokeNow = Effect.fn("AgentdWorkspaceSessions.revokeNow")(function* (name: string) {
-    const outcome = yield* lockOf(name)(
-      Effect.gen(function* () {
-        const read = yield* withRelay(readWorkspaceHost(name)).pipe(Effect.result);
-        if (read._tag === "Failure") return { kind: "unreadable" } as const;
-        const record = read.success;
-        if (record === null) return { kind: "none" } as const;
-        if (record.revoke === "stuck") return { kind: "stuck", record } as const;
-        const attempt = yield* revokeHeld(name, record);
-        return attempt.kind === "retry"
-          ? ({ kind: "retrying", record, after: attempt.afterSeconds } as const)
-          : ({ kind: attempt.kind, record } as const);
-      }),
-    );
-    if (outcome.kind === "retrying") yield* retryLater(name, outcome.after);
-    return outcome;
+    const read = yield* withRelay(readWorkspaceHost(name)).pipe(Effect.result);
+    if (read._tag === "Failure") return { kind: "unreadable" } as const;
+    const record = read.success;
+    if (record === null) return { kind: "none" } as const;
+    if (record.revoke === "stuck") return { kind: "stuck", record } as const;
+    const kind = yield* startRevoke(name, record);
+    return { kind: kind === "retry" ? "retrying" : kind, record } as const;
   });
 
   const disconnect = Effect.fn("AgentdWorkspaceSessions.disconnect")(function* (name: string) {
@@ -905,6 +972,8 @@ const make = Effect.fn("AgentdWorkspaceSessions.make")(function* (given?: Remote
         message: `Couldn’t read workspace ${name}’s sign-in on this computer, so nothing was removed. Disconnect again.`,
       });
     const environmentId = revoked.kind === "none" ? null : revoked.record.environmentId;
+    const relayHostId = revoked.kind === "none" ? "" : revoked.record.hostId;
+    const relayRoute = relayHostId === "" ? {} : { relayHostId };
     // A saved workspace keeps its files: its host is revoked, so it never connects again with them.
     const forgotten = yield* exec(forgetCommand(name), "1 minute");
     const stopped = yield* exec(stopCommand(name), "1 minute");
@@ -914,9 +983,19 @@ const make = Effect.fn("AgentdWorkspaceSessions.make")(function* (given?: Remote
         message: `Workspace ${name}’s LibraOS sign-in ran out before LibraOS confirmed its removal. Remove “Workspace ${name}” on My computers in LibraOS.`,
       });
     if (revoked.kind === "retrying" && environmentId !== null)
-      return { kind: "disconnecting", name, environmentId } satisfies AgentdWorkspaceMachine;
+      return {
+        kind: "disconnecting",
+        name,
+        environmentId,
+        ...relayRoute,
+      } satisfies AgentdWorkspaceMachine;
     if (forgotten === null || stopped === null) return machineError(engineMissing());
-    const done = { kind: "disconnected", name, environmentId } satisfies AgentdWorkspaceMachine;
+    const done = {
+      kind: "disconnected",
+      name,
+      environmentId,
+      ...relayRoute,
+    } satisfies AgentdWorkspaceMachine;
     if (stoppedOf(stopped)) return done;
     const failure = execFailureOf(name, "stop", stopped);
     // A saved workspace's server stopped with it.
@@ -956,15 +1035,18 @@ const make = Effect.fn("AgentdWorkspaceSessions.make")(function* (given?: Remote
         ? { kind: "ports", ports: withForwards(input.name, listed.ports, forwards) }
         : listed;
     }),
-    machine: Effect.fn("AgentdWorkspaceSessions.machine")(function* ({ name, action }, local) {
-      if ((action === "connect" || action === "await") && !local)
-        return machineError({
-          code: "failed",
-          message: `Connect workspace ${name} from the LibraOS Next app on the computer that runs LibraOS Engine.`,
-        });
-      if (action === "connect") return yield* connect(name);
-      if (action === "await") return yield* finish(name);
-      if (action === "disconnect") return yield* disconnect(name);
+    machine: Effect.fn("AgentdWorkspaceSessions.machine")(function* ({ name, action }, sessionId) {
+      if (action === "connect" || action === "await") {
+        if (sessionId === null)
+          return machineError({
+            code: "failed",
+            message: `Connect workspace ${name} from the LibraOS Next app on the computer that runs LibraOS Engine.`,
+          });
+        return action === "connect"
+          ? yield* lockOf(name)(connect(name, sessionId))
+          : yield* finish(name, sessionId);
+      }
+      if (action === "disconnect") return yield* lockOf(name)(disconnect(name));
       // Under the lock: a revocation in progress answers once its try is done.
       const kept = yield* lockOf(name)(withRelay(readWorkspaceHost(name))).pipe(Effect.result);
       if (kept._tag === "Failure") return relayFailure(kept.failure);
@@ -973,6 +1055,7 @@ const make = Effect.fn("AgentdWorkspaceSessions.make")(function* (given?: Remote
         kind: "status",
         name,
         environmentId: record === null || record.environmentId === "" ? null : record.environmentId,
+        ...(record?.hostId ? { relayHostId: record.hostId } : {}),
         ...(record === null || record.revoke === "none"
           ? {}
           : { disconnecting: record.revoke === "stuck" ? "stuck" : "retrying" }),

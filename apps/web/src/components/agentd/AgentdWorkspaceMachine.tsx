@@ -1,4 +1,5 @@
 import { thrownErrorMessage } from "@t3tools/client-runtime/errors";
+import { ConnectionOnboarding } from "@t3tools/client-runtime/connection";
 import {
   isAtomCommandInterrupted,
   squashAtomCommandFailure,
@@ -9,6 +10,7 @@ import {
   EnvironmentId,
 } from "@t3tools/contracts";
 import { useAtomValue } from "@effect/atom-react";
+import { relayBaseUrl, relayHostLabel } from "@t3tools/relay-session/route";
 import { T, useGT, Var } from "gt-react";
 import { useEffect, useRef, useState } from "react";
 
@@ -20,6 +22,15 @@ import { openLibraosSignInPage } from "../../lib/libraosGatewayState";
 import { useAtomCommand } from "../../state/use-atom-command";
 import { Button } from "../ui/button";
 import { toastManager } from "../ui/toast";
+
+function workspaceRoute(environmentId: string | null, relayHostId: string | undefined) {
+  if (environmentId === null || !relayHostId || relayHostLabel(relayHostId) === null) return null;
+  const id = EnvironmentId.make(environmentId);
+  return {
+    environmentId: id,
+    routeId: ConnectionOnboarding.bearerConnectionId(id, relayBaseUrl({ hostId: relayHostId })),
+  };
+}
 
 /**
  * Connect: the server inside the workspace becomes a relay host of the account, with a sign-in of
@@ -42,10 +53,10 @@ export function AgentdWorkspaceMachine({
   const allowed = useAtomValue(agentdEnvironment.workspaceMachine.permissionAtom(environmentId));
   const run = useAtomCommand(agentdEnvironment.workspaceMachine, { reportFailure: false });
   const pair = useAtomCommand(connectPairing, { reportFailure: false });
-  const remove = useAtomCommand(environmentCatalog.remove, { reportFailure: false });
+  const removeRoute = useAtomCommand(environmentCatalog.removeRoute, { reportFailure: false });
   const [connected, setConnected] = useState(false);
   // LibraOS hasn't confirmed the removal yet; the server keeps retrying, even after a restart.
-  const [disconnecting, setDisconnecting] = useState<string | null>(null);
+  const [disconnecting, setDisconnecting] = useState(false);
   const [busy, setBusy] = useState<"connect" | "disconnect" | null>(null);
   const [userCode, setUserCode] = useState<string | null>(null);
 
@@ -61,24 +72,24 @@ export function AgentdWorkspaceMachine({
   }
 
   // The saved environment a Disconnect still waiting for LibraOS removes once it confirms.
-  const pendingRemoval = useRef<string | null>(null);
+  const pendingRemoval = useRef<ReturnType<typeof workspaceRoute>>(null);
   /** Reads whether this server holds the registration; it opens no connection to the workspace. */
   async function readStatus() {
     const result = await run({ environmentId, input: { name, action: "status" } });
     if (result._tag !== "Success" || result.value.kind !== "status") return;
     const status = result.value;
     setConnected(status.environmentId !== null);
-    if (status.disconnecting === "retrying" && status.environmentId !== null) {
-      pendingRemoval.current = status.environmentId;
-      return setDisconnecting(status.environmentId);
+    if (status.disconnecting === "retrying") {
+      pendingRemoval.current = workspaceRoute(status.environmentId, status.relayHostId);
+      return setDisconnecting(true);
     }
     // Confirmed (or only My computers can now): the saved environment goes only then.
     const pending = pendingRemoval.current;
     pendingRemoval.current = null;
-    setDisconnecting(null);
+    setDisconnecting(false);
     if (status.disconnecting === "stuck")
       return onError({ code: "revoke_stuck", message: stuckMessage });
-    if (pending !== null) await remove(EnvironmentId.make(pending));
+    if (pending !== null) await removeRoute(pending);
   }
   const read = useRef<string | null>(null);
   // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- shows a connection the server already holds when the card mounts.
@@ -90,7 +101,7 @@ export function AgentdWorkspaceMachine({
   });
   // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- reads the server's retries again while it hasn't confirmed a Disconnect; one read per 10 seconds, no animation.
   useEffect(() => {
-    if (disconnecting === null) return;
+    if (!disconnecting) return;
     const timer = window.setInterval(() => void readStatus(), 10_000);
     return () => window.clearInterval(timer);
   }, [disconnecting, readStatus]);
@@ -116,6 +127,7 @@ export function AgentdWorkspaceMachine({
     const added = await pair({
       pairingUrl: answer.pairingUrl,
       expectedEnvironmentId: EnvironmentId.make(answer.environmentId),
+      knownAddressOnly: true,
     });
     setBusy(null);
     if (added._tag === "Failure") {
@@ -139,12 +151,14 @@ export function AgentdWorkspaceMachine({
     onError(null);
     setBusy("disconnect");
     const answer = await send("disconnect");
-    if (answer?.kind === "disconnected" && answer.environmentId !== null)
-      await remove(EnvironmentId.make(answer.environmentId));
+    if (answer?.kind === "disconnected") {
+      const route = workspaceRoute(answer.environmentId, answer.relayHostId);
+      if (route !== null) await removeRoute(route);
+    }
     setBusy(null);
     if (answer?.kind === "disconnecting") {
-      pendingRemoval.current = answer.environmentId;
-      return setDisconnecting(answer.environmentId);
+      pendingRemoval.current = workspaceRoute(answer.environmentId, answer.relayHostId);
+      return setDisconnecting(true);
     }
     if (answer?.kind === "disconnected") return setConnected(false);
     onError(answer?.kind === "error" ? answer.error : unanswered);
@@ -152,7 +166,7 @@ export function AgentdWorkspaceMachine({
 
   return (
     <>
-      {disconnecting === null ? null : (
+      {!disconnecting ? null : (
         <span className="text-muted-foreground text-xs">
           <T>
             LibraOS hasn’t confirmed the removal yet. This computer keeps asking, even after a
@@ -175,12 +189,12 @@ export function AgentdWorkspaceMachine({
         type="button"
         size="xs"
         variant="outline"
-        disabled={busy !== null || disconnecting !== null}
+        disabled={busy !== null || disconnecting}
         onClick={() => void (connected ? disconnect() : connect())}
       >
         {busy === "connect" ? (
           <T>Connecting…</T>
-        ) : busy === "disconnect" || disconnecting !== null ? (
+        ) : busy === "disconnect" || disconnecting ? (
           <T>Disconnecting…</T>
         ) : connected ? (
           <T>Disconnect</T>

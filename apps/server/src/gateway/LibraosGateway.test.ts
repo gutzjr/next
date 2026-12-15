@@ -85,6 +85,7 @@ const granted = {
     token_type: "Bearer",
     email: "jo@example.com",
     workspace: "Acme",
+    tenant_id: "tenant-acme",
   },
 };
 
@@ -809,6 +810,10 @@ it.effect("sign-in makes a key, connects it, keeps no token; disconnect revokes 
     assert.strictEqual(create?.authorization, `Bearer ${SESSION_TOKEN}`);
     assert.include(create?.body ?? "", "LibraOS Next on testhost");
     assert.strictEqual(new TextDecoder().decode(secrets.get("libraos-gateway-key")), SIGNED_IN_KEY);
+    assert.deepStrictEqual(
+      JSON.parse(new TextDecoder().decode(secrets.get("libraos-gateway-account"))),
+      { keyId: "key_1", email: "jo@example.com", workspace: "Acme", tenantId: "tenant-acme" },
+    );
     for (const value of secrets.values()) {
       assert.notInclude(new TextDecoder().decode(value), SESSION_TOKEN);
     }

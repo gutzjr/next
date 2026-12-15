@@ -91,6 +91,7 @@ import {
 } from "./piGatewayAgent.ts";
 import {
   ACCOUNT_SECRET_NAME,
+  type DeviceAccount,
   cloudRefusal,
   DEVICE_GRANT_TYPE,
   gatewayKeyName,
@@ -824,7 +825,7 @@ export const make = Effect.fn("LibraosGateway.make")(function* () {
   // sign-in leaves nothing behind here or in LibraOS.
   const connectWithToken = Effect.fn("LibraosGateway.connectWithToken")(function* (
     token: string,
-    account: { readonly email: string; readonly workspace: string },
+    account: DeviceAccount,
   ) {
     const name = gatewayKeyName(hostname);
     const request = HttpClientRequest.post(`${consoleOrigin}/v1/gateway-keys`).pipe(
@@ -957,7 +958,7 @@ export const make = Effect.fn("LibraosGateway.make")(function* () {
         // Past the token nothing is interrupted, so a Cancel never leaves a key half-connected.
         Effect.uninterruptible,
       );
-    const afterToken = (token: string, account: { email: string; workspace: string }) =>
+    const afterToken = (token: string, account: DeviceAccount) =>
       settle(
         purpose === "connect"
           ? connectWithToken(token, account)

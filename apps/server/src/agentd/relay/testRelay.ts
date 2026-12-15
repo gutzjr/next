@@ -25,6 +25,7 @@ export const TEST_SIGN_IN_TOKEN = "device-sign-in-token";
 export const TEST_REFRESH_TOKEN = "device-refresh-token";
 export const TEST_USER_CODE = "ABCD-EFGH";
 export const TEST_ACCOUNT_EMAIL = "person@example.test";
+export const TEST_ACCOUNT_TENANT_ID = "tenant-test";
 
 export interface DeviceConnection {
   readonly mux: Multiplexer;
@@ -150,6 +151,8 @@ export const startTestRelay = async () => {
   let onRegistration: (() => void) | undefined;
   // What the next registrations answer instead of the host's id and token.
   let registrationAnswer: Record<string, unknown> | null = null;
+  let verificationPage: string | undefined;
+  let environmentsAnswer: Record<string, unknown> | undefined;
   // The person's plans don't include remote access: every socket closes with 4405.
   let notAllowed = false;
   let nextId = 0;
@@ -211,11 +214,12 @@ export const startTestRelay = async () => {
     // The Console's device sign-in, approved at once: the code, then the sign-in's access token.
     if (request.method === "POST" && request.url === "/v1/device/code") {
       const origin = `http://${request.headers.host ?? ""}`;
+      const verificationUri = verificationPage ?? `${origin}/device`;
       return json(response, 200, {
         device_code: "test-device-code",
         user_code: TEST_USER_CODE,
-        verification_uri: `${origin}/device`,
-        verification_uri_complete: `${origin}/device?code=${TEST_USER_CODE}`,
+        verification_uri: verificationUri,
+        verification_uri_complete: `${verificationUri}?code=${TEST_USER_CODE}`,
         expires_in: 600,
         interval: 1,
       });
@@ -261,6 +265,7 @@ export const startTestRelay = async () => {
         refresh_token: refreshToken,
         expires_in: 3600,
         email: TEST_ACCOUNT_EMAIL,
+        tenant_id: TEST_ACCOUNT_TENANT_ID,
         workspace: "Personal",
       });
     }
@@ -270,12 +275,12 @@ export const startTestRelay = async () => {
       const signIn = signIns.get(bearer(request));
       if (signIn === undefined) return json(response, 401, { error: "unauthorized" });
       if (signIn.signedOut) return response.writeHead(204).end();
-      signIn.refreshRevoked = true;
       if (signOutUnavailable > 0) {
         signOutUnavailable -= 1;
         response.writeHead(503, { "content-type": "application/json", "retry-after": "7" });
         return response.end(JSON.stringify({ error: "unavailable" }));
       }
+      signIn.refreshRevoked = true;
       if (!signOutIgnored) {
         signOuts += 1;
         signIn.signedOut = true;
@@ -291,15 +296,19 @@ export const startTestRelay = async () => {
           code: "auth_invalid",
           reason: "invalid_bearer",
         });
-      return json(response, 200, {
-        environments: hosts
-          .filter((host) => !host.revoked && host.listed)
-          .map((host) => ({
-            environmentId: host.environmentId,
-            label: host.session,
-            kind: "computer",
-          })),
-      });
+      return json(
+        response,
+        200,
+        environmentsAnswer ?? {
+          environments: hosts
+            .filter((host) => !host.revoked && host.listed)
+            .map((host) => ({
+              environmentId: host.environmentId,
+              label: host.session,
+              kind: "computer",
+            })),
+        },
+      );
     }
     // The Console's registration: a signed-in computer gets its host id and token, the token once.
     if (request.method === "POST" && request.url === "/v1/relay/hosts") {
@@ -489,6 +498,8 @@ export const startTestRelay = async () => {
     onRegistration: (check: () => void) => void (onRegistration = check),
     /** Answers the next registrations with this body. */
     answerRegistration: (body: Record<string, unknown> | null) => void (registrationAnswer = body),
+    answerEnvironments: (body?: Record<string, unknown>) => void (environmentsAnswer = body),
+    setVerificationPage: (url: string) => void (verificationPage = url),
     /** The method and path of every HTTP request, answered or not. */
     requests,
     /** Each WebSocket upgrade's request URL and the subprotocol the relay selected. */

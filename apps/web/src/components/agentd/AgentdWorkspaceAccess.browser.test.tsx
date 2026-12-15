@@ -35,7 +35,7 @@ vi.mock("~/lib/agentdState", async () => {
 });
 vi.mock("~/state/use-atom-command", () => ({ useAtomCommand: () => fake.run }));
 vi.mock("~/connection/onboarding", () => ({ connectPairing: {} }));
-vi.mock("~/connection/catalog", () => ({ environmentCatalog: { remove: {} } }));
+vi.mock("~/connection/catalog", () => ({ environmentCatalog: { removeRoute: {} } }));
 vi.mock("~/state/environments", () => ({ usePrimaryEnvironmentId: () => fake.primary }));
 vi.mock("~/state/server", async () => {
   const { Atom } = await import("effect/reactivity");
@@ -63,7 +63,8 @@ function setup(
   fake.openExternal.mockReset().mockResolvedValue(true);
   fake.run.mockReset().mockImplementation(async (call: unknown) => {
     // The machine button's read on mount, adding the environment it connects, removing it.
-    if (typeof call === "string") return { _tag: "Success", value: undefined };
+    if (typeof call === "object" && call !== null && "routeId" in call)
+      return { _tag: "Success", value: undefined };
     const { input, pairingUrl } = call as { input?: { action?: string }; pairingUrl?: string };
     if (input?.action === "status")
       return { _tag: "Success", value: { kind: "status", name: "dev", environmentId: null } };
@@ -270,8 +271,12 @@ it("offers no Ports where the forward would listen on another computer", async (
   await expect.element(page.getByRole("button", { name: "Ports" })).not.toBeInTheDocument();
 });
 
-const RELAY_PAIRING_URL =
-  "https://0123456789abcdef0123456789abcdef.relay.invalid/pair#token=PAIRCODE123&relay=https%3A%2F%2Fconsole.example";
+const RELAY_HOST_ID = "0123456789abcdef0123456789abcdef";
+const RELAY_PAIRING_URL = `https://${RELAY_HOST_ID}.relay.invalid/pair#token=PAIRCODE123&relay=https%3A%2F%2Fconsole.example`;
+const REMOVED_ROUTE = {
+  environmentId: "env-ws",
+  routeId: `bearer:env-ws:https://${RELAY_HOST_ID}.relay.invalid`,
+};
 
 it("signs the workspace in, adds it through its relay, and disconnect removes it", async () => {
   using _bridge = desktop();
@@ -284,7 +289,7 @@ it("signs the workspace in, adds it through its relay, and disconnect removes it
       expiresAt: 0,
     },
     { kind: "connected", name: "dev", pairingUrl: RELAY_PAIRING_URL, environmentId: "env-ws" },
-    { kind: "disconnected", name: "dev", environmentId: "env-ws" },
+    { kind: "disconnected", name: "dev", environmentId: "env-ws", relayHostId: RELAY_HOST_ID },
   ]);
   let approve = () => {};
   const approved = new Promise<void>((resolve) => (approve = resolve));
@@ -309,6 +314,7 @@ it("signs the workspace in, adds it through its relay, and disconnect removes it
   expect(fake.run).toHaveBeenLastCalledWith({
     pairingUrl: RELAY_PAIRING_URL,
     expectedEnvironmentId: "env-ws",
+    knownAddressOnly: true,
   });
   await expect.element(page.getByText("WXYZ-1234")).not.toBeInTheDocument();
   await page.getByRole("button", { name: "Disconnect" }).click();
@@ -316,14 +322,16 @@ it("signs the workspace in, adds it through its relay, and disconnect removes it
     environmentId: here,
     input: { name: "dev", action: "disconnect" },
   });
-  expect(fake.run).toHaveBeenLastCalledWith("env-ws");
+  expect(fake.run).toHaveBeenLastCalledWith(REMOVED_ROUTE);
   await expect.element(page.getByRole("button", { name: "Connect as machine" })).toBeVisible();
 });
 
 it("offers Disconnect for a saved workspace, shows Disconnecting until LibraOS confirms, then nothing", async () => {
   using _bridge = desktop();
-  setup([{ kind: "disconnecting", name: "dev", environmentId: "env-ws" }]);
-  let status: Record<string, unknown> = { environmentId: "env-ws" };
+  setup([
+    { kind: "disconnecting", name: "dev", environmentId: "env-ws", relayHostId: RELAY_HOST_ID },
+  ]);
+  let status: Record<string, unknown> = { environmentId: "env-ws", relayHostId: RELAY_HOST_ID };
   const run = fake.run.getMockImplementation()!;
   fake.run.mockImplementation(async (call: { input?: { action?: string } }) =>
     call.input?.action === "status"
@@ -340,12 +348,12 @@ it("offers Disconnect for a saved workspace, shows Disconnecting until LibraOS c
   });
   // Never "disconnected" early: the environment stays until LibraOS confirms.
   await expect.element(page.getByRole("button", { name: "Disconnecting…" })).toBeDisabled();
-  expect(fake.run).not.toHaveBeenCalledWith("env-ws");
+  expect(fake.run).not.toHaveBeenCalledWith(REMOVED_ROUTE);
   using _timers = fakeTimers();
   status = { environmentId: null };
   await vi.advanceTimersByTimeAsync(10_000);
   await expect.element(page.getByRole("button", { name: /Disconnect/ })).not.toBeInTheDocument();
-  expect(fake.run).toHaveBeenCalledWith("env-ws");
+  expect(fake.run).toHaveBeenCalledWith(REMOVED_ROUTE);
 });
 
 it("links to My computers when the plan's computers are in use", async () => {
