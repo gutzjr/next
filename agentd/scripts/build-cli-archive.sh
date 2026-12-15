@@ -72,8 +72,10 @@ fi
 echo "[agentd] building the $key server archive $version with the engine from $AGENTD_DIST_DIR"
 # The server reports the archive's version, as the desktop's bundled server does: the runner
 # reuses a host's own t3 and prunes old runtimes by it. Without APP_VERSION a tag build would
-# report the tag's version and any other build apps/server/package.json's.
-APP_VERSION=$version vp run --filter t3 build
+# report the tag's version and any other build apps/server/package.json's. Exported, since
+# build-exe packs the executable again and reads it too.
+export APP_VERSION=$version
+vp run --filter t3 build
 node scripts/apply-web-brand-assets.ts production apps/server/dist/client
 node apps/server/scripts/cli.ts build-exe
 
