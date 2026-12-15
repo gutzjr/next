@@ -379,9 +379,28 @@ const HOST_ID = /^[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?$/;
 
 const COMPUTER_NAME_MAX = 64;
 
-/** The name in a 409's `computer`, as one line of plain text of limited length; null without one. */
-const computerNameOf = (computer: unknown) => {
+// A run of this many of a secret's characters in a name is taken for the secret.
+const SECRET_RUN = 12;
+
+/** Whether `text`, with spacing and controls dropped, holds part of any of `secrets`. */
+const holdsSecret = (text: string, secrets: ReadonlyArray<string>) => {
+  const squeezed = text.replace(/[\s\p{Cc}\p{Cf}\p{Zl}\p{Zp}]/gu, "");
+  return secrets.some((secret) => {
+    if (secret === "") return false;
+    const run = Math.min(SECRET_RUN, secret.length);
+    for (let at = 0; at + run <= secret.length; at += 1)
+      if (squeezed.includes(secret.slice(at, at + run))) return true;
+    return false;
+  });
+};
+
+/**
+ * The name in a 409's `computer`, as one line of plain text of limited length; null without one,
+ * or when it holds part of one of `secrets`: it goes into an answer.
+ */
+const computerNameOf = (computer: unknown, secrets: ReadonlyArray<string>) => {
   const raw = isRecord(computer) && typeof computer.name === "string" ? computer.name : "";
+  if (holdsSecret(raw, secrets)) return null;
   // Control, format (bidi) and line characters would let a name pose as other text.
   const plain = raw
     .replace(/[\p{Cc}\p{Cf}\p{Zl}\p{Zp}]/gu, " ")
@@ -417,6 +436,8 @@ export const registerWorkspaceHost = Effect.fn("WorkspaceRelay.register")(functi
   readonly consoleUrl: string;
   readonly accessToken: string;
   readonly refreshToken: string;
+  /** The sign-in's private polling code: like the tokens, never in an answer. */
+  readonly pollingCode?: string;
   readonly name: string;
   readonly identity: {
     readonly hostKey: string;
@@ -440,7 +461,14 @@ export const registerWorkspaceHost = Effect.fn("WorkspaceRelay.register")(functi
   const code = relayErrorCode(answer.body);
   const body = isRecord(answer.body) ? answer.body : {};
   if (answer.status === 409 && code === "environment_in_use")
-    return { kind: "in_use", computer: computerNameOf(body.computer) } satisfies Registration;
+    return {
+      kind: "in_use",
+      computer: computerNameOf(body.computer, [
+        input.accessToken,
+        input.refreshToken,
+        input.pollingCode ?? "",
+      ]),
+    } satisfies Registration;
   if (answer.status === 409 && code === "too_many_computers")
     return { kind: "too_many" } satisfies Registration;
   if (answer.status === 403 && code === "relay_not_allowed")

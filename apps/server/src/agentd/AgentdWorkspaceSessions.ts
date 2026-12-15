@@ -753,9 +753,13 @@ const make = Effect.fn("AgentdWorkspaceSessions.make")(function* (given?: Remote
               "LibraOS didn’t give the workspace’s sign-in a way to sign out later. Connect again.",
           });
         }
-        return yield* register(name, consoleUrl, token, waiting.identity).pipe(
-          Effect.onInterrupt(() => retryLater(name, null)),
-        );
+        return yield* register(
+          name,
+          consoleUrl,
+          token,
+          waiting.identity,
+          waiting.code.deviceCode,
+        ).pipe(Effect.onInterrupt(() => retryLater(name, null)));
       }),
     );
   });
@@ -765,6 +769,7 @@ const make = Effect.fn("AgentdWorkspaceSessions.make")(function* (given?: Remote
     consoleUrl: string,
     token: WorkspaceSignIn,
     prepared: InsideIdentity,
+    pollingCode: string,
   ) {
     const read = yield* withRelay(readWorkspaceHost(name)).pipe(Effect.result);
     if (read._tag === "Failure") {
@@ -855,6 +860,7 @@ const make = Effect.fn("AgentdWorkspaceSessions.make")(function* (given?: Remote
           consoleUrl,
           accessToken: token.accessToken,
           refreshToken: token.refreshToken,
+          pollingCode,
           name,
           identity,
         }),
@@ -1022,12 +1028,17 @@ const make = Effect.fn("AgentdWorkspaceSessions.make")(function* (given?: Remote
       startImmediately: true,
     }).pipe(Effect.asVoid);
 
-  /** With the lock held: revoke what the record names, and keep retrying in the background. */
+  /**
+   * With the lock held: revoke what the record names, and keep retrying in the background. A
+   * caller that goes away mid-try (its connection closed) still leaves the retries running.
+   */
   const startRevoke = Effect.fn("AgentdWorkspaceSessions.startRevoke")(function* (
     name: string,
     record: WorkspaceHostRecord,
   ) {
-    const attempt = yield* revokeHeld(name, record);
+    const attempt = yield* revokeHeld(name, record).pipe(
+      Effect.onInterrupt(() => retryLater(name, null)),
+    );
     if (attempt.kind === "retry") yield* retryLater(name, attempt.afterSeconds);
     return attempt.kind;
   });
@@ -1123,6 +1134,7 @@ const make = Effect.fn("AgentdWorkspaceSessions.make")(function* (given?: Remote
           return "unreadable" as const;
         }
         if (retired.revoke === "stuck") return "stuck" as const;
+        // Also outside `restore`: an interruption pending as it starts never runs startRevoke's own.
         return yield* restore(startRevoke(key, retired)).pipe(
           Effect.onInterrupt(() => retryLater(key, null)),
         );

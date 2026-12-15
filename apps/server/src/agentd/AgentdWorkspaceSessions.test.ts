@@ -756,6 +756,32 @@ describe("AgentdWorkspaceSessions machine", () => {
     }).pipe(Effect.scoped),
   );
 
+  // Review finding 1: the caller's connection closes during the first try at LibraOS.
+  it.effect("goes on revoking after Disconnect's caller goes away mid-call, with no restart", () =>
+    Effect.gen(function* () {
+      const { run, consoleRelay, secrets } = yield* machines({});
+      expect((yield* connectApproved(run)).kind).toBe("connected");
+      const called = yield* Deferred.make<void>();
+      const fetchSpy = vi.spyOn(globalThis, "fetch").mockImplementationOnce(() => {
+        Deferred.doneUnsafe(called, Effect.void);
+        return new Promise<Response>(() => {});
+      });
+      const disconnecting = yield* run("disconnect").pipe(Effect.forkChild);
+      yield* Deferred.await(called);
+      yield* Fiber.interrupt(disconnecting);
+      fetchSpy.mockRestore();
+
+      yield* run("status", false);
+      expect(consoleRelay.hostRevoked()).toBe(true);
+      expect(record(secrets)).toBeNull();
+      expect(yield* run("status", false)).toEqual({
+        kind: "status",
+        name: "dev",
+        environmentId: null,
+      });
+    }).pipe(Effect.scoped),
+  );
+
   it.effect("says to use My computers once the sign-in ran out with the host still listed", () =>
     Effect.gen(function* () {
       const { run, consoleRelay, secrets } = yield* machines({});
@@ -1237,6 +1263,28 @@ describe("AgentdWorkspaceSessions machine", () => {
         expect(twice.consoleRelay.registrations).toEqual([]);
         expect(record(twice.secrets)).toBeNull();
       }).pipe(Effect.scoped),
+  );
+
+  // Review finding 5: the name is Console's text and goes into the answer the desktop gets.
+  it.effect.each([
+    TEST_REFRESH_TOKEN,
+    `Jo’s ${TEST_REFRESH_TOKEN.slice(2)}`,
+    [...TEST_SIGN_IN_TOKEN].join(" "),
+    "test-device-code",
+  ])("drops a 409 computer name holding a secret of the sign-in (%s)", (name) =>
+    Effect.gen(function* () {
+      const { run, consoleRelay } = yield* machines({});
+      consoleRelay.refuseEnvironmentInUse(true);
+      for (const environmentId of ["env-ws", "env-new-1"])
+        consoleRelay.addComputer({ environmentId, hostKey: "OTHER", listed: false });
+      consoleRelay.nameInUseComputer(name);
+      const answer = yield* connectApproved(run);
+      expect(answer.kind === "error" && answer.error.message).toContain(
+        "the same machine as another computer on your LibraOS account",
+      );
+      for (const secret of [TEST_REFRESH_TOKEN, TEST_SIGN_IN_TOKEN, "test-device-code"])
+        expect(JSON.stringify(answer)).not.toContain(secret.slice(0, 12));
+    }).pipe(Effect.scoped),
   );
 
   it.effect("reconnecting the same workspace keeps its id and leaves one host", () =>
