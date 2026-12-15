@@ -7,6 +7,7 @@ import {
   readPlanOverageAnswer,
   readPlanResetUseAnswer,
   readPlanResetsAnswer,
+  readTeamUsageAnswer,
   readPlansAnswer,
 } from "./gatewayCredits.ts";
 
@@ -39,7 +40,17 @@ describe("Console credits answer", () => {
           enforced: true,
           amounts_usd: [25, 10, 10, -5],
           credits_url: `${ORIGIN}/credits`,
-          plan: { name: "Pro", overage: true, used_percent: 40 },
+          plan: {
+            name: "Pro",
+            overage: true,
+            used_percent: 40,
+            resets_at: "2027-01-01T00:00:00Z",
+            windows: [
+              { name: "5h", used_percent: 12, resets_at: null },
+              { name: "month", used_percent: 40, reserved_percent: 5, resets_at: "nonsense" },
+              { name: "year", used_percent: 1 },
+            ],
+          },
         },
         ORIGIN,
       ),
@@ -50,7 +61,18 @@ describe("Console credits answer", () => {
         enforced: true,
         amountsUsd: [10, 25],
         creditsUrl: `${ORIGIN}/credits`,
-        plan: { name: "Pro", overage: true },
+        plan: {
+          name: "Pro",
+          overage: true,
+          usage: {
+            usedPercent: 40,
+            windows: [
+              { name: "5h", usedPercent: 12, reservedPercent: null, resetsAt: null },
+              { name: "month", usedPercent: 40, reservedPercent: 5, resetsAt: null },
+            ],
+            resetsAt: "2027-01-01T00:00:00Z",
+          },
+        },
         route: null,
       },
     });
@@ -85,6 +107,18 @@ describe("Console credits answer", () => {
         plan: {
           name: "Team",
           memberLimit: { limitPercent: 25, usedPercent: 81.5, resetsAt: "2027-01-01T00:00:00Z" },
+          usage: {
+            usedPercent: 40,
+            windows: [
+              {
+                name: "month",
+                usedPercent: 40,
+                reservedPercent: null,
+                resetsAt: "2027-01-01T00:00:00Z",
+              },
+            ],
+            resetsAt: "2027-01-01T00:00:00Z",
+          },
         },
         route: {
           setting: "auto",
@@ -457,5 +491,59 @@ describe("Console usage limit resets", () => {
     expect(readPlanResetUseAnswer(500, null)).toEqual({
       refusal: "LibraOS could not use the reset (HTTP 500).",
     });
+  });
+});
+
+describe("Console team usage answer", () => {
+  it("reads each person's shares, the owner first, and leaves out a row it cannot read", () => {
+    expect(
+      readTeamUsageAnswer(200, {
+        resets_at: "2027-01-01T00:00:00Z",
+        members: [
+          { email: "owner@example.com", owner: true, used_percent: 5 },
+          {
+            email: "ann@example.com",
+            used_percent: 10,
+            reserved_percent: 2,
+            limit_percent: 20,
+            limit_used_percent: 60,
+            limit_default: true,
+          },
+          { email: "", used_percent: 1 },
+          { email: "bob@example.com" },
+        ],
+      }),
+    ).toEqual({
+      team: {
+        resetsAt: "2027-01-01T00:00:00Z",
+        members: [
+          {
+            email: "owner@example.com",
+            owner: true,
+            usedPercent: 5,
+            reservedPercent: null,
+            limitPercent: null,
+            limitUsedPercent: null,
+            limitDefault: false,
+          },
+          {
+            email: "ann@example.com",
+            owner: false,
+            usedPercent: 10,
+            reservedPercent: 2,
+            limitPercent: 20,
+            limitUsedPercent: 60,
+            limitDefault: true,
+          },
+        ],
+      },
+    });
+  });
+
+  it("shows nothing to a member's key or from a Console without it, and says a failure", () => {
+    const ownerOnly = { error: { type: "owner_only", message: "Only the team's owner can…" } };
+    expect(readTeamUsageAnswer(403, ownerOnly)).toEqual({ team: null });
+    expect(readTeamUsageAnswer(404, null)).toEqual({ team: null });
+    expect(readTeamUsageAnswer(500, null)).toHaveProperty("refusal");
   });
 });

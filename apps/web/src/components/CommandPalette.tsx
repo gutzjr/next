@@ -2069,7 +2069,7 @@ function OpenCommandPaletteDialog(props: {
       title: gt`Buy LibraOS credits`,
       icon: <CreditCardIcon className={ITEM_ICON_CLASS} />,
       run: async () => {
-        await navigate({ to: "/settings/providers", hash: "libraos-credits" });
+        await navigate({ to: "/settings/account", hash: "libraos-credits" });
       },
     });
 
@@ -2081,9 +2081,20 @@ function OpenCommandPaletteDialog(props: {
       title: gt`See LibraOS plans`,
       icon: <CreditCardIcon className={ITEM_ICON_CLASS} />,
       run: async () => {
-        await navigate({ to: "/settings/providers", hash: "libraos-plans" });
+        await navigate({ to: "/settings/account", hash: "libraos-plans" });
       },
     });
+
+  actionItems.push({
+    kind: "action",
+    value: "action:machines",
+    searchTerms: ["machines", "computers", "workspace", "cloud", "remote", "ssh"],
+    title: gt`Open Machines`,
+    icon: <MonitorIcon className={ITEM_ICON_CLASS} />,
+    run: async () => {
+      await navigate({ to: "/machines" });
+    },
+  });
 
   actionItems.push({
     kind: "action",
