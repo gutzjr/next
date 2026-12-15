@@ -4,8 +4,8 @@ On your first V2 launch, LibraOS Next automatically copies your V1 database (`st
 
 ## What migrates
 
-- **Included**: Thread metadata (title, project, provider/model, modes, branch/worktree, archive/settle/snooze/pin state, linked PR), user/assistant messages, timestamps, and supported attachments. On desktop, V1 stashed prompts, drafts, layout, theme, and browser cookies/caches do not carry over.
-- **Not included**: Live provider sessions, old run records, checkpoints/diffs, tool activity, approvals, and proposed plan history.
+- **Included**: Thread metadata (title, project, provider/model, modes, branch/worktree, archive/settle/snooze/pin state, linked PR), user/assistant messages, timestamps, and supported attachments.
+- **Not included**: Live provider sessions, old run records, checkpoints/diffs, tool activity, approvals, and proposed plan history. On desktop, V1 stashed prompts, drafts, layout, theme, and browser cookies/caches do not carry over.
 
 ## Continuing a migrated thread
 
