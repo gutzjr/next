@@ -2,15 +2,12 @@ import { libraosMemberCredits, libraosOwnerCredits } from "@t3tools/contracts";
 import { useNavigate } from "@tanstack/react-router";
 import { T, useGT } from "gt-react";
 import {
-  ActivityIcon,
   ChartNoAxesColumnIcon,
   ChevronsUpDownIcon,
-  CreditCardIcon,
   KeyRoundIcon,
   LogInIcon,
   LogOutIcon,
   MonitorIcon,
-  PuzzleIcon,
   ReceiptTextIcon,
   SettingsIcon,
   UserIcon,
@@ -19,7 +16,6 @@ import type { ReactNode } from "react";
 
 import { useHiddenNavigationEntries } from "../../hooks/useHiddenNavigationEntries";
 import {
-  openLibraosSignInPage,
   useLibraosCredits,
   useLibraosGateway,
   useLibraosPlans,
@@ -40,14 +36,14 @@ import {
   libraosSignedInAs,
   libraosWorkspace,
 } from "./libraosAccount.logic";
-import { libraosConsoleUrl } from "./libraosConsole";
 import { sidebarAccount } from "./sidebarAccount.logic";
 import { useLibraosSignOut } from "./useLibraosSignOut";
 
 /**
  * The sidebar footer's account button: the LibraOS account's initials and a short name. Its menu
- * names the account, then Settings, the account's pages and the app's other pages, then Sign out
- * while a key is connected, or Sign in while none is.
+ * names the account, then its owner's Plans, Settings and the app's other pages, then Sign out
+ * while a key is connected, or Sign in while none is. Customize is in Settings, and LibraOS Engine
+ * opens from its own status row above the button.
  */
 export function SidebarAccountMenu() {
   const gt = useGT();
@@ -210,26 +206,20 @@ export function SidebarAccountMenu() {
             ) : null}
           </div>
           <MenuSeparator />
-          <MenuItem onClick={go(() => void navigate({ to: "/settings" }))}>
+          {ownsAccount ? (
+            <MenuItem
+              onClick={go(() => void navigate({ to: "/settings/account", hash: "libraos-plans" }))}
+            >
+              <ReceiptTextIcon />
+              <T>Plans</T>
+            </MenuItem>
+          ) : null}
+          <MenuItem
+            onClick={go(() => void navigate({ to: connected ? "/settings/account" : "/settings" }))}
+          >
             <SettingsIcon />
             <T>Settings</T>
           </MenuItem>
-          {connected ? (
-            <MenuItem onClick={go(openAccountCard)}>
-              <CreditCardIcon />
-              <T>Account & credits</T>
-            </MenuItem>
-          ) : null}
-          {ownsAccount ? (
-            <MenuItem
-              onClick={() =>
-                openLibraosSignInPage(plans.data?.manageUrl ?? libraosConsoleUrl("/plans"))
-              }
-            >
-              <ReceiptTextIcon />
-              <T>Plans & billing</T>
-            </MenuItem>
-          ) : null}
           <MenuSeparator />
           {pullRequestsSupported && !hiddenEntries.includes("pullRequests") ? (
             <MenuItem
@@ -258,17 +248,9 @@ export function SidebarAccountMenu() {
               {gt`Usage`}
             </MenuItem>
           ) : null}
-          <MenuItem onClick={go(() => void navigate({ to: "/plugins" }))}>
-            <PuzzleIcon />
-            {gt`Customize`}
-          </MenuItem>
           <MenuItem onClick={go(() => void navigate({ to: "/machines" }))}>
             <MonitorIcon />
             {gt`Machines`}
-          </MenuItem>
-          <MenuItem onClick={go(() => void navigate({ to: "/agentd" }))}>
-            <ActivityIcon />
-            {gt`LibraOS Engine`}
           </MenuItem>
           {canSignOut ? (
             <>
