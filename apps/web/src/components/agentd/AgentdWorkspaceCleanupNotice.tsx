@@ -44,11 +44,7 @@ export function AgentdWorkspaceCleanupNotice({
     );
   }
 
-  async function sync(done: ReadonlyArray<string> = []) {
-    running.current?.abort();
-    const request = new AbortController();
-    running.current = request;
-    const { signal } = request;
+  async function check(done: ReadonlyArray<string>, signal: AbortSignal) {
     const send = (keys: ReadonlyArray<string>) =>
       run(
         {
@@ -57,37 +53,42 @@ export function AgentdWorkspaceCleanupNotice({
         },
         { signal },
       );
-    try {
-      const result = await send(done);
-      if (signal.aborted || result._tag !== "Success" || result.value.kind !== "cleanup") return;
-      setLeftovers(result.value.workspaces);
+    const result = await send(done);
+    if (signal.aborted || result._tag !== "Success" || result.value.kind !== "cleanup") return;
+    setLeftovers(result.value.workspaces);
 
-      const matching = result.value.workspaces.filter(onThisAccount);
-      if (signedInAs === null || matching.length === 0) return;
-      const computers = await readComputers(
-        { id: signedInAs, consoleUrl: libraosConsoleOrigin },
-        { signal },
+    const matching = result.value.workspaces.filter(onThisAccount);
+    if (signedInAs === null || matching.length === 0) return;
+    const computers = await readComputers(
+      { id: signedInAs, consoleUrl: libraosConsoleOrigin },
+      { signal },
+    );
+    if (signal.aborted || computers._tag !== "Success" || computers.value === null) return;
+    const listed = new Map<string, string | null>(
+      computers.value.map(({ environmentId, endpoint }) => [
+        environmentId,
+        relayHostLabelOfUrl(endpoint.httpBaseUrl),
+      ]),
+    );
+    const gone = matching.filter(({ environmentId, relayHostId }) => {
+      const host = listed.get(environmentId);
+      return (
+        host === undefined || (host !== null && relayHostId !== undefined && host !== relayHostId)
       );
-      if (signal.aborted || computers._tag !== "Success" || computers.value === null) return;
-      const listed = new Map<string, string | null>(
-        computers.value.map(({ environmentId, endpoint }) => [
-          environmentId,
-          relayHostLabelOfUrl(endpoint.httpBaseUrl),
-        ]),
-      );
-      const gone = matching.filter(({ environmentId, relayHostId }) => {
-        const host = listed.get(environmentId);
-        return (
-          host === undefined || (host !== null && relayHostId !== undefined && host !== relayHostId)
-        );
-      });
-      if (gone.length === 0) return;
-      const confirmed = await send(gone.map((each) => each.key));
-      if (!signal.aborted && confirmed._tag === "Success" && confirmed.value.kind === "cleanup")
-        setLeftovers(confirmed.value.workspaces);
-    } finally {
+    });
+    if (gone.length === 0) return;
+    const confirmed = await send(gone.map((each) => each.key));
+    if (!signal.aborted && confirmed._tag === "Success" && confirmed.value.kind === "cleanup")
+      setLeftovers(confirmed.value.workspaces);
+  }
+
+  function sync(done: ReadonlyArray<string> = []) {
+    running.current?.abort();
+    const request = new AbortController();
+    running.current = request;
+    return check(done, request.signal).finally(() => {
       if (running.current === request) running.current = null;
-    }
+    });
   }
 
   const refresh = useEffectEvent(() => {
