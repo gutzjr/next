@@ -459,15 +459,19 @@ function RefusalText({ error }: { readonly error: AgentdWorkspaceError }): React
       return <T>Only the person who opened this workspace can change that.</T>;
     case "too_many_computers":
     case "revoke_stuck":
-      return (
-        <>
-          {error.message}{" "}
-          <ExternalLink href={libraosConsoleUrl("/computers")}>
-            <T>Open My computers</T>
-          </ExternalLink>
-        </>
-      );
+      return <WithComputersLink message={error.message} />;
     default:
       return error.message;
   }
+}
+
+/** LibraOS's own page for removing a computer, after the reason it is needed. */
+function WithComputersLink({ message }: { readonly message: string }) {
+  const gt = useGT();
+  return (
+    <>
+      {message}{" "}
+      <ExternalLink href={libraosConsoleUrl("/computers")}>{gt`Open My computers`}</ExternalLink>
+    </>
+  );
 }
