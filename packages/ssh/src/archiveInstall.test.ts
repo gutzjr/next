@@ -338,10 +338,20 @@ interface SshCall {
   readonly stdin: Uint8Array;
 }
 
-/** An SSH whose first launch asks for the archive; later launches succeed. */
-function uploadRig(served: Uint8Array | null) {
+interface HttpCall {
+  readonly url: string;
+  readonly authorization: string | undefined;
+}
+
+const ASSET_HOST_URL = "https://assets.example/archive?signature=1";
+
+/**
+ * An SSH whose first launch asks for the archive; later launches succeed. With `redirect`, the
+ * mirror answers 302 to another host, as GitHub's release downloads do.
+ */
+function uploadRig(served: Uint8Array | null, options?: { readonly redirect?: boolean }) {
   const calls: Array<SshCall> = [];
-  const requests: Array<string> = [];
+  const requests: Array<HttpCall> = [];
   let launches = 0;
   const spawner = ChildProcessSpawner.make((command: ChildProcess.Command) =>
     Effect.gen(function* () {
@@ -373,15 +383,14 @@ function uploadRig(served: Uint8Array | null) {
     }),
   );
   const httpClient = HttpClient.make((request) => {
-    requests.push(request.url);
-    return Effect.succeed(
-      HttpClientResponse.fromWeb(
-        request,
-        served === null
+    requests.push({ url: request.url, authorization: request.headers["authorization"] });
+    const response =
+      options?.redirect === true && request.url !== ASSET_HOST_URL
+        ? new Response("", { status: 302, headers: { location: ASSET_HOST_URL } })
+        : served === null
           ? new Response("", { status: 404 })
-          : new Response(new Blob([new Uint8Array(served)]), { status: 200 }),
-      ),
-    );
+          : new Response(new Blob([new Uint8Array(served)]), { status: 200 });
+    return Effect.succeed(HttpClientResponse.fromWeb(request, response));
   });
   const layer = Layer.mergeAll(
     NodeServices.layer,
@@ -408,9 +417,13 @@ describe("ssh host archive upload", () => {
       return Effect.gen(function* () {
         const result = yield* SshTunnel.launchOrReuseRemoteServer(TARGET, undefined, runner);
         assert.equal(result.remotePort, 3774);
-        // The URL is the app's own: its base, its version, its file name.
+        // The URL is the app's own: its base, its version, its file name. The mirror's
+        // credentials go as Basic auth, as curl sends them, and not in the URL.
         assert.deepEqual(rig.requests, [
-          `https://mirror-user:mirror-secret@mirror.example/t3/v${VERSION}/${ARCHIVE_NAME}`,
+          {
+            url: `https://mirror.example/t3/v${VERSION}/${ARCHIVE_NAME}`,
+            authorization: `Basic ${Buffer.from("mirror-user:mirror-secret").toString("base64")}`,
+          },
         ]);
         assert.equal(rig.calls.length, 3);
         const upload = rig.calls[1]!;
@@ -420,6 +433,33 @@ describe("ssh host archive upload", () => {
       }).pipe(Effect.provide(rig.layer));
     },
   );
+
+  it.effect(
+    "follows the source's redirect to another host, without the mirror's credentials",
+    () => {
+      const rig = uploadRig(bytes, { redirect: true });
+      return Effect.gen(function* () {
+        const result = yield* SshTunnel.launchOrReuseRemoteServer(TARGET, undefined, runner);
+        assert.equal(result.remotePort, 3774);
+        assert.equal(rig.requests.length, 2);
+        assert.deepEqual(rig.requests[1], { url: ASSET_HOST_URL, authorization: undefined });
+        assert.deepEqual(Array.from(rig.calls[1]!.stdin), Array.from(bytes));
+      }).pipe(Effect.provide(rig.layer));
+    },
+  );
+
+  it("sends a source without credentials as it is", () => {
+    const url = "https://github.com/libraos/next/releases/download/v1.2.3/a.tar.gz?x=1";
+    const request = SshTunnel.archiveDownloadRequest(url);
+    assert.equal(request.url, url);
+    assert.isUndefined(request.headers["authorization"]);
+    const encoded = SshTunnel.archiveDownloadRequest("https://us%40r:p%3Ass@m.example/t3");
+    assert.equal(encoded.url, "https://m.example/t3");
+    assert.equal(
+      encoded.headers["authorization"],
+      `Basic ${Buffer.from("us@r:p:ss").toString("base64")}`,
+    );
+  });
 
   it.effect("sends nothing when what it downloaded is not the archive it was built with", () => {
     const rig = uploadRig(new TextEncoder().encode("something else"));

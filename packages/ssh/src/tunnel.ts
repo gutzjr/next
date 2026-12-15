@@ -1395,6 +1395,31 @@ export function archiveNeededByHost(
     : null;
 }
 
+const decodeUserinfo = (part: string) => {
+  try {
+    return decodeURIComponent(part);
+  } catch {
+    return part;
+  }
+};
+
+/**
+ * A GET of `url` with the credentials in its userinfo, if any, sent as Basic auth, as curl sends
+ * them, and kept out of the request's URL: the undici client builds the request from the URL's
+ * origin, which leaves the userinfo out.
+ */
+export function archiveDownloadRequest(url: string): HttpClientRequest.HttpClientRequest {
+  const parsed = new URL(url);
+  const username = decodeUserinfo(parsed.username);
+  const password = decodeUserinfo(parsed.password);
+  if (username === "" && password === "") return HttpClientRequest.get(url);
+  parsed.username = "";
+  parsed.password = "";
+  return HttpClientRequest.get(parsed.toString()).pipe(
+    HttpClientRequest.basicAuth(username, password),
+  );
+}
+
 const sendArchiveToHost = Effect.fn("ssh/tunnel.sendArchiveToHost")(function* (
   target: DesktopSshEnvironmentTarget,
   input: SshAuth.SshAuthOptions | undefined,
@@ -1429,8 +1454,11 @@ const sendArchiveToHost = Effect.fn("ssh/tunnel.sendArchiveToHost")(function* (
   if (httpClient === undefined) {
     return yield* refuse("has no way to download it here");
   }
+  // The desktop's undici client returns a 3xx as it is, and GitHub's release downloads answer
+  // with one; curl on the host follows it with -L.
   const bytes = yield* httpClient
-    .execute(HttpClientRequest.get(cliReleaseAssetUrl(version, fileName, baseUrl)))
+    .pipe(HttpClient.followRedirects())
+    .execute(archiveDownloadRequest(cliReleaseAssetUrl(version, fileName, baseUrl)))
     .pipe(
       Effect.flatMap(HttpClientResponse.filterStatusOk),
       Effect.flatMap((response) => response.arrayBuffer),
