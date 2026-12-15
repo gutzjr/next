@@ -1,8 +1,9 @@
 import type { ChatFileAttachment } from "@t3tools/contracts";
-import type { Directory } from "expo-file-system";
+import type { Directory, File as ExpoFile } from "expo-file-system";
 import type { SharingOptions } from "expo-sharing";
 import { msg } from "gt-react-native";
 
+import { downloadThroughRelay, isRelayAssetUrl } from "../features/agentd/relay/relayAssets";
 import { m } from "../i18n/messages";
 import { beginForegroundHandoff } from "./foreground-handoff";
 import { uuidv4 } from "./uuid";
@@ -12,7 +13,23 @@ const DOWNLOAD_RETENTION_MS = 24 * 60 * 60_000;
 const DOWNLOAD_DIRECTORY_NAME = /^(\d+)-[\da-f]{8}-[\da-f]{4}-[\da-f]{4}-[\da-f]{4}-[\da-f]{12}$/i;
 const activeDirectories = new Set<string>();
 
-function downloadFileName(name: string): string {
+const EXTENSION_BY_MIME_TYPE: Readonly<Record<string, string>> = {
+  "video/mp4": ".mp4",
+  "video/quicktime": ".mov",
+  "video/x-m4v": ".m4v",
+  "video/webm": ".webm",
+  "video/x-matroska": ".mkv",
+  "video/3gpp": ".3gp",
+  "image/png": ".png",
+  "image/jpeg": ".jpg",
+  "image/gif": ".gif",
+  "image/webp": ".webp",
+  "image/heic": ".heic",
+  "image/heif": ".heif",
+  "application/pdf": ".pdf",
+};
+
+function downloadFileName(name: string, mimeType?: string): string {
   const basename = name.split(/[\\/]/).at(-1) ?? "";
   const sanitized = Array.from(basename, (character) => {
     const codePoint = character.codePointAt(0)!;
@@ -24,16 +41,19 @@ function downloadFileName(name: string): string {
   })
     .join("")
     .trim();
-  if (!sanitized || /^\.+$/.test(sanitized)) {
-    return "attachment";
-  }
+  const baseName = !sanitized || /^\.+$/.test(sanitized) ? "attachment" : sanitized;
+  const extensionMatch = /\.[a-z0-9]{1,16}$/i.exec(baseName);
+  const hasExtension = extensionMatch !== null && extensionMatch.index > 0;
+  const baseMimeType = mimeType?.split(";", 1)[0]?.trim().toLowerCase() ?? "";
+  // iOS Photos and the share sheet inspect the file URL extension to recognize video containers.
+  const fallbackExtension = hasExtension ? "" : (EXTENSION_BY_MIME_TYPE[baseMimeType] ?? "");
+  const resolved = `${baseName}${fallbackExtension}`;
   const encoder = new TextEncoder();
-  if (encoder.encode(sanitized).byteLength <= 255) {
-    return sanitized;
+  if (encoder.encode(resolved).byteLength <= 255) {
+    return resolved;
   }
-  const extensionMatch = /\.[a-z0-9]{1,16}$/i.exec(sanitized);
-  const extension = extensionMatch && extensionMatch.index > 0 ? extensionMatch[0] : "";
-  const stem = extension ? sanitized.slice(0, -extension.length) : sanitized;
+  const extension = hasExtension ? extensionMatch[0] : fallbackExtension;
+  const stem = hasExtension ? baseName.slice(0, -extension.length) : baseName;
   let remainingBytes = 255 - encoder.encode(extension).byteLength;
   let shortStem = "";
   for (const character of stem) {
@@ -99,7 +119,7 @@ async function createCachedAttachmentFile(attachment: AttachmentFileMetadata) {
   directory.create();
   let file: InstanceType<typeof File>;
   try {
-    file = new File(directory, downloadFileName(attachment.name));
+    file = new File(directory, downloadFileName(attachment.name, attachment.mimeType));
   } catch (error) {
     removeDownloadDirectory(directory);
     throw error;
@@ -162,6 +182,15 @@ async function createCachedAttachmentFile(attachment: AttachmentFileMetadata) {
   };
 }
 
+async function downloadToFile(url: string, file: ExpoFile, signal: AbortSignal): Promise<void> {
+  if (isRelayAssetUrl(url)) {
+    await downloadThroughRelay(url, file, signal);
+    return;
+  }
+  const { File } = await import("expo-file-system");
+  await File.downloadFileAsync(url, file, { signal });
+}
+
 export function nativeViewerErrorMessage(cause: unknown): string {
   const text = cause instanceof Error ? cause.message : String(cause);
   return /ActivityNotFound|cannot be previewed/i.test(text)
@@ -182,7 +211,7 @@ export async function openAttachmentInViewer(input: {
     if (/^(file|content):/.test(input.uri)) {
       await new File(input.uri).copy(cached.file);
     } else {
-      await File.downloadFileAsync(input.uri, cached.file, { signal: input.signal });
+      await downloadToFile(input.uri, cached.file, input.signal);
     }
     if (input.signal.aborted) return;
     const endHandoff = beginForegroundHandoff();
@@ -207,16 +236,35 @@ export async function downloadAttachmentForPreview(input: {
   readonly url: string;
   readonly attachment: AttachmentFileMetadata;
   readonly signal: AbortSignal;
+  readonly allowInlineImage?: boolean;
 }): Promise<AttachmentPreviewFile | null> {
   if (input.signal.aborted) return null;
-  const { File } = await import("expo-file-system");
   const cached = await createCachedAttachmentFile(input.attachment);
   try {
     if (input.signal.aborted) {
       cached.preview.dispose();
       return null;
     }
-    await File.downloadFileAsync(input.url, cached.file, { signal: input.signal });
+    const inline = input.allowInlineImage && /^data:image\/([^,]+),([^#]*)/i.exec(input.url);
+    if (inline) {
+      const [, header = "", payload = ""] = inline;
+      cached.file.create();
+      if (/;\s*base64\s*$/i.test(header)) {
+        await cached.file.write(decodeURIComponent(payload), { encoding: "base64" });
+      } else {
+        const encoder = new TextEncoder();
+        const bytes = payload
+          .split(/(%[\da-f]{2})/i)
+          .flatMap((part) =>
+            /^%[\da-f]{2}$/i.test(part)
+              ? [Number.parseInt(part.slice(1), 16)]
+              : [...encoder.encode(part)],
+          );
+        await cached.file.write(Uint8Array.from(bytes));
+      }
+    } else {
+      await downloadToFile(input.url, cached.file, input.signal);
+    }
     if (input.signal.aborted) {
       cached.preview.dispose();
       return null;

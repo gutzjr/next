@@ -77,6 +77,11 @@ export const RPC_REQUIRED_SCOPES = {
   [WS_METHODS.providerConsumeResetCredit]: AuthProvidersManageScope,
   [WS_METHODS.providerAuthComplete]: AuthProvidersManageScope,
   [WS_METHODS.providerMcpSignInStart]: AuthProvidersManageScope,
+  [WS_METHODS.mcpGatewaySignInStart]: AuthProvidersManageScope,
+  [WS_METHODS.mcpGatewaySignInComplete]: AuthProvidersManageScope,
+  [WS_METHODS.mcpGatewaySignOut]: AuthProvidersManageScope,
+  [WS_METHODS.mcpGatewayServers]: AuthOrchestrationReadScope,
+  [WS_METHODS.mcpServerIcons]: AuthOrchestrationReadScope,
   [WS_METHODS.providerMcpSignInComplete]: AuthProvidersManageScope,
   [WS_METHODS.chatGptReconnectProfile]: AuthProvidersManageScope,
   [WS_METHODS.chatGptImportProfile]: AuthProvidersManageScope,
@@ -99,6 +104,8 @@ export const RPC_REQUIRED_SCOPES = {
   [WS_METHODS.serverGetDatabaseStorage]: AuthOrchestrationReadScope,
   [WS_METHODS.serverGetSettings]: AuthOrchestrationReadScope,
   [WS_METHODS.toolsList]: AuthOrchestrationReadScope,
+  // Other agents' configs can name private URLs and commands; only someone who manages agents sees them.
+  [WS_METHODS.toolsAgentMcpServers]: AuthProvidersManageScope,
   [WS_METHODS.peerLinksList]: AuthAccessReadScope,
   // Names only, so a client that reads threads can open a linked environment's.
   [WS_METHODS.peerLinksNames]: AuthOrchestrationReadScope,
@@ -271,6 +278,7 @@ export const RPC_REQUIRED_SCOPES = {
   [WS_METHODS.agentdCloudRepos]: AuthOrchestrationReadScope,
   [WS_METHODS.agentdWorkspaces]: AuthOrchestrationReadScope,
   [WS_METHODS.agentdWorkspaceTasks]: AuthOrchestrationReadScope,
+  [WS_METHODS.agentdWorkspaceTask]: AuthOrchestrationReadScope,
   [WS_METHODS.agentdWorkspaceDefaults]: AuthOrchestrationReadScope,
   [WS_METHODS.agentdCloudEstimate]: AuthOrchestrationReadScope,
   // Opens a path the caller names on this host, as browsing the filesystem does.
@@ -286,6 +294,7 @@ export const RPC_REQUIRED_SCOPES = {
   [WS_METHODS.agentdTeamNodeForeground]: AuthOrchestrationReadScope,
   [WS_METHODS.agentdEula]: AuthOrchestrationReadScope,
   [WS_METHODS.agentdWorkerGateway]: AuthOrchestrationReadScope,
+  [WS_METHODS.agentdWorkerProviders]: AuthOrchestrationReadScope,
   [WS_METHODS.agentdSubscribeSetup]: AuthOrchestrationReadScope,
   [WS_METHODS.agentdPermissionMode]: AuthOrchestrationReadScope,
   [WS_METHODS.agentdSkillsList]: AuthOrchestrationReadScope,
@@ -299,6 +308,8 @@ export const RPC_REQUIRED_SCOPES = {
   [WS_METHODS.libraosGatewayStatus]: AuthOrchestrationReadScope,
   [WS_METHODS.libraosGatewayCredits]: AuthOrchestrationReadScope,
   [WS_METHODS.libraosGatewayPlans]: AuthOrchestrationReadScope,
+  [WS_METHODS.libraosGatewayPlanResets]: AuthOrchestrationReadScope,
+  [WS_METHODS.libraosGatewayTeamUsage]: AuthOrchestrationReadScope,
   [WS_METHODS.customGatewayList]: AuthOrchestrationReadScope,
   // Which devices hold a relay key is read as the authorized clients are.
   [WS_METHODS.relayHostStatus]: AuthAccessReadScope,

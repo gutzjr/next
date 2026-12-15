@@ -9,10 +9,13 @@ interface ImportMetaEnv {
   readonly VITE_HOSTED_APP_CHANNEL: string;
   /** Vite dev server only: the Console a development run links to. */
   readonly VITE_LIBRAOS_DEV_CONSOLE_ORIGIN?: string;
+  /** Vite dev server only: the Gateway a development run's agents send to. */
+  readonly VITE_LIBRAOS_DEV_GATEWAY_ORIGIN?: string;
   readonly VITE_RELEASE_CHANNEL: string;
   readonly VITE_CLERK_PUBLISHABLE_KEY: string;
   readonly VITE_CLERK_JWT_TEMPLATE: string;
   readonly VITE_CLERK_CLI_OAUTH_CLIENT_ID: string;
+  readonly VITE_T3CODE_RELAY_URL: string;
   readonly VITE_RELAY_OTLP_TRACES_URL: string;
   readonly VITE_RELAY_OTLP_TRACES_DATASET: string;
   readonly VITE_RELAY_OTLP_TRACES_TOKEN: string;

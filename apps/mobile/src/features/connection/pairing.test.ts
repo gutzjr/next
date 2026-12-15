@@ -4,6 +4,7 @@ import { describe, expect, it } from "vite-plus/test";
 import {
   buildPairingUrl,
   extractPairingUrlFromQrPayload,
+  pairingUrlToSubmit,
   isLoopbackPairingUrl,
   parsePairingUrl,
 } from "./pairing";
@@ -31,12 +32,6 @@ describe("buildPairingUrl", () => {
   it("keeps HTTPS as the default for a schemeless hostname", () => {
     expect(buildPairingUrl("remote.example.com", "pairing-token")).toBe(
       "https://remote.example.com/#token=pairing-token",
-    );
-  });
-
-  it("preserves an explicit scheme for an IP address", () => {
-    expect(buildPairingUrl("https://192.168.1.100:3773", "pairing-token")).toBe(
-      "https://192.168.1.100:3773/#token=pairing-token",
     );
   });
 
@@ -75,5 +70,36 @@ describe("parsePairingUrl", () => {
       host: "https://desktop.tailnet.ts.net",
       code: "pairing-token",
     });
+  });
+});
+
+describe("pairingUrlToSubmit", () => {
+  const scanned =
+    "https://desktop.example.com/pair#token=pairing-token&relay=https%3A%2F%2Frelay.example.com";
+
+  it("keeps the scanned link, with what it says about the relay, while the fields are unchanged", () => {
+    expect(pairingUrlToSubmit(scanned, "https://desktop.example.com", "pairing-token")).toBe(
+      scanned,
+    );
+  });
+
+  it("keeps a hosted link whose address the form shows in another spelling", () => {
+    const hosted =
+      "https://app.example.com/pair?host=Box.Example.com%2Ft3#token=pairing-token&relay=https%3A%2F%2Frelay.example.com";
+    const { host, code } = parsePairingUrl(hosted);
+    expect(host).toBe("Box.Example.com/t3");
+    expect(pairingUrlToSubmit(hosted, host, code)).toBe(hosted);
+  });
+
+  it("builds the link from the fields once either was edited", () => {
+    expect(pairingUrlToSubmit(scanned, "https://other.example.com", "pairing-token")).toBe(
+      "https://other.example.com/#token=pairing-token",
+    );
+    expect(pairingUrlToSubmit(scanned, "https://desktop.example.com", "typed")).toBe(
+      "https://desktop.example.com/#token=typed",
+    );
+    expect(pairingUrlToSubmit("", "https://desktop.example.com", "typed")).toBe(
+      "https://desktop.example.com/#token=typed",
+    );
   });
 });

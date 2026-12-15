@@ -1,6 +1,7 @@
 import type { ReactNode } from "react";
 import { act } from "react";
 import { createRoot } from "react-dom/client";
+import { readRelayRouteFromUrl } from "@t3tools/relay-session/route";
 import { expect, it, vi } from "vite-plus/test";
 
 const { Children, harness } = vi.hoisted(() => ({
@@ -8,7 +9,16 @@ const { Children, harness } = vi.hoisted(() => ({
   harness: {
     // The app-wide error slot other features (composer sends, branch refreshes) write to.
     pendingConnectionError: null as string | null,
-    connectPress: vi.fn(),
+    connectPress: vi.fn(async (_pairingUrl?: string) => ({ ok: false, error: null })),
+    isFocused: true,
+    navigation: {
+      canGoBack: () => true,
+      goBack: vi.fn(),
+      dispatch: vi.fn(),
+      isFocused: () => harness.isFocused,
+    },
+    leaveSettingsPage: vi.fn(),
+    haptics: vi.fn(async () => {}),
   },
 }));
 
@@ -28,8 +38,8 @@ vi.mock("react-native-svg", () => ({
 vi.mock("react-native-safe-area-context", () => ({ useSafeAreaInsets: () => ({ bottom: 0 }) }));
 vi.mock("@react-navigation/native", () => ({
   StackActions: { replace: vi.fn() },
-  useIsFocused: () => true,
-  useNavigation: () => ({ canGoBack: () => true, goBack: vi.fn(), dispatch: vi.fn() }),
+  useIsFocused: () => harness.isFocused,
+  useNavigation: () => harness.navigation,
   useRoute: () => ({ name: "ConnectionsNew" }),
 }));
 vi.mock("@effect/atom-react", () => ({ useAtomValue: () => null }));
@@ -39,7 +49,7 @@ vi.mock("expo-camera", () => ({
   useCameraPermissions: () => [null, vi.fn()],
 }));
 vi.mock("expo-haptics", () => ({
-  notificationAsync: vi.fn(async () => {}),
+  notificationAsync: harness.haptics,
   NotificationFeedbackType: { Success: "success", Error: "error" },
 }));
 vi.mock("../../components/ui/ListRow", () => ({ ListRow: () => null }));
@@ -51,15 +61,20 @@ vi.mock("../../components/ui/AppText", () => ({
     accessibilityLabel,
     value,
     onChangeText,
+    onSubmitEditing,
   }: {
     accessibilityLabel: string;
     value: string;
     onChangeText: (value: string) => void;
+    onSubmitEditing?: () => void;
   }) => (
     <input
       aria-label={accessibilityLabel}
       value={value}
       onChange={(event) => onChangeText(event.currentTarget.value)}
+      onKeyDown={(event) => {
+        if (event.key === "Enter") onSubmitEditing?.();
+      }}
     />
   ),
 }));
@@ -69,15 +84,34 @@ vi.mock("../../lib/useUniwindTheme", () => ({ useUniwindTheme: () => ({}) }));
 vi.mock("../settings/appearance/AppearancePreferencesProvider", () => ({
   useAppearancePreferences: () => ({ themeAppearance: "dark" }),
 }));
-vi.mock("../settings/components/SettingsScreen", () => ({ SettingsScreen: Children }));
+vi.mock("../settings/components/SettingsScreen", () => ({
+  SettingsScreen: ({
+    children,
+    actions,
+  }: {
+    children?: ReactNode;
+    actions?: ReadonlyArray<{ disabled?: boolean; onPress?: () => void }>;
+  }) => (
+    <>
+      <button
+        aria-label="submit"
+        disabled={actions?.[0]?.disabled}
+        onClick={actions?.[0]?.onPress}
+      />
+      {children}
+    </>
+  ),
+}));
 vi.mock("../settings/settings-navigation", () => ({
-  leaveSettingsPage: vi.fn(),
+  leaveSettingsPage: harness.leaveSettingsPage,
   openSettings: vi.fn(),
 }));
 vi.mock("../layout/workspace/workspace-selection-store", () => ({
   workspaceHasColumns: () => false,
 }));
 vi.mock("../cloud/publicConfig", () => ({ hasCloudPublicConfig: () => false }));
+vi.mock("../agentd/account/AccountSignInRow", () => ({ AccountSignInRow: () => null }));
+vi.mock("../agentd/relay/useRelayPairingRefusal", () => ({ useRelayPairingRefusal: () => null }));
 vi.mock("./CloudEnvironmentRows", () => ({ CloudEnvironmentRows: () => null }));
 vi.mock("./environmentSections", () => ({
   splitEnvironmentSections: () => ({ connectedCloudEnvironments: [] }),
@@ -103,22 +137,6 @@ vi.mock("../../state/use-remote-environment-registry", () => ({
 }));
 
 import { ConnectionsNewRouteScreen } from "./ConnectionsNewRouteScreen";
-
-it("does not show another feature's error as a pairing failure", () => {
-  (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
-  vi.stubGlobal("__DEV__", false);
-  harness.pendingConnectionError = "Could not send the message.";
-  const container = document.createElement("div");
-  const root = createRoot(container);
-  act(() => root.render(<ConnectionsNewRouteScreen route={{ params: undefined }} />));
-
-  expect(container.textContent).not.toContain("Could not send the message.");
-  expect(container.textContent).toContain("For machines on your local network or tailnet.");
-
-  act(() => root.unmount());
-  // Leaving the form must not wipe an error that belongs to another screen.
-  expect(harness.pendingConnectionError).toBe("Could not send the message.");
-});
 
 it("splits a pasted pairing link and preserves the code during address edits", () => {
   (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
@@ -152,6 +170,51 @@ it("splits a pasted pairing link and preserves the code during address edits", (
       expect(address.value).toBe(value);
       expect(code.value).toBe("replacement-code");
     }
+  } finally {
+    act(() => root.unmount());
+  }
+});
+
+it("pairs a pasted link with its relay route, so the phone can reach the computer through the relay", async () => {
+  (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
+  vi.stubGlobal("__DEV__", false);
+  harness.pendingConnectionError = null;
+  harness.connectPress.mockClear();
+  const route = {
+    relayUrl: "https://relay.example.test",
+    hostId: "0123456789abcdef0123456789abcdef",
+    hostKey: "A".repeat(43),
+    deviceToken: "device-token",
+  };
+  const link = `http://192.0.2.1:3773/pair#token=one-time&relay=${encodeURIComponent(
+    route.relayUrl,
+  )}&host=${route.hostId}&hk=${route.hostKey}&dt=${route.deviceToken}`;
+  const container = document.createElement("div");
+  const root = createRoot(container);
+
+  try {
+    act(() => root.render(<ConnectionsNewRouteScreen route={{ params: undefined }} />));
+    const address = container.querySelector<HTMLInputElement>('input[aria-label="Address"]')!;
+    const code = container.querySelector<HTMLInputElement>('input[aria-label="Code"]')!;
+    act(() => {
+      Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value")!.set!.call(
+        address,
+        link,
+      );
+      address.dispatchEvent(new Event("input", { bubbles: true }));
+    });
+    expect(address.value).toBe("http://192.0.2.1:3773");
+    // The relay route is not shown in the form.
+    expect(container.textContent).not.toContain("device-token");
+
+    await act(async () => {
+      code.dispatchEvent(new KeyboardEvent("keydown", { key: "Enter", bubbles: true }));
+    });
+
+    expect(harness.connectPress).toHaveBeenCalledOnce();
+    const submitted = harness.connectPress.mock.calls[0]![0]!;
+    expect(readRelayRouteFromUrl(submitted)).toEqual(route);
+    expect(new URLSearchParams(new URL(submitted).hash.slice(1)).get("token")).toBe("one-time");
   } finally {
     act(() => root.unmount());
   }

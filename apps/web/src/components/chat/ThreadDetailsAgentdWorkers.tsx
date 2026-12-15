@@ -5,7 +5,7 @@ import {
   type ScopedThreadRef,
 } from "@t3tools/contracts";
 import { useNavigate } from "@tanstack/react-router";
-import { T, Var, useGT } from "gt-react";
+import { T, Var, useGT, plural, part } from "gt-react";
 import { BotIcon, ListIcon, UserPlusIcon } from "lucide-react";
 import { useId } from "react";
 
@@ -90,8 +90,13 @@ export function ThreadDetailsAgentdWorkers({ threadRef }: { readonly threadRef: 
   const keptHere = useClientSettings((settings) => settings.agentdRunTasksOn);
   const routing = useCloudRouting(threadRef.environmentId);
   // With routing the account's Run tasks on decides, as it does for the chat's own hand-offs.
-  const runTasksOn =
-    routing.mode === "routing" ? (routing.route?.setting === "auto" ? "cloud" : "local") : keptHere;
+  const runTasksOn = routing.missingScope
+    ? "local"
+    : routing.mode === "routing"
+      ? routing.route?.setting === "auto"
+        ? "cloud"
+        : "local"
+      : keptHere;
   const canStartTask = useCanStartTask(threadRef.environmentId);
   const activity = groupWorkerActivity(tasks ?? [], []);
   const running = [
@@ -125,7 +130,7 @@ export function ThreadDetailsAgentdWorkers({ threadRef }: { readonly threadRef: 
   return (
     <ThreadDetailsSection
       headingId={headingId}
-      title={gt("LibraOS Engine workers")}
+      title={gt`LibraOS Engine workers`}
       showHeading={false}
     >
       <div>
@@ -142,9 +147,7 @@ export function ThreadDetailsAgentdWorkers({ threadRef }: { readonly threadRef: 
           </span>
           {pendingCount > 0 ? (
             <span className="ms-1.5 font-normal text-warning">
-              {gt("{count, plural, one {{count} needs approval} other {{count} need approval}}", {
-                count: pendingCount,
-              })}
+              {gt`${plural({ count: pendingCount }, { one: part`${{ count: pendingCount }} needs approval`, other: part`${{ count: pendingCount }} need approval` })}`}
             </span>
           ) : null}
         </h3>

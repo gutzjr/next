@@ -4,9 +4,9 @@ Run your existing [Pi](https://pi.dev) (**0.84.3+**, Node.js **22.19+**) install
 
 ## Set up Pi
 
-1. Install Pi on the server machine (via Pi's installer or `npm install -g --ignore-scripts @earendil-works/pi-coding-agent`).
-2. Run `pi` and `/login` in a terminal on the server (over SSH for remote hosts, or set your model provider's API key in the Pi instance's environment variables).
-3. Open **Settings → Providers**, enable **Pi**, and refresh. Set **Binary path** if `pi` isn't on `PATH`.
+1. Install Pi on the server machine (via Pi's installer or `npm install -g --ignore-scripts @earendil-works/pi-coding-agent`). Optional: LibraOS Next ships Pi and uses it when no **Binary path** is set and no `pi` is on `PATH` (your own install wins).
+2. Sign Pi in to a model provider. With your own install, run `pi` and `/login` in a terminal on the server (over SSH for remote hosts). With the shipped Pi there is no `pi` command: set your model provider's API key in the Pi instance's environment variables, or connect Pi to the [LibraOS Gateway](./welcome-page.md#api-keys-and-gateways).
+3. Open **Settings → Providers**, enable **Pi**, and refresh. Optional: set **Binary path** to use a Pi that isn't on `PATH`.
 
 - In **Launch arguments**, `--provider` must be paired with `--model`. Flags that alter Pi's execution mode or session selection are rejected because LibraOS Next manages them.
 - Update installer-managed Pi with `pi update`, or via your package manager (e.g. `nix profile upgrade pi`).
@@ -21,7 +21,7 @@ Run your existing [Pi](https://pi.dev) (**0.84.3+**, Node.js **22.19+**) install
 ## Permission modes
 
 - **Supervised**: Asks before commands, file edits, and extension tools (reads proceed).
-- **Auto-accept edits**: Allows Pi's edit/write tools; asks for commands and extension tools.
+- **Auto-accept edits**: Allows verified workspace edits by Pi's built-in edit and write tools. Other edits, commands, and extension tools ask for approval.
 - **Full access**: Allows all tool calls without prompts.
 
 **Auto** is not supported (behaves as Supervised). Changing modes restarts the Pi session and resumes the same conversation. Note that permissions govern Pi tool calls—not an OS sandbox.

@@ -7,13 +7,21 @@ import { RELAY_CLOSE_NOT_ALLOWED } from "@t3tools/relay-session/route";
 import type { KeyPair } from "@t3tools/relay-session/noise";
 import { RELAY_SUBPROTOCOL, relayTokenProtocol } from "@t3tools/relay-session/route";
 import { SecureSession } from "@t3tools/relay-session/session";
-import { WebSocket } from "undici";
+import type * as Undici from "undici";
+
+import { loadUndici } from "../../outboundHttp.ts";
 import { WebSocketServer, type WebSocket as WsSocket } from "ws";
+
+// undici stays outside the CLI bundle, and a single-executable loads it from disk only with require.
+const { WebSocket } = loadUndici();
+type WebSocket = Undici.WebSocket;
 
 export const TEST_HOST_TOKEN = "host-token";
 export const TEST_HOST_ID = "0123456789abcdef0123456789abcdef";
 /** A LibraOS device sign-in's access token, which POST /v1/relay/hosts takes as the Console does. */
 export const TEST_SIGN_IN_TOKEN = "device-sign-in-token";
+export const TEST_USER_CODE = "ABCD-EFGH";
+export const TEST_ACCOUNT_EMAIL = "person@example.test";
 
 export interface DeviceConnection {
   readonly mux: Multiplexer;
@@ -92,6 +100,7 @@ export const startTestRelay = async () => {
   });
   const upgrades: Array<{ readonly url: string; readonly selected: string }> = [];
   const devices = new Map<string, string>();
+  const accountLabels = new Map<string, string>();
   const revoked: Array<string> = [];
   const registrations: Array<string> = [];
   const requests: Array<string> = [];
@@ -105,6 +114,33 @@ export const startTestRelay = async () => {
 
   server.on("request", (request, response) => {
     requests.push(`${request.method ?? ""} ${request.url ?? ""}`);
+    // The Console's device sign-in, approved at once: the code, then the sign-in's access token.
+    if (request.method === "POST" && request.url === "/v1/device/code") {
+      const origin = `http://${request.headers.host ?? ""}`;
+      response.writeHead(200, { "content-type": "application/json" });
+      response.end(
+        JSON.stringify({
+          device_code: "test-device-code",
+          user_code: TEST_USER_CODE,
+          verification_uri: `${origin}/device`,
+          verification_uri_complete: `${origin}/device?code=${TEST_USER_CODE}`,
+          expires_in: 600,
+          interval: 1,
+        }),
+      );
+      return;
+    }
+    if (request.method === "POST" && request.url === "/v1/device/token") {
+      response.writeHead(200, { "content-type": "application/json" });
+      response.end(
+        JSON.stringify({
+          access_token: TEST_SIGN_IN_TOKEN,
+          email: TEST_ACCOUNT_EMAIL,
+          workspace: "Personal",
+        }),
+      );
+      return;
+    }
     // The Console's registration: a signed-in computer gets its host id and token, the token once.
     if (request.method === "POST" && request.url === "/v1/relay/hosts") {
       const chunks: Array<Buffer> = [];
@@ -184,7 +220,15 @@ export const startTestRelay = async () => {
         const entry = { device: ws, queued: [] as Array<Buffer> };
         pending.set(sessionId, entry);
         ws.on("message", (data: Buffer) => entry.queued.push(data));
-        control.send(JSON.stringify({ type: "session", sessionId, deviceId }));
+        const label = accountLabels.get(deviceId);
+        control.send(
+          JSON.stringify({
+            type: "session",
+            sessionId,
+            deviceId,
+            ...(label === undefined ? { kind: "paired" } : { kind: "account", label }),
+          }),
+        );
         return;
       }
       const match = /^\/relay\/v1\/host\/sessions\/(.+)$/.exec(url.pathname);
@@ -220,6 +264,14 @@ export const startTestRelay = async () => {
     mintDevice: (deviceId = id()) => {
       const deviceToken = `device-token-${deviceId}`;
       devices.set(deviceToken, deviceId);
+      return { deviceId, deviceToken };
+    },
+    /** A token for a phone signed in to the host owner's account, announced as the Console does. */
+    mintAccountDevice: (label: string) => {
+      const deviceId = id();
+      const deviceToken = `device-token-${deviceId}`;
+      devices.set(deviceToken, deviceId);
+      accountLabels.set(deviceId, label);
       return { deviceId, deviceToken };
     },
     /** Turns remote access off (every open socket closes with 4405) or back on. */

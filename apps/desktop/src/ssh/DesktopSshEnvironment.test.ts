@@ -1,47 +1,57 @@
-import * as NodePath from "@effect/platform-node/NodePath";
-import * as NodeServices from "@effect/platform-node/NodeServices";
-import { assert, describe, it } from "@effect/vitest";
-import { CLI_RELEASE_BASE_URL_ENV } from "@t3tools/shared/cliRelease";
-import * as Effect from "effect/Effect";
-import * as Layer from "effect/Layer";
+import * as Option from "effect/Option";
+import { describe, expect, it } from "vite-plus/test";
 
-import * as DesktopConfig from "../app/DesktopConfig.ts";
-import * as DesktopEnvironment from "../app/DesktopEnvironment.ts";
+import type * as DesktopEnvironment from "../app/DesktopEnvironment.ts";
 import { resolveDesktopSshCliRunner } from "./DesktopSshEnvironment.ts";
 
-const packagedEnvironment = DesktopEnvironment.DesktopEnvironment.pipe(
-  Effect.provide(
-    DesktopEnvironment.layer({
-      dirname: "/Applications/LibraOS Next.app/Contents/Resources/app.asar/dist-electron",
-      homeDirectory: "/Users/alice",
-      platform: "darwin",
-      processArch: "arm64",
-      appVersion: "0.0.22",
-      appPath: "/Applications/LibraOS Next.app/Contents/Resources/app.asar",
-      isPackaged: true,
-      resourcesPath: "/Applications/LibraOS Next.app/Contents/Resources",
-      runningUnderArm64Translation: false,
-    }).pipe(
-      Layer.provide(
-        Layer.mergeAll(NodeServices.layer, NodePath.layerPosix, DesktopConfig.layerTest({})),
-      ),
-    ),
-  ),
-);
+const environment = (overrides: Record<string, unknown> = {}) =>
+  ({
+    isDevelopment: false,
+    appVersion: "1.2.3",
+    devRemoteT3ServerEntryPath: Option.none(),
+    ...overrides,
+  }) as unknown as DesktopEnvironment.DesktopEnvironment["Service"];
+
+const SUMS = [
+  `${"a".repeat(64)}  t3-1.2.3-linux-x64.tar.gz`,
+  `${"b".repeat(64)}  t3-9.9.9-linux-arm64.tar.gz`,
+].join("\n");
 
 describe("resolveDesktopSshCliRunner", () => {
-  it.effect("downloads the remote runner from the release mirror", () =>
-    Effect.gen(function* () {
-      const environment = yield* packagedEnvironment;
+  it("uses the build's release source and its hashes for this version", () => {
+    expect(
+      resolveDesktopSshCliRunner(
+        environment(),
+        {},
+        {
+          releaseBaseUrl: "https://releases.example/download",
+          cliArchiveSha256Sums: SUMS,
+        },
+      ),
+    ).toEqual({
+      archiveVersion: "1.2.3",
+      releaseBaseUrl: "https://releases.example/download",
+      archiveSha256: { "linux-x64": "a".repeat(64) },
+    });
+  });
 
-      const runner = resolveDesktopSshCliRunner(environment, {
-        [CLI_RELEASE_BASE_URL_ENV]: "https://mirror.example.com/t3code",
-      });
+  it("lets the environment name another source, still held to the build's hashes", () => {
+    const runner = resolveDesktopSshCliRunner(
+      environment(),
+      { T3CODE_RELEASE_BASE_URL: " https://mirror.example/t3 " },
+      { releaseBaseUrl: "https://releases.example/download", cliArchiveSha256Sums: SUMS },
+    );
+    expect(runner.releaseBaseUrl).toBe("https://mirror.example/t3");
+    expect(runner.archiveSha256).toEqual({ "linux-x64": "a".repeat(64) });
+  });
 
-      assert.deepStrictEqual(runner, {
-        archiveVersion: "0.0.22",
-        releaseBaseUrl: "https://mirror.example.com/t3code",
-      });
-    }),
-  );
+  it("names no source when neither the build nor the environment has one", () => {
+    expect(
+      resolveDesktopSshCliRunner(
+        environment(),
+        {},
+        { releaseBaseUrl: "", cliArchiveSha256Sums: "" },
+      ),
+    ).toEqual({ archiveVersion: "1.2.3", archiveSha256: {} });
+  });
 });

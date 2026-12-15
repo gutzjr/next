@@ -1,5 +1,6 @@
 import { useIsFocused } from "@react-navigation/native";
 import { formatAttachmentSize } from "@t3tools/client-runtime/state/attachments";
+import { useFormattingLocale } from "../../i18n/formattingLocale";
 import { useAudioPlayerStatus } from "expo-audio";
 import { useGT, useMessages } from "gt-react-native";
 import { useContext, useEffect, useRef, useState } from "react";
@@ -20,6 +21,9 @@ import {
   releaseAudioSession,
 } from "../../lib/audioSession";
 import { usePlaybackAudioPlayer } from "../voice-input/usePlaybackAudioPlayer";
+import { isRelayAssetUrl } from "../agentd/relay/relayAssets";
+import { downloadRelayCopy } from "../agentd/relay/useRelayFileCopy";
+import type { AttachmentPreviewFile } from "../../lib/attachmentDownload";
 
 type PreviewProps = {
   readonly source: FilePreviewSource;
@@ -32,10 +36,11 @@ type PreviewProps = {
 function FileCardHeader(props: PreviewProps) {
   const gt = useGT();
   const messages = useMessages();
+  const locale = useFormattingLocale();
   return (
     <Pressable
       accessibilityRole="button"
-      accessibilityLabel={gt("Open {name}", { name: props.source.name })}
+      accessibilityLabel={gt`Open ${{ name: props.source.name }}`}
       onPress={props.onOpen}
       onLongPress={props.onLongPress}
       className="h-[72px] flex-row items-center gap-3 p-3 active:bg-subtle"
@@ -49,8 +54,8 @@ function FileCardHeader(props: PreviewProps) {
         </Text>
         <Text className="text-xs text-foreground-muted" numberOfLines={1}>
           {props.sizeBytes !== undefined
-            ? gt("Audio · {size}", { size: formatAttachmentSize(props.sizeBytes, messages) })
-            : gt("Audio")}
+            ? gt`Audio · ${{ size: formatAttachmentSize(props.sizeBytes, messages, locale) }}`
+            : gt`Audio`}
         </Text>
       </View>
       <SymbolView name="chevron.right" size={12} tintColorClassName="accent-foreground-muted" />
@@ -210,11 +215,7 @@ function InlineAudio(
         <Pressable
           accessibilityRole="button"
           accessibilityLabel={
-            playing
-              ? gt("Pause audio")
-              : error || status.error
-                ? gt("Retry audio")
-                : gt("Play audio")
+            playing ? gt`Pause audio` : error || status.error ? gt`Retry audio` : gt`Play audio`
           }
           accessibilityState={{ busy }}
           onPress={toggle}
@@ -236,9 +237,9 @@ function InlineAudio(
           </View>
           <Text className="text-xs text-foreground-muted" numberOfLines={1}>
             {error || status.error
-              ? gt("Unavailable · tap play to retry")
+              ? gt`Unavailable · tap play to retry`
               : busy
-                ? gt("Loading…")
+                ? gt`Loading…`
                 : `${timestamp(status.currentTime)} / ${status.isLoaded ? timestamp(status.duration) : "--:--"}`}
           </Text>
         </View>
@@ -256,7 +257,28 @@ function VisibleFilePreview(
     "environmentId" in source ? source.environmentId : null,
     "resource" in source ? source.resource : null,
   );
-  const resolveUri = () => ("uri" in source ? Promise.resolve(source.uri) : refresh());
+  const relayCopy = useRef<AttachmentPreviewFile | null>(null);
+  // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- deletes the relay audio copy when the preview unmounts
+  useEffect(
+    () => () => {
+      relayCopy.current?.dispose();
+      relayCopy.current = null;
+    },
+    [],
+  );
+  const resolveUri = async () => {
+    const uri = "uri" in source ? source.uri : await refresh();
+    if (uri === null || !isRelayAssetUrl(uri)) return uri;
+    // expo-audio cannot resolve relay addresses, so it plays a copy downloaded through the relay.
+    if (relayCopy.current) return relayCopy.current.uri;
+    const copy = await downloadRelayCopy(
+      uri,
+      new AbortController().signal,
+      source.mimeType ?? "audio/mpeg",
+    ).catch(() => null);
+    relayCopy.current = copy;
+    return copy?.uri ?? null;
+  };
   return <InlineAudio {...props} resolveUri={resolveUri} />;
 }
 

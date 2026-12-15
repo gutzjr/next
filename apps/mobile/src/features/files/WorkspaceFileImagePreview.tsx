@@ -10,6 +10,7 @@ import { PresentationSource } from "../../components/ui/NativePresentation";
 import { useMediaActions } from "../../state/mediaActions";
 import { type MediaActionsSource } from "../../lib/mediaActionsSource";
 import { MediaActionsMenu } from "../../components/MediaActionsMenu";
+import { useLocalImageUri } from "../../lib/assetImageSource";
 
 function ResolvedWorkspaceFileImagePreview(props: {
   readonly accessibilityLabel: string;
@@ -22,18 +23,17 @@ function ResolvedWorkspaceFileImagePreview(props: {
   const [preview, setPreview] = useState<FilePreviewSource | null>(null);
   const sourceIdentifier = useId();
   const mediaActions = useMediaActions(props.actionsSource);
-  const imageSource = { uri: props.uri, cache: "force-cache" as const };
+  const localUri = useLocalImageUri(props.uri, null);
+  const imageSource = { uri: localUri ?? undefined, cache: "force-cache" as const };
 
   return (
     <View className="relative flex-1 bg-subtle" style={{ marginTop: barOverlap }}>
       <MediaActionsMenu media={mediaActions} style={{ flex: 1 }}>
         <Pressable
           accessibilityRole="button"
-          accessibilityLabel={gt("Open full-screen preview of {name}", {
-            name: props.accessibilityLabel,
-          })}
+          accessibilityLabel={gt`Open full-screen preview of ${{ name: props.accessibilityLabel }}`}
           accessibilityHint={
-            mediaActions.actions.length > 0 ? gt("Touch and hold for media actions") : undefined
+            mediaActions.actions.length > 0 ? gt`Touch and hold for media actions` : undefined
           }
           disabled={loadError !== null}
           className="flex-1 p-4 active:bg-subtle-strong"
@@ -55,7 +55,7 @@ function ResolvedWorkspaceFileImagePreview(props: {
               resizeMode="contain"
               onLoadStart={() => setLoadError(null)}
               onError={(event) => {
-                setLoadError(event.nativeEvent.error || gt("The image could not be rendered."));
+                setLoadError(event.nativeEvent.error || gt`The image could not be rendered.`);
               }}
             />
           </PresentationSource>
@@ -66,7 +66,7 @@ function ResolvedWorkspaceFileImagePreview(props: {
           pointerEvents="none"
           className="absolute inset-0 items-center justify-center bg-card px-6"
         >
-          <EmptyState title={gt("Image unavailable")} detail={loadError} />
+          <EmptyState title={gt`Image unavailable`} detail={loadError} />
         </View>
       ) : null}
       <FilePreviewModal source={preview} onRequestClose={() => setPreview(null)} />
@@ -81,7 +81,7 @@ export function WorkspaceFileImagePreview(props: {
 }) {
   const gt = useGT();
   if (props.uri === null) {
-    return <FilePreviewLoading message={gt("Preparing image preview...")} background="card" />;
+    return <FilePreviewLoading message={gt`Preparing image preview...`} background="card" />;
   }
 
   return (

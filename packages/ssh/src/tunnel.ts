@@ -8,7 +8,15 @@ import type {
   DesktopSshEnvironmentTarget,
 } from "@t3tools/contracts";
 import { waitForHttpReady as waitForHttpReadyShared } from "@t3tools/shared/httpReadiness";
-import { cliReleaseBaseUrl } from "@t3tools/shared/cliRelease";
+import {
+  type CliArchiveChecksums,
+  cliArchiveFileName,
+  cliReleaseAssetUrl,
+  cliReleaseBaseUrl,
+  SSH_HOST_ARCHIVE_PLATFORM_KEYS,
+  type SshHostArchivePlatformKey,
+} from "@t3tools/shared/cliRelease";
+import { redactConfiguredUrl } from "@t3tools/shared/httpObservability";
 import * as KeyedLock from "@t3tools/shared/KeyedLock";
 import * as NetService from "@t3tools/shared/Net";
 import { extractJsonObject, fromLenientJson } from "@t3tools/shared/schemaJson";
@@ -22,12 +30,14 @@ import * as Exit from "effect/Exit";
 import * as Fiber from "effect/Fiber";
 import * as FileSystem from "effect/FileSystem";
 import * as Layer from "effect/Layer";
+import * as Option from "effect/Option";
 import * as Path from "effect/Path";
 import * as Schedule from "effect/Schedule";
 import * as Schema from "effect/Schema";
 import * as Scope from "effect/Scope";
 import * as Stream from "effect/Stream";
-import { HttpClient } from "effect/http";
+import { HttpClient, HttpClientRequest, HttpClientResponse } from "effect/http";
+import * as Hex from "effect/encoding/Hex";
 import { ChildProcess, ChildProcessSpawner } from "effect/process";
 
 import * as SshAuth from "./auth.ts";
@@ -75,6 +85,9 @@ const REMOTE_ARCHIVE_CHECKSUMS_SECONDS = 30;
 const REMOTE_ARCHIVE_DOWNLOAD_SECONDS = 240;
 const REMOTE_ARCHIVE_LOCK_WAIT_SECONDS = 360;
 const REMOTE_ARCHIVE_LAUNCH_TIMEOUT_MS = 900_000;
+// The app's own download of an archive for a host that cannot fetch it, and its upload over SSH.
+const LOCAL_ARCHIVE_DOWNLOAD_TIMEOUT_MS = 600_000;
+const REMOTE_ARCHIVE_UPLOAD_TIMEOUT_MS = 900_000;
 const REMOTE_REUSE_READY_TIMEOUT_MS = 2_000;
 const REMOTE_PID_EXIT_WAIT_MS = 2_000;
 // The server answers HTTP before it writes server-runtime.json, which is how
@@ -90,13 +103,13 @@ const REMOTE_UPDATE_WAIT_MS =
 // last poll adds a reuse probe.
 const REMOTE_OWNER_WAIT_MS =
   REMOTE_READY_TIMEOUT_MS + REMOTE_REUSE_READY_TIMEOUT_MS + SSH_READY_PROBE_TIMEOUT_MS;
-// A launch holds the home lock through up to two reuse probes, readiness, two
+// A launch holds the home lock through up to two reuse probes, readiness, three
 // server exit waits, the runtime record wait, the update wait, and the owner
 // wait; each probe may overrun its deadline by one request.
 const REMOTE_LAUNCH_LOCK_WAIT_SECONDS = Math.ceil(
   (REMOTE_READY_TIMEOUT_MS +
     2 * REMOTE_REUSE_READY_TIMEOUT_MS +
-    2 * REMOTE_PID_EXIT_WAIT_MS +
+    3 * REMOTE_PID_EXIT_WAIT_MS +
     REMOTE_RUNTIME_RECORD_WAIT_SECONDS * 1000 +
     4 * SSH_READY_PROBE_TIMEOUT_MS +
     REMOTE_UPDATE_WAIT_MS +
@@ -114,6 +127,10 @@ export interface RemoteT3RunnerOptions {
   readonly nodeEngineRange?: string | null;
   readonly archiveVersion?: string | null;
   readonly releaseBaseUrl?: string | null;
+  /** SHA-256 of this version's archives, carried by the app build. A pinned archive is checked
+   * against it on the host, and only a pinned archive is sent by the app when the host cannot
+   * download it. */
+  readonly archiveSha256?: CliArchiveChecksums | null;
 }
 
 export interface SshEnvironmentManagerOptions {
@@ -195,6 +212,11 @@ export interface SshEnvironmentManagerShape {
   ) => Effect.Effect<void, SshEnvironmentEffectError, SshEnvironmentEffectContext>;
   /** Closes every tunnel, as the manager's scope finalizer does. */
   readonly closeAllTunnels: Effect.Effect<void>;
+  /**
+   * After a system sleep, an open tunnel's ssh may hold a dead connection it has not noticed
+   * yet. Until each open tunnel answers a probe again, one that does not is replaced.
+   */
+  readonly markTunnelsUnverified: Effect.Effect<void>;
 }
 
 const RemoteLaunchResult = Schema.Struct({
@@ -490,7 +512,8 @@ if [ -z "$T3_ARCHIVE_VERSION" ]; then
   exit 1
 fi
 T3_SYSTEM_EXECUTABLE="$(command -v t3 2>/dev/null || true)"
-if [ -n "$T3_SYSTEM_EXECUTABLE" ] && T3_SYSTEM_VERSION="$("$T3_SYSTEM_EXECUTABLE" --version 2>/dev/null)" && [ "$T3_SYSTEM_VERSION" = "t3 v$T3_ARCHIVE_VERSION" ]; then
+# LibraOS Next prints "lnext v<version>"; builds before it, and upstream's, print "t3 v<version>".
+if [ -n "$T3_SYSTEM_EXECUTABLE" ] && T3_SYSTEM_VERSION="$("$T3_SYSTEM_EXECUTABLE" --version 2>/dev/null)" && { [ "$T3_SYSTEM_VERSION" = "lnext v$T3_ARCHIVE_VERSION" ] || [ "$T3_SYSTEM_VERSION" = "t3 v$T3_ARCHIVE_VERSION" ]; }; then
   # A matching host-provided runtime supports platforms such as musl Linux,
   # where the portable release archive cannot run.
   exec "$T3_SYSTEM_EXECUTABLE" "$@"
@@ -498,6 +521,7 @@ fi
 # Self-contained release archive: no Node, npm, or compiler on the remote.
 # Unpacked into the pinned-runtime layout so \`t3 service install\` reuses it.
 T3_RELEASE_BASE_URL=@@T3_RELEASE_BASE_URL@@
+T3_RELEASE_BASE_URL_SHOWN=@@T3_RELEASE_BASE_URL_SHOWN@@
 T3_RUNTIME_DIR="$HOME/.t3/runtime/versions/$T3_ARCHIVE_VERSION"
 t3_runtime_ready() {
   [ -x "$T3_RUNTIME_DIR/t3" ] && [ "$(cat "$T3_RUNTIME_DIR/.install-complete" 2>/dev/null)" = "$T3_ARCHIVE_VERSION" ]
@@ -546,7 +570,28 @@ if ! t3_runtime_ready; then
     printf 'Remote host needs tar to unpack %s. Install tar on it and try again.\\n' "$T3_ARCHIVE" >&2
     exit 1
   fi
-  if [ -z "$T3_RELEASE_BASE_URL" ]; then
+  # The app build's own SHA-256 of this archive, or empty when the build pins none. With a pin the
+  # archive is checked against it, never against a checksum file from the download's own source.
+  T3_PINNED=""
+  case "$T3_PLATFORM_KEY" in
+    darwin-arm64) T3_PINNED=@@T3_PIN_DARWIN_ARM64@@ ;;
+    linux-arm64) T3_PINNED=@@T3_PIN_LINUX_ARM64@@ ;;
+    linux-x64) T3_PINNED=@@T3_PIN_LINUX_X64@@ ;;
+  esac
+  # An archive the app sent over this SSH connection because the host could not download it.
+  # Only a pinned build sends one, and it passes the same check as a download.
+  T3_UPLOADED="$HOME/.t3/runtime/versions/.upload-$T3_ARCHIVE"
+  if [ -z "$T3_PINNED" ] || [ -L "$T3_UPLOADED" ] || [ ! -f "$T3_UPLOADED" ]; then
+    rm -rf "$T3_UPLOADED"
+  fi
+  # Tells the app to send the archive itself. The app reads only the platform out of this line,
+  # and only one of the three it knows.
+  t3_ask_for_upload() {
+    if [ -n "$T3_PINNED" ] && [ @@T3_CAN_UPLOAD@@ = 1 ]; then
+      printf 't3-archive-needed: %s\\n' "$T3_PLATFORM_KEY" >&2
+    fi
+  }
+  if [ ! -f "$T3_UPLOADED" ] && [ -z "$T3_RELEASE_BASE_URL" ]; then
     printf 'This build has no t3 release source, so it cannot install t3 %s on this host yet. Install t3 %s on it yourself, or set T3CODE_RELEASE_BASE_URL to a release mirror.\\n' "$T3_ARCHIVE_VERSION" "$T3_ARCHIVE_VERSION" >&2
     exit 1
   fi
@@ -555,22 +600,36 @@ if ! t3_runtime_ready; then
   t3_fetch() {
     if command -v curl >/dev/null 2>&1; then curl -fsSL --connect-timeout 30 --max-time "$3" "$1" -o "$2"
     elif command -v wget >/dev/null 2>&1; then wget -q --timeout=30 --tries=1 "$1" -O "$2"
-    else printf 'Remote host needs curl or wget to download %s.\\n' "$T3_ARCHIVE" >&2; exit 1
+    else printf 'Remote host needs curl or wget to download %s.\\n' "$T3_ARCHIVE" >&2; t3_ask_for_upload; exit 1
     fi || {
-      printf 'Could not download t3 %s from %s. If this host cannot reach it, install t3 %s on it yourself (T3CODE_RELEASE_BASE_URL selects a mirror).\\n' "$T3_ARCHIVE_VERSION" "$1" "$T3_ARCHIVE_VERSION" >&2
+      printf 'Could not download t3 %s from %s. If this host cannot reach it, install t3 %s on it yourself (T3CODE_RELEASE_BASE_URL selects a mirror).\\n' "$T3_ARCHIVE_VERSION" "$T3_RELEASE_BASE_URL_SHOWN" "$T3_ARCHIVE_VERSION" >&2
+      t3_ask_for_upload
       exit 1
     }
   }
-  t3_fetch "$T3_RELEASE_BASE_URL/v$T3_ARCHIVE_VERSION/SHA256SUMS" "$T3_STAGING/SHA256SUMS" @@T3_ARCHIVE_CHECKSUMS_SECONDS@@
-  t3_fetch "$T3_RELEASE_BASE_URL/v$T3_ARCHIVE_VERSION/$T3_ARCHIVE" "$T3_STAGING/$T3_ARCHIVE" @@T3_ARCHIVE_DOWNLOAD_SECONDS@@
-  T3_EXPECTED="$(grep " \\*\\{0,1\\}$T3_ARCHIVE$" "$T3_STAGING/SHA256SUMS" | cut -d' ' -f1)"
+  if [ -n "$T3_PINNED" ]; then
+    T3_EXPECTED="$T3_PINNED"
+  else
+    t3_fetch "$T3_RELEASE_BASE_URL/v$T3_ARCHIVE_VERSION/SHA256SUMS" "$T3_STAGING/SHA256SUMS" @@T3_ARCHIVE_CHECKSUMS_SECONDS@@
+    T3_EXPECTED="$(grep " \\*\\{0,1\\}$T3_ARCHIVE$" "$T3_STAGING/SHA256SUMS" | cut -d' ' -f1)"
+  fi
+  if [ -f "$T3_UPLOADED" ]; then
+    mv "$T3_UPLOADED" "$T3_STAGING/$T3_ARCHIVE"
+  else
+    t3_fetch "$T3_RELEASE_BASE_URL/v$T3_ARCHIVE_VERSION/$T3_ARCHIVE" "$T3_STAGING/$T3_ARCHIVE" @@T3_ARCHIVE_DOWNLOAD_SECONDS@@
+  fi
   if command -v sha256sum >/dev/null 2>&1; then
     T3_ACTUAL="$(sha256sum < "$T3_STAGING/$T3_ARCHIVE" | cut -d' ' -f1)"
   else
     T3_ACTUAL="$(shasum -a 256 < "$T3_STAGING/$T3_ARCHIVE" | cut -d' ' -f1)"
   fi
   if [ -z "$T3_EXPECTED" ] || [ "$T3_ACTUAL" != "$T3_EXPECTED" ]; then
-    printf 'Checksum mismatch for %s.\\n' "$T3_ARCHIVE" >&2; exit 1
+    if [ -n "$T3_PINNED" ]; then
+      printf 'Checksum mismatch for %s: it is not the archive this app was built with, so it was not unpacked.\\n' "$T3_ARCHIVE" >&2
+    else
+      printf 'Checksum mismatch for %s.\\n' "$T3_ARCHIVE" >&2
+    fi
+    exit 1
   fi
   if ! T3_TAR_ERROR="$(tar -xzf "$T3_STAGING/$T3_ARCHIVE" -C "$T3_STAGING" --strip-components=1 2>&1)"; then
     # Some tars (BusyBox) gunzip internally, so gzip is only blamed once extraction fails.
@@ -593,14 +652,41 @@ if [ -n "\${T3_LOCK:-}" ]; then
   rm -rf "$T3_LOCK"
   trap - EXIT
 fi
+# The engine the archive carries, unless the host's own environment names one.
+if [ -z "\${AGENTD_BIN:-}" ] && [ -x "$T3_RUNTIME_DIR/engine/libraos-engine" ]; then
+  AGENTD_BIN="$T3_RUNTIME_DIR/engine/libraos-engine"
+  export AGENTD_BIN
+fi
 exec "$T3_RUNTIME_DIR/t3" "$@"
 `;
 
-// kill -0 also passes for a zombie, a reused PID and, on Linux, a thread ID,
-// which ps does not list. Only the serve command the launcher started counts;
-// where ps cannot look up a PID at all, trust kill -0.
-const REMOTE_MANAGED_SERVER_RUNNING_SCRIPT = `managed_server_running() {
+// kill -0 also passes for a zombie, a thread ID, and for root any account's process, so a PID
+// counts only while both its real and effective uid are this account's: ps, else /proc
+// (BusyBox ps has no -p), else not at all. A managed server must also run the serve command.
+const REMOTE_MANAGED_SERVER_RUNNING_SCRIPT = `pid_ours() {
   [ -n "$1" ] && kill -0 "$1" 2>/dev/null || return 1
+  OWN_UID="$(id -u 2>/dev/null || true)"
+  [ -n "$OWN_UID" ] || return 1
+  if OWNER_STAT="$(ps -o stat= -p "$1" 2>/dev/null)" &&
+    OWNER_UID="$(ps -o ruid= -o uid= -p "$1" 2>/dev/null)"; then
+    case "$OWNER_STAT" in
+      "" | *Z*) return 1 ;;
+    esac
+  elif [ -r "/proc/$1/status" ]; then
+    OWNER_STAT="$(sed -n 's/^State:[[:space:]]*\\([A-Za-z]\\).*/\\1/p' "/proc/$1/status" 2>/dev/null || true)"
+    OWNER_UID="$(sed -n 's/^Uid:[[:space:]]*\\([0-9]*\\)[[:space:]]*\\([0-9]*\\).*/\\1 \\2/p' "/proc/$1/status" 2>/dev/null || true)"
+    # A thread has a status file too, under its process's Tgid.
+    [ "$(sed -n 's/^Tgid:[[:space:]]*//p' "/proc/$1/status" 2>/dev/null || true)" = "$1" ] || return 1
+    case "$OWNER_STAT" in
+      "" | Z | X) return 1 ;;
+    esac
+  else
+    return 1
+  fi
+  [ "$(printf '%s' "$OWNER_UID" | tr -s '[:space:]' ' ' | sed 's/^ //; s/ $//')" = "$OWN_UID $OWN_UID" ]
+}
+managed_server_running() {
+  pid_ours "$1" || return 1
   if MANAGED_ARGS="$(ps -ww -o args= -p "$1" 2>/dev/null)"; then
     case "$MANAGED_ARGS" in
       *" serve --host 127.0.0.1 --port "[0-9]*) return 0 ;;
@@ -616,6 +702,7 @@ const REMOTE_ENSURE_T3_HOME_SCRIPT = `if [ -L "$HOME/.t3" ] && [ ! -e "$HOME/.t3
   (cd "$HOME" && mkdir -p "$(readlink .t3)")
 fi`;
 
+// The desktop app on the host also takes .launch.lock while it takes the home back from a managed server (DesktopHomeOwner.ts).
 const REMOTE_LAUNCH_SCRIPT = `set -eu
 @@T3_NODE_ENV_SCRIPT@@
 STATE_KEY="$1"
@@ -855,9 +942,12 @@ DEFAULT_RUNTIME_INFO="$(resolve_default_runtime_port 2>/dev/null || true)"
 DEFAULT_RUNTIME_PID=""
 DEFAULT_REMOTE_PORT=""
 ADOPTED_PID=""
-if [ -n "$DEFAULT_RUNTIME_INFO" ]; then
+if [ -n "$DEFAULT_RUNTIME_INFO" ] && pid_ours "\${DEFAULT_RUNTIME_INFO%% *}"; then
   DEFAULT_RUNTIME_PID="\${DEFAULT_RUNTIME_INFO%% *}"
   DEFAULT_REMOTE_PORT="\${DEFAULT_RUNTIME_INFO#* }"
+else
+  # Once its server is gone, another OS account can listen on the recorded port.
+  DEFAULT_RUNTIME_INFO=""
 fi
 # The managed server runs on the default home, so it writes the default
 # runtime file too. When that file names the PID this launcher recorded as
@@ -926,7 +1016,9 @@ if [ "$REMOTE_MANAGED" = "external" ]; then
   # it again could catch a momentary stall and launch a second server beside it.
   if server_running "$ADOPTED_PID"; then
     :
-  elif [ -z "$REMOTE_PORT" ] || ! wait_ready "@@T3_REUSE_READY_TIMEOUT_MS@@"; then
+  else
+    # Only a live runtime record, adopted above, shows this account's server still owns the
+    # recorded port. Once that server is gone, another OS account can listen there.
     REMOTE_PID=""
     REMOTE_PORT=""
     REMOTE_MANAGED=""
@@ -942,6 +1034,11 @@ elif [ -n "$REMOTE_PORT" ] && managed_server_running "$REMOTE_PID"; then
     REMOTE_MANAGED=""
   elif managed_server_stopping; then
     wait_for_pid_exit "$REMOTE_PID"
+    # A server already in its teardown ignores another SIGTERM and has no exit deadline.
+    if managed_server_running "$REMOTE_PID"; then
+      kill -9 "$REMOTE_PID" 2>/dev/null || true
+      wait_for_pid_exit "$REMOTE_PID"
+    fi
     if managed_server_running "$REMOTE_PID"; then
       printf 'The previous remote LibraOS Next server (PID %s) is still shutting down. Retry once it has exited.\\n' "$REMOTE_PID" >&2
       exit 1
@@ -1162,6 +1259,16 @@ export class SshMissingRunnerError extends Schema.TaggedError<SshMissingRunnerEr
   }
 }
 
+/** The build's pins, each a whole lowercase SHA-256: anything else pins nothing. */
+function archivePins(input?: RemoteT3RunnerOptions): CliArchiveChecksums {
+  const pins: CliArchiveChecksums = {};
+  for (const key of SSH_HOST_ARCHIVE_PLATFORM_KEYS) {
+    const sha256 = input?.archiveSha256?.[key]?.trim().toLowerCase();
+    if (sha256 !== undefined && /^[0-9a-f]{64}$/u.test(sha256)) pins[key] = sha256;
+  }
+  return pins;
+}
+
 export function buildRemoteT3RunnerScript(input?: RemoteT3RunnerOptions): string {
   const nodeScriptPath = input?.nodeScriptPath?.trim() || "";
   const archiveVersion = input?.archiveVersion?.trim() || "";
@@ -1172,11 +1279,20 @@ export function buildRemoteT3RunnerScript(input?: RemoteT3RunnerOptions): string
     throw new SshInvalidArchiveVersionError({ archiveVersion });
   }
   const releaseBaseUrl = cliReleaseBaseUrl(input?.releaseBaseUrl);
+  const pins = archivePins(input);
   return stripTrailingNewlines(
     applyScriptPlaceholders(REMOTE_RUNNER_SCRIPT, {
       T3_NODE_SCRIPT_PATH: shellSingleQuote(nodeScriptPath),
       T3_ARCHIVE_VERSION: shellSingleQuote(archiveVersion),
       T3_RELEASE_BASE_URL: shellSingleQuote(releaseBaseUrl),
+      // The download error reaches the desktop's error and trace, so it names the mirror
+      // without its credentials.
+      T3_RELEASE_BASE_URL_SHOWN: shellSingleQuote(redactConfiguredUrl(releaseBaseUrl)),
+      T3_PIN_DARWIN_ARM64: shellSingleQuote(pins["darwin-arm64"] ?? ""),
+      T3_PIN_LINUX_ARM64: shellSingleQuote(pins["linux-arm64"] ?? ""),
+      T3_PIN_LINUX_X64: shellSingleQuote(pins["linux-x64"] ?? ""),
+      // The app can only send what it can download itself.
+      T3_CAN_UPLOAD: releaseBaseUrl === "" ? "0" : "1",
       T3_ARCHIVE_LOCK_WAIT_SECONDS: String(REMOTE_ARCHIVE_LOCK_WAIT_SECONDS),
       T3_ARCHIVE_DOWNLOAD_SECONDS: String(REMOTE_ARCHIVE_DOWNLOAD_SECONDS),
       T3_ARCHIVE_CHECKSUMS_SECONDS: String(REMOTE_ARCHIVE_CHECKSUMS_SECONDS),
@@ -1254,6 +1370,125 @@ const remoteLoginShellArgs = (args = "") => [
   ),
 ];
 
+const sshAuthFields = (input?: SshAuth.SshAuthOptions) => ({
+  ...(input?.authSecret === undefined ? {} : { authSecret: input.authSecret }),
+  ...(input?.batchMode === undefined ? {} : { batchMode: input.batchMode }),
+  ...(input?.interactiveAuth === undefined ? {} : { interactiveAuth: input.interactiveAuth }),
+});
+
+const ARCHIVE_NEEDED_LINE = /^t3-archive-needed: (darwin-arm64|linux-arm64|linux-x64)$/mu;
+
+/**
+ * The archive the host's runner asked the app to send, or null. The host's answer selects one
+ * of the platforms this build pins and nothing else: the URL, the file name on the host and the
+ * command that writes it are all the app's own.
+ */
+export function archiveNeededByHost(
+  stderr: string,
+  runner: RemoteT3RunnerOptions | undefined,
+): SshHostArchivePlatformKey | null {
+  if (isNodeScriptRunner(runner) || cliReleaseBaseUrl(runner?.releaseBaseUrl) === "") return null;
+  const asked = ARCHIVE_NEEDED_LINE.exec(stderr)?.[1];
+  const platformKey = SSH_HOST_ARCHIVE_PLATFORM_KEYS.find((key) => key === asked);
+  return platformKey !== undefined && archivePins(runner)[platformKey] !== undefined
+    ? platformKey
+    : null;
+}
+
+const decodeUserinfo = (part: string) => {
+  try {
+    return decodeURIComponent(part);
+  } catch {
+    return part;
+  }
+};
+
+/**
+ * A GET of `url` with the credentials in its userinfo, if any, sent as Basic auth, as curl sends
+ * them, and kept out of the request's URL: the undici client builds the request from the URL's
+ * origin, which leaves the userinfo out.
+ */
+export function archiveDownloadRequest(url: string): HttpClientRequest.HttpClientRequest {
+  const parsed = new URL(url);
+  const username = decodeUserinfo(parsed.username);
+  const password = decodeUserinfo(parsed.password);
+  if (username === "" && password === "") return HttpClientRequest.get(url);
+  parsed.username = "";
+  parsed.password = "";
+  return HttpClientRequest.get(parsed.toString()).pipe(
+    HttpClientRequest.basicAuth(username, password),
+  );
+}
+
+const sendArchiveToHost = Effect.fn("ssh/tunnel.sendArchiveToHost")(function* (
+  target: DesktopSshEnvironmentTarget,
+  input: SshAuth.SshAuthOptions | undefined,
+  runner: RemoteT3RunnerOptions | undefined,
+  platformKey: SshHostArchivePlatformKey,
+): Effect.fn.Return<
+  void,
+  SshCommandError | SshInvalidTargetError | SshLaunchError,
+  ChildProcessSpawner.ChildProcessSpawner | Digest.Digest | FileSystem.FileSystem | Path.Path
+> {
+  const version = runner?.archiveVersion?.trim() ?? "";
+  const baseUrl = cliReleaseBaseUrl(runner?.releaseBaseUrl);
+  const pinned = archivePins(runner)[platformKey];
+  const fileName = cliArchiveFileName(version, platformKey);
+  // Errors name the source without its credentials, and never carry the cause's own text,
+  // which can repeat the URL.
+  const refuse = (what: string) =>
+    new SshLaunchError({
+      message: `The host could not download ${fileName}, and this app ${what} (${redactConfiguredUrl(baseUrl)}).`,
+      stdout: "",
+    });
+  if (pinned === undefined || !EXACT_ARCHIVE_VERSION.test(version)) {
+    return yield* refuse("has no pinned archive to send");
+  }
+  yield* Effect.logInfo("ssh.remoteServer.archive.upload.start", {
+    ...sshTargetLogFields(target),
+    fileName,
+  });
+  // The app's own HTTP client when the caller has one: the launch itself needs none, so a
+  // caller without it keeps the host's own error.
+  const httpClient = Option.getOrUndefined(yield* Effect.serviceOption(HttpClient.HttpClient));
+  if (httpClient === undefined) {
+    return yield* refuse("has no way to download it here");
+  }
+  // The desktop's undici client returns a 3xx as it is, and GitHub's release downloads answer
+  // with one; curl on the host follows it with -L.
+  const bytes = yield* httpClient
+    .pipe(HttpClient.followRedirects())
+    .execute(archiveDownloadRequest(cliReleaseAssetUrl(version, fileName, baseUrl)))
+    .pipe(
+      Effect.flatMap(HttpClientResponse.filterStatusOk),
+      Effect.flatMap((response) => response.arrayBuffer),
+      Effect.timeout(Duration.millis(LOCAL_ARCHIVE_DOWNLOAD_TIMEOUT_MS)),
+      Effect.map((buffer) => new Uint8Array(buffer)),
+      Effect.mapError(() => refuse("could not download it either")),
+    );
+  const digestService = yield* Digest.Digest;
+  const actual = Hex.encode(yield* digestService.digest(Digest.sha256, bytes));
+  if (actual !== pinned) {
+    return yield* refuse(
+      "downloaded a file that is not the archive it was built with, so nothing was sent",
+    );
+  }
+  // A fixed command: the file name is the app's own, checked above, and the host unpacks the
+  // file only after its runner checks it against the same pin.
+  const upload = `set -eu; umask 077; d="$HOME/.t3/runtime/versions"; mkdir -p "$d"; f="$d"/${shellSingleQuote(`.upload-${fileName}`)}; rm -rf "$f" "$f.part"; cat > "$f.part"; mv "$f.part" "$f"`;
+  yield* runSshCommand(target, {
+    remoteCommandArgs: ["sh", "-c", shellSingleQuote(upload)],
+    stdin: bytes,
+    timeoutMs: REMOTE_ARCHIVE_UPLOAD_TIMEOUT_MS,
+    ...sshAuthFields(input),
+  });
+  yield* Effect.logInfo("ssh.remoteServer.archive.upload.done", {
+    ...sshTargetLogFields(target),
+    fileName,
+    bytes: bytes.byteLength,
+  });
+});
+
 export const launchOrReuseRemoteServer = Effect.fn("ssh/tunnel.launchOrReuseRemoteServer")(
   function* (
     target: DesktopSshEnvironmentTarget,
@@ -1273,16 +1508,25 @@ export const launchOrReuseRemoteServer = Effect.fn("ssh/tunnel.launchOrReuseRemo
       ...sshRunnerLogFields(runner),
       stateKey,
     });
-    const result = yield* runSshCommand(target, {
+    const launch = runSshCommand(target, {
       remoteCommandArgs: remoteLoginShellArgs(launchArgs),
       stdin: buildRemoteLaunchScript(runner),
       timeoutMs: isNodeScriptRunner(runner)
         ? REMOTE_LAUNCH_TIMEOUT_MS
         : REMOTE_ARCHIVE_LAUNCH_TIMEOUT_MS,
-      ...(input?.authSecret === undefined ? {} : { authSecret: input.authSecret }),
-      ...(input?.batchMode === undefined ? {} : { batchMode: input.batchMode }),
-      ...(input?.interactiveAuth === undefined ? {} : { interactiveAuth: input.interactiveAuth }),
+      ...sshAuthFields(input),
     });
+    const result = yield* launch.pipe(
+      Effect.catchTags({
+        SshCommandError: (error) => {
+          // The host could not download the archive this build pins: send it over this
+          // connection, once, and launch again. The host checks it against the same pin.
+          const platformKey = archiveNeededByHost(error.stderr, runner);
+          if (platformKey === null) return Effect.fail(error);
+          return sendArchiveToHost(target, input, runner, platformKey).pipe(Effect.andThen(launch));
+        },
+      }),
+    );
     if (!getLastNonEmptyOutputLine(result.stdout)) {
       return yield* new SshLaunchError({
         message: "SSH launch did not return a remote port.",
@@ -1888,6 +2132,11 @@ const makeSshEnvironmentManager = Effect.fn("ssh/tunnel.SshEnvironmentManager.ma
 
   yield* Scope.addFinalizer(managerScope, closeAllTunnels);
 
+  const unverifiedTunnels = new WeakSet<SshTunnelEntry>();
+  const markTunnelsUnverified = Effect.sync(() => {
+    for (const entry of tunnels.values()) unverifiedTunnels.add(entry);
+  });
+
   const promptForPassword = Effect.fn("ssh/tunnel.promptForPassword")(function* (
     target: DesktopSshEnvironmentTarget,
     attempt: number,
@@ -2160,30 +2409,36 @@ const makeSshEnvironmentManager = Effect.fn("ssh/tunnel.SshEnvironmentManager.ma
         answered = true;
       });
       const client = yield* HttpClient.HttpClient;
-      const readinessExit = yield* Effect.exit(
-        waitForHttpReady({
-          baseUrl: entry.httpBaseUrl,
-          timeoutMs: SSH_TUNNEL_READY_PROBE_TIMEOUT_MS,
-        }).pipe(
-          Effect.provideService(
-            HttpClient.HttpClient,
-            client.pipe(
-              HttpClient.transform((request) =>
-                request.pipe(
-                  Effect.tap(() => markAnswered),
-                  Effect.tapError(() => markAnswered),
+      // Once ssh exits, its local port is free and another OS account may listen there, so
+      // whatever answers on a forward whose ssh is gone is never probed or reused.
+      const sshRunning = yield* entry.process.isRunning.pipe(Effect.orElseSucceed(() => false));
+      const readinessExit = sshRunning
+        ? yield* Effect.exit(
+            waitForHttpReady({
+              baseUrl: entry.httpBaseUrl,
+              timeoutMs: SSH_TUNNEL_READY_PROBE_TIMEOUT_MS,
+            }).pipe(
+              Effect.provideService(
+                HttpClient.HttpClient,
+                client.pipe(
+                  HttpClient.transform((request) =>
+                    request.pipe(
+                      Effect.tap(() => markAnswered),
+                      Effect.tapError(() => markAnswered),
+                    ),
+                  ),
                 ),
               ),
             ),
-          ),
-        ),
-      );
+          )
+        : Exit.fail(new SshReadinessError({ message: "The SSH tunnel process exited." }));
       // ssh closes the channel when nothing listens remotely, so a forward that
       // is up but got no answer leads to a live server that is only slow.
       const keepSlowForward =
         Exit.isFailure(readinessExit) &&
         !answered &&
-        (yield* entry.process.isRunning.pipe(Effect.orElseSucceed(() => false))) &&
+        sshRunning &&
+        !unverifiedTunnels.has(entry) &&
         (yield* (yield* NetService.NetService).hasListenerOnHost(entry.localPort, "127.0.0.1"));
       if (keepSlowForward) {
         yield* Effect.logWarning("ssh.environment.tunnel.existing.slow", {
@@ -2195,6 +2450,7 @@ const makeSshEnvironmentManager = Effect.fn("ssh/tunnel.SshEnvironmentManager.ma
         return entry;
       }
       if (Exit.isSuccess(readinessExit)) {
+        unverifiedTunnels.delete(entry);
         yield* Effect.logDebug("ssh.environment.tunnel.reused", {
           ...sshTargetLogFields(resolvedTarget),
           key,
@@ -2365,6 +2621,7 @@ const makeSshEnvironmentManager = Effect.fn("ssh/tunnel.SshEnvironmentManager.ma
     finishTunnelClaim,
     disconnectEnvironment,
     closeAllTunnels,
+    markTunnelsUnverified,
   });
 });
 

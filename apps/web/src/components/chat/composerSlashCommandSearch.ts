@@ -12,7 +12,7 @@ type SlashSearchItem = Extract<
   { type: "slash-command" | "provider-slash-command" | "skill" }
 >;
 
-/** Provider commands, `/side`, `/btw` and `/clear` work only at the message start. */
+/** Provider commands, `/side`, `/btw`, `/clear` and `/remote-control` work only at the message start. */
 export function slashCommandItemsForPromptPosition(
   items: ReadonlyArray<SlashSearchItem>,
   isAtPromptStart: boolean,
@@ -26,7 +26,8 @@ export function slashCommandItemsForPromptPosition(
       (item.type === "slash-command" &&
         item.command !== "side" &&
         item.command !== "btw" &&
-        item.command !== "clear"),
+        item.command !== "clear" &&
+        item.command !== "remote-control"),
   );
 }
 
@@ -44,13 +45,16 @@ function scoreSlashCommandItem(item: SlashSearchItem, query: string): number | n
   }
 
   const primaryValue =
-    item.type === "slash-command" ? item.command.toLowerCase() : item.command.name.toLowerCase();
-  const description = item.description.toLowerCase();
+    item.type === "slash-command"
+      ? item.command.toLowerCase()
+      : item.command.name.normalize("NFC").toLowerCase();
+  const description = item.description.normalize("NFC").toLowerCase();
+  const commandQuery = query.normalize("NFC");
 
   const scores = [
     scoreQueryMatch({
       value: primaryValue,
-      query,
+      query: commandQuery,
       exactBase: 0,
       prefixBase: 2,
       boundaryBase: 4,
@@ -60,7 +64,7 @@ function scoreSlashCommandItem(item: SlashSearchItem, query: string): number | n
     }),
     scoreQueryMatch({
       value: description,
-      query,
+      query: commandQuery,
       exactBase: 20,
       prefixBase: 22,
       boundaryBase: 24,

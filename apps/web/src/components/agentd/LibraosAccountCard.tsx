@@ -30,13 +30,16 @@ import {
   libraosSignedInAs,
   type LibraosSignedInAs,
 } from "./libraosAccount.logic";
+import { LibraosPlanResets } from "./LibraosPlanResets";
 import { LibraosPlansPanel } from "./LibraosPlans";
 import { useLibraosMemberLines } from "./useLibraosMemberLines";
+import { useMissingUsageScopeLine } from "./useMissingUsageScopeLine";
 
 /**
- * Settings → Providers' LibraOS card: whose key it is, balance and plan, Buy credits and Plans, and
- * an owner's "Use credits after the plan limit" switch. A team member sees who pays and their own
- * limit; signed out, Sign in. Nothing it has not read is stated: a read still out or failed says so.
+ * Settings → Providers' LibraOS card: whose key it is, balance and plan, Buy credits and Plans, an
+ * owner's "Use credits after the plan limit" switch, and the plan's usage limit resets. A team
+ * member sees the plan, their own limit and the team's resets; signed out, Sign in. Nothing it has
+ * not read is stated: a read still out or failed says so.
  */
 export function LibraosAccountCard({
   environmentId,
@@ -52,6 +55,7 @@ export function LibraosAccountCard({
   const plans = useLibraosPlans(environmentId);
   const signIn = useLibraosSignIn(environmentId);
   const member = useLibraosMemberLines(credits.data);
+  const missingScope = useMissingUsageScopeLine();
   if (environmentId === null) return null;
   const creditsSetting = searchableSetting("libraos-credits");
   const plansSetting = searchableSetting("libraos-plans");
@@ -70,7 +74,7 @@ export function LibraosAccountCard({
   let overageOwner: LibraosGatewayOwnerCredits | null = null;
   switch (connection.kind) {
     case "checking":
-      line = gt("Checking connection…");
+      line = gt`Checking connection…`;
       actions = null;
       break;
     case "failed":
@@ -83,7 +87,7 @@ export function LibraosAccountCard({
       );
       break;
     case "signedOut":
-      line = gt("Use models through LibraOS Gateway, pay as you go.");
+      line = gt`One account for cloud workers that keep going while this computer is off, all your computers and your phone, and models with no agent to install.`;
       actions = (
         <Button
           size="sm"
@@ -96,7 +100,9 @@ export function LibraosAccountCard({
       );
       break;
     case "rejected":
-      line = gt("LibraOS Gateway rejected this key");
+      // The refusal is the Gateway route's: the account stays signed in for workers and devices.
+      signedIn = libraosSignedInAs(gateway.data?.account ?? null, credits.data);
+      line = gt`LibraOS Gateway models are unavailable: the Gateway rejected this key. Cloud workers and your devices do not use it.`;
       warn = true;
       actions = (
         <Button
@@ -109,7 +115,7 @@ export function LibraosAccountCard({
             />
           }
         >
-          {gt("Reconnect", { $context: "verb, connects the LibraOS Gateway again" })}
+          {gt({ context: "verb, connects the LibraOS Gateway again" })`Reconnect`}
         </Button>
       );
       break;
@@ -118,37 +124,40 @@ export function LibraosAccountCard({
       if (member !== null) {
         warn = member.reached;
         line = [
-          member.paidBy,
           member.plan,
           member.limit,
-          member.reached ? gt("Your team’s owner can raise your limit.") : null,
+          member.reached ? gt`Your team’s owner can raise your limit.` : null,
         ]
           .filter((part) => part !== null)
           .join(" · ");
         actions = null;
         break;
       }
+      if (credits.missingScope) {
+        line = missingScope;
+        warn = true;
+        actions = null;
+        break;
+      }
       const parts = [
         balance.kind === "usedUp"
-          ? gt("Credits used up. Buy credits to use LibraOS Gateway.")
+          ? gt`Credits used up. Buy credits to use LibraOS Gateway.`
           : balance.kind === "low" || balance.kind === "ok"
-            ? gt("{available} available", {
-                available: formatCreditsUsd(balance.credits.availableUsd, locale),
-              })
+            ? gt`${{ available: formatCreditsUsd(balance.credits.availableUsd, locale) }} available`
             : balance.kind === "reading"
-              ? gt("Reading balance…")
+              ? gt`Reading balance…`
               : balance.kind === "failed"
-                ? gt("Balance unavailable")
+                ? gt`Balance unavailable`
                 : null,
         plan.kind === "named"
-          ? gt("Plan: {plan}", { plan: plan.name })
+          ? gt`Plan: ${{ plan: plan.name }}`
           : plan.kind === "active"
-            ? gt("Current plan")
+            ? gt`Current plan`
             : plan.kind === "none"
-              ? gt("No plan")
+              ? gt`No plan`
               : plan.kind === "reading"
-                ? gt("Reading plan…")
-                : gt("Plan unavailable"),
+                ? gt`Reading plan…`
+                : gt`Plan unavailable`,
       ].filter((part) => part !== null);
       const owner = libraosOwnerCredits(credits.data);
       overageOwner = owner?.plan ? owner : null;
@@ -217,6 +226,12 @@ export function LibraosAccountCard({
       {overageOwner === null ? null : (
         <PlanOverageSwitch environmentId={environmentId} credits={overageOwner} />
       )}
+      {connection.kind === "connected" && !credits.missingScope ? (
+        <LibraosPlanResets
+          environmentId={environmentId}
+          hasPlan={credits.data !== null && credits.data.plan !== null}
+        />
+      ) : null}
     </section>
   );
 }
@@ -228,7 +243,7 @@ function SignedInAs({ signedIn }: { readonly signedIn: LibraosSignedInAs }) {
   const gt = useGT();
   switch (signedIn.kind) {
     case "apiKey":
-      return gt("Connected with an API key");
+      return gt`Connected with an API key`;
     case "member":
       return signedIn.owner === null ? (
         <T>
@@ -316,7 +331,7 @@ function PlanOverageSwitch({
             {consolePage === null ? null : (
               <>
                 {" "}
-                <ExternalLink href={consolePage}>{gt("Open LibraOS Console")}</ExternalLink>
+                <ExternalLink href={consolePage}>{gt`Open LibraOS Console`}</ExternalLink>
               </>
             )}
           </p>

@@ -48,11 +48,25 @@ export const ProviderMcpSignInStartInput = Schema.Struct({
 });
 export type ProviderMcpSignInStartInput = typeof ProviderMcpSignInStartInput.Type;
 
+/** Identifies one sign-in LibraOS Next runs itself, for `mcpGateway.signIn.watch`. */
+export const McpSignInAttemptId = TrimmedNonEmptyString.check(Schema.isMaxLength(64));
+
+/**
+ * Present when LibraOS Next runs the sign-in itself. `listening`: this server waits for the
+ * browser's return on its own 127.0.0.1, so a browser on this machine finishes it with nothing
+ * pasted; one on another device still pastes the address.
+ */
+export const McpSignInAttempt = {
+  attemptId: Schema.optionalKey(McpSignInAttemptId),
+  listening: Schema.optionalKey(Schema.Boolean),
+};
+
 export const ProviderMcpSignInStartResult = Schema.Struct({
   /** The page to approve the sign-in on; null when the server needs none any more. */
   authorizationUrl: Schema.NullOr(SignInUrl),
   /** The environment's time when it found the server already signed in. */
   signedInAt: Schema.NullOr(IsoDateTime),
+  ...McpSignInAttempt,
 });
 export type ProviderMcpSignInStartResult = typeof ProviderMcpSignInStartResult.Type;
 
@@ -81,6 +95,84 @@ export class ProviderMcpSignInError extends Schema.TaggedError<ProviderMcpSignIn
     return this.detail;
   }
 }
+
+// ── Sign-ins T3 holds for the environment's servers ──
+
+/**
+ * Why the gateway can't serve a server. `turned-off`: switched off in settings, which still
+ * lists it so a sign-in it holds can be signed out; `labs-off`: reported by older servers;
+ * `runs-locally`: a command server, which agents start themselves; `insecure-address`: plain
+ * HTTP to another machine, where T3 won't send a credential.
+ */
+export const McpGatewayUnavailableReason = Schema.Literals([
+  "turned-off",
+  "labs-off",
+  "runs-locally",
+  "insecure-address",
+]);
+export type McpGatewayUnavailableReason = typeof McpGatewayUnavailableReason.Type;
+
+/** One configured server as the gateway sees it. Never carries a secret, token or header. */
+export const McpGatewayServer = Schema.Struct({
+  name: McpServerName,
+  /** Its URL or command line, never a secret. */
+  summary: Schema.String,
+  /** Absent when agents reach it through the gateway once T3 signs it in. */
+  unavailable: Schema.optionalKey(McpGatewayUnavailableReason),
+  /** Its icon as a small data URL: the one it advertises, else its site's favicon. */
+  icon: Schema.optionalKey(Schema.String),
+  /**
+   * T3's own sign-in: `no-sign-in` when the server answers but offers no OAuth sign-in (or runs as
+   * a command), `unreachable` when nothing answered to tell.
+   */
+  signIn: Schema.Literals(["signed-in", "signed-out", "no-sign-in", "unreachable"]),
+});
+export type McpGatewayServer = typeof McpGatewayServer.Type;
+
+export const McpGatewayServers = Schema.Struct({
+  /** The MCP gateway Labs setting. */
+  enabled: Schema.Boolean,
+  servers: Schema.Array(McpGatewayServer),
+});
+export type McpGatewayServers = typeof McpGatewayServers.Type;
+
+/** Each configured server's icon by name, for its tools in a transcript. */
+export const McpServerIcons = Schema.Struct({
+  icons: Schema.Record(McpServerName, Schema.String),
+});
+export type McpServerIcons = typeof McpServerIcons.Type;
+
+export const McpGatewayServerInput = Schema.Struct({ server: McpServerName });
+export type McpGatewayServerInput = typeof McpGatewayServerInput.Type;
+
+export const McpGatewaySignInStartResult = Schema.Struct({
+  authorizationUrl: SignInUrl,
+  ...McpSignInAttempt,
+});
+
+export const McpSignInWatchInput = Schema.Struct({ attemptId: McpSignInAttemptId });
+export type McpSignInWatchInput = typeof McpSignInWatchInput.Type;
+
+/**
+ * A sign-in's outcome as it changes; the stream ends once it leaves `waiting`. `detail` is safe
+ * to show: never a URL, code, state or token. An attempt this server doesn't know reads `expired`.
+ */
+export const McpSignInProgress = Schema.Struct({
+  state: Schema.Literals(["waiting", "signed-in", "declined", "failed", "expired"]),
+  /** Whether this server is still listening for the browser's return. */
+  listening: Schema.Boolean,
+  signedInAt: Schema.optionalKey(IsoDateTime),
+  detail: Schema.optionalKey(Schema.String),
+});
+export type McpSignInProgress = typeof McpSignInProgress.Type;
+export type McpGatewaySignInStartResult = typeof McpGatewaySignInStartResult.Type;
+
+export const McpGatewaySignInCompleteInput = Schema.Struct({
+  server: McpServerName,
+  /** The address the browser was sent to after approving, usually a localhost page. */
+  callbackUrl: TrimmedNonEmptyString.check(Schema.isMaxLength(16_384)),
+});
+export type McpGatewaySignInCompleteInput = typeof McpGatewaySignInCompleteInput.Type;
 
 export class ProviderUploadFeedbackError extends Schema.TaggedError<ProviderUploadFeedbackError>()(
   "ProviderUploadFeedbackError",

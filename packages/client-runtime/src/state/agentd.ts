@@ -1,6 +1,7 @@
 import {
   type AgentdCloudEstimateInput,
   type AgentdCloudReposInput,
+  type AgentdWorkspaceTaskInput,
   type AgentdTaskProgress,
   WS_METHODS,
 } from "@t3tools/contracts";
@@ -163,6 +164,26 @@ export function createAgentdEnvironmentAtoms<R, E>(
       tag: WS_METHODS.agentdCustomizeConnectorRemove,
       scheduler,
     }),
+    connectorProbe: createEnvironmentRpcCommand(runtime, {
+      label: "environment-data:agentd:connector-probe",
+      tag: WS_METHODS.agentdCustomizeConnectorProbe,
+      scheduler,
+    }),
+    connectorConnectStart: createEnvironmentRpcCommand(runtime, {
+      label: "environment-data:agentd:connector-connect-start",
+      tag: WS_METHODS.agentdCustomizeConnectorConnectStart,
+      scheduler,
+    }),
+    connectorConnectComplete: createEnvironmentRpcCommand(runtime, {
+      label: "environment-data:agentd:connector-connect-complete",
+      tag: WS_METHODS.agentdCustomizeConnectorConnectComplete,
+      scheduler,
+    }),
+    connectorDisconnect: createEnvironmentRpcCommand(runtime, {
+      label: "environment-data:agentd:connector-disconnect",
+      tag: WS_METHODS.agentdCustomizeConnectorDisconnect,
+      scheduler,
+    }),
     skillRead: createEnvironmentRpcQueryAtomFamily(runtime, {
       label: "environment-data:agentd:skill-read",
       tag: WS_METHODS.agentdCustomizeSkillRead,
@@ -311,7 +332,8 @@ export function createAgentdEnvironmentAtoms<R, E>(
       tag: WS_METHODS.agentdCloudSetup,
       staleTimeMs: 0,
     }),
-    // The Usage page's LibraOS account: read when it opens, at most once a minute.
+    // The LibraOS account for the Usage page and the model picker: read when one opens, at most
+    // once a minute.
     cloudBalance: createEnvironmentRpcQueryAtomFamily(runtime, {
       label: "environment-data:agentd:cloud-balance",
       tag: WS_METHODS.agentdCloudSetup,
@@ -367,6 +389,16 @@ export function createAgentdEnvironmentAtoms<R, E>(
           whenUnknownRequest(WS_METHODS.agentdWorkspaceTasks, []),
         ),
     }),
+    // One workspace task opened in Background tasks; Engine reads inside at most every 5 seconds
+    // while it is open, and never wakes a saved workspace. Null: a server older than the read.
+    workspaceTask: createEnvironmentQueryAtomFamily(runtime, {
+      label: "environment-data:agentd:workspace-task",
+      staleTimeMs: 5_000,
+      execute: (input: AgentdWorkspaceTaskInput) =>
+        request(WS_METHODS.agentdWorkspaceTask, input).pipe(
+          whenUnknownRequest(WS_METHODS.agentdWorkspaceTask, null),
+        ),
+    }),
     // Engine caches this gateway read; it opens no connection to a workspace.
     workspaceDefaults: createEnvironmentQueryAtomFamily(runtime, {
       label: "environment-data:agentd:workspace-defaults",
@@ -383,6 +415,14 @@ export function createAgentdEnvironmentAtoms<R, E>(
     workspaceAction: createEnvironmentRpcCommand(runtime, {
       label: "environment-data:agentd:workspace-action",
       tag: WS_METHODS.agentdWorkspaceAction,
+    }),
+    workspaceAgentAccess: createEnvironmentRpcCommand(runtime, {
+      label: "environment-data:agentd:workspace-agent-access",
+      tag: WS_METHODS.agentdWorkspaceAgentAccess,
+    }),
+    workspaceAgentAccessDisclosure: createEnvironmentRpcCommand(runtime, {
+      label: "environment-data:agentd:workspace-agent-access-disclosure",
+      tag: WS_METHODS.agentdWorkspaceAgentAccessDisclosure,
     }),
     workspacePorts: createEnvironmentRpcCommand(runtime, {
       label: "environment-data:agentd:workspace-ports",
@@ -472,6 +512,16 @@ export function createAgentdEnvironmentAtoms<R, E>(
     setWorkerGateway: createEnvironmentRpcCommand(runtime, {
       label: "environment-data:agentd:set-worker-gateway",
       tag: WS_METHODS.agentdSetWorkerGateway,
+      scheduler,
+    }),
+    workerProviders: createEnvironmentRpcQueryAtomFamily(runtime, {
+      label: "environment-data:agentd:worker-providers",
+      tag: WS_METHODS.agentdWorkerProviders,
+      staleTimeMs: 30_000,
+    }),
+    workerProviderAction: createEnvironmentRpcCommand(runtime, {
+      label: "environment-data:agentd:worker-provider-action",
+      tag: WS_METHODS.agentdWorkerProviderAction,
       scheduler,
     }),
     // The hosted knowledge base, as agentd's doctor reads it: on, off, or why not.

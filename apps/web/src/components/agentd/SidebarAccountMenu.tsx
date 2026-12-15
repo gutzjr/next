@@ -1,112 +1,237 @@
+import { libraosMemberCredits, libraosOwnerCredits } from "@t3tools/contracts";
 import { useNavigate } from "@tanstack/react-router";
+import { T, useGT } from "gt-react";
 import {
   ActivityIcon,
   ChartNoAxesColumnIcon,
   ChevronsUpDownIcon,
+  CreditCardIcon,
+  KeyRoundIcon,
   LogInIcon,
   LogOutIcon,
+  MonitorIcon,
   PuzzleIcon,
+  ReceiptTextIcon,
   SettingsIcon,
   UserIcon,
 } from "lucide-react";
-import { T, useGT } from "gt-react";
 import type { ReactNode } from "react";
 
+import { useHiddenNavigationEntries } from "../../hooks/useHiddenNavigationEntries";
 import {
+  openLibraosSignInPage,
+  useLibraosCredits,
   useLibraosGateway,
-  useLibraosLogOut,
+  useLibraosPlans,
   useLibraosSignIn,
 } from "../../lib/libraosGatewayState";
+import { cn } from "../../lib/utils";
 import { useIssuesSupported, usePullRequestsSupported } from "../../state/environments";
-import { IssueGlyph } from "../issue/issuePresentation";
 import { readIssueListPreferences } from "../issue/issueListPreferences";
+import { IssueGlyph } from "../issue/issuePresentation";
 import { PullRequestGlyph } from "../pullRequest/pullRequestIcons";
 import { readPullRequestListPreferences } from "../pullRequest/pullRequestListPreferences";
 import { Menu, MenuItem, MenuPopup, MenuSeparator, MenuTrigger } from "../ui/menu";
+import { SharedTooltipTrigger } from "../ui/shared-tooltip";
 import { SidebarMenuButton, SidebarMenuItem, useSidebarMobile } from "../ui/sidebar";
+import {
+  libraosConnection,
+  libraosPlan,
+  libraosSignedInAs,
+  libraosWorkspace,
+} from "./libraosAccount.logic";
+import { libraosConsoleUrl } from "./libraosConsole";
 import { sidebarAccount } from "./sidebarAccount.logic";
+import { useLibraosSignOut } from "./useLibraosSignOut";
 
 /**
- * The sidebar footer's account button: the LibraOS account's initials and a short label. Its menu
- * names the account, then Settings and the utility pages, then Log out while one is connected, or
- * Sign in while none is.
+ * The sidebar footer's account button: the LibraOS account's initials and a short name. Its menu
+ * names the account, then Settings, the account's pages and the app's other pages, then Sign out
+ * while a key is connected, or Sign in while none is.
  */
 export function SidebarAccountMenu() {
   const gt = useGT();
   const navigate = useNavigate();
   const { isMobile, setOpenMobile } = useSidebarMobile();
   const gateway = useLibraosGateway();
-  const environmentId = gateway.environmentId;
-  const signIn = useLibraosSignIn(environmentId);
-  const { canLogOut, logOut } = useLibraosLogOut(environmentId);
+  const credits = useLibraosCredits();
+  const plans = useLibraosPlans();
+  const signIn = useLibraosSignIn();
+  const { canSignOut, signOut } = useLibraosSignOut();
   const pullRequestsSupported = usePullRequestsSupported();
   const issuesSupported = useIssuesSupported();
-  const account = sidebarAccount(environmentId === null ? null : gateway.data);
+  const [hiddenEntries] = useHiddenNavigationEntries();
 
-  const go = (to: () => void) => () => {
-    if (isMobile) setOpenMobile(false);
-    to();
-  };
+  const gatewayAccount = gateway.data?.account ?? null;
+  const account = sidebarAccount(
+    gateway.environmentId === null ? null : libraosConnection(gateway),
+    gatewayAccount,
+  );
+  const connected =
+    account.kind === "account" || account.kind === "apiKey" || account.kind === "unnamed";
+  const signedIn = connected ? libraosSignedInAs(gatewayAccount, credits.data) : null;
+  // Only the balance tells an owner from a member: neither is assumed while it is not in.
+  const ownsAccount = connected && libraosOwnerCredits(credits.data) !== null;
+  const member = connected ? libraosMemberCredits(credits.data) : null;
+  const role =
+    signedIn?.kind === "member"
+      ? gt({ context: "role in a LibraOS team" })`Member`
+      : signedIn?.kind === "owner" && ownsAccount
+        ? gt({ context: "role in a LibraOS team" })`Owner`
+        : null;
+  const plan = libraosPlan(credits.data, plans);
+  const planName =
+    member !== null ? (member.plan?.name ?? null) : plan.kind === "named" ? plan.name : null;
+  const planLine = !connected
+    ? null
+    : planName !== null
+      ? gt`Plan: ${{ plan: planName }}`
+      : member === null && plan.kind === "none"
+        ? gt`No plan`
+        : null;
+  const workspace = account.kind === "account" ? libraosWorkspace(gatewayAccount) : null;
+  const details = [workspace, role].filter((part) => part !== null).join(" · ");
+  const rejected = connected && account.rejected;
 
-  let avatar: ReactNode = <UserIcon aria-hidden="true" className="size-3" />;
+  let avatar: ReactNode;
   let label: string;
   let heading: string;
+  let who: string;
   switch (account.kind) {
     case "account":
       avatar = account.initials;
       label = account.label;
       heading = account.email;
+      who = gt`Signed in to LibraOS as ${{ email: account.email }}`;
       break;
     case "apiKey":
-      label = gt("API key");
-      heading = gt("Connected with an API key");
+      avatar = <KeyRoundIcon className="size-3" />;
+      label = gt`LibraOS API key`;
+      heading = gt`Connected with an API key`;
+      who = heading;
+      break;
+    case "unnamed":
+      avatar = <KeyRoundIcon className="size-3" />;
+      label = "LibraOS";
+      heading = gt`Signed in to LibraOS`;
+      who = heading;
       break;
     case "signedOut":
-      label = gt("Sign in", { $context: "account button label when signed out of LibraOS" });
-      heading = gt("Not signed in to LibraOS");
+      avatar = <UserIcon className="size-3" />;
+      label = gt({ context: "account button label when signed out of LibraOS" })`Not signed in`;
+      heading = gt`Not signed in to LibraOS`;
+      who = heading;
       break;
-    case "unknown":
-      label = gt("Account");
-      heading = gt("Account");
+    case "checking":
+      avatar = <UserIcon className="size-3" />;
+      label = gt({
+        context: "sidebar account button before the LibraOS account is known",
+      })`Account`;
+      heading = gt`Checking the LibraOS account…`;
+      who = heading;
+      break;
+    case "unavailable":
+      avatar = <UserIcon className="size-3" />;
+      label = gt({
+        context: "sidebar account button before the LibraOS account is known",
+      })`Account`;
+      heading = gt`The LibraOS account can't be read here`;
+      who = heading;
       break;
   }
-  const connected = account.kind === "account" || account.kind === "apiKey";
+
+  const go = (to: () => void) => () => {
+    if (isMobile) setOpenMobile(false);
+    to();
+  };
+  const openAccountCard = () => void navigate({ to: "/settings/account", hash: "libraos-credits" });
 
   return (
     <SidebarMenuItem className="min-w-0 shrink">
       <Menu>
-        <MenuTrigger
+        <SharedTooltipTrigger
           render={
-            <SidebarMenuButton
-              aria-label={gt("Account menu: {label}", { label: heading })}
-              className="max-w-44"
-              size="sm"
-              data-testid="sidebar-account-button"
+            <MenuTrigger
+              render={
+                <SidebarMenuButton
+                  aria-label={
+                    account.kind === "account"
+                      ? gt`LibraOS account: ${{ account: account.email }}`
+                      : who
+                  }
+                  className="max-w-48 group-data-[collapsible=icon]:justify-center"
+                  size="sm"
+                  data-testid="sidebar-account-button"
+                />
+              }
             />
           }
+          label={who}
         >
           <span
             aria-hidden="true"
-            className="flex size-5 shrink-0 items-center justify-center rounded-full bg-primary/15 text-3xs font-semibold text-primary"
+            className={cn(
+              "flex size-5 shrink-0 items-center justify-center rounded-full bg-primary/15 font-semibold text-3xs text-primary",
+              rejected && "bg-warning/20 text-warning-foreground",
+            )}
           >
             {avatar}
           </span>
-          <span className="min-w-0 truncate">{label}</span>
-          <ChevronsUpDownIcon aria-hidden="true" className="size-3 shrink-0 opacity-60" />
-        </MenuTrigger>
-        <MenuPopup side="top" align="start" className="min-w-56">
-          <div
-            className="truncate px-2 pt-1 pb-1.5 text-xs text-muted-foreground"
-            data-testid="sidebar-account-heading"
+          <span
+            className={cn(
+              "min-w-0 truncate group-data-[collapsible=icon]:hidden",
+              rejected && "text-warning-foreground",
+            )}
           >
-            {heading}
+            {label}
+          </span>
+          <ChevronsUpDownIcon
+            aria-hidden="true"
+            className="size-3 shrink-0 opacity-60 group-data-[collapsible=icon]:hidden"
+          />
+        </SharedTooltipTrigger>
+        <MenuPopup side="top" align="start" className="w-64">
+          <div className="space-y-0.5 px-2 pt-1 pb-1.5 text-xs">
+            <p className="text-muted-foreground">
+              <T>LibraOS account</T>
+            </p>
+            <p
+              className="wrap-anywhere font-medium text-foreground text-sm"
+              data-testid="sidebar-account-heading"
+            >
+              {heading}
+            </p>
+            {details === "" ? null : (
+              <p className="wrap-anywhere text-muted-foreground">{details}</p>
+            )}
+            {planLine === null ? null : <p className="text-muted-foreground">{planLine}</p>}
+            {rejected ? (
+              <p className="text-warning-foreground">{gt`Gateway key rejected`}</p>
+            ) : null}
           </div>
           <MenuSeparator />
           <MenuItem onClick={go(() => void navigate({ to: "/settings" }))}>
             <SettingsIcon />
-            {gt("Settings")}
+            <T>Settings</T>
           </MenuItem>
-          {pullRequestsSupported ? (
+          {connected ? (
+            <MenuItem onClick={go(openAccountCard)}>
+              <CreditCardIcon />
+              <T>Account & credits</T>
+            </MenuItem>
+          ) : null}
+          {ownsAccount ? (
+            <MenuItem
+              onClick={() =>
+                openLibraosSignInPage(plans.data?.manageUrl ?? libraosConsoleUrl("/plans"))
+              }
+            >
+              <ReceiptTextIcon />
+              <T>Plans & billing</T>
+            </MenuItem>
+          ) : null}
+          <MenuSeparator />
+          {pullRequestsSupported && !hiddenEntries.includes("pullRequests") ? (
             <MenuItem
               onClick={go(
                 () =>
@@ -114,52 +239,58 @@ export function SidebarAccountMenu() {
               )}
             >
               <PullRequestGlyph.pullRequest />
-              {gt("Pull requests")}
+              {gt`Pull requests`}
             </MenuItem>
           ) : null}
-          {issuesSupported ? (
+          {issuesSupported && !hiddenEntries.includes("issues") ? (
             <MenuItem
               onClick={go(
                 () => void navigate({ to: "/issues", search: readIssueListPreferences() }),
               )}
             >
               <IssueGlyph.issue />
-              {gt("Issues", { $context: "sidebar link to the list of issues" })}
+              {gt({ context: "sidebar link to the list of issues" })`Issues`}
             </MenuItem>
           ) : null}
-          <MenuItem onClick={go(() => void navigate({ to: "/usage" }))}>
-            <ChartNoAxesColumnIcon />
-            {gt("Usage")}
-          </MenuItem>
+          {!hiddenEntries.includes("usage") ? (
+            <MenuItem onClick={go(() => void navigate({ to: "/usage" }))}>
+              <ChartNoAxesColumnIcon />
+              {gt`Usage`}
+            </MenuItem>
+          ) : null}
           <MenuItem onClick={go(() => void navigate({ to: "/plugins" }))}>
             <PuzzleIcon />
-            {gt("Customize")}
+            {gt`Customize`}
+          </MenuItem>
+          <MenuItem onClick={go(() => void navigate({ to: "/machines" }))}>
+            <MonitorIcon />
+            {gt`Machines`}
           </MenuItem>
           <MenuItem onClick={go(() => void navigate({ to: "/agentd" }))}>
             <ActivityIcon />
-            {gt("LibraOS Engine")}
+            {gt`LibraOS Engine`}
           </MenuItem>
-          {connected && canLogOut ? (
+          {canSignOut ? (
             <>
               <MenuSeparator />
-              <MenuItem onClick={() => void logOut()}>
+              <MenuItem onClick={go(() => void signOut())}>
                 <LogOutIcon />
-                <T>Log out</T>
+                <T>Sign out</T>
               </MenuItem>
             </>
           ) : null}
-          {account.kind === "signedOut" && signIn.canChange ? (
+          {account.kind === "signedOut" ? (
             <>
               <MenuSeparator />
               <MenuItem
                 onClick={go(() => {
                   // Started in the click: the web build may only open the sign-in tab here.
                   void signIn.start();
-                  void navigate({ to: "/settings/providers" });
+                  openAccountCard();
                 })}
               >
                 <LogInIcon />
-                <T>Sign in to LibraOS</T>
+                {gt`Sign in to LibraOS`}
               </MenuItem>
             </>
           ) : null}

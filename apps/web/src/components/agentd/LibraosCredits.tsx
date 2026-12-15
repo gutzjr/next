@@ -11,6 +11,7 @@ import { libraosBalance } from "./libraosAccount.logic";
 import { libraosConsoleUrl } from "./libraosConsole";
 import { formatCreditsUsd, isLowLibraosBalance } from "./libraosCredits.logic";
 import { useLibraosMemberLines } from "./useLibraosMemberLines";
+import { useMissingUsageScopeLine } from "./useMissingUsageScopeLine";
 
 export function ExternalLink({
   href,
@@ -34,7 +35,7 @@ export function ExternalLink({
 /**
  * The connected key's balance, Console's amounts to buy, and Manage billing. With no balance to
  * show (an older Console, or nothing connected) it is a single Buy credits link to Console. A team
- * member's key shows who pays and their own limit, with nothing to buy.
+ * member's key shows the plan and their own limit, with nothing to buy.
  */
 export function LibraosCreditsPanel({
   environmentId: target,
@@ -47,13 +48,13 @@ export function LibraosCreditsPanel({
   const credits = useLibraosCredits(target);
   const buying = useBuyLibraosCredits(credits.environmentId);
   const member = useLibraosMemberLines(credits.data);
+  const missingScope = useMissingUsageScopeLine();
   const money = (amount: number) => formatCreditsUsd(amount, locale);
 
   if (member !== null) {
     return (
       <div className="space-y-1 text-sm" role="status">
-        <p className="font-medium text-foreground">{member.paidBy}</p>
-        {member.plan === null ? null : <p className="text-muted-foreground">{member.plan}</p>}
+        {member.plan === null ? null : <p className="font-medium text-foreground">{member.plan}</p>}
         {member.limit === null ? null : (
           <p className={member.reached ? "text-warning-foreground" : "text-muted-foreground"}>
             {member.limit}
@@ -72,9 +73,13 @@ export function LibraosCreditsPanel({
     if (credits.isPending) return null;
     return (
       <div className="space-y-1 text-sm">
-        {credits.error === null ? null : <p className="text-muted-foreground">{credits.error}</p>}
+        {credits.error === null ? null : (
+          <p className="text-muted-foreground">
+            {credits.missingScope ? missingScope : credits.error}
+          </p>
+        )}
         <p>
-          <ExternalLink href={libraosConsoleUrl("/credits")}>{gt("Buy credits")}</ExternalLink>
+          <ExternalLink href={libraosConsoleUrl("/credits")}>{gt`Buy credits`}</ExternalLink>
         </p>
       </div>
     );
@@ -90,16 +95,13 @@ export function LibraosCreditsPanel({
           className={cn("font-medium", low ? "text-warning-foreground" : "text-foreground")}
         >
           {data.heldUsd > 0
-            ? gt("{available} available, {held} held by running work", {
-                available: money(data.availableUsd),
-                held: money(data.heldUsd),
-              })
-            : gt("{available} available", { available: money(data.availableUsd) })}
+            ? gt`${{ available: money(data.availableUsd) }} available, ${{ held: money(data.heldUsd) }} held by running work`
+            : gt`${{ available: money(data.availableUsd) }} available`}
         </p>
         <Button
           variant="ghost"
           size="icon-xs"
-          aria-label={gt("Refresh balance")}
+          aria-label={gt`Refresh balance`}
           disabled={credits.isPending}
           onClick={credits.refresh}
         >
@@ -116,7 +118,7 @@ export function LibraosCreditsPanel({
         </p>
       ) : null}
       {data.amountsUsd.length > 0 ? (
-        <div role="group" aria-label={gt("Buy credits")} className="flex flex-wrap gap-2">
+        <div role="group" aria-label={gt`Buy credits`} className="flex flex-wrap gap-2">
           {data.amountsUsd.map((usd) => (
             <Button
               key={usd}
@@ -125,9 +127,7 @@ export function LibraosCreditsPanel({
               disabled={!buying.canBuy || buying.buying !== null}
               onClick={() => void buying.buy(usd)}
             >
-              {buying.buying === usd
-                ? gt("Opening checkout…")
-                : gt("Buy {amount}", { amount: money(usd) })}
+              {buying.buying === usd ? gt`Opening checkout…` : gt`Buy ${{ amount: money(usd) }}`}
             </Button>
           ))}
         </div>
@@ -135,17 +135,17 @@ export function LibraosCreditsPanel({
       {buying.opened === null ? null : (
         <p role="status" className="text-muted-foreground">
           <T>Finish paying in your browser; the balance updates when you come back.</T>{" "}
-          <ExternalLink href={buying.opened}>{gt("Open the checkout page")}</ExternalLink>
+          <ExternalLink href={buying.opened}>{gt`Open the checkout page`}</ExternalLink>
         </p>
       )}
       {buying.error === null ? null : (
         <p role="alert" className="text-destructive-foreground">
           {buying.error}{" "}
-          <ExternalLink href={data.creditsUrl}>{gt("Buy on the Credits page")}</ExternalLink>
+          <ExternalLink href={data.creditsUrl}>{gt`Buy on the Credits page`}</ExternalLink>
         </p>
       )}
       <p className="text-muted-foreground">
-        <ExternalLink href={data.creditsUrl}>{gt("Manage billing")}</ExternalLink>
+        <ExternalLink href={data.creditsUrl}>{gt`Manage billing`}</ExternalLink>
       </p>
     </div>
   );
@@ -190,7 +190,7 @@ export function BuyLibraosCreditsButton({
       <PopoverTrigger render={<Button size={size} variant={variant} />}>
         <T>Buy credits</T>
       </PopoverTrigger>
-      <PopoverPopup align="end" width="md" aria-label={gt("Buy LibraOS credits")}>
+      <PopoverPopup align="end" width="md" aria-label={gt`Buy LibraOS credits`}>
         <LibraosCreditsPanel environmentId={credits.environmentId} />
       </PopoverPopup>
     </Popover>
@@ -206,17 +206,32 @@ export function LibraosCreditsUsageRow() {
   const locale = useLocale();
   const credits = useLibraosCredits();
   const member = useLibraosMemberLines(credits.data);
+  const missingScope = useMissingUsageScopeLine();
   if (!credits.connected) return null;
-  if (member !== null) {
+  if (credits.missingScope) {
     return (
       <section
-        aria-label={gt("LibraOS Gateway balance")}
+        aria-label={gt`LibraOS Gateway balance`}
         className="space-y-0.5 rounded-lg border border-border px-4 py-3 text-sm"
       >
         <p className="font-medium text-foreground">
           <T>LibraOS Gateway</T>
         </p>
-        <p className="text-xs text-muted-foreground">{member.paidBy}</p>
+        <p role="status" className="text-xs text-warning-foreground">
+          {missingScope}
+        </p>
+      </section>
+    );
+  }
+  if (member !== null) {
+    return (
+      <section
+        aria-label={gt`LibraOS Gateway balance`}
+        className="space-y-0.5 rounded-lg border border-border px-4 py-3 text-sm"
+      >
+        <p className="font-medium text-foreground">
+          <T>LibraOS Gateway</T>
+        </p>
         {member.limit === null ? null : (
           <p
             className={cn(
@@ -233,7 +248,7 @@ export function LibraosCreditsUsageRow() {
   const data = libraosOwnerCredits(credits.data);
   return (
     <section
-      aria-label={gt("LibraOS Gateway balance")}
+      aria-label={gt`LibraOS Gateway balance`}
       className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-border px-4 py-3 text-sm"
     >
       <div className="min-w-0 space-y-0.5">

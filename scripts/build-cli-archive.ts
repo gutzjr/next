@@ -432,7 +432,9 @@ export const signMacArchiveContents = Effect.fn("signMacArchiveContents")(functi
         entry.endsWith(".node") ||
         entry.endsWith(".dylib") ||
         entry.endsWith("spawn-helper") ||
-        entry.endsWith("t3-resource-monitor"),
+        entry.endsWith("t3-resource-monitor") ||
+        // Apple notarizes every executable in the archive, the engine included.
+        entry === path.join("engine", "libraos-engine"),
     )
     .map((entry) => path.join(input.contentDir, entry));
 
@@ -591,6 +593,7 @@ const buildCliArchive = Effect.fn("buildCliArchive")(function* (input: {
   readonly outputDir: string;
   readonly resourceMonitorDir: Option.Option<string>;
   readonly notarySubmissionFile: Option.Option<string>;
+  readonly engine: Option.Option<string>;
 }) {
   const fs = yield* FileSystem.FileSystem;
   const path = yield* Path.Path;
@@ -644,11 +647,24 @@ const buildCliArchive = Effect.fn("buildCliArchive")(function* (input: {
     version: input.version,
   });
 
+  // The engine goes in as it was released; on macOS it is signed with the archive's identity
+  // below, since Apple notarizes every executable in it.
+  if (Option.isSome(input.engine)) {
+    yield* requireInput(input.engine.value, "Pass --engine the engine binary for this target.");
+    const engineDir = path.join(contentDir, "engine");
+    const enginePath = path.join(
+      engineDir,
+      input.platform === "win" ? "libraos-engine.exe" : "libraos-engine",
+    );
+    yield* fs.makeDirectory(engineDir, { recursive: true });
+    yield* fs.copyFile(input.engine.value, enginePath);
+    yield* fs.chmod(enginePath, 0o755);
+  }
+
   const executablePath = path.join(contentDir, executableName);
   if (input.platform === "linux") {
     yield* bundleLinuxLibatomic({ repoRoot, contentDir, executablePath });
   }
-  // TEMPORARY one-time Node fix. Remove when fixed: https://github.com/nodejs/node/issues/67048
   if (input.platform === "linux" && input.arch === "arm64") {
     const bytes = yield* fs.readFile(executablePath);
     yield* Effect.try({
@@ -722,6 +738,12 @@ const command = Command.make(
     resourceMonitorDir: Flag.String("resource-monitor-dir").pipe(
       Flag.withDescription(
         "Directory laid out like dist/resource-monitor (defaults to apps/server/dist/resource-monitor).",
+      ),
+      Flag.optional,
+    ),
+    engine: Flag.String("engine").pipe(
+      Flag.withDescription(
+        "The LibraOS Engine binary for this platform and architecture, shipped as engine/libraos-engine. The host launcher names it as AGENTD_BIN.",
       ),
       Flag.optional,
     ),

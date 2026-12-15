@@ -9,6 +9,7 @@ import { paidFromCredits } from "./cloudRouting.logic";
 import { CloudModelSource, CloudWorkersChecklist } from "./CloudWorkersChecklist";
 import { adminLabel } from "./threadTaskCard.logic";
 import { useCloudRouting } from "./useCloudRouting";
+import { useMissingUsageScopeLine } from "./useMissingUsageScopeLine";
 
 /**
  * Settings → Workers' Run tasks on. With routing it is the LibraOS account's own setting, the same
@@ -21,8 +22,20 @@ export function RunTasksOnSetting({
   readonly environmentId: EnvironmentId | null;
   readonly linked: boolean | null;
 }) {
+  const gt = useGT();
   const routing = useCloudRouting(environmentId);
   const checklistShown = useCloudWorkersChecklistShown(environmentId);
+  const missingScope = useMissingUsageScopeLine();
+  if (routing.missingScope) {
+    return (
+      <SettingsRow
+        id="workers-run-on"
+        title={gt`Run tasks on`}
+        description={missingScope}
+        control={<span className="text-sm">{gt`This machine`}</span>}
+      />
+    );
+  }
   if (routing.mode !== "routing" || routing.route === null)
     return <LocalRunTasksOn linked={linked} />;
   const setting = routing.route.setting ?? "local";
@@ -85,7 +98,7 @@ export function CloudModelSourceSetting({
   return (
     <SettingsRow
       id="workers-cloud-model-source"
-      title={gt("Model source for cloud tasks")}
+      title={gt`Model source for cloud tasks`}
       description={
         <T>Which models a task LibraOS sends to a Cloud Worker uses. Kept on this machine.</T>
       }
@@ -123,14 +136,14 @@ function AccountRunTasksOn({
   const change = useSetLibraosCloudRoute(environmentId);
   const items: Record<LibraosCloudRouteSetting, string> = {
     auto: freeAccount
-      ? gt("Cloud Workers first, paid from credits (falls back to this machine)")
-      : gt("Cloud Workers first (falls back to this machine)"),
-    local: gt("This machine"),
+      ? gt`Cloud Workers first, paid from credits (falls back to this machine)`
+      : gt`Cloud Workers first (falls back to this machine)`,
+    local: gt`This machine`,
   };
   return (
     <SettingsRow
       id="workers-run-on"
-      title={gt("Run tasks on")}
+      title={gt`Run tasks on`}
       description={
         <span className="space-y-1">
           <span className="block">
@@ -180,7 +193,7 @@ function AccountRunTasksOn({
               void change.set(value).then(onChanged);
           }}
         >
-          <SelectTrigger aria-label={gt("Run tasks on")}>
+          <SelectTrigger aria-label={gt`Run tasks on`}>
             <SelectValue />
           </SelectTrigger>
           <SelectPopup>
@@ -197,13 +210,13 @@ function LocalRunTasksOn({ linked }: { readonly linked: boolean | null }) {
   const gt = useGT();
   const runTasksOn = useClientSettings((settings) => settings.agentdRunTasksOn);
   const runOnItems: Record<AgentdRunTasksOn, string> = {
-    local: gt("This machine"),
-    cloud: gt("Cloud Workers"),
+    local: gt`This machine`,
+    cloud: gt`Cloud Workers`,
   };
   return (
     <SettingsRow
       id="workers-run-on"
-      title={gt("Run tasks on")}
+      title={gt`Run tasks on`}
       description={
         linked === true ? (
           <T>Where Hand to a worker starts a task. You can change it for each task.</T>
@@ -223,7 +236,7 @@ function LocalRunTasksOn({ linked }: { readonly linked: boolean | null }) {
               void updateClientSettings({ agentdRunTasksOn: value });
           }}
         >
-          <SelectTrigger aria-label={gt("Run tasks on")}>
+          <SelectTrigger aria-label={gt`Run tasks on`}>
             <SelectValue />
           </SelectTrigger>
           <SelectPopup>

@@ -11,7 +11,7 @@ import { SettingsRow } from "../settings/settingsLayout";
 import { WorkerCapabilityNote } from "./WorkerCapabilityNote";
 
 // agentd takes raising only from a person at their own terminal; the app shows this, never runs it.
-export const RAISE_PERMISSION_COMMAND = "libraos-core config set dispatch.permission_mode yolo";
+export const RAISE_PERMISSION_COMMAND = "libraos-engine config set dispatch.permission_mode yolo";
 
 function ModeText({ mode }: { readonly mode: AgentdPermissionMode }) {
   return mode === "guarded" ? (
@@ -55,7 +55,7 @@ export function PermissionModeChoice({
         <T>How much may background workers do without asking?</T>
       </legend>
       <RadioGroup
-        aria-label={gt("How much may background workers do without asking?")}
+        aria-label={gt`How much may background workers do without asking?`}
         value={value}
         disabled={disabled}
         onValueChange={(next) => {
@@ -102,7 +102,7 @@ export function WorkerPermissionModeRow({ environmentId }: { environmentId: Envi
     if (result._tag === "Failure") {
       const error = squashAtomCommandFailure(result);
       setFailure(
-        error instanceof Error ? error.message : gt("LibraOS Engine did not change the setting."),
+        error instanceof Error ? error.message : gt`LibraOS Engine did not change the setting.`,
       );
     }
     setting.refresh();
@@ -111,7 +111,7 @@ export function WorkerPermissionModeRow({ environmentId }: { environmentId: Envi
   return (
     <SettingsRow
       id="workers-permission-mode"
-      title={gt("Background workers")}
+      title={gt`Background workers`}
       description={
         <span className="flex flex-col gap-1 text-sm">
           <ModeText mode={current.mode} />
@@ -120,7 +120,7 @@ export function WorkerPermissionModeRow({ environmentId }: { environmentId: Envi
             <span className="text-muted-foreground">
               <T>
                 Some roles or repositories run their workers without asking; change those with
-                libraos-core config set.
+                libraos-engine config set.
               </T>
             </span>
           ) : null}

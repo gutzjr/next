@@ -1,14 +1,20 @@
 import { describe, expect, it } from "@effect/vitest";
+import * as Deferred from "effect/Deferred";
 import * as Effect from "effect/Effect";
+import * as Fiber from "effect/Fiber";
 
 import {
   gatewayOriginOf,
+  savedGatewayKeyInput,
   makeWorkspaces,
   workspaceActionOf,
+  workspaceAgentAccessDisclosureOf,
+  workspaceAgentAccessOf,
   workspacePortsOf,
   workspaceDefaultsOf,
   workspacesOf,
   workspaceStartOf,
+  workspaceTaskOf,
   workspaceTasksOf,
 } from "./agentdWorkspaces.ts";
 
@@ -119,6 +125,28 @@ describe("workspacesOf", () => {
     });
   });
 
+  it("reads agent access and who opened it, and leaves both out for an older Engine", () => {
+    const listed = workspacesOf(
+      ok(
+        JSON.stringify({
+          workspaces: [
+            { ...DEV, agent_access: true, opened_by: "agent" },
+            { ...DEV, name: "docs", agent_access: false, opened_by: "person" },
+            { ...DEV, name: "odd", agent_access: "yes", opened_by: "robot" },
+          ],
+        }),
+      ),
+    );
+    expect(listed).toEqual({
+      state: "listed",
+      workspaces: [
+        { ...DEV_CARD, agentAccess: true, openedBy: "agent" },
+        { ...DEV_CARD, name: "docs", agentAccess: false, openedBy: "person" },
+        { ...DEV_CARD, name: "odd" },
+      ],
+    });
+  });
+
   it("says an Engine without the JSON list has none", () => {
     for (const stderr of [
       'unknown command "workspace" for "libraos-engine"',
@@ -163,6 +191,52 @@ describe("workspaceActionOf", () => {
     });
   });
 
+  it("reads open's to_set, keeping only items and places Engine names", () => {
+    const toSet = [
+      {
+        item: "git_identity",
+        reason: "git has no name or email inside",
+        one_of: true,
+        commands: [{ where: "here", command: "libraos-engine workspace set dev git-identity" }],
+      },
+      {
+        item: "github",
+        reason: "gh inside has no GitHub token git uses",
+        one_of: true,
+        commands: [
+          { where: "inside", command: "gh auth login" },
+          { where: "elsewhere", command: "dropped" },
+        ],
+      },
+      { item: "something_new", reason: "unknown", one_of: false, commands: [] },
+    ];
+    expect(workspaceActionOf(ok(JSON.stringify({ workspace: { ...DEV, to_set: toSet } })))).toEqual(
+      {
+        kind: "workspace",
+        workspace: DEV_CARD,
+        toSet: [
+          {
+            item: "git_identity",
+            reason: "git has no name or email inside",
+            oneOf: true,
+            commands: [{ where: "here", command: "libraos-engine workspace set dev git-identity" }],
+          },
+          {
+            item: "github",
+            reason: "gh inside has no GitHub token git uses",
+            oneOf: true,
+            commands: [{ where: "inside", command: "gh auth login" }],
+          },
+        ],
+      },
+    );
+    expect(workspaceActionOf(ok(JSON.stringify({ workspace: { ...DEV, to_set: [] } })))).toEqual({
+      kind: "workspace",
+      workspace: DEV_CARD,
+      toSet: [],
+    });
+  });
+
   it("reads an open that failed part way as its error", () => {
     const stdout = [
       JSON.stringify({ stage: "creating", at: "2026-12-08T10:00:00Z" }),
@@ -171,6 +245,16 @@ describe("workspaceActionOf", () => {
     expect(workspaceActionOf({ stdout, stderr: "", code: 1 })).toEqual({
       kind: "error",
       error: { code: "limit_reached", message: "The day's limit is reached." },
+    });
+  });
+
+  it("passes on an open the gateway refused for having no workspaces", () => {
+    const stdout = JSON.stringify({
+      error: { code: "workspaces_unavailable", message: "The gateway has no workspaces." },
+    });
+    expect(workspaceActionOf({ stdout, stderr: "", code: 1 })).toEqual({
+      kind: "error",
+      error: { code: "workspaces_unavailable", message: "The gateway has no workspaces." },
     });
   });
 
@@ -220,14 +304,87 @@ describe("makeWorkspaces", () => {
           } as never);
         },
       });
+      yield* workspaces.list();
       yield* workspaces.act({ name: "dev", action: "open" });
       yield* workspaces.act({ name: "dev", action: "stop" });
       yield* workspaces.act({ name: "dev", action: "rm" });
       yield* workspaces.list();
+      yield* workspaces.list();
       expect(calls).toEqual([
+        ["workspace", "list", "--json"],
         ["workspace", "open", "dev", "--json"],
         ["workspace", "stop", "dev", "--json"],
         ["workspace", "rm", "dev", "--json"],
+        // Right after an action Engine's cached list can predate it.
+        ["workspace", "list", "--json", "--refresh"],
+        ["workspace", "list", "--json"],
+      ]);
+    }),
+  );
+
+  it.effect("reads the list without the refresh flag from an Engine that refuses it", () =>
+    Effect.gen(function* () {
+      const calls: Array<ReadonlyArray<string>> = [];
+      const workspaces = makeWorkspaces({
+        binary: Effect.succeed("/opt/engine"),
+        runProcess: (input) => {
+          calls.push(input.args);
+          const refused = input.args.includes("--refresh");
+          return Effect.succeed({
+            stdout: refused ? "" : JSON.stringify({ workspaces: [DEV] }),
+            stderr: refused ? "flag provided but not defined: -refresh" : "",
+            code: refused ? 2 : 0,
+          } as never);
+        },
+      });
+      yield* workspaces.act({ name: "dev", action: "stop" });
+      expect((yield* workspaces.list()).state).toBe("listed");
+      yield* workspaces.list();
+      expect(calls.slice(1)).toEqual([
+        ["workspace", "list", "--json", "--refresh"],
+        ["workspace", "list", "--json"],
+        ["workspace", "list", "--json"],
+      ]);
+    }),
+  );
+
+  it.effect("keeps asking for a refresh until one succeeds, one read at a time", () =>
+    Effect.gen(function* () {
+      const calls: Array<ReadonlyArray<string>> = [];
+      const answers = [
+        { stdout: "", stderr: "", code: null },
+        { stdout: JSON.stringify({ workspaces: [DEV] }), stderr: "", code: 0 },
+      ];
+      const release = yield* Deferred.make<void>();
+      const workspaces = makeWorkspaces({
+        binary: Effect.succeed("/opt/engine"),
+        runProcess: (input) => {
+          calls.push(input.args);
+          if (!input.args.includes("--refresh"))
+            return Effect.succeed({ ...answers[1], stdout: "" } as never);
+          const answer = answers.shift()!;
+          return (answer.code === 0 ? Deferred.await(release) : Effect.void).pipe(
+            Effect.as(answer as never),
+          );
+        },
+      });
+      yield* workspaces.act({ name: "dev", action: "stop" });
+      // A refresh that times out is a failure, not the cached list from before the stop.
+      expect((yield* workspaces.list()).state).toBe("failed");
+      const first = yield* Effect.forkChild(workspaces.list());
+      const second = yield* Effect.forkChild(workspaces.list());
+      yield* Effect.yieldNow;
+      yield* Effect.yieldNow;
+      expect(calls).toHaveLength(3);
+      calls.push(["released"]);
+      yield* Deferred.succeed(release, undefined);
+      expect((yield* Fiber.join(first)).state).toBe("listed");
+      yield* Fiber.join(second);
+      expect(calls.slice(1)).toEqual([
+        ["workspace", "list", "--json", "--refresh"],
+        ["workspace", "list", "--json", "--refresh"],
+        ["released"],
+        // The read that waited answers from the cache the refresh just wrote.
         ["workspace", "list", "--json"],
       ]);
     }),
@@ -456,6 +613,13 @@ describe("workspaceDefaultsOf", () => {
     });
   });
 
+  it("passes on the gateway saying it has workspaces turned off", () => {
+    const answer = workspaceDefaultsOf(
+      out(json({ ...DEFAULTS, can_open: false, reason: "workspaces_unavailable" })),
+    );
+    expect(answer).toMatchObject({ canOpen: false, reason: "workspaces_unavailable" });
+  });
+
   it("is unsupported for an Engine without the command", () => {
     expect(workspaceDefaultsOf(out("", 2, "unknown subcommand defaults"))).toEqual({
       state: "unsupported",
@@ -485,6 +649,26 @@ describe("makeWorkspaces open", () => {
       const calls: Array<ReadonlyArray<string>> = [];
       yield* opened(calls).act({ name: "dev", action: "open", limit: { per: "month", usd: 50 } });
       expect(calls).toEqual([["workspace", "open", "dev", "--limit-per-month", "50", "--json"]]);
+    }),
+  );
+
+  it.effect("passes the repository to check out, with or without a limit", () =>
+    Effect.gen(function* () {
+      const calls: Array<ReadonlyArray<string>> = [];
+      const workspaces = opened(calls);
+      yield* workspaces.act({ name: "dev", action: "open", repo: "example/app" });
+      yield* workspaces.act({
+        name: "dev",
+        action: "open",
+        repo: "example/app",
+        limit: { per: "day", usd: 5 },
+      });
+      yield* workspaces.act({ name: "dev", action: "wake", repo: "example/app" });
+      expect(calls).toEqual([
+        ["workspace", "open", "dev", "--repo", "example/app", "--json"],
+        ["workspace", "open", "dev", "--repo", "example/app", "--limit-per-day", "5", "--json"],
+        ["workspace", "wake", "dev", "--json"],
+      ]);
     }),
   );
 
@@ -593,11 +777,304 @@ describe("makeWorkspaces gatewayKey", () => {
   );
 });
 
+describe("makeWorkspaces agentAccess", () => {
+  const engine = (calls: Array<ReadonlyArray<string>>, stdout: string, code = 0) =>
+    makeWorkspaces({
+      binary: Effect.succeed("/opt/engine"),
+      runProcess: (input) => {
+        calls.push(input.args);
+        return Effect.succeed({
+          stdout,
+          stderr: "",
+          code,
+          timedOut: false,
+          stdoutTruncated: false,
+          stderrTruncated: false,
+        } as never);
+      },
+    });
+  const set = (on: boolean) =>
+    json({
+      set: { name: "dev", item: "agent-access", state: on ? "on" : "off", agent_access: on },
+    });
+
+  it.effect("turns a workspace's agent access on and off with Engine's set command", () =>
+    Effect.gen(function* () {
+      const calls: Array<ReadonlyArray<string>> = [];
+      expect(yield* engine(calls, set(true)).agentAccess({ name: "dev", on: true })).toEqual({
+        kind: "set",
+        agentAccess: true,
+      });
+      expect(yield* engine(calls, set(false)).agentAccess({ name: "dev", on: false })).toEqual({
+        kind: "set",
+        agentAccess: false,
+      });
+      expect(calls).toEqual([
+        ["workspace", "set", "dev", "agent-access", "on", "--json"],
+        ["workspace", "set", "dev", "agent-access", "off", "--json"],
+      ]);
+    }),
+  );
+
+  it.effect("turns it on with the digest the person was shown, and off without one", () =>
+    Effect.gen(function* () {
+      const calls: Array<ReadonlyArray<string>> = [];
+      expect(
+        yield* engine(calls, set(true)).agentAccess({ name: "dev", on: true, confirm: DIGEST }),
+      ).toEqual({ kind: "set", agentAccess: true });
+      yield* engine(calls, set(false)).agentAccess({ name: "dev", on: false, confirm: DIGEST });
+      expect(calls).toEqual([
+        ["workspace", "set", "dev", "agent-access", "on", "--confirm", DIGEST, "--json"],
+        ["workspace", "set", "dev", "agent-access", "off", "--json"],
+      ]);
+    }),
+  );
+
+  it.effect("asks Engine for the disclosure with --disclosure", () =>
+    Effect.gen(function* () {
+      const calls: Array<ReadonlyArray<string>> = [];
+      expect(yield* engine(calls, disclosureLine()).agentAccessDisclosure({ name: "dev" })).toEqual(
+        { kind: "disclosure", text: DISCLOSURE_TEXT, sha256: DIGEST },
+      );
+      expect(calls).toEqual([
+        ["workspace", "set", "dev", "agent-access", "--disclosure", "--json"],
+      ]);
+    }),
+  );
+});
+
+const DIGEST = "0123456789abcdef".repeat(4);
+// Engine's disclosure, as workspace_agent_confirm.go words it, for an example workspace.
+const DISCLOSURE_TEXT = [
+  "Turn on agent access to workspace dev (id wsp-0123456789abcdef01234567, record 0a1b2c3d4e5f), you@example.com's.",
+  "What becomes readable: an agent's exec runs commands inside this workspace as you.",
+  "Who can turn it off: you@example.com, at any time.",
+].join("\n\n");
+const disclosureLine = (fields: Record<string, unknown> = {}) =>
+  json({
+    disclosure: {
+      name: "dev",
+      id: "wsp-0123456789abcdef01234567, record 0a1b2c3d4e5f",
+      person: "you@example.com",
+      agent_access: false,
+      text: DISCLOSURE_TEXT,
+      sha256: DIGEST,
+      confirm: `libraos-engine workspace set dev agent-access on --confirm ${DIGEST}`,
+      ...fields,
+    },
+  });
+
+describe("workspaceAgentAccessDisclosureOf", () => {
+  it("keeps Engine's text exactly as written, with its digest", () => {
+    expect(workspaceAgentAccessDisclosureOf(ok(disclosureLine()))).toEqual({
+      kind: "disclosure",
+      text: DISCLOSURE_TEXT,
+      sha256: DIGEST,
+    });
+  });
+
+  it("says an Engine that rejects --disclosure turns it on only at a terminal", () => {
+    // An Engine before --disclosure, with --json, prints its usage error as a JSON line.
+    const older = {
+      stdout: `${JSON.stringify({
+        error: {
+          code: "usage",
+          message:
+            "workspace set: flag provided but not defined: -disclosure\nusage: libraos-engine workspace set NAME agent-access on|off [--json]",
+        },
+      })}\n`,
+      stderr: "",
+      code: 2,
+    };
+    expect(workspaceAgentAccessDisclosureOf(older)).toEqual({ kind: "unsupported" });
+    expect(
+      workspaceAgentAccessDisclosureOf({
+        stdout: "",
+        stderr: "flag provided but not defined: -disclosure",
+        code: 2,
+      }),
+    ).toEqual({ kind: "unsupported" });
+  });
+
+  it("passes any other usage refusal on, rather than taking it for an older Engine", () => {
+    expect(
+      workspaceAgentAccessDisclosureOf(
+        refused(
+          "usage",
+          "workspace set NAME agent-access --disclosure takes no on, off or --confirm",
+        ),
+      ),
+    ).toEqual({
+      kind: "error",
+      error: {
+        code: "failed",
+        message: "workspace set NAME agent-access --disclosure takes no on, off or --confirm",
+      },
+    });
+  });
+
+  it("passes Engine's refusal on with its code", () => {
+    expect(workspaceAgentAccessDisclosureOf(refused("agent_not_allowed", "Not here."))).toEqual({
+      kind: "error",
+      error: { code: "agent_not_allowed", message: "Not here." },
+    });
+    expect(workspaceAgentAccessDisclosureOf(refused("not_workspace_person", "Not yours."))).toEqual(
+      { kind: "error", error: { code: "not_workspace_person", message: "Not yours." } },
+    );
+  });
+
+  it("offers nothing to confirm when the text or its digest can't be read whole", () => {
+    for (const fields of [
+      { sha256: "not-a-digest" },
+      { sha256: DIGEST.slice(1) },
+      { text: "" },
+      { text: 42 },
+      { text: "x".repeat(16_001) },
+    ])
+      expect(workspaceAgentAccessDisclosureOf(ok(disclosureLine(fields)))).toMatchObject({
+        kind: "error",
+        error: { code: "failed" },
+      });
+    expect(
+      workspaceAgentAccessDisclosureOf({ stdout: disclosureLine(), stderr: "", code: 1 }),
+    ).toMatchObject({ kind: "error", error: { code: "failed" } });
+    expect(workspaceAgentAccessDisclosureOf(ok("{}"))).toMatchObject({ kind: "error" });
+  });
+});
+
+describe("workspaceAgentAccessOf", () => {
+  it("passes Engine's refusal on with its code", () => {
+    expect(
+      workspaceAgentAccessOf(refused("agent_not_allowed", "Turn it on at your own terminal.")),
+    ).toEqual({
+      kind: "error",
+      error: { code: "agent_not_allowed", message: "Turn it on at your own terminal." },
+    });
+    expect(workspaceAgentAccessOf(refused("not_workspace_person", "Not yours."))).toEqual({
+      kind: "error",
+      error: { code: "not_workspace_person", message: "Not yours." },
+    });
+  });
+
+  it("says when the digest is not that of the workspace's text as it is now", () => {
+    expect(
+      workspaceAgentAccessOf(refused("disclosure_mismatch", "agent access was not changed")),
+    ).toEqual({
+      kind: "error",
+      error: { code: "disclosure_mismatch", message: "agent access was not changed" },
+    });
+  });
+
+  it("says to update an Engine without the switch, and fails on what it can't read", () => {
+    expect(
+      workspaceAgentAccessOf({ stdout: "", stderr: 'unknown command "set"', code: 2 }),
+    ).toMatchObject({ error: { code: "engine_older" } });
+    expect(workspaceAgentAccessOf(ok("{}"))).toMatchObject({ error: { code: "failed" } });
+    expect(
+      workspaceAgentAccessOf(ok(JSON.stringify({ set: { name: "dev", agent_access: "on" } }))),
+    ).toMatchObject({ error: { code: "failed" } });
+  });
+});
+
 describe("gatewayOriginOf", () => {
   it("takes https and loopback http, and nothing carrying a sign-in", () => {
     expect(gatewayOriginOf("http://127.0.0.1:8080/x")).toBe("http://127.0.0.1:8080");
     expect(gatewayOriginOf("https://user:pw@gateway.example.com")).toBeNull();
     expect(gatewayOriginOf("gateway.example.com")).toBeNull();
+  });
+});
+
+describe("savedGatewayKeyInput", () => {
+  it("sends a saved gateway's own address and key, and leaves one with no key to be refused", () => {
+    const use = { action: "use", gatewayId: "gw-1" } as const;
+    expect(savedGatewayKeyInput(use, { base: "https://gateway.example.com/v1", key: "k" })).toEqual(
+      { action: "set", url: "https://gateway.example.com/v1", key: "k" },
+    );
+    expect(savedGatewayKeyInput(use, { base: "https://gateway.example.com/v1", key: null })).toBe(
+      use,
+    );
+    expect(savedGatewayKeyInput(use, null)).toBe(use);
+  });
+});
+
+describe("workspaceTaskOf", () => {
+  const out = (stdout: string, code = 0, stderr = "") => ({ stdout, stderr, code });
+  // `handoff show ID --json` inside, as `workspace task` passes it on.
+  const SHOW = {
+    id: "hof-1a2b3c",
+    state: "done",
+    title: "Fix the build",
+    body: { goal: "Fix the build" },
+    check_cmd: "pnpm test",
+    verdict: { verdict: "verified", check: "passed", delivery: null, next: null },
+    worker_branch: "agentd/hof-1a2b3c",
+    cost: { total: { usd: 1.25, estimate: false } },
+    placement: { kind: "workspace", name: "dev" },
+  };
+
+  it("reads the task's state, check, branch and cost through this computer's decoder", () => {
+    const answer = workspaceTaskOf(
+      "hof-1a2b3c",
+      out(
+        json({
+          workspace: "dev",
+          id: "hof-1a2b3c",
+          updated_at: "2026-12-08T10:00:00Z",
+          reachable: true,
+          task: SHOW,
+          progress: null,
+        }),
+      ),
+    );
+    expect(answer).toMatchObject({
+      kind: "task",
+      reachable: true,
+      updatedAt: "2026-12-08T10:00:00Z",
+      task: {
+        id: "hof-1a2b3c",
+        state: "done",
+        check: "pnpm test",
+        verdict: { check: "passed" },
+        branch: "agentd/hof-1a2b3c",
+        costUsd: 1.25,
+      },
+    });
+  });
+
+  it("keeps a task not read yet, and a saved workspace's last answer", () => {
+    expect(
+      workspaceTaskOf(
+        "hof-1a2b3c",
+        out(
+          json({
+            workspace: "dev",
+            id: "hof-1a2b3c",
+            updated_at: null,
+            reachable: false,
+            task: null,
+          }),
+        ),
+      ),
+    ).toEqual({ kind: "task", reachable: false, updatedAt: null, task: null });
+  });
+
+  it("passes on Engine's refusal, and refuses an answer about another task or of another shape", () => {
+    expect(
+      workspaceTaskOf(
+        "hof-1a2b3c",
+        out(json({ error: { code: "not_found", message: "No such task." } }), 1),
+      ),
+    ).toEqual({ kind: "error", error: { code: "not_found", message: "No such task." } });
+    for (const line of [
+      { workspace: "dev", id: "hof-999999", reachable: true, task: SHOW },
+      { workspace: "dev", id: "hof-1a2b3c", reachable: true, task: { ...SHOW, id: "hof-999999" } },
+      { workspace: "dev", id: "hof-1a2b3c", reachable: true, task: { state: 7 } },
+    ])
+      expect(workspaceTaskOf("hof-1a2b3c", out(json(line))).kind).toBe("error");
+    expect(workspaceTaskOf("hof-1a2b3c", out("", 2, "unknown subcommand task"))).toMatchObject({
+      kind: "error",
+      error: { code: "engine_older" },
+    });
   });
 });
 

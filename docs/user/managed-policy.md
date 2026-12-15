@@ -58,6 +58,8 @@ Run `lnext policy settings` to list every manageable path from `settings.json` a
 - `"locked": false` sets a default (users can override).
 - `"locked": true` enforces the value across Settings and project overrides.
 
+Locking `linkedEnvironmentsEnabled` to `false` also disables existing links. LibraOS Next stops reading, waiting on, or interrupting threads through those links and stops checking whether linked machines are reachable. You can still unlink and revoke access. Saved links work again after removing the policy and restarting LibraOS Next if the links are still valid and linked environments are enabled.
+
 Key constraints:
 
 - Lock `worktreeCleanup` together with `storageCleanup` worktree rules.
@@ -109,7 +111,7 @@ When `maxRuntimeMode` is set, users cannot modify provider launch settings (`bin
 ### Other capabilities
 
 - `webhookTasks: false`: Disables workflow webhooks.
-- `browserCookieImport: false`: Disables importing cookies from other browsers.
+- `browserCookieImport: false`: Disables importing cookies from other browsers. LibraOS Next does not offer that import, so the key is accepted but changes nothing.
 - `previewTunnel: false`: Disables remote `localhost` tunneling and port forwarding (streams tabs instead).
 - `worktreeLayoutCommands: false`: Disables `t3.json` `worktreeLayout` `create`/`remove` commands.
 - `telemetry: false`: Disables product usage data and relay tracing for the server, desktop app, and server-opened browsers (does not control mobile).

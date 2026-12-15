@@ -8,9 +8,11 @@ import { msg, useGT } from "gt-react-native";
 import * as Dialog from "./Dialog";
 import { useContext, useEffect, useEffectEvent, useState, type ComponentType } from "react";
 
+import { isRelayAssetUrl } from "../../features/agentd/relay/relayAssets";
 import { loadLocalAttachmentPreview } from "../../lib/localAttachmentPreview";
 import {
   downloadAndShareAttachment,
+  downloadAttachmentForPreview,
   nativeViewerErrorMessage,
   shareLocalAttachment,
 } from "../../lib/attachmentDownload";
@@ -58,7 +60,7 @@ function remotePreviewFailureMessage(error: unknown): string {
     );
   }
   const path = error.checkedPath ?? ("path" in error.resource ? error.resource.path : undefined);
-  return path ? m(msg("The file was not found at {path}.", { path })) : error.message;
+  return path ? m(msg`The file was not found at ${{ path }}.`) : error.message;
 }
 
 interface ResolvedPreviewUri {
@@ -70,7 +72,7 @@ async function resolvePreviewUri(
   item: FilePreviewItem,
   signal: AbortSignal,
 ): Promise<ResolvedPreviewUri | null> {
-  if ("uri" in item) return { uri: item.uri };
+  if ("uri" in item) return relayPreviewCopy(item, item.uri, signal);
   if ("attachment" in item) {
     return loadLocalAttachmentPreview(item.attachment, signal).catch((error: unknown) => {
       throw new PreviewResolutionError({
@@ -96,7 +98,30 @@ async function resolvePreviewUri(
         fallbackMessage: remotePreviewFailureMessage(error),
       });
     });
-  return { uri: url + (item.srcFragment ?? "") };
+  return relayPreviewCopy(item, url + (item.srcFragment ?? ""), signal);
+}
+
+// Quick Look, ACTION_VIEW and the image viewer cannot resolve relay addresses, so they open a
+// copy downloaded through the relay.
+async function relayPreviewCopy(
+  item: FilePreviewItem,
+  uri: string,
+  signal: AbortSignal,
+): Promise<ResolvedPreviewUri | null> {
+  if (!isRelayAssetUrl(uri)) return { uri };
+  return downloadAttachmentForPreview({
+    url: uri,
+    attachment: {
+      name: filePreviewName(item),
+      mimeType: item.mimeType ?? "application/octet-stream",
+    },
+    signal,
+  }).catch((error: unknown) => {
+    throw new PreviewResolutionError({
+      cause: error,
+      fallbackMessage: m(msg("Check the connection and try again.")),
+    });
+  });
 }
 
 // Shares from the unresolved item so remote URLs refresh and draft files take their own lease.
@@ -117,6 +142,7 @@ function ResolvedFilePreview(
     readonly onRequestClose: () => void;
     readonly onOpenError?: (error: unknown) => void;
     readonly onPresent: (isFinished: () => boolean) => void;
+    readonly onAttachFile?: FilePreviewModalProps["onAttachFile"];
   },
 ) {
   const gt = useGT();
@@ -127,11 +153,11 @@ function ResolvedFilePreview(
   const selectedIndex = items.findIndex((item) => filePreviewKey(item) === selectedKey);
   // Undefined while resolving, null once it cannot be.
   const [uris, setUris] = useState<readonly (string | null | undefined)[]>(() =>
-    items.map((item) => ("uri" in item ? item.uri : undefined)),
+    items.map((item) => ("uri" in item && !isRelayAssetUrl(item.uri) ? item.uri : undefined)),
   );
   const onResolutionError = useEffectEvent((error: PreviewResolutionError) => {
     if (props.onOpenError) props.onOpenError(error.cause);
-    else Dialog.alert(gt("Could not open preview"), error.fallbackMessage);
+    else Dialog.alert(gt`Could not open preview`, error.fallbackMessage);
     props.onRequestClose();
   });
   // Resolves once per presentation and holds local file leases until it closes.
@@ -142,7 +168,7 @@ function ResolvedFilePreview(
     const settle = (index: number, uri: string | null) =>
       setUris((current) => current.map((value, at) => (at === index ? uri : value)));
     items.forEach((item, index) => {
-      if ("uri" in item) return;
+      if ("uri" in item && !isRelayAssetUrl(item.uri)) return;
       void resolvePreviewUri(item, controller.signal).then(
         (resolved) => {
           if (controller.signal.aborted) return resolved?.dispose?.();
@@ -183,6 +209,7 @@ function ResolvedFilePreview(
       <Viewer
         source={{ kind: "image", images, selectedIndex }}
         onRequestClose={props.onRequestClose}
+        onAttachFile={props.onAttachFile}
         onPresent={props.onPresent}
         {...(props.onOpenError ? { onOpenError: props.onOpenError } : {})}
       />
@@ -192,12 +219,12 @@ function ResolvedFilePreview(
   if (!uri) return null;
   const onOpenError = (error: unknown) => {
     if (props.onOpenError) return props.onOpenError(error);
-    Dialog.alert(gt("Could not open preview"), nativeViewerErrorMessage(error), [
-      { text: gt("Cancel"), style: "cancel" },
+    Dialog.alert(gt`Could not open preview`, nativeViewerErrorMessage(error), [
+      { text: gt`Cancel`, style: "cancel" },
       ...(selected.kind === "document"
         ? [
             {
-              text: gt("Save or share"),
+              text: gt`Save or share`,
               onPress: () => {
                 const input = {
                   attachment: {
@@ -210,7 +237,7 @@ function ResolvedFilePreview(
                   ? shareLocalAttachment({ ...input, uri })
                   : downloadAndShareAttachment({ ...input, url: uri });
                 void sharing.catch(() =>
-                  Dialog.alert(gt("Could not share file"), gt("Please try again.")),
+                  Dialog.alert(gt`Could not share file`, gt`Please try again.`),
                 );
               },
             },
@@ -230,6 +257,7 @@ function ResolvedFilePreview(
       }}
       onRequestClose={props.onRequestClose}
       onOpenError={onOpenError}
+      onAttachFile={props.onAttachFile}
       onPresent={props.onPresent}
     />
   );
@@ -282,6 +310,7 @@ export function FilePreviewSession(props: FilePreviewModalProps & FilePreviewSes
       onRequestClose={props.onRequestClose}
       progressiveGallery={props.progressiveGallery}
       Viewer={props.Viewer}
+      onAttachFile={props.onAttachFile}
       onPresent={onPresent}
       {...(props.onOpenError ? { onOpenError: props.onOpenError } : {})}
     />
