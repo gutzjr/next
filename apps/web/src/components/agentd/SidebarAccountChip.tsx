@@ -95,19 +95,7 @@ export function SidebarAccountChip() {
         : plan.kind === "none"
           ? gt`No plan`
           : null;
-  const owner = signedIn?.kind === "member" ? signedIn.owner : null;
-  const subtitle =
-    connection.kind === "rejected"
-      ? gt`Gateway key rejected`
-      : member === null
-        ? planName
-        : owner === null
-          ? planName === null
-            ? gt`Paid by your team`
-            : gt`${{ plan: planName }} · paid by your team`
-          : planName === null
-            ? gt`Paid by ${{ owner }}`
-            : gt`${{ plan: planName }} · paid by ${{ owner }}`;
+  const subtitle = connection.kind === "rejected" ? gt`Gateway key rejected` : planName;
   const title = email ?? (signedIn?.kind === "apiKey" ? gt`LibraOS API key` : "LibraOS");
   const initial = email === null ? null : Array.from(email)[0];
 
