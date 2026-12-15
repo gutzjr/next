@@ -158,6 +158,8 @@ function setup(
     readonly beforeModels?: (key: string | undefined) => Effect.Effect<unknown>;
     /** Where the fake Console answers; LibraOS's own when absent. */
     readonly consoleOrigin?: string;
+    /** The fake Console's team API; a path it leaves undefined answers 404. */
+    readonly teams?: (path: string, method: string, body: string) => Response | undefined;
   } = {},
 ) {
   const consoleOrigin = options.consoleOrigin ?? "https://console.libraos.com";
@@ -215,7 +217,9 @@ function setup(
         } as ProcessRunner.ProcessRunOutput;
       }),
   });
-  const cloudAnswer = (url: URL, method: string) => {
+  const cloudAnswer = (url: URL, method: string, body: string) => {
+    const team = options.teams?.(url.pathname, method, body);
+    if (team !== undefined) return team;
     if (url.pathname === "/v1/device/code") {
       return Response.json({
         device_code: "dev-code",
@@ -294,16 +298,17 @@ function setup(
   const answer = (request: HttpClientRequest.HttpClientRequest, url: URL) => {
     if (url.origin === consoleOrigin) {
       const body = request.body;
+      const sent =
+        "body" in body && body.body instanceof Uint8Array
+          ? new TextDecoder().decode(body.body)
+          : "";
       cloud.push({
         method: request.method,
         url: url.pathname,
         authorization: request.headers.authorization,
-        body:
-          "body" in body && body.body instanceof Uint8Array
-            ? new TextDecoder().decode(body.body)
-            : "",
+        body: sent,
       });
-      return HttpClientResponse.fromWeb(request, cloudAnswer(url, request.method));
+      return HttpClientResponse.fromWeb(request, cloudAnswer(url, request.method, sent));
     }
     const key = request.headers.authorization?.replace("Bearer ", "");
     return HttpClientResponse.fromWeb(
@@ -2439,4 +2444,81 @@ it.effect("a development Console origin on plain http off this machine stops the
     );
     assert.deepStrictEqual(origins, []);
   });
+});
+
+it.effect("switching a team connects the key Console makes for it in place of this one", () => {
+  const acme = {
+    account_id: "acc_acme",
+    name: "Acme",
+    role: "observer",
+    kind: "viewer",
+    billing_only: false,
+    can_use_models: false,
+    plan: "Team",
+    status: "ok",
+  };
+  const { secrets, cloud, layer } = setup({
+    teams: (path, method) =>
+      path === "/v1/me/switch" && method === "POST"
+        ? Response.json({
+            key: GOOD_KEY,
+            key_id: "key_2",
+            hint: "lk_…6789",
+            name: "LibraOS Next on testhost",
+            account: acme,
+          })
+        : path === "/v1/me/accounts"
+          ? Response.json([{ ...acme, current: true }])
+          : undefined,
+  });
+  return Effect.gen(function* () {
+    const gateway = yield* LibraosGateway.LibraosGateway;
+    yield* gateway.signInStart("connect");
+    const wait = yield* Effect.forkChild(gateway.signInWait);
+    yield* TestClock.adjust("5 seconds");
+    yield* Fiber.join(wait);
+
+    const switched = yield* gateway.switchTeam("acc_acme");
+    assert.deepStrictEqual(switched.account, {
+      accountId: "acc_acme",
+      name: "Acme",
+      role: "viewer",
+      group: "viewer",
+      billingOnly: false,
+      canUseModels: false,
+      plan: "Team",
+      status: "ok",
+      current: true,
+    });
+    const asked = cloud.find((r) => r.url === "/v1/me/switch");
+    assert.strictEqual(asked?.authorization, `Bearer ${SIGNED_IN_KEY}`);
+    assert.deepStrictEqual(JSON.parse(asked?.body ?? ""), { account_id: "acc_acme" });
+    assert.strictEqual(new TextDecoder().decode(secrets.get("libraos-gateway-key")), GOOD_KEY);
+    const status = yield* gateway.status;
+    assert.deepStrictEqual(status.account, { email: "jo@example.com", workspace: "Acme" });
+    assert.strictEqual((yield* gateway.teamAccounts)?.accounts[0]?.name, "Acme");
+    assert.strictEqual(cloud.at(-1)?.authorization, `Bearer ${GOOD_KEY}`);
+  }).pipe(Effect.provide(layer));
+});
+
+it.effect("a Console without the team API reads as no teams, and a refusal keeps its code", () => {
+  const { layer } = setup({
+    teams: (path, method) =>
+      path === "/v1/me/switch" && method === "POST"
+        ? Response.json(
+            { code: "not_in_team", message: "You are not in that team.", action: "" },
+            { status: 403 },
+          )
+        : undefined,
+  });
+  return Effect.gen(function* () {
+    const gateway = yield* LibraosGateway.LibraosGateway;
+    yield* gateway.connect(GOOD_KEY);
+    assert.isNull(yield* gateway.teamAccounts);
+    assert.isNull(yield* gateway.teamsSummary);
+    assert.isNull(yield* gateway.team);
+    const refused = yield* Effect.flip(gateway.switchTeam("acc_other"));
+    assert.strictEqual(refused.code, "not_in_team");
+    assert.strictEqual(refused.message, "You are not in that team.");
+  }).pipe(Effect.provide(layer));
 });

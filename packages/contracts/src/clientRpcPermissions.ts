@@ -195,6 +195,15 @@ export const CLIENT_GUARDED_RPC_SCOPES = {
   [WS_METHODS.libraosGatewaySetPlanOverage]: AuthEnvironmentMaintainScope,
   // Spends one of the account's resets, which the host's key reaches as a checkout does.
   [WS_METHODS.libraosGatewayUsePlanReset]: AuthEnvironmentMaintainScope,
+  // Team changes act with the host's key, as its checkouts do; a dry-run invite prices one.
+  [WS_METHODS.libraosGatewayTeamInvite]: AuthEnvironmentMaintainScope,
+  [WS_METHODS.libraosGatewayTeamRevokeInvite]: AuthEnvironmentMaintainScope,
+  [WS_METHODS.libraosGatewayTeamRemoveMember]: AuthEnvironmentMaintainScope,
+  [WS_METHODS.libraosGatewayTeamSetMemberLimit]: AuthEnvironmentMaintainScope,
+  [WS_METHODS.libraosGatewayTeamSetBillingOnly]: AuthEnvironmentMaintainScope,
+  // Replaces the key this host's chats and workers use.
+  [WS_METHODS.libraosGatewaySwitchTeam]: AuthEnvironmentMaintainScope,
+  [WS_METHODS.libraosGatewayNewTeam]: AuthEnvironmentMaintainScope,
   [ORCHESTRATION_V2_WS_METHODS.stopWorkflow]: AuthOrchestrationOperateScope,
   // An answer, a resume and a cancel each decide what a run's agents do next.
   [WS_METHODS.workflowsAnswer]: AuthOrchestrationOperateScope,

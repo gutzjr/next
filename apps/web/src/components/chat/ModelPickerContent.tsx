@@ -43,6 +43,7 @@ import {
 import { ChevronRightIcon } from "lucide-react";
 import { ModelListRow } from "./ModelListRow";
 import { claudeThirdPartyEndpointHost } from "../agentd/claudeEndpoint.logic";
+import { LibraosNoModelsNotice, useLibraosNoModels } from "../agentd/LibraosNoModels";
 import { useLibraosSignInFacts } from "../agentd/useLibraosLimitAccount";
 import { barColor } from "../usage/UsageLimits";
 import { useProviderWorkspaceSnapshotRefresh } from "./useProviderWorkspaceSnapshotRefresh";
@@ -456,6 +457,10 @@ export const ModelPickerContent = memo(function ModelPickerContent(props: {
     props.environmentId ?? undefined,
     instanceEntries.some((entry) => isLibraosGatewayInstanceId(entry.instanceId)),
   );
+  // agentd: the account in use may have no LibraOS models (billing only, or viewed).
+  const libraosNoModels = useLibraosNoModels(props.environmentId);
+  const noLibraosModels = (instanceId: ProviderInstanceId) =>
+    libraosNoModels !== null && isLibraosGatewayInstanceId(instanceId);
   const isUnconfiguredDefault = (entry: ProviderInstanceEntry) =>
     entry.isDefault && !entry.enabled && !configuredInstances?.[entry.instanceId];
   const offersSetup = (entry: ProviderInstanceEntry) =>
@@ -568,7 +573,8 @@ export const ModelPickerContent = memo(function ModelPickerContent(props: {
   ): string | null => {
     if (
       getModelDisabledReason?.(instanceId, modelSlug) ||
-      missingAgentByInstanceId.has(instanceId)
+      missingAgentByInstanceId.has(instanceId) ||
+      noLibraosModels(instanceId)
     ) {
       return null;
     }
@@ -1199,7 +1205,11 @@ export const ModelPickerContent = memo(function ModelPickerContent(props: {
                 const sourceColorOf = (variant: ModelPickerItem) =>
                   variant.instanceAccentColor ?? barColor(variant.driverKind);
                 const disabledReason =
-                  getModelDisabledReason?.(model.instanceId, model.slug) ?? needsAgentReason(model);
+                  getModelDisabledReason?.(model.instanceId, model.slug) ??
+                  needsAgentReason(model) ??
+                  (noLibraosModels(model.instanceId)
+                    ? gt({ context: "a model the account in use can't use" })`Unavailable`
+                    : null);
                 const labelOf = (variant: ModelPickerItem) => {
                   const missing = missingAgentByInstanceId.get(variant.instanceId);
                   if (missing)
@@ -1281,6 +1291,14 @@ export const ModelPickerContent = memo(function ModelPickerContent(props: {
               onRequestClose={onRequestClose}
               onOpenProviderSetup={onOpenProviderSetup}
             />
+            {libraosNoModels !== null &&
+            instanceEntries.some((entry) => isLibraosGatewayInstanceId(entry.instanceId)) ? (
+              <LibraosNoModelsNotice
+                kind={libraosNoModels.kind}
+                team={libraosNoModels.team}
+                onRequestClose={onRequestClose}
+              />
+            ) : null}
             {props.listFooter}
           </div>
         </Combobox>

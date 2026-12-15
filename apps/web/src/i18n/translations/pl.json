@@ -10161,6 +10161,19 @@
   "9c29ef19c4e54e24": "Nie udało się odczytać danych obrazu.",
   "8569960e816d2e9b": "Nie udało się odczytać obrazu.",
   "f89ede21e095c553": "Could not reach this environment.",
+  "6396761b504d2203": "Jesteś Obserwatorem tego zespołu. Zmiany może wprowadzać tylko jego właściciel.",
+  "2620240ab702696a": "Może to zrobić tylko właściciel zespołu.",
+  "9bc0b639c5799f82": "Nie należysz już do tego zespołu. Wybierz inny z listy.",
+  "066becc27aa16a63": "Nie ma na to wolnego miejsca. Najpierw usuń kogoś albo zaproś tę osobę jako Obserwatora.",
+  "049f285c8bf413d2": "Zarządzasz tym zespołem, więc nie zajmujesz w nim miejsca i nie korzystasz tu z modeli LibraOS.",
+  "4a92b752b149ae30": "Zarządzasz już zespołem o tej nazwie.",
+  "528abc1410adc3f6": "Trzy nowe zespoły już czekają na płatność. Najpierw opłać jeden z nich.",
+  "a14171a5a2a28e8a": "Wpisz nazwę zespołu.",
+  "c723ada83f92c636": "Wpisz adres e-mail osoby, którą chcesz zaprosić.",
+  "a608294c0057fe67": "Możesz zaprosić naraz najwyżej 50 osób.",
+  "0c80d875ad025c5c": "Obserwator nie korzysta z modeli, więc nie ma limitu.",
+  "551aab0da461810b": ["Nie udało się przełączyć na ", ["team"]],
+  "9138a5ba32cb685d": ["Przełączono na ", ["team"]],
   "c60e1bdea6022614": "Ten commit nie znajduje się w obszarze roboczym wątku",
   "a480b18658a30b68": "Otwórz link",
   "012159ac7b90ba7c": "Nie można otworzyć linku pull requesta",
@@ -11924,6 +11937,35 @@
   "d9f373868c764b8e": "Kontynuuj z kredytami",
   "0cafef55050964d6": "„Używaj kredytów po wyczerpaniu limitu planu” jest włączone.",
   "473195d42e07b99c": "Wyślij wiadomość, aby kontynuować.",
+  "559d69cc19209495": "Przełącz zespół",
+  "b4825e9326721ed8": "Widzisz ten zespół jako Obserwator, więc modele LibraOS nie są tu dostępne. Użyj własnej subskrypcji Claude lub ChatGPT albo przełącz się na zespół, w którym masz miejsce.",
+  "c64a9342ea0f20f1": "To konto służy tylko do rozliczeń, więc modele LibraOS nie są tu dostępne. Użyj własnej subskrypcji Claude lub ChatGPT albo przełącz się na zespół, w którym masz miejsce.",
+  "943e3b60bcbe9496": [
+    "Widzisz",
+    " ",
+    {
+      "t": "strong",
+      "i": 1,
+      "c": {
+        "i": 2,
+        "v": "v"
+      }
+    },
+    " ",
+    "jako Obserwator, więc modele LibraOS nie są tu dostępne. Użyj własnej subskrypcji Claude lub ChatGPT albo przełącz się na zespół, w którym masz miejsce."
+  ],
+  "e7e18860e1057c5a": [
+    {
+      "t": "strong",
+      "i": 1,
+      "c": {
+        "i": 2,
+        "v": "v"
+      }
+    },
+    " ",
+    "służy tylko do rozliczeń, więc modele LibraOS nie są tu dostępne. Użyj własnej subskrypcji Claude lub ChatGPT albo przełącz się na zespół, w którym masz miejsce."
+  ],
   "d0dc9743595c7b5d": "5-hour",
   "b3f11f03195b5d6b": "Weekly",
   "9cdef6d684681d39": "Monthly",
@@ -12102,6 +12144,25 @@
   "f365e43eb1b70cef": "Rozliczane za token z kredytów LibraOS",
   "91935319f42cde9e": ["Rozliczane za token (", ["source"], ")"],
   "b953534dcdccaab9": "Rozliczane za token (klucz API)",
+  "c4a7ebb60325ded0": "Plan zespołowy, rozliczany co miesiąc; nie zajmujesz miejsca.",
+  "538b71f385f18d25": ["Zespół: ", ["price"], "/mies.; nie zajmujesz miejsca."],
+  "e27f53105f0f1e2b": [
+    "Zespół: ",
+    ["price"],
+    "/mies., miejsca w cenie: ",
+    ["seats"],
+    "; nie zajmujesz miejsca."
+  ],
+  "e17118147ce41b88": ["Zespół ", ["team"], " jest gotowy. Przełącz się na niego w menu konta."],
+  "784afc0037d4539b": "Nowy zespół",
+  "e91df08a519616c2": "Zespół ma własne miejsca, członków, klucze i rachunek. Ty nim zarządzasz i za niego płacisz.",
+  "6b449402abc79d0c": "Nazwa zespołu",
+  "667bcdce8cf041d4": [
+    "Dokończ płatność za ",
+    ["team"],
+    " w przeglądarce. Po opłaceniu LibraOS Next przełączy się na ten zespół i otworzy „Zaproś osoby”."
+  ],
+  "aeb043ee7b482ec0": "Przejdź do płatności",
   "60b330d6c0b5f65c": "Plugins",
   "aca65c58e0097e90": "Connectors",
   "3625049ca3119da9": "Umiejętności",
@@ -12265,6 +12326,8 @@
   "7c6c8fba08df7b9a": "Running. The agent reads this command's output when it finishes.",
   "24f3a93ea2355f59": "Członek",
   "4501644623791441": "Właściciel",
+  "f512f21bc22542b8": ["Modele LibraOS są rozliczane na konto ", ["account"]],
+  "be620e458bdbe1fb": "To konto nie korzysta z modeli LibraOS",
   "1552f7393b4b62ec": ["Zalogowano do LibraOS jako ", ["email"]],
   "94b8db48b59edc9e": "Klucz API LibraOS",
   "97c5fb4fce420cda": "Niezalogowano",
@@ -12273,9 +12336,25 @@
   "7f9b334675814ad0": "Sprawdzanie konta LibraOS…",
   "7ac1bc58444cee02": "Nie można tu odczytać konta LibraOS",
   "b43369896fedcf92": ["Konto LibraOS: ", ["account"]],
+  "0889087562ceb5e8": [
+    [
+      "count",
+      "plural",
+      {
+        "one": [["count"], " zespół"],
+        "few": [["count"], " zespoły"],
+        "many": [["count"], " zespołów"],
+        "other": [["count"], " zespołu"]
+      }
+    ]
+  ],
   "bb8a90bdc277bbab": "Klucz Gateway odrzucony",
   "f06736f577b23af6": "Zaloguj się do LibraOS",
   "8a135e63b19b5636": "Ustawienia",
+  "bee2b3222e72ffed": "Szukaj zespołów",
+  "71b3a7ff2b8d84b5": "Brak zespołu o tej nazwie",
+  "30fc3525878ffa68": "Wszystkie zespoły",
+  "f08f61b0b2b0f0ec": "Zaproś osoby",
   "68f0ec6d5142e501": "This task is no longer waiting for an agent.",
   "6a1ecd6616dcec3e": "This task was sent to a specific session.",
   "e5c235470889bb93": "No local checkout is available for this task.",
@@ -12543,6 +12622,57 @@
   "f4254947918e18a5": "Push and run in cloud",
   "7177f08b49b1753e": "There aren’t enough LibraOS credits for Cloud Workers.",
   "1cd6128fbcb522f7": "Your plan’s Cloud Workers allowance is used up.",
+  "15efe5d3b37e1ae4": [
+    "Korzysta z modeli. Zajmuje miejsce (wolne: ",
+    ["left"],
+    " z ",
+    ["included"],
+    ")."
+  ],
+  "5269237f36e951e2": "Korzysta z modeli. Zajmuje miejsce.",
+  "b10822a3ec768364": "Widzi użycie i rozliczenia. Nie może niczego zmieniać. Bezpłatnie, bez miejsca.",
+  "debcf2c8c7600371": "Obserwatorzy nie zajmują miejsc, więc rachunek się nie zmienia.",
+  "f27a1cc8725068c4": [
+    [
+      "extra",
+      "plural",
+      {
+        "one": ["Dodaje ", ["extra"], " dodatkowe miejsce"],
+        "few": ["Dodaje ", ["extra"], " dodatkowe miejsca"],
+        "many": ["Dodaje ", ["extra"], " dodatkowych miejsc"],
+        "other": ["Dodaje ", ["extra"], " dodatkowego miejsca"]
+      }
+    ],
+    ": +",
+    ["price"],
+    "/mies."
+  ],
+  "9ba044547f121c16": ["Dodaje +", ["price"], "/mies."],
+  "f58bcb3777297f62": "Wykorzystuje miejsca w cenie: rachunek się nie zmienia.",
+  "deb036f2ec6777ee": [
+    [
+      "count",
+      "plural",
+      {
+        "one": ["Zaproszono ", ["count"], " osobę do ", ["team"]],
+        "few": ["Zaproszono ", ["count"], " osoby do ", ["team"]],
+        "many": ["Zaproszono ", ["count"], " osób do ", ["team"]],
+        "other": ["Zaproszono ", ["count"], " osoby do ", ["team"]]
+      }
+    ]
+  ],
+  "a0d102aaea527449": "Obserwator",
+  "03ffc0ed034787d3": ["Zaproś osoby do ", ["team"]],
+  "35fe138ef795b4b4": "Na każdy adres zostanie wysłany e-mail z zaproszeniem.",
+  "3e9ac22d45bf0c15": "Adresy e-mail",
+  "47e5fe22287f87d7": "ann@example.com, bob@example.com",
+  "4717cce402336ccb": ["Nieprawidłowy adres e-mail: ", ["addresses"]],
+  "ba8341d11497781a": "Rola",
+  "18e3154ca66feae1": "Nie ma już wolnych miejsc, a ten zespół nie może dodać kolejnych. Zaproś te osoby jako Obserwatorów albo najpierw kogoś usuń.",
+  "494c9c25cb23dabd": ["Zaproś i zapłać +", ["price"], "/mies."],
+  "82ac97fd8bfd9f6d": "Zaproś jako Obserwatorów",
+  "e4af4ad4735887af": "Zaproś jako Członków",
+  "394a951013b2c44a": "Zespoły",
   "bf1eaad21319e24e": "Zespół",
   "840a921c1dfe7650": "Wykorzystanie według członków",
   "a3fd17dd42a508b2": "Zmień limity w Console",
@@ -12567,6 +12697,127 @@
   ],
   "431ad9cad404644f": "Wykorzystanie każdej osoby pojawi się tutaj, gdy Twoje konto będzie miało plan Team.",
   "8d63795c74eeac88": "Udziały w miesięcznym limicie zespołu.",
+  "c82df907479856a9": "Najpierw wymagające uwagi",
+  "1a9e2a909657b5d2": "Nazwa",
+  "1249a77a4b024e42": "Wydatki",
+  "6767149122e664bd": [
+    [
+      "teams",
+      "plural",
+      {
+        "one": [["teams"], " zespół"],
+        "few": [["teams"], " zespoły"],
+        "many": [["teams"], " zespołów"],
+        "other": [["teams"], " zespołu"]
+      }
+    ],
+    " · ",
+    ["spend"],
+    " w tym miesiącu"
+  ],
+  "6d57d44e56da252c": [
+    [
+      "count",
+      "plural",
+      {
+        "one": [["count"], " wymaga uwagi"],
+        "few": [["count"], " wymagają uwagi"],
+        "many": [["count"], " wymaga uwagi"],
+        "other": [["count"], " wymaga uwagi"]
+      }
+    ]
+  ],
+  "a293ff0ba084bd4a": "Sortuj zespoły",
+  "e50e210788ca12d7": "Zespół",
+  "64164d8c68b01d8a": "Twoja rola",
+  "35e926f7b7c1f2d3": "Miejsca",
+  "7cbb077c92b90863": "Członkowie",
+  "4f66c8902630dc4b": "Wydatki w tym miesiącu",
+  "67a3ce4fde4e03a4": "W tym tygodniu",
+  "a7692c566897bab9": "Status",
+  "23934a3fe1c10824": [["used"], "/", ["included"]],
+  "8d0a8c60feba0896": [
+    "+ ",
+    [
+      "viewers",
+      "plural",
+      {
+        "one": [["viewers"], " obserwator"],
+        "few": [["viewers"], " obserwatorów"],
+        "many": [["viewers"], " obserwatorów"],
+        "other": [["viewers"], " obserwatora"]
+      }
+    ]
+  ],
+  "6d77133f2f8cba8a": [["team"], " · twoja rola: ", ["role"]],
+  "d50726dc61f030e5": ["Zajęte miejsca: ", ["used"]],
+  "daba0609348f4209": ["Zajęte miejsca: ", ["used"], " z ", ["included"]],
+  "b273db56c27b9840": ["Dodatkowe: ", ["extra"], " po ", ["price"], "/mies."],
+  "c4ca759d324de709": ["Oddano Twoje miejsce w zespole ", ["team"]],
+  "2e4decca8730ba45": ["Znowu masz miejsce w zespole ", ["team"]],
+  "5e9a1febddb1692b": [
+    "Zarządzasz zespołem ",
+    ["team"],
+    ", więc nie zajmujesz w nim miejsca i nie korzystasz tu z modeli LibraOS."
+  ],
+  "8b339ee6155f6bb9": "Zajmujesz 1 miejsce. Nie korzystasz z modeli LibraOS? Oddaj swoje miejsce zespołowi.",
+  "5ec74fa76f876398": [
+    "Zajmujesz 1 z ",
+    ["included"],
+    " miejsc. Nie korzystasz z modeli LibraOS? Oddaj swoje miejsce zespołowi."
+  ],
+  "3b14cc73e3f8d3d7": "Oddaj moje miejsce",
+  "875c6425d5ecaa47": [
+    "Nie zajmujesz miejsca w zespole ",
+    ["team"],
+    " i nie korzystasz tu z modeli LibraOS."
+  ],
+  "d52d66057ae52219": "Zajmij miejsce ponownie",
+  "3e930a019668f125": "Twoje miejsce",
+  "f95ff815c8b509c2": "Oddać swoje miejsce zespołowi?",
+  "caaf8559ebabacb0": "Zająć miejsce ponownie?",
+  "5c6571db4d3bf4a5": [
+    "Przestajesz korzystać z modeli LibraOS w zespole ",
+    ["team"],
+    ", a Twoje miejsce zwalnia się dla kogoś innego (zajęte miejsca: ",
+    ["used"],
+    "). Nadal zarządzasz zespołem i jego rachunkiem. Później możesz znowu zająć miejsce."
+  ],
+  "d73e46e7102bdbf1": "Wszystkie miejsca w cenie są zajęte, więc zajęcie miejsca doda do rachunku dodatkowe miejsce.",
+  "e6056c5494ad0144": [
+    "Wszystkie miejsca w cenie są zajęte, więc zajęcie miejsca doda dodatkowe miejsce: ",
+    ["price"],
+    "/mies., proporcjonalnie od dziś."
+  ],
+  "c3f6d952631d6204": "Zajmij i dodaj miejsce",
+  "9322350663ff1535": "Osoby",
+  "b7b1b0268a31a133": ["Zaproszono jako: ", ["role"]],
+  "9e33b34ac6ebf0aa": ["Usunąć ", ["email"], " z zespołu?"],
+  "6e89d8e3d83595b4": "Klucze tej osoby przestaną tu działać. Możesz ją później zaprosić ponownie.",
+  "795f6b613f378165": "Usuń",
+  "01d1a74f02dd5210": "Wpisz liczbę całkowitą od 1 do 100 albo zostaw pole puste, aby nie ustawiać limitu.",
+  "de7fc26f4e9c906e": [["spend"], " w tym miesiącu"],
+  "a2bf61094fed4355": ["Domyślny limit zespołu: ", ["limit"]],
+  "18441eed8af841a8": ["Limit: ", ["limit"]],
+  "43db15d5c63e69c0": ["Zmień limit dla ", ["email"]],
+  "0fe0808c62af5ee5": "Zmień limit",
+  "9445b2df2ffcd342": "Limit (% przydziału)",
+  "4445ce5db5aee1a7": ["Limit dla ", ["email"], " w procentach"],
+  "5e2d27935fd7b5e9": "Brak",
+  "a16308ad9d02eead": [
+    "Widzisz",
+    " ",
+    {
+      "t": "strong",
+      "i": 1,
+      "c": {
+        "i": 2,
+        "v": "v"
+      }
+    },
+    " ",
+    "jako Obserwator. Zmiany może wprowadzać tylko właściciel."
+  ],
   "16bc5b7e3d63d39d": "Task handed to a worker",
   "c635dd9533e3316d": "Worker stopped",
   "11d1bcee559817f3": "Check failed",
@@ -13104,6 +13355,15 @@
   ],
   "12d688acc4f1ab45": "Wylogowano z LibraOS",
   "db904a276d83f6c0": "Nie udało się wylogować z LibraOS",
+  "e444c07b6eb7b9a4": "Właściciel (tylko rozliczenia)",
+  "1f398fa1e728a9eb": "Twoje konto",
+  "13e59ad9a6b58ba6": "Zespoły, którymi zarządzasz",
+  "a1e5f727f99c550a": "Twój zespół",
+  "55a2a21f268f928c": "Zespoły, które obserwujesz",
+  "356159c7bb552e94": "OK",
+  "94c83d48eec2526e": "Płatność nieudana",
+  "a945a6b908426a80": "Osiągnięto limit",
+  "e1bcdbdf8a2b48ae": "Nadwyżka włączona",
   "5e616378a03aae32": "Ten klucz LibraOS nie może odczytać użycia. Wyloguj się i zaloguj ponownie albo połącz klucz z zakresem budget.",
   "6299380f954608f7": "Nie udało się dotrzeć do tego środowiska. Spróbuj ponownie.",
   "697606d455431465": "Ten link logowania jest niekompletny",
@@ -14133,6 +14393,7 @@
       }
     ]
   ],
+  "1cf2fe05dd6e520f": "Niedostępny",
   "e3ecd4056dc33c07": [["source"], " · needs ", ["agent"]],
   "a6979d1580d6e58e": "Wyszukiwanie modeli projektu...",
   "1c0ea80db888744e": "Nie znaleziono modeli",
@@ -25992,7 +26253,7 @@
   "186f5c7f24e189a0": "credits balance buy top up billing payment checkout stripe gateway libraos account",
   "06af3bfaa5798076": "plans plan subscribe subscription monthly yearly billing stripe gateway libraos",
   "57eaa4c1c4ea8384": "Wykorzystanie zespołu według członków",
-  "262d111eca0b7723": "zespół członkowie wykorzystanie limit udział plan właściciel administrator libraos",
+  "0cf64e82d08cf13f": "zespół zespoły członkowie użycie wykorzystanie limit udostępnianie przydział plan właściciel admin obserwator zaproś zaproszenie miejsce przełącz wszystkie zespoły libraos team",
   "c7d523a8080278d1": "Dostawcy użycia",
   "5adabd515ad931c3": "użycie źródła CLIProxyAPI CLI proxy hub limit subskrypcja limity zarządzanie klucz dodaj usuń",
   "9064800223f7e641": "Generatory tekstu",

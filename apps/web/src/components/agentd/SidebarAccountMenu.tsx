@@ -1,6 +1,6 @@
 import { libraosMemberCredits, libraosOwnerCredits } from "@t3tools/contracts";
 import { useNavigate } from "@tanstack/react-router";
-import { T, useGT } from "gt-react";
+import { plural, part, T, useGT } from "gt-react";
 import {
   ChartNoAxesColumnIcon,
   ChevronsUpDownIcon,
@@ -21,6 +21,7 @@ import {
   useLibraosPlans,
   useLibraosSignIn,
 } from "../../lib/libraosGatewayState";
+import { useLibraosTeamAccounts } from "../../lib/libraosTeamsState";
 import { cn } from "../../lib/utils";
 import { useIssuesSupported, usePullRequestsSupported } from "../../state/environments";
 import { readIssueListPreferences } from "../issue/issueListPreferences";
@@ -36,8 +37,12 @@ import {
   libraosSignedInAs,
   libraosWorkspace,
 } from "./libraosAccount.logic";
+import { hasTeams } from "./libraosTeams.logic";
 import { sidebarAccount } from "./sidebarAccount.logic";
+import { SidebarTeamsMenu } from "./SidebarTeamsMenu";
+import { useAllTeamsOnFirstSignIn } from "./useAllTeamsOnFirstSignIn";
 import { useLibraosSignOut } from "./useLibraosSignOut";
+import { useLibraosTeamWords } from "./useLibraosTeamWords";
 
 /**
  * The sidebar footer's account button: the LibraOS account's initials and a short name. Its menu
@@ -57,6 +62,8 @@ export function SidebarAccountMenu() {
   const pullRequestsSupported = usePullRequestsSupported();
   const issuesSupported = useIssuesSupported();
   const [hiddenEntries] = useHiddenNavigationEntries();
+  const teamWords = useLibraosTeamWords();
+  const { accounts } = useLibraosTeamAccounts();
 
   const gatewayAccount = gateway.data?.account ?? null;
   const account = sidebarAccount(
@@ -86,8 +93,21 @@ export function SidebarAccountMenu() {
         ? gt`No plan`
         : null;
   const workspace = account.kind === "account" ? libraosWorkspace(gatewayAccount) : null;
-  const details = [workspace, role].filter((part) => part !== null).join(" · ");
+  // With Teams, Console names the account in use and the person's role there.
+  const team = connected && hasTeams(accounts) ? (accounts?.find((a) => a.current) ?? null) : null;
+  const teamLine = team === null ? null : `${team.name} · ${teamWords.role(team)}`;
+  const details = teamLine ?? [workspace, role].filter((detail) => detail !== null).join(" · ");
   const rejected = connected && account.rejected;
+  const current = connected ? (accounts?.find((a) => a.current) ?? null) : null;
+  const payer =
+    current === null
+      ? null
+      : current.canUseModels
+        ? gt`LibraOS models are billed to ${{ account: current.name }}`
+        : gt`This account doesn't use LibraOS models`;
+  const teamCount =
+    team === null || accounts === null || accounts.length < 2 ? null : accounts.length;
+  useAllTeamsOnFirstSignIn(account.kind === "account" ? account.email : null, accounts);
 
   let avatar: ReactNode;
   let label: string;
@@ -96,7 +116,7 @@ export function SidebarAccountMenu() {
   switch (account.kind) {
     case "account":
       avatar = account.initials;
-      label = account.label;
+      label = teamLine ?? account.label;
       heading = account.email;
       who = gt`Signed in to LibraOS as ${{ email: account.email }}`;
       break;
@@ -141,6 +161,13 @@ export function SidebarAccountMenu() {
     to();
   };
   const openAccountCard = () => void navigate({ to: "/settings/account", hash: "libraos-credits" });
+  const openTeams = (to: "all" | "invite" | "new") => {
+    if (isMobile) setOpenMobile(false);
+    void navigate({
+      to: "/settings/team",
+      search: to === "all" ? { view: "all" } : to === "invite" ? { invite: true } : { new: true },
+    });
+  };
 
   return (
     <SidebarMenuItem className="min-w-0 shrink">
@@ -155,14 +182,23 @@ export function SidebarAccountMenu() {
                       ? gt`LibraOS account: ${{ account: account.email }}`
                       : who
                   }
-                  className="max-w-48 group-data-[collapsible=icon]:justify-center"
+                  className="max-w-56 group-data-[collapsible=icon]:justify-center"
                   size="sm"
                   data-testid="sidebar-account-button"
                 />
               }
             />
           }
-          label={who}
+          label={
+            payer === null ? (
+              who
+            ) : (
+              <span className="block">
+                <span className="block">{who}</span>
+                <span className="block text-muted-foreground">{payer}</span>
+              </span>
+            )
+          }
         >
           <span
             aria-hidden="true"
@@ -181,6 +217,14 @@ export function SidebarAccountMenu() {
           >
             {label}
           </span>
+          {teamCount === null ? null : (
+            <span
+              className="shrink-0 text-2xs text-muted-foreground group-data-[collapsible=icon]:hidden"
+              data-testid="sidebar-team-count"
+            >
+              {gt`${plural({ count: teamCount }, { one: part`${{ count: teamCount }} team`, other: part`${{ count: teamCount }} teams` })}`}
+            </span>
+          )}
           <ChevronsUpDownIcon
             aria-hidden="true"
             className="size-3 shrink-0 opacity-60 group-data-[collapsible=icon]:hidden"
@@ -201,10 +245,14 @@ export function SidebarAccountMenu() {
               <p className="wrap-anywhere text-muted-foreground">{details}</p>
             )}
             {planLine === null ? null : <p className="text-muted-foreground">{planLine}</p>}
+            {payer === null ? null : <p className="text-muted-foreground">{payer}</p>}
             {rejected ? (
               <p className="text-warning-foreground">{gt`Gateway key rejected`}</p>
             ) : null}
           </div>
+          {connected && accounts !== null ? (
+            <SidebarTeamsMenu accounts={accounts} onNavigate={openTeams} />
+          ) : null}
           <MenuSeparator />
           {ownsAccount ? (
             <MenuItem

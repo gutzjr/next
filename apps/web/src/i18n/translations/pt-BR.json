@@ -9254,6 +9254,19 @@
   "9c29ef19c4e54e24": "Não foi possível ler os dados da imagem.",
   "8569960e816d2e9b": "Falha ao ler a imagem.",
   "f89ede21e095c553": "Could not reach this environment.",
+  "6396761b504d2203": "Você é Observador desta equipe. Só o proprietário pode fazer alterações.",
+  "2620240ab702696a": "Só o proprietário da equipe pode fazer isso.",
+  "9bc0b639c5799f82": "Você não faz mais parte dessa equipe. Escolha outra na sua lista.",
+  "066becc27aa16a63": "Não há vaga livre para isso. Remova alguém primeiro ou convide a pessoa como Observador.",
+  "049f285c8bf413d2": "Você administra esta equipe, então não ocupa uma vaga nem usa os modelos da LibraOS aqui.",
+  "4a92b752b149ae30": "Você já administra uma equipe com esse nome.",
+  "528abc1410adc3f6": "Já há três equipes novas aguardando pagamento. Conclua o pagamento de uma delas primeiro.",
+  "a14171a5a2a28e8a": "Digite um nome para a equipe.",
+  "c723ada83f92c636": "Digite o e-mail da pessoa que você quer convidar.",
+  "a608294c0057fe67": "Convide no máximo 50 pessoas de uma vez.",
+  "0c80d875ad025c5c": "Um Observador não usa modelos, então não tem limite.",
+  "551aab0da461810b": ["Não foi possível mudar para ", ["team"]],
+  "9138a5ba32cb685d": ["Agora usando ", ["team"]],
   "c60e1bdea6022614": "Este commit não está no workspace da thread",
   "a480b18658a30b68": "Abrir link",
   "012159ac7b90ba7c": "Não foi possível abrir o link do pull request",
@@ -11008,6 +11021,35 @@
   "d9f373868c764b8e": "Continuar com créditos",
   "0cafef55050964d6": "“Usar créditos após o limite do plano” está ativado.",
   "473195d42e07b99c": "Envie uma mensagem para continuar.",
+  "559d69cc19209495": "Trocar de equipe",
+  "b4825e9326721ed8": "Você vê esta equipe como Observador, então os modelos da LibraOS não estão disponíveis aqui. Use sua própria assinatura do Claude ou do ChatGPT, ou mude para uma equipe em que você tenha uma vaga.",
+  "c64a9342ea0f20f1": "Esta conta é só de cobrança, então os modelos da LibraOS não estão disponíveis aqui. Use sua própria assinatura do Claude ou do ChatGPT, ou mude para uma equipe em que você tenha uma vaga.",
+  "943e3b60bcbe9496": [
+    "Você vê",
+    " ",
+    {
+      "t": "strong",
+      "i": 1,
+      "c": {
+        "i": 2,
+        "v": "v"
+      }
+    },
+    " ",
+    "como Observador, então os modelos da LibraOS não estão disponíveis aqui. Use sua própria assinatura do Claude ou do ChatGPT, ou mude para uma equipe em que você tenha uma vaga."
+  ],
+  "e7e18860e1057c5a": [
+    {
+      "t": "strong",
+      "i": 1,
+      "c": {
+        "i": 2,
+        "v": "v"
+      }
+    },
+    " ",
+    "é só de cobrança, então os modelos da LibraOS não estão disponíveis aqui. Use sua própria assinatura do Claude ou do ChatGPT, ou mude para uma equipe em que você tenha uma vaga."
+  ],
   "d0dc9743595c7b5d": "5 horas",
   "b3f11f03195b5d6b": "Semanal",
   "9cdef6d684681d39": "Mensal",
@@ -11184,6 +11226,25 @@
   "f365e43eb1b70cef": "Cobrado por token dos créditos LibraOS",
   "91935319f42cde9e": ["Cobrado por token (", ["source"], ")"],
   "b953534dcdccaab9": "Cobrado por token (chave de API)",
+  "c4a7ebb60325ded0": "Plano de equipe, cobrado mensalmente; você não ocupa uma vaga.",
+  "538b71f385f18d25": ["Equipe: ", ["price"], "/mês; você não ocupa uma vaga."],
+  "e27f53105f0f1e2b": [
+    "Equipe: ",
+    ["price"],
+    "/mês, ",
+    ["seats"],
+    " vagas incluídas; você não ocupa uma vaga."
+  ],
+  "e17118147ce41b88": [["team"], " está pronta. Mude para ela pelo menu da sua conta."],
+  "784afc0037d4539b": "Nova equipe",
+  "e91df08a519616c2": "Uma equipe tem suas próprias vagas, membros, chaves e fatura. Você a administra e paga por ela.",
+  "6b449402abc79d0c": "Nome da equipe",
+  "667bcdce8cf041d4": [
+    "Conclua o pagamento de ",
+    ["team"],
+    " no seu navegador. Quando estiver pago, o LibraOS Next muda para ela e abre “Convidar pessoas”."
+  ],
+  "aeb043ee7b482ec0": "Continuar para o pagamento",
   "60b330d6c0b5f65c": "Plugins",
   "aca65c58e0097e90": "Conectores",
   "3625049ca3119da9": "Skills",
@@ -11347,6 +11408,8 @@
   "7c6c8fba08df7b9a": "Running. The agent reads this command's output when it finishes.",
   "24f3a93ea2355f59": "Membro",
   "4501644623791441": "Proprietário",
+  "f512f21bc22542b8": ["Os modelos da LibraOS são cobrados de ", ["account"]],
+  "be620e458bdbe1fb": "Esta conta não usa os modelos da LibraOS",
   "1552f7393b4b62ec": ["Conectado ao LibraOS como ", ["email"]],
   "94b8db48b59edc9e": "Chave de API do LibraOS",
   "97c5fb4fce420cda": "Não conectado",
@@ -11355,9 +11418,23 @@
   "7f9b334675814ad0": "Verificando a conta LibraOS…",
   "7ac1bc58444cee02": "Não é possível ler a conta LibraOS aqui",
   "b43369896fedcf92": ["Conta LibraOS: ", ["account"]],
+  "0889087562ceb5e8": [
+    [
+      "count",
+      "plural",
+      {
+        "one": [["count"], " equipe"],
+        "other": [["count"], " equipes"]
+      }
+    ]
+  ],
   "bb8a90bdc277bbab": "Chave do Gateway recusada",
   "f06736f577b23af6": "Entrar no LibraOS",
   "8a135e63b19b5636": "Configurações",
+  "bee2b3222e72ffed": "Pesquisar equipes",
+  "71b3a7ff2b8d84b5": "Nenhuma equipe tem esse nome",
+  "30fc3525878ffa68": "Todas as equipes",
+  "f08f61b0b2b0f0ec": "Convidar pessoas",
   "68f0ec6d5142e501": "Esta tarefa não está mais aguardando um agente.",
   "6a1ecd6616dcec3e": "Esta tarefa foi enviada para uma sessão específica.",
   "e5c235470889bb93": "Não há uma cópia de trabalho local disponível para esta tarefa.",
@@ -11621,6 +11698,53 @@
   "f4254947918e18a5": "Fazer push e executar na nuvem",
   "7177f08b49b1753e": "Não há créditos da LibraOS suficientes para Cloud Workers.",
   "1cd6128fbcb522f7": "A cota de Cloud Workers do seu plano acabou.",
+  "15efe5d3b37e1ae4": [
+    "Usa modelos. Ocupa uma vaga (restam ",
+    ["left"],
+    " de ",
+    ["included"],
+    ")."
+  ],
+  "5269237f36e951e2": "Usa modelos. Ocupa uma vaga.",
+  "b10822a3ec768364": "Vê uso e cobrança. Não pode alterar nada. Grátis, sem vaga.",
+  "debcf2c8c7600371": "Observadores não ocupam vaga, então nada muda na fatura.",
+  "f27a1cc8725068c4": [
+    [
+      "extra",
+      "plural",
+      {
+        "one": ["Adiciona ", ["extra"], " vaga extra"],
+        "other": ["Adiciona ", ["extra"], " vagas extras"]
+      }
+    ],
+    ": +",
+    ["price"],
+    "/mês."
+  ],
+  "9ba044547f121c16": ["Adiciona +", ["price"], "/mês."],
+  "f58bcb3777297f62": "Usa vagas incluídas: nada muda na fatura.",
+  "deb036f2ec6777ee": [
+    [
+      "count",
+      "plural",
+      {
+        "one": [["count"], " pessoa convidada para ", ["team"]],
+        "other": [["count"], " pessoas convidadas para ", ["team"]]
+      }
+    ]
+  ],
+  "a0d102aaea527449": "Observador",
+  "03ffc0ed034787d3": ["Convidar pessoas para ", ["team"]],
+  "35fe138ef795b4b4": "Cada endereço recebe um e-mail para entrar.",
+  "3e9ac22d45bf0c15": "Endereços de e-mail",
+  "47e5fe22287f87d7": "ann@example.com, bob@example.com",
+  "4717cce402336ccb": ["Não é um endereço de e-mail: ", ["addresses"]],
+  "ba8341d11497781a": "Função",
+  "18e3154ca66feae1": "Não sobrou nenhuma vaga, e esta equipe não pode adicionar mais. Convide as pessoas como Observadores ou remova alguém primeiro.",
+  "494c9c25cb23dabd": ["Convidar e pagar +", ["price"], "/mês"],
+  "82ac97fd8bfd9f6d": "Convidar como Observadores",
+  "e4af4ad4735887af": "Convidar como Membros",
+  "394a951013b2c44a": "Equipes",
   "bf1eaad21319e24e": "Equipe",
   "840a921c1dfe7650": "Uso por membro",
   "a3fd17dd42a508b2": "Alterar limites no Console",
@@ -11645,6 +11769,121 @@
   ],
   "431ad9cad404644f": "O uso de cada pessoa aparece aqui quando sua conta tem um plano Team.",
   "8d63795c74eeac88": "Porcentagens da cota mensal da sua equipe.",
+  "c82df907479856a9": "Precisa de atenção primeiro",
+  "1a9e2a909657b5d2": "Nome",
+  "1249a77a4b024e42": "Gasto",
+  "6767149122e664bd": [
+    [
+      "teams",
+      "plural",
+      {
+        "one": [["teams"], " equipe"],
+        "other": [["teams"], " equipes"]
+      }
+    ],
+    " · ",
+    ["spend"],
+    " este mês"
+  ],
+  "6d57d44e56da252c": [
+    [
+      "count",
+      "plural",
+      {
+        "one": [["count"], " precisa de atenção"],
+        "other": [["count"], " precisam de atenção"]
+      }
+    ]
+  ],
+  "a293ff0ba084bd4a": "Ordenar equipes",
+  "e50e210788ca12d7": "Equipe",
+  "64164d8c68b01d8a": "Sua função",
+  "35e926f7b7c1f2d3": "Vagas",
+  "7cbb077c92b90863": "Membros",
+  "4f66c8902630dc4b": "Gasto este mês",
+  "67a3ce4fde4e03a4": "Esta semana",
+  "a7692c566897bab9": "Status",
+  "23934a3fe1c10824": [["used"], "/", ["included"]],
+  "8d0a8c60feba0896": [
+    "+ ",
+    [
+      "viewers",
+      "plural",
+      {
+        "one": [["viewers"], " observador"],
+        "other": [["viewers"], " observadores"]
+      }
+    ]
+  ],
+  "6d77133f2f8cba8a": [["team"], " · você é ", ["role"]],
+  "d50726dc61f030e5": [["used"], " vagas em uso"],
+  "daba0609348f4209": [["used"], " de ", ["included"], " vagas em uso"],
+  "b273db56c27b9840": [["extra"], " extras a ", ["price"], "/mês cada"],
+  "c4ca759d324de709": ["Você cedeu sua vaga para ", ["team"]],
+  "2e4decca8730ba45": ["Você tem uma vaga em ", ["team"], " de novo"],
+  "5e9a1febddb1692b": [
+    "Você administra ",
+    ["team"],
+    ", então não ocupa uma vaga nem usa os modelos da LibraOS aqui."
+  ],
+  "8b339ee6155f6bb9": "Você ocupa 1 vaga. Não usa os modelos da LibraOS? Ceda sua vaga para a sua equipe.",
+  "5ec74fa76f876398": [
+    "Você ocupa 1 de ",
+    ["included"],
+    " vagas. Não usa os modelos da LibraOS? Ceda sua vaga para a sua equipe."
+  ],
+  "3b14cc73e3f8d3d7": "Ceder minha vaga",
+  "875c6425d5ecaa47": [
+    "Você não ocupa uma vaga em ",
+    ["team"],
+    " e não usa os modelos da LibraOS aqui."
+  ],
+  "d52d66057ae52219": "Ocupar uma vaga de novo",
+  "3e930a019668f125": "Sua vaga",
+  "f95ff815c8b509c2": "Ceder sua vaga para a sua equipe?",
+  "caaf8559ebabacb0": "Ocupar uma vaga de novo?",
+  "5c6571db4d3bf4a5": [
+    "Você deixa de usar os modelos da LibraOS com ",
+    ["team"],
+    ", e sua vaga fica livre para outra pessoa (",
+    ["used"],
+    " vagas em uso agora). Você continua administrando a equipe e a fatura dela. Você pode ocupar uma vaga de novo mais tarde."
+  ],
+  "d73e46e7102bdbf1": "Todas as vagas incluídas estão em uso, então ocupar uma vaga adiciona uma vaga extra à fatura.",
+  "e6056c5494ad0144": [
+    "Todas as vagas incluídas estão em uso, então ocupar uma vaga adiciona uma vaga extra: ",
+    ["price"],
+    "/mês, proporcional a partir de hoje."
+  ],
+  "c3f6d952631d6204": "Ocupar e adicionar uma vaga",
+  "9322350663ff1535": "Pessoas",
+  "b7b1b0268a31a133": ["Convidado como ", ["role"]],
+  "9e33b34ac6ebf0aa": ["Remover ", ["email"], " da equipe?"],
+  "6e89d8e3d83595b4": "As chaves dessa pessoa param de funcionar aqui. Você pode convidá-la de novo mais tarde.",
+  "795f6b613f378165": "Remover",
+  "01d1a74f02dd5210": "Digite um número inteiro de 1 a 100, ou deixe vazio para não ter limite.",
+  "de7fc26f4e9c906e": [["spend"], " este mês"],
+  "a2bf61094fed4355": ["Limite padrão da equipe: ", ["limit"]],
+  "18441eed8af841a8": ["Limite: ", ["limit"]],
+  "43db15d5c63e69c0": ["Alterar o limite de ", ["email"]],
+  "0fe0808c62af5ee5": "Alterar limite",
+  "9445b2df2ffcd342": "Limite (% da cota)",
+  "4445ce5db5aee1a7": ["Limite de ", ["email"], ", em porcentagem"],
+  "5e2d27935fd7b5e9": "Nenhum",
+  "a16308ad9d02eead": [
+    "Você está vendo",
+    " ",
+    {
+      "t": "strong",
+      "i": 1,
+      "c": {
+        "i": 2,
+        "v": "v"
+      }
+    },
+    " ",
+    "como Observador. Só o proprietário pode fazer alterações."
+  ],
   "16bc5b7e3d63d39d": "Task handed to a worker",
   "c635dd9533e3316d": "Worker stopped",
   "11d1bcee559817f3": "A verificação falhou",
@@ -12186,6 +12425,15 @@
   ],
   "12d688acc4f1ab45": "Você saiu do LibraOS",
   "db904a276d83f6c0": "Não foi possível sair do LibraOS",
+  "e444c07b6eb7b9a4": "Proprietário (só cobrança)",
+  "1f398fa1e728a9eb": "Sua conta",
+  "13e59ad9a6b58ba6": "Equipes que você administra",
+  "a1e5f727f99c550a": "Sua equipe",
+  "55a2a21f268f928c": "Equipes que você vê",
+  "356159c7bb552e94": "OK",
+  "94c83d48eec2526e": "Falha no pagamento",
+  "a945a6b908426a80": "Limite atingido",
+  "e1bcdbdf8a2b48ae": "Excedente ativado",
   "5e616378a03aae32": "Esta chave do LibraOS não consegue ler o uso. Saia e entre de novo, ou conecte uma chave com o escopo budget.",
   "6299380f954608f7": "Não foi possível acessar este ambiente. Tente novamente.",
   "697606d455431465": "Este link de login está incompleto",
@@ -13186,6 +13434,7 @@
       }
     ]
   ],
+  "1cf2fe05dd6e520f": "Indisponível",
   "e3ecd4056dc33c07": [["source"], " · precisa do ", ["agent"]],
   "a6979d1580d6e58e": "Pesquisando modelos do projeto...",
   "1c0ea80db888744e": "Nenhum modelo encontrado",
@@ -24511,7 +24760,7 @@
   "186f5c7f24e189a0": "créditos saldo comprar recarregar cobrança pagamento checkout stripe gateway libraos conta credits",
   "06af3bfaa5798076": "planos plano assinar assinatura mensal anual cobrança stripe gateway libraos plans subscribe",
   "57eaa4c1c4ea8384": "Uso da equipe por membro",
-  "262d111eca0b7723": "equipe membros uso limite porcentagem cota plano proprietário administrador libraos",
+  "0cf64e82d08cf13f": "equipe equipes membros uso usar limite compartilhar cota plano proprietário admin observador convidar vaga trocar mudar todas as equipes libraos team",
   "c7d523a8080278d1": "Provedores de uso",
   "5adabd515ad931c3": "fontes de uso CLIProxyAPI proxy de CLI hub cota assinatura limites chave de gerenciamento adicionar remover",
   "9064800223f7e641": "Geradores de texto",

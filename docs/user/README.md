@@ -106,6 +106,7 @@ LibraOS Next is an open-source control plane for coding agents. It gives the cod
 
 - [Running LibraOS Next in the background](./background-service.md) — Background user service, `service.env`, Linux OOM protection, and `lnext doctor`.
 - [Updating LibraOS Next](./updating.md) — Updating desktop, servers, providers, Stable/Nightly tracks, and restart continuation.
+- [LibraOS Teams](./teams.md) — Roles, switching between Teams, All teams, invites and New team.
 - [Usage and limits](./usage.md) — Token/cost tracking, custom model pricing, pooled subscription quotas, CLIProxyAPI hubs, and HTTP quota sources.
 - [Maintenance, power, and diagnostics](./diagnostics.md) — Background activity profiles, keep awake, Diagnostics UI, and `lnext trace`.
 - [CLI reference (`lnext`)](./cli.md) — Complete overview of `lnext` subcommands.

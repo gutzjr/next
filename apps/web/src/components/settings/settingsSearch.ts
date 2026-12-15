@@ -106,7 +106,7 @@ export interface SettingsSearchAvailability {
 
 export const SETTINGS_SECTION_LABELS: Readonly<Record<SettingsPath, string>> = {
   "/settings/account": msg("Account"),
-  "/settings/team": msg("Team"),
+  "/settings/team": msg("Teams"),
   "/settings/diagnostics": msg("Diagnostics"),
   "/settings/projects": msg("Projects"),
   "/settings/general": msg("General"),
@@ -1226,7 +1226,11 @@ const SETTINGS_SEARCH_ITEMS = [
     id: "team-usage",
     title: msg("Team use by member"),
     to: "/settings/team",
-    searchTerms: [msg("team members usage use limit share allowance plan owner admin libraos")],
+    searchTerms: [
+      msg(
+        "team teams members usage use limit share allowance plan owner admin viewer invite seat switch all teams libraos",
+      ),
+    ],
   },
   {
     id: "usage-providers",

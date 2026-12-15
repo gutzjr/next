@@ -512,5 +512,10 @@ export class LibraosGatewayError extends Schema.TaggedError<LibraosGatewayError>
         "environment_in_use",
       ]),
     ),
+    /**
+     * Console's code for a refused team call (viewer_read_only, seat_needed, not_in_team,
+     * owner_only, …), which clients word themselves; `message` keeps Console's English.
+     */
+    code: Schema.optionalKey(Schema.String),
   },
 ) {}
