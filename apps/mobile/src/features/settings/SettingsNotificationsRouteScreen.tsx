@@ -201,9 +201,11 @@ export function SettingsNotificationsRouteScreen() {
           contentContainerClassName="gap-4 px-5 pt-4"
         >
           <Text className="text-base text-foreground-muted">
-            {account._tag === "SignedIn"
-              ? gt`Turn notifications from your computers on or off on your LibraOS account page.`
-              : gt`Sign in to your LibraOS account to get notifications when ${{ product: "LibraOS Next" }} is closed. Until then, they arrive while it is open.`}
+            {!supportsAgentAwarenessPush()
+              ? gt`Notifications arrive while ${{ product: "LibraOS Next" }} is open.`
+              : account._tag === "SignedIn"
+                ? gt`Turn notifications from your computers on or off on your LibraOS account page.`
+                : gt`Sign in to your LibraOS account to get notifications when ${{ product: "LibraOS Next" }} is closed. Until then, they arrive while it is open.`}
           </Text>
           <ListRow
             label={account._tag === "SignedIn" ? account.email : gt`Sign in to LibraOS`}

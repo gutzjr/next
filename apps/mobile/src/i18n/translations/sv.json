@@ -12479,6 +12479,7 @@
   "99d18c196f32dd0e": ["Dölj ", ["tab"]],
   "93e4cb5e21ff0d3c": ["Flytta upp ", ["tab"]],
   "4f64e3b547e31a00": ["Flytta ned ", ["tab"]],
+  "23a5550362cf1ab2": ["Aviseringar kommer medan ", ["product"], " är öppet."],
   "e39ff25073710a4c": "Slå på eller av aviseringar från dina datorer på sidan för ditt LibraOS-konto.",
   "707efc4d8ddae748": [
     "Logga in på ditt LibraOS-konto för att få aviseringar när ",
