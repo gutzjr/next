@@ -17,6 +17,15 @@ import {
   type LibraosGatewaySignIn,
   type LibraosGatewaySignInPurpose,
   type LibraosGatewayStatus,
+  type LibraosNewTeam,
+  type LibraosTeam,
+  type LibraosTeamAccounts,
+  type LibraosTeamBillingOnlyResult,
+  type LibraosTeamInviteInput,
+  type LibraosTeamInviteResult,
+  type LibraosTeamMemberLimitResult,
+  type LibraosTeamsSummary,
+  type LibraosTeamSwitchResult,
 } from "@t3tools/contracts";
 import * as HostProcess from "@t3tools/shared/HostProcess";
 import * as Cause from "effect/Cause";
@@ -64,6 +73,7 @@ import * as ManagedPolicy from "../policy/ManagedPolicy.ts";
 import * as ProcessRunner from "../processRunner.ts";
 import { ServerSettingsService } from "../serverSettings.ts";
 import { applyDevLibraosOrigins } from "./consoleOrigin.ts";
+import { type ConsoleSend, consoleTeamsClient } from "./consoleTeams.ts";
 import {
   readCheckoutAnswer,
   readCloudRouteAnswer,
@@ -173,6 +183,34 @@ export class LibraosGateway extends Context.Service<
     readonly usePlanReset: (
       id: string,
     ) => Effect.Effect<LibraosPlanResetUseResult, LibraosGatewayError>;
+    /** The person's accounts and Teams (GET /v1/me/accounts); null without a key or from an older Console. */
+    readonly teamAccounts: Effect.Effect<LibraosTeamAccounts | null, LibraosGatewayError>;
+    /** All teams' rows and totals (GET /v1/me/teams/summary); null as teamAccounts. */
+    readonly teamsSummary: Effect.Effect<LibraosTeamsSummary | null, LibraosGatewayError>;
+    /** The key's account for its owner or a Viewer (GET /v1/team); null for a Member too. */
+    readonly team: Effect.Effect<LibraosTeam | null, LibraosGatewayError>;
+    readonly teamInvite: (
+      input: LibraosTeamInviteInput,
+    ) => Effect.Effect<LibraosTeamInviteResult, LibraosGatewayError>;
+    readonly teamRevokeInvite: (id: string) => Effect.Effect<{}, LibraosGatewayError>;
+    readonly teamRemoveMember: (id: string) => Effect.Effect<{}, LibraosGatewayError>;
+    readonly teamSetMemberLimit: (
+      id: string,
+      limitPercent: number | null,
+    ) => Effect.Effect<LibraosTeamMemberLimitResult, LibraosGatewayError>;
+    readonly teamSetBillingOnly: (
+      billingOnly: boolean,
+      confirmExtraSeat: boolean,
+    ) => Effect.Effect<LibraosTeamBillingOnlyResult, LibraosGatewayError>;
+    /**
+     * Asks Console for a key of another of the person's accounts (POST /v1/me/switch) and connects
+     * it in place of this one, which Console revokes.
+     */
+    readonly switchTeam: (
+      accountId: string,
+    ) => Effect.Effect<LibraosTeamSwitchResult, LibraosGatewayError>;
+    /** Opens a Team the person manages (POST /v1/teams); it is listed once its checkout is paid. */
+    readonly newTeam: (name: string) => Effect.Effect<LibraosNewTeam, LibraosGatewayError>;
     /** Signals each time a connect replaces the stored key with a different one. */
     readonly subscribeKeyChanges: Effect.Effect<PubSub.Subscription<void>, never, Scope.Scope>;
   }
@@ -1317,6 +1355,76 @@ export const make = Effect.fn("LibraosGateway.make")(function* () {
     return read;
   });
 
+  // The team API with the connected key; a call without one reads as an older Console's answer.
+  const teamSend: ConsoleSend = Effect.fn("LibraosGateway.teamSend")(
+    function* (method, route, body) {
+      const key = yield* readKey;
+      if (Option.isNone(key)) return { status: 404, body: undefined };
+      const request = HttpClientRequest.make(method)(`${consoleOrigin}${route}`).pipe(
+        HttpClientRequest.acceptJson,
+        (request) =>
+          body === undefined ? request : HttpClientRequest.bodyJsonUnsafe(request, body),
+      );
+      const answer = yield* cloudCall(request, key.value);
+      // A key the Gateway refuses shows as refused here too, as on a balance read.
+      if (method === "GET") yield* recheckRefusedKey(answer.status, {});
+      return answer;
+    },
+  );
+  const teams = consoleTeamsClient(teamSend);
+  const needsKey = Effect.fn("LibraosGateway.teamWrite")(function* <A>(
+    effect: Effect.Effect<A, LibraosGatewayError>,
+    what: string,
+  ) {
+    if (Option.isNone(yield* readKey)) return yield* fail(`Sign in to LibraOS to ${what}.`);
+    return yield* effect;
+  });
+
+  const teamInvite: LibraosGateway["Service"]["teamInvite"] = Effect.fn(
+    "LibraosGateway.teamInvite",
+  )(function* (input) {
+    return yield* needsKey(teams.invite(input), "invite people");
+  });
+  const teamRevokeInvite: LibraosGateway["Service"]["teamRevokeInvite"] = Effect.fn(
+    "LibraosGateway.teamRevokeInvite",
+  )(function* (id) {
+    return yield* needsKey(teams.revokeInvite(id), "revoke an invite");
+  });
+  const teamRemoveMember: LibraosGateway["Service"]["teamRemoveMember"] = Effect.fn(
+    "LibraosGateway.teamRemoveMember",
+  )(function* (id) {
+    return yield* needsKey(teams.removeMember(id), "remove someone");
+  });
+  const teamSetMemberLimit: LibraosGateway["Service"]["teamSetMemberLimit"] = Effect.fn(
+    "LibraosGateway.teamSetMemberLimit",
+  )(function* (id, limitPercent) {
+    return yield* needsKey(teams.setMemberLimit(id, limitPercent), "change a limit");
+  });
+  const teamSetBillingOnly: LibraosGateway["Service"]["teamSetBillingOnly"] = Effect.fn(
+    "LibraosGateway.teamSetBillingOnly",
+  )(function* (billingOnly, confirmExtraSeat) {
+    return yield* needsKey(teams.setBillingOnly(billingOnly, confirmExtraSeat), "change your seat");
+  });
+  const newTeam: LibraosGateway["Service"]["newTeam"] = Effect.fn("LibraosGateway.newTeam")(
+    function* (name) {
+      return yield* needsKey(teams.newTeam(name), "open a team");
+    },
+  );
+
+  const switchTeam: LibraosGateway["Service"]["switchTeam"] = Effect.fn(
+    "LibraosGateway.switchTeam",
+  )(function* (accountId) {
+    const before = yield* readAccount;
+    const answer = yield* needsKey(teams.switchTo(accountId), "switch teams");
+    // Console revoked the old key already: the new one is connected whatever else fails.
+    yield* connectKey(answer.key, {
+      keyId: answer.keyId,
+      email: before?.email ?? "",
+      workspace: answer.account.name,
+    });
+    return { account: answer.account };
+  });
+
   return LibraosGateway.of({
     status,
     connect,
@@ -1337,6 +1445,16 @@ export const make = Effect.fn("LibraosGateway.make")(function* () {
     planResets,
     teamUsage,
     usePlanReset,
+    teamAccounts: teams.accounts.pipe(Effect.withSpan("LibraosGateway.teamAccounts")),
+    teamsSummary: teams.summary.pipe(Effect.withSpan("LibraosGateway.teamsSummary")),
+    team: teams.team.pipe(Effect.withSpan("LibraosGateway.team")),
+    teamInvite,
+    teamRevokeInvite,
+    teamRemoveMember,
+    teamSetMemberLimit,
+    teamSetBillingOnly,
+    switchTeam,
+    newTeam,
     subscribeKeyChanges: PubSub.subscribe(keyChanges),
   });
 });

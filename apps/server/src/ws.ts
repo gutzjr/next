@@ -5028,6 +5028,21 @@ export const layerWsRpc = (
         [WS_METHODS.libraosGatewayPlanResets]: (_input) => libraosGateway.planResets,
         [WS_METHODS.libraosGatewayTeamUsage]: (_input) => libraosGateway.teamUsage,
         [WS_METHODS.libraosGatewayUsePlanReset]: (input) => libraosGateway.usePlanReset(input.id),
+        [WS_METHODS.libraosGatewayTeamAccounts]: (_input) => libraosGateway.teamAccounts,
+        [WS_METHODS.libraosGatewayTeamsSummary]: (_input) => libraosGateway.teamsSummary,
+        [WS_METHODS.libraosGatewayTeam]: (_input) => libraosGateway.team,
+        [WS_METHODS.libraosGatewayTeamInvite]: (input) => libraosGateway.teamInvite(input),
+        [WS_METHODS.libraosGatewayTeamRevokeInvite]: (input) =>
+          libraosGateway.teamRevokeInvite(input.id),
+        [WS_METHODS.libraosGatewayTeamRemoveMember]: (input) =>
+          libraosGateway.teamRemoveMember(input.id),
+        [WS_METHODS.libraosGatewayTeamSetMemberLimit]: (input) =>
+          libraosGateway.teamSetMemberLimit(input.id, input.limitPercent),
+        [WS_METHODS.libraosGatewayTeamSetBillingOnly]: (input) =>
+          libraosGateway.teamSetBillingOnly(input.billingOnly, input.confirmExtraSeat),
+        [WS_METHODS.libraosGatewaySwitchTeam]: (input) =>
+          libraosGateway.switchTeam(input.accountId),
+        [WS_METHODS.libraosGatewayNewTeam]: (input) => libraosGateway.newTeam(input.name),
       });
       const splitHandlers: Pick<typeof handlers, SplitWsRpc["_tag"]> = handlers;
       const forkHandlers: Pick<typeof handlers, ForkWsRpc["_tag"]> = handlers;

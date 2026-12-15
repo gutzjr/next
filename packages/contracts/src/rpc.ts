@@ -591,6 +591,22 @@ import {
   LibraosTeamUsage,
 } from "./libraosGateway.ts";
 import {
+  LibraosNewTeam,
+  LibraosNewTeamInput,
+  LibraosTeam,
+  LibraosTeamAccounts,
+  LibraosTeamBillingOnlyInput,
+  LibraosTeamBillingOnlyResult,
+  LibraosTeamIdInput,
+  LibraosTeamInviteInput,
+  LibraosTeamInviteResult,
+  LibraosTeamMemberLimitInput,
+  LibraosTeamMemberLimitResult,
+  LibraosTeamsSummary,
+  LibraosTeamSwitchInput,
+  LibraosTeamSwitchResult,
+} from "./libraosTeams.ts";
+import {
   RelayHostApproveInput,
   RelayHostError,
   RelayHostRevokeInput,
@@ -1077,6 +1093,16 @@ export const WS_METHODS = {
   libraosGatewayPlanResets: "libraosGateway.planResets",
   libraosGatewayTeamUsage: "libraosGateway.teamUsage",
   libraosGatewayUsePlanReset: "libraosGateway.usePlanReset",
+  libraosGatewayTeamAccounts: "libraosGateway.teamAccounts",
+  libraosGatewayTeamsSummary: "libraosGateway.teamsSummary",
+  libraosGatewayTeam: "libraosGateway.team",
+  libraosGatewayTeamInvite: "libraosGateway.teamInvite",
+  libraosGatewayTeamRevokeInvite: "libraosGateway.teamRevokeInvite",
+  libraosGatewayTeamRemoveMember: "libraosGateway.teamRemoveMember",
+  libraosGatewayTeamSetMemberLimit: "libraosGateway.teamSetMemberLimit",
+  libraosGatewayTeamSetBillingOnly: "libraosGateway.teamSetBillingOnly",
+  libraosGatewaySwitchTeam: "libraosGateway.switchTeam",
+  libraosGatewayNewTeam: "libraosGateway.newTeam",
   relayHostStatus: "relayHost.status",
   relayHostRevokeDevice: "relayHost.revokeDevice",
   relayHostDisconnect: "relayHost.disconnect",
@@ -3757,6 +3783,76 @@ const WsLibraosGatewayUsePlanResetRpc = Rpc.make(WS_METHODS.libraosGatewayUsePla
   error: LibraosGatewayRpcError,
 });
 
+// The person's accounts and Teams (libraos/cloud#864). Null while no key is connected, or from a
+// Console without them (404/405), which leaves the app as it was.
+const WsLibraosGatewayTeamAccountsRpc = Rpc.make(WS_METHODS.libraosGatewayTeamAccounts, {
+  payload: Schema.Struct({}),
+  success: Schema.NullOr(LibraosTeamAccounts),
+  error: LibraosGatewayRpcError,
+});
+
+const WsLibraosGatewayTeamsSummaryRpc = Rpc.make(WS_METHODS.libraosGatewayTeamsSummary, {
+  payload: Schema.Struct({}),
+  success: Schema.NullOr(LibraosTeamsSummary),
+  error: LibraosGatewayRpcError,
+});
+
+// The connected key's account as its owner or a Viewer sees it; null for a Member (owner_only).
+const WsLibraosGatewayTeamRpc = Rpc.make(WS_METHODS.libraosGatewayTeam, {
+  payload: Schema.Struct({}),
+  success: Schema.NullOr(LibraosTeam),
+  error: LibraosGatewayRpcError,
+});
+
+const WsLibraosGatewayTeamInviteRpc = Rpc.make(WS_METHODS.libraosGatewayTeamInvite, {
+  payload: LibraosTeamInviteInput,
+  success: LibraosTeamInviteResult,
+  error: LibraosGatewayRpcError,
+});
+
+const WsLibraosGatewayTeamRevokeInviteRpc = Rpc.make(WS_METHODS.libraosGatewayTeamRevokeInvite, {
+  payload: LibraosTeamIdInput,
+  success: Schema.Struct({}),
+  error: LibraosGatewayRpcError,
+});
+
+const WsLibraosGatewayTeamRemoveMemberRpc = Rpc.make(WS_METHODS.libraosGatewayTeamRemoveMember, {
+  payload: LibraosTeamIdInput,
+  success: Schema.Struct({}),
+  error: LibraosGatewayRpcError,
+});
+
+const WsLibraosGatewayTeamSetMemberLimitRpc = Rpc.make(
+  WS_METHODS.libraosGatewayTeamSetMemberLimit,
+  {
+    payload: LibraosTeamMemberLimitInput,
+    success: LibraosTeamMemberLimitResult,
+    error: LibraosGatewayRpcError,
+  },
+);
+
+const WsLibraosGatewayTeamSetBillingOnlyRpc = Rpc.make(
+  WS_METHODS.libraosGatewayTeamSetBillingOnly,
+  {
+    payload: LibraosTeamBillingOnlyInput,
+    success: LibraosTeamBillingOnlyResult,
+    error: LibraosGatewayRpcError,
+  },
+);
+
+// Replaces the connected key with one for the chosen account; Console revokes the old one.
+const WsLibraosGatewaySwitchTeamRpc = Rpc.make(WS_METHODS.libraosGatewaySwitchTeam, {
+  payload: LibraosTeamSwitchInput,
+  success: LibraosTeamSwitchResult,
+  error: LibraosGatewayRpcError,
+});
+
+const WsLibraosGatewayNewTeamRpc = Rpc.make(WS_METHODS.libraosGatewayNewTeam, {
+  payload: LibraosNewTeamInput,
+  success: LibraosNewTeam,
+  error: LibraosGatewayRpcError,
+});
+
 export class RpcScopeAuthorization extends RpcMiddleware.Service<RpcScopeAuthorization>()(
   "t3/contracts/RpcScopeAuthorization",
   { error: EnvironmentAuthorizationError },
@@ -4127,6 +4223,16 @@ export const WsRpcGroup = RpcGroup.make(
   WsLibraosGatewayPlanResetsRpc,
   WsLibraosGatewayTeamUsageRpc,
   WsLibraosGatewayUsePlanResetRpc,
+  WsLibraosGatewayTeamAccountsRpc,
+  WsLibraosGatewayTeamsSummaryRpc,
+  WsLibraosGatewayTeamRpc,
+  WsLibraosGatewayTeamInviteRpc,
+  WsLibraosGatewayTeamRevokeInviteRpc,
+  WsLibraosGatewayTeamRemoveMemberRpc,
+  WsLibraosGatewayTeamSetMemberLimitRpc,
+  WsLibraosGatewayTeamSetBillingOnlyRpc,
+  WsLibraosGatewaySwitchTeamRpc,
+  WsLibraosGatewayNewTeamRpc,
   WsRelayHostStatusRpc,
   WsRelayHostRevokeDeviceRpc,
   WsRelayHostDisconnectRpc,

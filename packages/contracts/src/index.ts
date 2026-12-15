@@ -80,6 +80,7 @@ export * from "./agentdPlugins.ts";
 export * from "./agentdCustomize.ts";
 export * from "./agentdHostedKnowledge.ts";
 export * from "./libraosGateway.ts";
+export * from "./libraosTeams.ts";
 export * from "./relayHost.ts";
 export * from "./customGateway.ts";
 export * from "./rpc.ts";

@@ -503,5 +503,10 @@ export class LibraosGatewayError extends Schema.TaggedError<LibraosGatewayError>
      * missing_scope: the key lacks the `budget` scope, so Console refuses to read its usage.
      */
     reason: Schema.optionalKey(Schema.Literals(["relay_not_allowed", "missing_scope"])),
+    /**
+     * Console's code for a refused team call (viewer_read_only, seat_needed, not_in_team,
+     * owner_only, …), which clients word themselves; `message` keeps Console's English.
+     */
+    code: Schema.optionalKey(Schema.String),
   },
 ) {}
