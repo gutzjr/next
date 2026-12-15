@@ -31,7 +31,8 @@ it("opens LibraOS Engine from the sidebar footer and the command palette", async
   await using screen = await render(<AgentdEntryPoints />);
   const dialog = page.getByRole("dialog", { name: "LibraOS Engine" });
 
-  await screen.getByRole("button", { name: "LibraOS Engine", exact: true }).click();
+  await screen.getByTestId("sidebar-account-button").click();
+  await page.getByRole("menuitem", { name: "LibraOS Engine", exact: true }).click();
   await expect.element(dialog.getByRole("heading", { name: "Status" })).toBeVisible();
   expect(screen.router?.state.location.pathname).toBe("/agentd");
   await dialog.getByRole("button", { name: "Close" }).click();
