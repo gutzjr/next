@@ -1,10 +1,17 @@
-import type { ClaudeSettings, ProviderInstanceEnvironment } from "@t3tools/contracts";
+import {
+  LIBRAOS_GATEWAY_ORIGIN,
+  type ClaudeSettings,
+  type ProviderInstanceEnvironment,
+} from "@t3tools/contracts";
 import * as Effect from "effect/Effect";
 import * as FileSystem from "effect/FileSystem";
 import * as Path from "effect/Path";
 import * as Schema from "effect/Schema";
 
-import { mergeProviderInstanceEnvironment } from "@t3tools/provider-core/server/instanceEnvironment";
+import {
+  mergeProviderInstanceEnvironment,
+  withVendorCliInstallPath,
+} from "@t3tools/provider-core/server/instanceEnvironment";
 import { expandHomePath } from "@t3tools/provider-core/server/pathExpansion";
 import * as HostProcess from "@t3tools/shared/HostProcess";
 
@@ -64,6 +71,8 @@ const CLAUDE_HOST_SESSION_VARIABLES = [
   "CLAUDE_AGENT_SDK_VERSION",
 ];
 
+const HOST_GATEWAY_VARIABLES = ["ANTHROPIC_BASE_URL", "ANTHROPIC_API_KEY", "ANTHROPIC_AUTH_TOKEN"];
+
 /**
  * Base env for the Claude processes AgentD Next runs, before `makeClaudeEnvironment`.
  * Claude Code reads its entrypoint from the process env, not its settings `env`, so AgentD Next applies that override itself.
@@ -81,7 +90,18 @@ export const mergeClaudeProcessEnvironment = Effect.fn("mergeClaudeProcessEnviro
   // The desktop runs the server as Node through Electron. Commands Claude runs inherit its env, so
   // an Electron app they start (AgentD Next itself, VS Code) would run as Node and exit.
   delete baseEnvironment.ELECTRON_RUN_AS_NODE;
-  const environment = yield* mergeProviderInstanceEnvironment(instanceEnvironment, baseEnvironment);
+  // Claude Code ranks a key in its env above its own sign-in, so a Gateway key the host exports
+  // (an agentd shell, a launcher) would silently bill the Gateway instead of the user's Claude
+  // plan. The Gateway agent sets these on itself, and an agent or settings file may set them too.
+  if (
+    URL.parse(baseEnvironment.ANTHROPIC_BASE_URL?.trim() ?? "")?.origin === LIBRAOS_GATEWAY_ORIGIN
+  ) {
+    for (const name of HOST_GATEWAY_VARIABLES) delete baseEnvironment[name];
+  }
+  const environment = yield* withVendorCliInstallPath(
+    yield* mergeProviderInstanceEnvironment(instanceEnvironment, baseEnvironment),
+  );
+  // A turned-off Claude never runs, so its settings stay unread.
   if (!config.enabled) return environment;
   const settingsEnv = yield* readClaudeSettingsEnv(config, undefined, environment);
   const settingsEntrypoint = settingsEnv.CLAUDE_CODE_ENTRYPOINT;
@@ -193,5 +213,5 @@ export const claudeSignedOutMessage = (input: {
     input.configDir !== undefined
       ? ` from ${quotePath(input.cwd)}, with CLAUDE_CONFIG_DIR set to ${quotePath(input.configDir)}`
       : "";
-  return `Claude could not authenticate. For subscription login, run \`claude auth login\` on this environment's machine${configuration}, then start a new thread. For API-key authentication, check this instance's configured credentials.`;
+  return `Claude could not authenticate. Sign in to Claude Code in this provider's settings, or run \`claude auth login\` on this environment's machine${configuration}, then start a new thread. For API-key authentication, check this instance's configured credentials.`;
 };

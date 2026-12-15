@@ -6,14 +6,15 @@ See [Install LibraOS Next](./install.md#command-line) for installation.
 
 ## Running and connecting
 
-| Command                        | Description                                                                                                     |
-| ------------------------------ | --------------------------------------------------------------------------------------------------------------- |
-| `lnext [path]` / `lnext start` | Start a foreground server and open the web app (optionally in a project directory).                             |
-| `lnext serve`                  | Start the server without opening a browser (`--lan`, `--tailscale-serve`, `--host`, `--port`, `--base-dir`).    |
-| `lnext app [path]`             | Open a directory as a project/thread in the running desktop app.                                                |
-| `lnext up`                     | Interactive setup for remote access (LAN/direct access) plus background service (`--lan`, `--no-lan`, `--yes`). |
-| `lnext status`                 | Show how other devices can reach this host (`--json`).                                                          |
-| `lnext pair`                   | Generate a one-time pairing URL / QR code (`--tailscale`, `--scope <scope>`).                                   |
+| Command                        | Description                                                                                                                                                                 |
+| ------------------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `lnext [path]` / `lnext start` | Start a foreground server and open the web app (optionally in a project directory).                                                                                         |
+| `lnext serve`                  | Start the server without opening a browser (`--lan`, `--tailscale-serve`, `--host`, `--port`, `--base-dir`).                                                                |
+| `lnext app [path]`             | Open a directory as a project/thread in the running desktop app.                                                                                                            |
+| `lnext up`                     | Interactive setup for remote access (LAN/direct access) plus background service (`--lan`, `--no-lan`, `--yes`).                                                             |
+| `lnext status`                 | Show how other devices can reach this host (`--json`).                                                                                                                      |
+| `lnext pair`                   | Generate a one-time pairing URL / QR code (`--tailscale`, `--scope <scope>`).                                                                                               |
+| `lnext remote-control`         | Turn LibraOS remote access on (signing in with a browser code if needed), `off`, or show its `status`. See [Remote access](./remote-access.md#from-a-thread-or-a-terminal). |
 
 ## Background service and updates
 
@@ -33,19 +34,19 @@ See [Install LibraOS Next](./install.md#command-line) for installation.
 
 ## Environments, auth, themes, and policy
 
-| Command             | Description                                                                                                                               |
-| ------------------- | ----------------------------------------------------------------------------------------------------------------------------------------- |
-| `lnext environment` | Link or manage peer environments (`lnext environment link <addr> --pairing-code <code> --access <mode>`, `--from <file>`).                |
-| `lnext auth`        | Manage pairing codes and sessions (`pairing create`, `session list/revoke/issue`).                                                        |
-| `lnext theme`       | Manage server-published themes (`set <id>`, `clear`, `show`). See [Appearance](./appearance.md#environment-themes).                       |
-| `lnext policy`      | Validate, inspect, and generate MDM/GPO templates for [managed policies](./managed-policy.md) (`check`, `show`, `settings`, `templates`). |
+| Command             | Description                                                                                                                                                                              |
+| ------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `lnext environment` | Name this environment on every device (`lnext environment name "Big Box"`, `--reset`), or link peer environments (`link <addr> --pairing-code <code> --access <mode>`, `--from <file>`). |
+| `lnext auth`        | Manage pairing codes and sessions (`pairing create`, `session list/revoke/issue`).                                                                                                       |
+| `lnext theme`       | Manage server-published themes (`set <id>`, `clear`, `show`). See [Appearance](./appearance.md#environment-themes).                                                                      |
+| `lnext policy`      | Validate, inspect, and generate MDM/GPO templates for [managed policies](./managed-policy.md) (`check`, `show`, `settings`, `templates`).                                                |
 
 ## Diagnostics and maintenance
 
-| Command               | Description                                                                                              |
-| --------------------- | -------------------------------------------------------------------------------------------------------- |
-| `lnext doctor`        | Inspect database size and reclaim disk space (`--dry-run`, `--fix`).                                     |
-| `lnext browser setup` | One-time Linux host setup (AppArmor sandbox profile, libraries, fonts) for the headless preview browser. |
-| `lnext trace summary` | Summarize local server trace latency and errors (`--since 30m`, `--limit 50`).                           |
-| `lnext triage`        | Launch Claude Code, Codex, or Antigravity in your terminal with the triage playbook.                     |
-| `lnext feedback`      | Inspect local agent feedback reports (`list [--json]`, `--kind`, `--subject`, `--expected`, `--actual`). |
+| Command               | Description                                                                                                |
+| --------------------- | ---------------------------------------------------------------------------------------------------------- |
+| `lnext doctor`        | Inspect database size and reclaim disk space (`--dry-run`, `--fix`); names a settings file it cannot read. |
+| `lnext browser setup` | One-time Linux host setup (AppArmor sandbox profile, libraries, fonts) for the headless preview browser.   |
+| `lnext trace summary` | Summarize local server trace latency and errors (`--since 30m`, `--limit 50`).                             |
+| `lnext triage`        | Launch Claude Code, Codex, or Antigravity in your terminal with the triage playbook.                       |
+| `lnext feedback`      | Inspect local agent feedback reports (`list [--json]`, `--kind`, `--subject`, `--expected`, `--actual`).   |

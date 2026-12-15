@@ -3,6 +3,7 @@ import {
   AgentdCloudKeyFile,
   AgentdGitHubRepository,
   chmodPrivateCommand,
+  customGatewayIdOfInstance,
   EnvironmentAuthorizationError,
   PRIMARY_LOCAL_ENVIRONMENT_ID,
   type AgentdCloudPlan,
@@ -12,21 +13,29 @@ import {
   type AgentdTaskEstimate,
   type EnvironmentId,
   type ExecutionEnvironmentPlatformOs,
+  type ProviderInstanceId,
 } from "@t3tools/contracts";
 import { useAtomValue } from "@effect/atom-react";
 import * as Schema from "effect/Schema";
 import { T, useGT, useLocale, Var } from "gt-react";
 import { useId, useState, type ReactNode } from "react";
+import type { AgentdWorkspace } from "@t3tools/contracts";
 
 import { useClientSettings } from "~/hooks/useSettings";
+import { useCustomGateways } from "~/lib/customGatewayState";
 import {
   agentdEnvironment,
   useAgentdCloudKeyFile,
   useAgentdCloudSetup,
   useAgentdCommands,
+  useAgentdWorkspaces,
 } from "~/lib/agentdState";
 import { squashAtomCommandFailure } from "@t3tools/client-runtime/state/runtime";
-import { useEnvironment, usePrimaryEnvironmentId } from "~/state/environments";
+import {
+  useEnvironment,
+  useEnvironmentProviders,
+  usePrimaryEnvironmentId,
+} from "~/state/environments";
 import { CommandBlock } from "../CommandBlock";
 import { Alert, AlertAction, AlertDescription } from "../ui/alert";
 import { Button } from "../ui/button";
@@ -43,6 +52,7 @@ import {
   useCloudRepos,
 } from "./CloudRepositoryPicker";
 import { GitHubAppNeeded, isLibraosJobApi } from "./GitHubAppInstall";
+import { LibraosAccountNeeded, useLibraosSignedOut } from "./LibraosSignIn";
 import { rememberCloudKeyFiles } from "./rememberKeyFiles";
 import {
   autoBudget,
@@ -51,8 +61,12 @@ import {
   cloudGitHubProblem,
   cloudJobTool,
   cloudPlanProblem,
+  type CloudModelChoice,
   defaultCloudPlan,
-  defaultModelAccess,
+  entryCloudRoute,
+  entryModelAccess,
+  gatewayCloudProblem,
+  type GatewayCloudProblem,
   goalAsksBeyondCloudReach,
   keyFileProblem,
   type KeyFileProblem,
@@ -62,6 +76,7 @@ import {
 import { useWorkerDefaults } from "./workerSettings";
 import { defaultTaskWhere, type TaskWhere } from "./cloudRouting.logic";
 import { useCloudRouting } from "./useCloudRouting";
+import { useModelBilling } from "./ModelBillingLine";
 
 const validBudget = Schema.is(AgentdCloudBudget);
 const validPath = Schema.is(AgentdCloudKeyFile);
@@ -85,6 +100,7 @@ export function useStartTaskCloud(
     estimate,
     gatewayConnected,
     runOn,
+    modelInstanceId = null,
     listRepositories = true,
     onRepositoryInput,
   }: {
@@ -92,6 +108,8 @@ export function useStartTaskCloud(
     readonly gatewayConnected: boolean;
     /** Where the person asked this task to run; else Settings → Workers chooses. */
     readonly runOn?: AgentdRunTasksOn | undefined;
+    /** The session's model entry, which a cloud task follows as its route where it can. */
+    readonly modelInstanceId?: ProviderInstanceId | null | undefined;
     /** Read the repositories to choose from; a form that offers only the origin skips it. */
     readonly listRepositories?: boolean;
     /** The person chose or started typing a repository. */
@@ -105,10 +123,29 @@ export function useStartTaskCloud(
   // With routing the account decides (auto) unless the person picks a place; else Settings →
   // Workers' choice kept here, which the checkbox overrides per task.
   const routing = useCloudRouting(environmentId);
-  const [chosenWhere, setWhere] = useState<TaskWhere | null>(runOn ?? null);
-  const where = chosenWhere ?? defaultTaskWhere(routing.mode, workerDefaults.runTasksOn);
+  const [chosenWhere, chooseWhere] = useState<TaskWhere | null>(runOn ?? null);
+  // Workspaces this computer can reach; one chosen runs the task there, so it is no cloud choice.
+  const workspaceList = useAgentdWorkspaces(environmentId).data;
+  const workspaces =
+    workspaceList?.state === "listed"
+      ? workspaceList.workspaces.filter((workspace) => workspace.localKey)
+      : [];
+  const [chosenWorkspace, chooseWorkspace] = useState<string | null>(null);
+  const workspace = workspaces.find((entry) => entry.name === chosenWorkspace) ?? null;
+  const where =
+    workspace !== null
+      ? "local"
+      : (chosenWhere ?? defaultTaskWhere(routing.mode, workerDefaults.runTasksOn));
   const auto = routing.mode === "routing" && where === "auto";
   const requested = where === "cloud";
+  const setWhere = (next: TaskWhere) => {
+    chooseWorkspace(null);
+    chooseWhere(next);
+  };
+  const setWorkspace = (name: string) => {
+    chooseWorkspace(name);
+    chooseWhere("local");
+  };
   const setRequested = (checked: boolean) => setWhere(checked ? "cloud" : "local");
   const availability = useAgentdCloudSetup(cwd, environmentId, false);
   const probed = availability.data;
@@ -124,7 +161,7 @@ export function useStartTaskCloud(
     true,
   );
   const setup = requested ? (billing.data ?? availability.data) : availability.data;
-  const [chosenAccess, setModelAccess] = useState<CloudInput["modelAccess"] | null>(null);
+  const [chosenAccess, setModelAccess] = useState<CloudModelChoice | null>(null);
   const [enteredDollars, setDollars] = useState<string | null>(null);
   const [enteredMinutes, setMinutes] = useState<string | null>(null);
   // Each field keeps its own text: switching model access or plan never moves a path to another.
@@ -145,8 +182,33 @@ export function useStartTaskCloud(
     billing.data != null &&
     billing.data.problem !== "setup" &&
     (billing.data.balanceUsd !== null || billing.data.balanceText !== null);
-  // Subscription is only ever the person's own choice, never the filled-in default.
-  const modelAccess = chosenAccess ?? defaultModelAccess(signedIn, gatewayConnected);
+  const sessionProvider =
+    useEnvironmentProviders()
+      .get(environmentId)
+      ?.find((provider) => provider.instanceId === modelInstanceId) ?? null;
+  const sessionGatewayId =
+    modelInstanceId == null ? null : customGatewayIdOfInstance(modelInstanceId);
+  const sessionRoute = entryCloudRoute(
+    useModelBilling(environmentId, sessionProvider),
+    sessionGatewayId !== null,
+  );
+  // Subscription is only ever the person's own choice, never the filled-in default. "gateway" is
+  // offered only while the session is on a custom gateway.
+  const choice =
+    (chosenAccess === "gateway" && sessionGatewayId === null ? null : chosenAccess) ??
+    entryModelAccess(sessionRoute, signedIn, gatewayConnected);
+  const modelAccess = choice === "gateway" ? "byok" : choice;
+  const gateways = useCustomGateways(requested && sessionGatewayId !== null ? environmentId : null);
+  const sessionGateway =
+    sessionGatewayId === null
+      ? null
+      : (gateways.data?.gateways.find((gateway) => gateway.id === sessionGatewayId) ?? null);
+  // A list this connection can't read leaves the server to refuse; it checks the same rules.
+  const gatewayProblem: GatewayCloudProblem | null =
+    choice === "gateway" && gateways.data != null ? gatewayCloudProblem(sessionGateway) : null;
+  const gatewayReady =
+    choice === "gateway" &&
+    (gateways.error !== null || (gateways.data != null && gatewayProblem === null));
   const subscription = billing.data?.subscription ?? null;
   const plan = chosenPlan ?? defaultCloudPlan(subscription);
   const planFile = plan === "codex" ? codexFile : claudeFile;
@@ -162,7 +224,7 @@ export function useStartTaskCloud(
   const minutes = enteredMinutes ?? String(filled.minutes);
   const budget = `${minutes === "" ? "" : `${minutes}m,`}$${dollars}`;
   const budgetValid = validBudget(budget);
-  const byok = modelAccess === "byok" && requested;
+  const byok = choice === "byok" && requested;
   const anthropicCheck = useAgentdCloudKeyFile(
     byok && anthropicKey ? anthropicKey : null,
     environmentId,
@@ -181,14 +243,16 @@ export function useStartTaskCloud(
     openai: openaiKey ? keyFileProblem("openai", verdict(openaiCheck)) : null,
   };
   const keysValid =
-    modelAccess === "subscription"
-      ? planFile !== null && planProblem === null
-      : modelAccess !== "byok" ||
-        (anthropicKey !== null &&
-          openaiKey !== null &&
-          Boolean(anthropicKey || openaiKey) &&
-          passes(keyProblems.anthropic) &&
-          passes(keyProblems.openai));
+    choice === "gateway"
+      ? gatewayReady
+      : modelAccess === "subscription"
+        ? planFile !== null && planProblem === null
+        : modelAccess !== "byok" ||
+          (anthropicKey !== null &&
+            openaiKey !== null &&
+            Boolean(anthropicKey || openaiKey) &&
+            passes(keyProblems.anthropic) &&
+            passes(keyProblems.openai));
   // git didn't answer for the origin: as unknown as agentd not answering, never "no GitHub".
   const checkoutUnknown = availability.error === null && setup?.checkoutUnknown === true;
   const unreachable = availability.error !== null || setup?.unreachable === true || checkoutUnknown;
@@ -271,8 +335,11 @@ export function useStartTaskCloud(
       ? {
           budget,
           modelAccess,
-          ...(modelAccess === "byok" && anthropicKey ? { anthropicKeyFile: anthropicKey } : {}),
-          ...(modelAccess === "byok" && openaiKey ? { openaiKeyFile: openaiKey } : {}),
+          ...(choice === "byok" && anthropicKey ? { anthropicKeyFile: anthropicKey } : {}),
+          ...(choice === "byok" && openaiKey ? { openaiKeyFile: openaiKey } : {}),
+          ...(choice === "gateway" && sessionGatewayId !== null
+            ? { gateway: sessionGatewayId }
+            : {}),
           ...(modelAccess === "subscription" ? { plan } : {}),
           // Typed or chosen, even as the origin, it is pinned: the server re-reads the origin. An
           // outdated server would drop it, so it gets none.
@@ -299,8 +366,9 @@ export function useStartTaskCloud(
   const tool = cloudJobTool({
     modelAccess,
     plan,
-    anthropicKey: Boolean(anthropicKey),
-    openaiKey: Boolean(openaiKey),
+    anthropicKey: choice === "byok" && Boolean(anthropicKey),
+    openaiKey: choice === "byok" && Boolean(openaiKey),
+    gatewayFormat: choice === "gateway" ? (sessionGateway?.format ?? null) : null,
   });
   const remember = (submitted: CloudInput) => rememberCloudKeyFiles(environmentId, submitted);
   const setRepository = (next: string) => {
@@ -328,6 +396,9 @@ export function useStartTaskCloud(
     routing,
     where,
     setWhere,
+    workspaces,
+    workspace,
+    setWorkspace,
     auto,
     githubReady,
     // The App missing on the checkout's origin is no problem for another repository chosen.
@@ -356,7 +427,13 @@ export function useStartTaskCloud(
     refreshGitHub,
     setRequested,
     modelAccess,
+    choice,
     setModelAccess,
+    sessionRoute,
+    sessionGatewayId,
+    sessionGateway,
+    gatewayName: sessionGateway?.name ?? null,
+    gatewayProblem,
     tool,
     dollars,
     setDollars,
@@ -383,53 +460,123 @@ export function useStartTaskCloud(
   };
 }
 
-/** Run on: automatic (the account decides), this machine, or Cloud Workers, which never falls back. */
+/**
+ * Run on: automatic (the account decides), this machine, Cloud Workers (which never falls back),
+ * or one of the workspaces this computer can reach.
+ */
 function WhereChoice({
   cloud,
   disabled,
   describedBy,
+  offersCloud = true,
 }: {
   readonly cloud: ReturnType<typeof useStartTaskCloud>;
   readonly disabled: boolean;
   readonly describedBy: string;
+  readonly offersCloud?: boolean;
 }) {
   const gt = useGT();
   const id = useId();
-  const items: Record<TaskWhere, string> = {
-    auto: gt("Automatic"),
-    local: gt("This machine"),
-    cloud: gt("Cloud Workers"),
+  const routing = cloud.mode === "routing";
+  // The account read the LibraOS Engine page shows: no account key means no Cloud Workers here.
+  const account = cloud.routing.account;
+  const cloudNotSetUp =
+    account !== null &&
+    account.supported &&
+    account.unreachable !== true &&
+    account.problem === "setup";
+  const signedOut = useLibraosSignedOut(cloud.environmentId);
+  const workspaceLabel = (workspace: AgentdWorkspace) => {
+    switch (workspace.state) {
+      case "saved":
+      case "saving":
+        return gt`Workspace ${{ name: workspace.name }} (saved: Start wakes it)`;
+      case "saved_at_limit":
+        return gt`Workspace ${{ name: workspace.name }} (saved at its spending limit)`;
+      case "unreachable":
+        return gt`Workspace ${{ name: workspace.name }} (can’t be reached)`;
+      default:
+        return gt`Workspace ${{ name: workspace.name }}`;
+    }
   };
+  const items: Record<string, string> = {
+    ...(routing ? { auto: gt`Automatic` } : {}),
+    local: gt`This machine`,
+    ...(offersCloud
+      ? {
+          cloud: cloudNotSetUp ? gt`Cloud Workers (not set up on this machine)` : gt`Cloud Workers`,
+        }
+      : {}),
+    ...Object.fromEntries(
+      cloud.workspaces.map((workspace) => [
+        `workspace:${workspace.name}`,
+        workspaceLabel(workspace),
+      ]),
+    ),
+  };
+  const value = cloud.workspace === null ? cloud.where : `workspace:${cloud.workspace.name}`;
   return (
     <div className="space-y-1.5">
       <Label htmlFor={id}>
         <T>Run on</T>
       </Label>
       <Select
-        value={cloud.where}
+        value={value}
         items={items}
         disabled={disabled}
-        onValueChange={(value) => {
-          if (value === "auto" || value === "local" || value === "cloud") cloud.setWhere(value);
+        onValueChange={(next) => {
+          if (typeof next !== "string") return;
+          if (next.startsWith("workspace:")) cloud.setWorkspace(next.slice("workspace:".length));
+          else if (next === "auto" || next === "local" || next === "cloud") cloud.setWhere(next);
         }}
       >
         <SelectTrigger id={id} aria-describedby={describedBy}>
           <SelectValue />
         </SelectTrigger>
         <SelectPopup>
-          <SelectItem value="auto">{items.auto}</SelectItem>
-          <SelectItem value="local">{items.local}</SelectItem>
-          <SelectItem value="cloud">{items.cloud}</SelectItem>
+          {Object.entries(items).map(([key, label]) => (
+            <SelectItem
+              key={key}
+              value={key}
+              disabled={key === "cloud" && cloudNotSetUp && value !== "cloud"}
+            >
+              {label}
+            </SelectItem>
+          ))}
         </SelectPopup>
       </Select>
+      {offersCloud && cloudNotSetUp && signedOut ? (
+        <LibraosAccountNeeded
+          environmentId={cloud.environmentId}
+          reason={
+            <T>
+              Cloud Workers run your tasks on LibraOS machines, so they go on while this computer is
+              off or busy.
+            </T>
+          }
+        />
+      ) : null}
     </div>
   );
 }
 
-function WorkerLocation({ id, cloud }: { readonly id: string; readonly cloud: boolean }) {
+function WorkerLocation({
+  id,
+  cloud,
+  workspace = null,
+}: {
+  readonly id: string;
+  readonly cloud: boolean;
+  readonly workspace?: string | null;
+}) {
   return (
     <p id={id} className="text-xs text-muted-foreground">
-      {cloud ? (
+      {workspace !== null ? (
+        <T>
+          Runs in workspace <Var>{workspace}</Var>, in its own checkout of this repository, and uses
+          the workspace’s sign-ins.
+        </T>
+      ) : cloud ? (
         <T>Runs on a remote cloud machine and uses its resources.</T>
       ) : (
         <T>Runs on this computer and uses its resources.</T>
@@ -516,7 +663,7 @@ export function StartTaskCloud({
   if (cloud.unreachable) {
     return (
       <div className="space-y-1.5">
-        {cloud.mode === "routing" ? (
+        {cloud.mode === "routing" || cloud.workspaces.length > 0 ? (
           <WhereChoice cloud={cloud} disabled={disabled} describedBy={`${id}-where ${id}-down`} />
         ) : (
           <div className="flex items-center gap-2">
@@ -532,7 +679,11 @@ export function StartTaskCloud({
             </Label>
           </div>
         )}
-        <WorkerLocation id={`${id}-where`} cloud={cloud.requested} />
+        <WorkerLocation
+          id={`${id}-where`}
+          cloud={cloud.requested}
+          workspace={cloud.workspace?.name ?? null}
+        />
         <div className="flex items-center gap-2">
           <p id={`${id}-down`} role="status" className="text-xs text-muted-foreground">
             {cloud.checkoutUnknown ? (
@@ -561,10 +712,27 @@ export function StartTaskCloud({
     );
   }
   if (!setup?.supported) {
-    return cloud.waiting ? null : <WorkerLocation id={`${id}-where`} cloud={false} />;
+    if (cloud.waiting) return null;
+    const location = (
+      <WorkerLocation id={`${id}-where`} cloud={false} workspace={cloud.workspace?.name ?? null} />
+    );
+    // No Cloud Workers here: the picker still offers the workspaces.
+    return cloud.workspaces.length > 0 ? (
+      <div className="space-y-1.5">
+        <WhereChoice
+          cloud={cloud}
+          disabled={disabled}
+          describedBy={`${id}-where`}
+          offersCloud={false}
+        />
+        {location}
+      </div>
+    ) : (
+      location
+    );
   }
   const whereChoice =
-    cloud.mode === "routing" ? (
+    cloud.mode === "routing" || cloud.workspaces.length > 0 ? (
       <WhereChoice cloud={cloud} disabled={disabled} describedBy={`${id}-where`} />
     ) : (
       <div className="flex items-center gap-2">
@@ -589,10 +757,12 @@ export function StartTaskCloud({
           style: "currency",
           currency: "USD",
         }).format(setup.balanceUsd);
+  const gatewayName = cloud.gatewayName ?? gt`this session’s gateway`;
   const modelAccessItems = {
     libraos: "LibraOS",
-    byok: gt("Your API key"),
-    subscription: gt("Your subscription"),
+    byok: gt`Your API key`,
+    subscription: gt`Your subscription`,
+    gateway: gt`Your gateway (${{ name: gatewayName }})`,
   };
   const subscriptionChoice = modelAccessChoices(cloud.subscription)[2];
   const libraosApp = isLibraosJobApi(setup.setupUrl);
@@ -614,7 +784,11 @@ export function StartTaskCloud({
           </T>
         </p>
       ) : (
-        <WorkerLocation id={`${id}-where`} cloud={cloud.enabled} />
+        <WorkerLocation
+          id={`${id}-where`}
+          cloud={cloud.enabled}
+          workspace={cloud.workspace?.name ?? null}
+        />
       )}
       {cloud.enabled ? (
         <div className="space-y-3 rounded-lg border border-border p-3">
@@ -810,11 +984,16 @@ export function StartTaskCloud({
               <T>Model access</T>
             </Label>
             <Select
-              value={modelAccess}
+              value={cloud.choice}
               items={modelAccessItems}
               disabled={disabled}
               onValueChange={(value) => {
-                if (value === "libraos" || value === "byok" || value === "subscription") {
+                if (
+                  value === "libraos" ||
+                  value === "byok" ||
+                  value === "subscription" ||
+                  value === "gateway"
+                ) {
                   cloud.setModelAccess(value);
                 }
               }}
@@ -834,10 +1013,23 @@ export function StartTaskCloud({
                     <T>Your subscription</T>
                   )}
                 </SelectItem>
+                {cloud.sessionGatewayId === null ? null : (
+                  <SelectItem value="gateway">{modelAccessItems.gateway}</SelectItem>
+                )}
               </SelectPopup>
             </Select>
           </div>
-          {modelAccess === "subscription" ? (
+          {cloud.sessionRoute === "local" && modelAccess !== "subscription" ? (
+            <p data-session-route="local" className="text-xs text-muted-foreground">
+              <T>
+                This session’s model bills your subscription, and that sign-in stays on this
+                computer. A Cloud Worker uses the model access chosen here.
+              </T>
+            </p>
+          ) : null}
+          {cloud.choice === "gateway" ? (
+            <GatewayAccess cloud={cloud} name={gatewayName} />
+          ) : modelAccess === "subscription" ? (
             <SubscriptionPlan cloud={cloud} disabled={disabled} />
           ) : modelAccess === "byok" ? (
             <ByokKeyFiles cloud={cloud} disabled={disabled} />
@@ -849,6 +1041,46 @@ export function StartTaskCloud({
         </div>
       ) : null}
     </div>
+  );
+}
+
+/** Why a cloud worker can't use the session's gateway, said before anything is sent. */
+function gatewayRefusal(
+  gt: ReturnType<typeof useGT>,
+  problem: GatewayCloudProblem,
+  name: string,
+): string {
+  const reasons = {
+    "not-https": gt`${{ name }} doesn’t use https, so a cloud worker can’t send its key to it. Choose other model access, or run the task on this computer.`,
+    port: gt`${{ name }} isn’t on port 443, the only port a cloud worker can reach. Choose other model access, or run the task on this computer.`,
+    credentials: gt`${{ name }}’s URL holds a user name, password or query, which a cloud worker can’t carry. Remove it in Providers, or choose other model access.`,
+    private: gt`${{ name }} is on a private network, which a cloud worker can’t reach. Choose other model access, or run the task on this computer.`,
+    "no-key": gt`${{ name }} has no key saved. Add its key in Providers, or choose other model access.`,
+    missing: gt`This session’s gateway is no longer in Providers. Choose other model access.`,
+  } satisfies Record<GatewayCloudProblem, string>;
+  return reasons[problem];
+}
+
+/** The session's custom gateway as a cloud task's model access, or why a Cloud Worker can't use it. */
+function GatewayAccess({
+  cloud,
+  name,
+}: {
+  readonly cloud: ReturnType<typeof useStartTaskCloud>;
+  readonly name: string;
+}) {
+  const gt = useGT();
+  const problem = cloud.gatewayProblem;
+  if (problem === null)
+    return (
+      <p data-gateway-access="ready" className="text-xs text-muted-foreground">
+        {gt`The cloud worker uses ${{ name }} with its key from this computer, kept in memory only for this task. LibraOS bills worker time; your gateway bills inference.`}
+      </p>
+    );
+  return (
+    <p role="alert" data-gateway-access={problem} className="text-xs">
+      {gatewayRefusal(gt, problem, name)}
+    </p>
   );
 }
 
@@ -1106,10 +1338,8 @@ function SubscriptionPlan({
   const { plan, subscription, planProblem } = cloud;
   const codexSupported = subscription?.codex.supported === true;
   const planItems = {
-    claude: gt("Claude (Claude Code)"),
-    codex: codexSupported
-      ? gt("ChatGPT (Codex)")
-      : gt("ChatGPT (Codex): needs a newer LibraOS Engine"),
+    claude: gt`Claude (Claude Code)`,
+    codex: codexSupported ? gt`ChatGPT (Codex)` : gt`ChatGPT (Codex): needs a newer LibraOS Engine`,
   };
   const state = subscription?.[plan] ?? null;
   const expires =
@@ -1160,10 +1390,12 @@ function SubscriptionPlan({
           <p>
             {plan === "codex" ? (
               <T>
-                Needs a newer LibraOS Engine. Run libraos-core upgrade to use your ChatGPT plan.
+                Needs a newer LibraOS Engine. Run libraos-engine upgrade to use your ChatGPT plan.
               </T>
             ) : (
-              <T>Needs a newer LibraOS Engine. Run libraos-core upgrade to use your Claude plan.</T>
+              <T>
+                Needs a newer LibraOS Engine. Run libraos-engine upgrade to use your Claude plan.
+              </T>
             )}
           </p>
         ) : planProblem === "windows" ? (
@@ -1196,13 +1428,13 @@ function SubscriptionPlan({
                 <T>
                   Then enter the absolute path of Codex’s auth.json on that machine below (in the
                   .codex folder of its home folder, or in CODEX_HOME), or set it once with
-                  libraos-core config set cloud.codex_auth_file PATH. Run libraos-core config set in
-                  a terminal, then reopen this dialog.
+                  libraos-engine config set cloud.codex_auth_file PATH. Run libraos-engine config
+                  set in a terminal, then reopen this dialog.
                 </T>
               ) : (
                 <T>
                   Save the token alone in a private file (chmod 600), then enter its path below, or
-                  set it once with libraos-core config set cloud.claude_token_file PATH. Come back
+                  set it once with libraos-engine config set cloud.claude_token_file PATH. Come back
                   to this dialog when it’s saved.
                 </T>
               )}

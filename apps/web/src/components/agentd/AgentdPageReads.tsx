@@ -94,7 +94,7 @@ export function AgentdStatusDetails({
           <AlertDescription>
             <p>
               <T>
-                Run <code>libraos-core init</code> on this environment.
+                Run <code>libraos-engine init</code> on this environment.
               </T>
             </p>
             {onSetUp ? (
@@ -119,7 +119,7 @@ export function AgentdStatusDetails({
               variant="outline"
               render={<Link to="/welcome" search={{ screen: "team" }} />}
             >
-              <T>Join a team</T>
+              <T>Connect to an Engine team server</T>
             </Button>
           </>
         ) : status.teamServer ? (

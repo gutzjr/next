@@ -1,6 +1,7 @@
 import * as Schema from "effect/Schema";
 
 import { AgentdBackupFileName } from "./assets.ts";
+import { CustomGatewayId } from "./customGateway.ts";
 
 // agentd is the authority for tasks, approvals and workers; these are its `--json` answers as the
 // server reads them and the shapes it serves. Fields agentd may leave out are optional or null.
@@ -37,6 +38,14 @@ export class AgentdNotFoundError extends Schema.TaggedError<AgentdNotFoundError>
   { message: Schema.String, bundled: Schema.optionalKey(Schema.Boolean) },
 ) {}
 
+/** A dispatch Engine refused because the worker tool has no usable provider binding. */
+export const AgentdProviderRefusal = Schema.Struct({
+  tool: AgentdWorkerTool,
+  /** unbound: no gateway is bound; key: one is, but its key cannot be used. */
+  problem: Schema.Literals(["unbound", "key"]),
+});
+export type AgentdProviderRefusal = typeof AgentdProviderRefusal.Type;
+
 export class AgentdCommandError extends Schema.TaggedError<AgentdCommandError>()(
   "AgentdCommandError",
   {
@@ -50,6 +59,8 @@ export class AgentdCommandError extends Schema.TaggedError<AgentdCommandError>()
     /** A credential file of the user's that others can read; the app can make it private. */
     privateFile: Schema.optionalKey(Schema.String),
     cloudGitHubRefusal: Schema.optionalKey(AgentdCloudGitHubRefusal),
+    /** The worker tool needs a provider binding, which an owner sets in Settings. */
+    providerRefusal: Schema.optionalKey(AgentdProviderRefusal),
     /** The BYOK key field whose file holds the other provider's key; only to a host-file reader. */
     wrongKeyFile: Schema.optionalKey(Schema.Literals(["anthropic", "openai"])),
     /** The folder Claude Code hasn't been allowed to work in; Start asks before trusting it. */
@@ -65,6 +76,18 @@ export type AgentdError = typeof AgentdError.Type;
 
 const NullableString = Schema.optionalKey(Schema.NullOr(Schema.String));
 const NullableNumber = Schema.optionalKey(Schema.NullOr(Schema.Number));
+/** `local` or `cloud`; an Engine inside a workspace names the workspace instead. */
+const PlacementJson = Schema.optionalKey(
+  Schema.NullOr(
+    Schema.Union([Schema.String, Schema.Struct({ kind: Schema.String, name: Schema.String })]),
+  ),
+);
+
+/** A workspace name as Engine accepts it. */
+export const AgentdWorkspaceName = Schema.String.check(
+  Schema.isPattern(/^[a-z0-9][a-z0-9-]{0,39}$/),
+);
+
 export const AgentdCloudModelAccess = Schema.Literals(["libraos", "byok", "subscription"]);
 export type AgentdCloudModelAccess = typeof AgentdCloudModelAccess.Type;
 /** Whose plan a subscription job runs on: Claude Code on a Claude plan, Codex on a ChatGPT plan. */
@@ -102,7 +125,7 @@ export const AgentdHandoffListJsonRow = Schema.Struct({
   updated: NullableString,
   version: Schema.optionalKey(Schema.Number),
   cloud_usd: NullableNumber,
-  placement: NullableString,
+  placement: PlacementJson,
   route_reason: NullableString,
   route_where: NullableString,
   /** The offering session, and the tool and directory it joined from (absent once it is gone). */
@@ -217,7 +240,7 @@ export const AgentdHandoffShowJson = Schema.Struct({
   lease_branch: NullableString,
   lease_device: NullableString,
   cloud_state: NullableString,
-  placement: NullableString,
+  placement: PlacementJson,
   route_reason: NullableString,
   route_where: NullableString,
   /** checkout: an uploaded job's branch comes back only into the checkout it went up from. */
@@ -450,6 +473,64 @@ export const AgentdWorkerGatewayInput = Schema.Struct({
 });
 export type AgentdWorkerGatewayInput = typeof AgentdWorkerGatewayInput.Type;
 
+/** A request, filed by anyone, to bind a tool's workers to a gateway; only an owner approves it. */
+export const AgentdWorkerProviderRequest = Schema.Struct({
+  approval: Schema.String,
+  /** As Engine holds it, sent back unchanged on Approve; shown as `origin`. */
+  url: Schema.String,
+  origin: Schema.String,
+  /** A path, never a key; sent back unchanged on Approve, not shown. */
+  keyFile: Schema.NullOr(Schema.String),
+  requester: Schema.NullOr(Schema.String),
+});
+export type AgentdWorkerProviderRequest = typeof AgentdWorkerProviderRequest.Type;
+
+/** Engine's `provider status` for one tool: the bound gateway's origin, never its key. */
+export const AgentdWorkerProvider = Schema.Struct({
+  tool: AgentdWorkerTool,
+  origin: Schema.NullOr(Schema.String),
+  hasKeyFile: Schema.Boolean,
+  usable: Schema.Boolean,
+  keyProblem: Schema.NullOr(Schema.String),
+  requests: Schema.Array(AgentdWorkerProviderRequest),
+});
+export type AgentdWorkerProvider = typeof AgentdWorkerProvider.Type;
+
+export const AgentdWorkerProviders = Schema.Struct({
+  /** False on an Engine without `provider status`. */
+  supported: Schema.Boolean,
+  tools: Schema.Array(AgentdWorkerProvider),
+});
+export type AgentdWorkerProviders = typeof AgentdWorkerProviders.Type;
+
+const ProviderUrl = Schema.String.check(Schema.isMinLength(1), Schema.isMaxLength(2048));
+/** Pasted into a password field and sent once to Engine; never stored, logged or shown. */
+const ProviderKey = Schema.String.check(Schema.isMinLength(1), Schema.isMaxLength(4096));
+
+/** Engine's Settings actions for worker providers, each the signed-in owner's own click. */
+export const AgentdWorkerProviderInput = Schema.Union([
+  Schema.Struct({
+    action: Schema.Literal("bind"),
+    tool: AgentdWorkerTool,
+    url: ProviderUrl,
+    key: Schema.optionalKey(ProviderKey),
+  }),
+  Schema.Struct({
+    action: Schema.Literal("approve"),
+    id: Schema.String.check(Schema.isMinLength(1), Schema.isMaxLength(128)),
+    tool: AgentdWorkerTool,
+    url: ProviderUrl,
+    shownKeyFile: Schema.NullOr(Schema.String.check(Schema.isMaxLength(4096))),
+    key: Schema.optionalKey(ProviderKey),
+  }),
+  Schema.Struct({
+    action: Schema.Literal("cancel"),
+    id: Schema.String.check(Schema.isMinLength(1), Schema.isMaxLength(128)),
+  }),
+  Schema.Struct({ action: Schema.Literal("revoke"), tool: AgentdWorkerTool }),
+]);
+export type AgentdWorkerProviderInput = typeof AgentdWorkerProviderInput.Type;
+
 export const AGENTD_MAX_WORKERS_LIMIT = 64;
 
 /** `dispatch.max_workers`: how many local workers may run at once. */
@@ -499,6 +580,8 @@ export const AgentdTaskRow = Schema.Struct({
   a2aState: NullableString,
   cloudUsd: NullableNumber,
   ...AgentdRouteFields,
+  /** The workspace it runs in, as that workspace's own Engine names it. */
+  workspace: Schema.optionalKey(AgentdWorkspaceName),
 });
 export type AgentdTaskRow = typeof AgentdTaskRow.Type;
 
@@ -721,6 +804,18 @@ export const AgentdStartTaskInput = Schema.Struct({
   where: Schema.optionalKey(Schema.Literal("auto")),
   /** With auto: Engine pushes the branch's commits first so the cloud job starts from them. */
   push: Schema.optionalKey(Schema.Boolean),
+  /** Run it in this workspace, in its checkout of `repository` (else the workspace's own repository). */
+  workspace: Schema.optionalKey(AgentdWorkspaceName),
+  repository: Schema.optionalKey(
+    Schema.String.check(Schema.isPattern(/^[A-Za-z0-9-]+\/[A-Za-z0-9._-]+$/)),
+  ),
+  /**
+   * With workspace: Engine's `--idem`. The same key again returns the task the first request
+   * made, so a Start pressed again after a lost connection never makes a second task.
+   */
+  idem: Schema.optionalKey(
+    Schema.String.check(Schema.isPattern(/^[A-Za-z0-9][A-Za-z0-9.:_-]{0,127}$/)),
+  ),
   cloud: Schema.optionalKey(Schema.Never),
 });
 export type AgentdStartTaskInput = typeof AgentdStartTaskInput.Type;
@@ -742,11 +837,15 @@ export const AgentdStartTaskResult = Schema.Struct({
   note: Schema.NullOr(Schema.String),
   blocking: Schema.optionalKey(AgentdBlockingTask),
   cloudGitHubRefusal: Schema.optionalKey(AgentdCloudGitHubRefusal),
+  /** The worker tool needs a provider binding; once bound, Start again dispatches the same task. */
+  providerRefusal: Schema.optionalKey(AgentdProviderRefusal),
   /** The task is an earlier cloud submission agentd found; nothing from this Start was sent. */
   earlier: Schema.optionalKey(Schema.Boolean),
   /** Where Engine placed an automatic task, and its code for why it stayed here. */
   placement: Schema.optionalKey(AgentdPlacement),
   routeReason: Schema.optionalKey(Schema.String),
+  /** Started in this workspace. */
+  workspace: Schema.optionalKey(AgentdWorkspaceName),
 });
 export type AgentdStartTaskResult = typeof AgentdStartTaskResult.Type;
 
@@ -882,6 +981,8 @@ export const AgentdCloudTaskInput = Schema.Struct({
     modelAccess: AgentdCloudModelAccess,
     anthropicKeyFile: Schema.optionalKey(AgentdCloudKeyFile),
     openaiKeyFile: Schema.optionalKey(AgentdCloudKeyFile),
+    /** With byok instead of key files: the custom gateway whose URL, format and key the job uses. */
+    gateway: Schema.optionalKey(CustomGatewayId),
     /** With subscription: the plan, and the file that overrides its configured one for this task. */
     plan: Schema.optionalKey(AgentdCloudPlan),
     claudeTokenFile: Schema.optionalKey(AgentdCloudKeyFile),
@@ -957,6 +1058,382 @@ export const AgentdCloudRepos = Schema.Union([
   }),
 ]);
 export type AgentdCloudRepos = typeof AgentdCloudRepos.Type;
+
+export const AgentdWorkspaceState = Schema.Literals([
+  "creating",
+  "starting",
+  "running",
+  "saving",
+  "saved",
+  "waking",
+  "saved_at_limit",
+  "unreachable",
+]);
+export type AgentdWorkspaceState = typeof AgentdWorkspaceState.Type;
+
+/** One workspace as `workspace list --json` gives it; every figure is the gateway's, null when it names none. */
+export const AgentdWorkspace = Schema.Struct({
+  name: AgentdWorkspaceName,
+  state: AgentdWorkspaceState,
+  repo: Schema.NullOr(Schema.String),
+  problem: Schema.NullOr(Schema.String),
+  spentToday: Schema.NullOr(Schema.Number),
+  spentMonth: Schema.NullOr(Schema.Number),
+  limitPerDay: Schema.NullOr(Schema.Number),
+  limitPerMonth: Schema.NullOr(Schema.Number),
+  limitReached: Schema.NullOr(Schema.Literals(["day", "month"])),
+  pricePerHour: Schema.NullOr(Schema.Number),
+  currency: Schema.String,
+  /** False: opened from another computer, which this one can see but not reach. */
+  localKey: Schema.Boolean,
+  /** Whether the person's own AI sessions may drive it; absent from an Engine without the switch. */
+  agentAccess: Schema.optionalKey(Schema.Boolean),
+  openedBy: Schema.optionalKey(Schema.Literals(["person", "agent"])),
+});
+export type AgentdWorkspace = typeof AgentdWorkspace.Type;
+
+/** Engine's fixed refusal codes; anything else reads as `failed`. */
+export const AgentdWorkspaceErrorCode = Schema.Literals([
+  "agent_terminal",
+  "agent_access_off",
+  "agent_not_allowed",
+  "agent_open_off",
+  "agent_limit_over",
+  "agent_rate_limited",
+  "not_workspace_person",
+  "disclosure_mismatch",
+  "remote_not_listening",
+  "eula_not_accepted",
+  "no_spending_limit",
+  "limit_reached",
+  "engine_older",
+  "not_found",
+  "unreachable",
+  "busy",
+  "gateway_refused",
+  /** The gateway's own code: it doesn't offer workspaces. */
+  "workspaces_unavailable",
+  "not_running",
+  "invalid_value",
+  "set_failed",
+  "clear_incomplete",
+  "connection_lost",
+  "repo_not_in_workspace",
+  "not_ready",
+  "no_credential",
+  "budget_exceeded",
+  "folder_not_trusted",
+  "failed",
+]);
+export type AgentdWorkspaceErrorCode = typeof AgentdWorkspaceErrorCode.Type;
+
+export const AgentdWorkspaceError = Schema.Struct({
+  code: AgentdWorkspaceErrorCode,
+  message: Schema.String,
+});
+export type AgentdWorkspaceError = typeof AgentdWorkspaceError.Type;
+
+export const AgentdWorkspaces = Schema.Union([
+  /** Engine has no `workspace list --json`. */
+  Schema.Struct({ state: Schema.Literal("unsupported") }),
+  Schema.Struct({ state: Schema.Literal("listed"), workspaces: Schema.Array(AgentdWorkspace) }),
+  Schema.Struct({ state: Schema.Literal("failed"), error: AgentdWorkspaceError }),
+]);
+export type AgentdWorkspaces = typeof AgentdWorkspaces.Type;
+
+/** What this computer has to offer the item: the git identity to prefill, the GitHub account to copy. */
+export const AgentdWorkspaceCredentialHere = Schema.Struct({
+  gitName: Schema.String,
+  gitEmail: Schema.String,
+  githubAccount: Schema.NullOr(Schema.String),
+});
+export type AgentdWorkspaceCredentialHere = typeof AgentdWorkspaceCredentialHere.Type;
+
+/**
+ * What opening a workspace would use, from Engine's `workspace defaults --json`: one cached gateway
+ * read that opens no connection. A null amount or price is not known, never zero.
+ */
+export const AgentdWorkspaceDefaults = Schema.Union([
+  /** Engine has no `workspace defaults`: the form asks for a name only, as before. */
+  Schema.Struct({ state: Schema.Literal("unsupported") }),
+  Schema.Struct({
+    state: Schema.Literal("read"),
+    credential: Schema.Literals(["key_file", "account", "none"]),
+    /** The gateway the credential is for; null when Engine names none. */
+    gateway: Schema.NullOr(Schema.String),
+    agreementAccepted: Schema.Boolean,
+    /** Room left under the budget that applies; null with `canOpen` means no cap is set. */
+    availableUsd: Schema.NullOr(Schema.Number),
+    pricePerHour: Schema.NullOr(Schema.Number),
+    limitPerDay: Schema.NullOr(Schema.Number),
+    limitPerMonth: Schema.NullOr(Schema.Number),
+    currency: Schema.String,
+    canOpen: Schema.Boolean,
+    /** Engine's code for why it can't, shown through the same copy as a refusal. */
+    reason: Schema.NullOr(AgentdWorkspaceErrorCode),
+    /** This computer's git identity and GitHub account, which an open fills in from. */
+    here: Schema.optionalKey(AgentdWorkspaceCredentialHere),
+  }),
+]);
+export type AgentdWorkspaceDefaults = typeof AgentdWorkspaceDefaults.Type;
+
+/** `workspace credential set`: the key is Engine's stdin and is kept nowhere here. Or `clear`. */
+export const AgentdWorkspaceGatewayKeyInput = Schema.Union([
+  Schema.Struct({
+    action: Schema.Literal("set"),
+    url: Schema.String.check(Schema.isMaxLength(2048)),
+    key: Schema.String.check(Schema.isMaxLength(4096)),
+  }),
+  /** A gateway saved in Providers: the server reads its address and key, so neither is typed twice. */
+  Schema.Struct({ action: Schema.Literal("use"), gatewayId: CustomGatewayId }),
+  Schema.Struct({ action: Schema.Literal("clear") }),
+]);
+export type AgentdWorkspaceGatewayKeyInput = typeof AgentdWorkspaceGatewayKeyInput.Type;
+
+export const AgentdWorkspaceGatewayKey = Schema.Union([
+  Schema.Struct({ kind: Schema.Literal("done") }),
+  Schema.Struct({ kind: Schema.Literal("error"), error: AgentdWorkspaceError }),
+]);
+export type AgentdWorkspaceGatewayKey = typeof AgentdWorkspaceGatewayKey.Type;
+
+/** One workspace's tasks, as its Engine last answered; unreachable ones keep the last read. */
+export const AgentdWorkspaceTasks = Schema.Struct({
+  name: AgentdWorkspaceName,
+  reachable: Schema.Boolean,
+  updatedAt: Schema.NullOr(Schema.String),
+  tasks: Schema.Array(AgentdTaskRow),
+});
+export type AgentdWorkspaceTasks = typeof AgentdWorkspaceTasks.Type;
+
+/** One task in a workspace, as `workspace task NAME ID --json` gives it. */
+export const AgentdWorkspaceTaskInput = Schema.Struct({
+  name: AgentdWorkspaceName,
+  id: AgentdHandoffId,
+});
+export type AgentdWorkspaceTaskInput = typeof AgentdWorkspaceTaskInput.Type;
+
+export const AgentdWorkspaceTask = Schema.Union([
+  Schema.Struct({
+    kind: Schema.Literal("task"),
+    /** False: saved, unreachable or busy, so this is the workspace's last answer. */
+    reachable: Schema.Boolean,
+    updatedAt: Schema.NullOr(Schema.String),
+    /** Null until a read inside found it. */
+    task: Schema.NullOr(AgentdTask),
+  }),
+  Schema.Struct({ kind: Schema.Literal("error"), error: AgentdWorkspaceError }),
+]);
+export type AgentdWorkspaceTask = typeof AgentdWorkspaceTask.Type;
+
+/** What the person may spend on one workspace before the gateway saves it. */
+export const AgentdWorkspaceLimit = Schema.Struct({
+  per: Schema.Literals(["day", "month"]),
+  usd: Schema.Number.check(Schema.isBetween({ minimum: 0, maximum: 100_000 })),
+});
+export type AgentdWorkspaceLimit = typeof AgentdWorkspaceLimit.Type;
+
+export const AgentdWorkspaceActionInput = Schema.Struct({
+  name: AgentdWorkspaceName,
+  /** `stop` saves the workspace and keeps its disk. */
+  action: Schema.Literals(["open", "stop", "wake", "rm"]),
+  /** With `open`, from the form; without it Engine uses its own configured limit. */
+  limit: Schema.optionalKey(AgentdWorkspaceLimit),
+  /** With `open`: the GitHub repository Engine checks out inside (`--repo OWNER/REPO`). */
+  repo: Schema.optionalKey(AgentdGitHubRepository),
+  /**
+   * With `open`: the person ticked bringing this computer's GitHub sign-in in. It is copied only
+   * once the open succeeded, and only when Engine still lists GitHub to set.
+   */
+  copyGithub: Schema.optionalKey(Schema.Boolean),
+});
+export type AgentdWorkspaceActionInput = typeof AgentdWorkspaceActionInput.Type;
+
+export const AgentdWorkspaceRemains = Schema.Literals([
+  "saved_snapshots",
+  "pushed_branches_and_pull_requests",
+  "gateway_usage_records",
+  "credential_copies_until_revoked",
+]);
+
+/** One entry of open's `to_set`: what is still to set inside, in Engine's own words. */
+export const AgentdWorkspaceToSet = Schema.Struct({
+  item: Schema.Literals(["git_identity", "github", "model_sign_in", "engine_connect"]),
+  reason: Schema.String,
+  /** Any one command is enough; else run each. */
+  oneOf: Schema.Boolean,
+  commands: Schema.Array(
+    Schema.Struct({ where: Schema.Literals(["here", "inside"]), command: Schema.String }),
+  ),
+});
+export type AgentdWorkspaceToSet = typeof AgentdWorkspaceToSet.Type;
+
+/** What the server filled in after an open: null error is set; a failure never fails the open. */
+export const AgentdWorkspaceFilled = Schema.Struct({
+  item: Schema.Literals(["git-identity", "github-token"]),
+  error: Schema.NullOr(AgentdWorkspaceError),
+});
+export type AgentdWorkspaceFilled = typeof AgentdWorkspaceFilled.Type;
+
+export const AgentdWorkspaceActionResult = Schema.Union([
+  Schema.Struct({
+    kind: Schema.Literal("workspace"),
+    workspace: AgentdWorkspace,
+    /** Open's and wake's `to_set`, less what was filled in; absent from an Engine without it. */
+    toSet: Schema.optionalKey(Schema.Array(AgentdWorkspaceToSet)),
+    filled: Schema.optionalKey(Schema.Array(AgentdWorkspaceFilled)),
+  }),
+  Schema.Struct({
+    kind: Schema.Literal("removed"),
+    name: AgentdWorkspaceName,
+    /** False: the gateway did not confirm, so the workspace may still run and be billed. */
+    gatewayConfirmed: Schema.Boolean,
+    remains: Schema.Array(AgentdWorkspaceRemains),
+  }),
+  Schema.Struct({ kind: Schema.Literal("error"), error: AgentdWorkspaceError }),
+]);
+export type AgentdWorkspaceActionResult = typeof AgentdWorkspaceActionResult.Type;
+
+/** The SHA-256 Engine prints for a text it asks a person to read, as it prints it. */
+export const AgentdSha256 = Schema.String.check(Schema.isPattern(/^[0-9a-fA-F]{64}$/));
+
+/** `workspace set NAME agent-access on|off`: whether the person's own AI sessions may drive it. */
+export const AgentdWorkspaceAgentAccessInput = Schema.Struct({
+  name: AgentdWorkspaceName,
+  on: Schema.Boolean,
+  /** Engine's digest of the disclosure the person was shown; on with it needs no terminal. */
+  confirm: Schema.optionalKey(AgentdSha256),
+});
+export type AgentdWorkspaceAgentAccessInput = typeof AgentdWorkspaceAgentAccessInput.Type;
+
+export const AgentdWorkspaceAgentAccess = Schema.Union([
+  Schema.Struct({ kind: Schema.Literal("set"), agentAccess: Schema.Boolean }),
+  Schema.Struct({ kind: Schema.Literal("error"), error: AgentdWorkspaceError }),
+]);
+export type AgentdWorkspaceAgentAccess = typeof AgentdWorkspaceAgentAccess.Type;
+
+export const AgentdWorkspaceAgentAccessDisclosureInput = Schema.Struct({
+  name: AgentdWorkspaceName,
+});
+export type AgentdWorkspaceAgentAccessDisclosureInput =
+  typeof AgentdWorkspaceAgentAccessDisclosureInput.Type;
+
+/** `workspace set NAME agent-access --disclosure`: the text to show before turning it on. */
+export const AgentdWorkspaceAgentAccessDisclosure = Schema.Union([
+  /** Engine's own words, shown as written; `sha256` is what turning on confirms. */
+  Schema.Struct({ kind: Schema.Literal("disclosure"), text: Schema.String, sha256: AgentdSha256 }),
+  /** An Engine that turns it on only at a terminal. */
+  Schema.Struct({ kind: Schema.Literal("unsupported") }),
+  Schema.Struct({ kind: Schema.Literal("error"), error: AgentdWorkspaceError }),
+]);
+export type AgentdWorkspaceAgentAccessDisclosure = typeof AgentdWorkspaceAgentAccessDisclosure.Type;
+
+/** Opens or closes a workspace's terminal (`workspace ssh`) or its dash (`workspace dash`). */
+export const AgentdWorkspaceSessionInput = Schema.Struct({
+  name: AgentdWorkspaceName,
+  kind: Schema.Literals(["terminal", "dash"]),
+  open: Schema.Boolean,
+});
+export type AgentdWorkspaceSessionInput = typeof AgentdWorkspaceSessionInput.Type;
+
+export const AgentdWorkspaceSession = Schema.Union([
+  /** The server's terminal session running `workspace ssh`; the page attaches to it. */
+  Schema.Struct({
+    kind: Schema.Literal("terminal"),
+    threadId: Schema.String,
+    terminalId: Schema.String,
+    cwd: Schema.String,
+  }),
+  /**
+   * The dash on the loopback address (`host:port`) of the computer running the server. Its one-time
+   * sign-in link goes only to that computer's desktop app. Older servers send the link to every
+   * client and no address.
+   */
+  Schema.Struct({
+    kind: Schema.Literal("dash"),
+    address: Schema.optionalKey(Schema.String),
+    signInUrl: Schema.optionalKey(Schema.String),
+  }),
+  Schema.Struct({ kind: Schema.Literal("closed") }),
+  Schema.Struct({ kind: Schema.Literal("error"), error: AgentdWorkspaceError }),
+]);
+export type AgentdWorkspaceSession = typeof AgentdWorkspaceSession.Type;
+
+const AgentdWorkspacePortNumber = Schema.Int.check(
+  Schema.isBetween({ minimum: 1, maximum: 65_535 }),
+);
+
+/**
+ * `list` reads what listens inside (`workspace ports`, one connection, never a wake); `forward`
+ * holds `workspace forward` open on the Engine computer's loopback until `stop`.
+ */
+export const AgentdWorkspacePortsInput = Schema.Union([
+  Schema.Struct({ name: AgentdWorkspaceName, action: Schema.Literal("list") }),
+  Schema.Struct({
+    name: AgentdWorkspaceName,
+    action: Schema.Literals(["forward", "stop"]),
+    port: AgentdWorkspacePortNumber,
+  }),
+]);
+export type AgentdWorkspacePortsInput = typeof AgentdWorkspacePortsInput.Type;
+
+export const AgentdWorkspacePort = Schema.Struct({
+  port: AgentdWorkspacePortNumber,
+  /** The listening program's name, as the workspace reports it: data, shown as text. */
+  process: Schema.NullOr(Schema.String),
+  /** `127.0.0.1:PORT` on the Engine's computer while this server forwards it. */
+  localAddress: Schema.NullOr(Schema.String),
+});
+export type AgentdWorkspacePort = typeof AgentdWorkspacePort.Type;
+
+export const AgentdWorkspacePorts = Schema.Union([
+  Schema.Struct({ kind: Schema.Literal("ports"), ports: Schema.Array(AgentdWorkspacePort) }),
+  Schema.Struct({
+    kind: Schema.Literal("forward"),
+    port: AgentdWorkspacePortNumber,
+    localAddress: Schema.String,
+  }),
+  Schema.Struct({ kind: Schema.Literal("stopped"), port: AgentdWorkspacePortNumber }),
+  Schema.Struct({ kind: Schema.Literal("error"), error: AgentdWorkspaceError }),
+]);
+export type AgentdWorkspacePorts = typeof AgentdWorkspacePorts.Type;
+
+export const AgentdWorkspaceCredentialItem = Schema.Literals([
+  "git-identity",
+  "github-token",
+  "model-key",
+]);
+export type AgentdWorkspaceCredentialItem = typeof AgentdWorkspaceCredentialItem.Type;
+
+/**
+ * `workspace check`, `set` or `set --clear` for one item. `value` is set's stdin (git identity:
+ * name, a line break, then email); `copy` sets GitHub from this computer's `gh` sign-in, read on
+ * the server so the token never reaches a client.
+ */
+export const AgentdWorkspaceCredentialInput = Schema.Struct({
+  name: AgentdWorkspaceName,
+  item: AgentdWorkspaceCredentialItem,
+  action: Schema.Literals(["check", "set", "clear", "copy"]),
+  value: Schema.optional(Schema.String.check(Schema.isMaxLength(4096))),
+});
+export type AgentdWorkspaceCredentialInput = typeof AgentdWorkspaceCredentialInput.Type;
+
+export const AgentdWorkspaceCredential = Schema.Union([
+  Schema.Struct({
+    kind: Schema.Literal("state"),
+    state: Schema.Literals(["ready", "not_set", "not_signed_in", "unknown", "set", "cleared"]),
+    /** Engine's short reason when the item is not ready. */
+    reason: Schema.NullOr(Schema.String),
+    /**
+     * Where a ready item comes from: the model's `workspace_key` (the gateway's), `person` (set by
+     * you) or `sign_in`; the git identity's or GitHub's `console` or `person`. Absent when unsaid.
+     */
+    source: Schema.optionalKey(Schema.Literals(["workspace_key", "person", "sign_in", "console"])),
+    /** Only on a check of the git identity or GitHub. */
+    here: Schema.NullOr(AgentdWorkspaceCredentialHere),
+  }),
+  Schema.Struct({ kind: Schema.Literal("error"), error: AgentdWorkspaceError }),
+]);
+export type AgentdWorkspaceCredential = typeof AgentdWorkspaceCredential.Type;
 
 export const AgentdCloudEstimateInput = Schema.Struct({
   /** The tool the cloud job will run, as `agentd cloud estimate --tool` names it. */

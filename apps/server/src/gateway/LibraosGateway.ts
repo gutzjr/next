@@ -1,4 +1,5 @@
 import {
+  AuthSessionId,
   LIBRAOS_DEVICE_CLIENT_ID,
   LIBRAOS_JOB_API_URL,
   LibraosGatewayError,
@@ -8,6 +9,10 @@ import {
   type LibraosGatewayModel,
   type LibraosGatewayPlans,
   type LibraosCloudRouteSetting,
+  type LibraosPlanOverageResult,
+  type LibraosPlanResetUseResult,
+  type LibraosPlanResets,
+  type LibraosTeamUsage,
   type LibraosGatewaySignIn,
   type LibraosGatewaySignInPurpose,
   type LibraosGatewayStatus,
@@ -25,6 +30,7 @@ import * as Layer from "effect/Layer";
 import * as Option from "effect/Option";
 import * as Path from "effect/Path";
 import * as Ref from "effect/Ref";
+import * as Signature from "effect/crypto/Signature";
 import * as Schema from "effect/Schema";
 import * as Scope from "effect/Scope";
 import * as Semaphore from "effect/Semaphore";
@@ -36,14 +42,19 @@ import {
   LIBRAOS_GATEWAY_MCP_ID,
   libraosGatewayMcpTarget,
 } from "../agentd/GatewayMcp.ts";
+import { EnvironmentAuth } from "../auth/EnvironmentAuth.ts";
 import * as ServerSecretStore from "../auth/ServerSecretStore.ts";
+import { getOrCreateEnvironmentKeyPairFromSecretStore } from "../cloud/environmentKeys.ts";
 import * as ServerConfig from "../config.ts";
 import {
   ensureNoOtherRelay,
   ensureRemoteClientsAllowed,
+  forgetLibraosRelay,
   type LibraosRelayError,
+  relayTurnedOff,
   turnOnLibraosRelay,
 } from "../agentd/relay/libraosRelay.ts";
+import * as ServerEnvironment from "../environment/ServerEnvironment.ts";
 import * as ManagedPolicy from "../policy/ManagedPolicy.ts";
 import * as ProcessRunner from "../processRunner.ts";
 import { ServerSettingsService } from "../serverSettings.ts";
@@ -52,6 +63,10 @@ import {
   readCheckoutAnswer,
   readCloudRouteAnswer,
   readCreditsAnswer,
+  readPlanOverageAnswer,
+  readPlanResetUseAnswer,
+  readPlanResetsAnswer,
+  readTeamUsageAnswer,
   readPlansAnswer,
 } from "./gatewayCredits.ts";
 import { askGatewayModels } from "./gatewayKeyModels.ts";
@@ -75,6 +90,7 @@ import {
   writePiGatewayAgentDir,
 } from "./piGatewayAgent.ts";
 import {
+  ACCOUNT_SECRET_NAME,
   cloudRefusal,
   DEVICE_GRANT_TYPE,
   gatewayKeyName,
@@ -127,15 +143,31 @@ export class LibraosGateway extends Context.Service<
     readonly setCloudRoute: (
       setting: LibraosCloudRouteSetting,
     ) => Effect.Effect<{}, LibraosGatewayError>;
+    /**
+     * The account's "Use credits after the plan limit" in Console (PATCH /v1/account/settings);
+     * owners only. `unsupported` from a Console that cannot change it from the app.
+     */
+    readonly setPlanOverage: (
+      on: boolean,
+    ) => Effect.Effect<LibraosPlanOverageResult, LibraosGatewayError>;
     /** Asks Console for a Stripe Checkout of a plan; the person subscribes in their browser. */
     readonly planCheckout: (
       plan: string,
     ) => Effect.Effect<LibraosGatewayCheckout, LibraosGatewayError>;
+    /**
+     * The account's usage limit resets (GET /v1/plan/resets); null when none is connected or
+     * Console has no resets yet.
+     */
+    readonly planResets: Effect.Effect<LibraosPlanResets | null, LibraosGatewayError>;
+    /** Each person's use of the Team plan, for its owner's key; null for anyone else's. */
+    readonly teamUsage: Effect.Effect<LibraosTeamUsage | null, LibraosGatewayError>;
+    /** Uses one reset (POST /v1/plan/resets/{id}/use); a refusal comes back as Console's code. */
+    readonly usePlanReset: (
+      id: string,
+    ) => Effect.Effect<LibraosPlanResetUseResult, LibraosGatewayError>;
   }
 >()("t3/gateway/LibraosGateway") {}
 
-// The key id and account of a key a sign-in made; absent for a pasted key.
-const ACCOUNT_SECRET_NAME = "libraos-gateway-account";
 const CLOUD_TIMEOUT = Duration.seconds(20);
 const REVOKED_NOTICE = "The key was revoked in LibraOS.";
 const REVOKE_IN_CONSOLE = "revoke it on Console's API keys page.";
@@ -184,11 +216,15 @@ export const make = Effect.fn("LibraosGateway.make")(function* () {
   const fs = yield* FileSystem.FileSystem;
   const path = yield* Path.Path;
   const { stateDir } = yield* ServerConfig.ServerConfig;
+  // Optional so the gateway runs in tests without it; the server always provides it.
+  const auth = yield* Effect.serviceOption(EnvironmentAuth);
   const platform = yield* HostProcess.Platform;
   const env = yield* HostProcess.Environment;
   const username = yield* HostProcess.Username;
   const hostname = yield* HostProcess.Hostname;
   const policy = yield* ManagedPolicy.ManagedPolicy;
+  const identity = yield* ServerEnvironment.ServerEnvironmentIdentity;
+  const signature = yield* Signature.Signature;
   const resolved = resolveConsoleOrigin(env);
   if ("refused" in resolved) return yield* Effect.die(new Error(resolved.refused));
   const consoleOrigin = resolved.origin;
@@ -294,7 +330,7 @@ export const make = Effect.fn("LibraosGateway.make")(function* () {
     }
     if (setup.canConfigure !== true) {
       return yield* fail(
-        "LibraOS Engine didn't offer Cloud Workers setup to this app. Run libraos-core cloud setup in a terminal instead.",
+        "LibraOS Engine didn't offer Cloud Workers setup to this app. Run libraos-engine cloud setup in a terminal instead.",
       );
     }
     // No address is no answer, not another Job API: none gets a key either way.
@@ -431,7 +467,7 @@ export const make = Effect.fn("LibraosGateway.make")(function* () {
         Effect.map((output) => ({
           ok: !output.timedOut && output.code === 0,
           output: output.timedOut
-            ? "libraos-core init did not finish in time."
+            ? "libraos-engine init did not finish in time."
             : `${output.stdout}${output.stderr}`.trim().slice(-OUTPUT_LIMIT),
         })),
       );
@@ -692,10 +728,29 @@ export const make = Effect.fn("LibraosGateway.make")(function* () {
     if (current !== null) yield* Fiber.interrupt(current.fiber);
   });
 
+  // Signing out of LibraOS also ends remote access through it, and the sessions of the phones that
+  // came in through the account; the person's off choice stays.
+  const signOutLocal = (lastNotice: string | null) =>
+    forgetLibraosRelay(stateDir).pipe(
+      Effect.provideService(ServerSecretStore.ServerSecretStore, secrets),
+      Effect.tap((sessionIds) =>
+        Option.isNone(auth)
+          ? Effect.void
+          : Effect.forEach(
+              sessionIds,
+              (sessionId) =>
+                auth.value.revokeSession(AuthSessionId.make(sessionId)).pipe(Effect.ignore),
+              { discard: true },
+            ),
+      ),
+      Effect.catch(storageFailure("remove the relay settings")),
+      Effect.andThen(removeLocal(lastNotice)),
+    );
+
   const disconnect: LibraosGateway["Service"]["disconnect"] = Effect.gen(function* () {
     yield* cancelPending;
     const account = yield* readAccount;
-    return yield* removeLocal(account === null ? null : STILL_ACTIVE);
+    return yield* signOutLocal(account === null ? null : STILL_ACTIVE);
   }).pipe(Effect.withSpan("LibraosGateway.disconnect"));
 
   // Polls at the interval Cloud gave, five seconds slower after each slow_down, until a token or
@@ -735,6 +790,32 @@ export const make = Effect.fn("LibraosGateway.make")(function* () {
     }
   });
 
+  // The Console answers this computer's host token once; the relay host connects with it.
+  const registerRelay = (token: string) =>
+    Effect.all({
+      environmentId: identity.getEnvironmentId,
+      // The key the server signs agent-activity proofs with (EnvironmentSigningKey).
+      keys: getOrCreateEnvironmentKeyPairFromSecretStore(secrets),
+    }).pipe(
+      Effect.mapError(() =>
+        fail("This computer's key could not be read, so remote access stays off."),
+      ),
+      Effect.flatMap(({ environmentId, keys }) =>
+        turnOnLibraosRelay({
+          stateDir,
+          consoleUrl: consoleOrigin,
+          accessToken: token,
+          deviceName: hostname,
+          environmentId,
+          environmentKey: keys.publicKey,
+        }).pipe(Effect.mapError(relayFailure)),
+      ),
+      Effect.provideService(HttpClient.HttpClient, http),
+      Effect.provideService(ServerSecretStore.ServerSecretStore, secrets),
+      Effect.provideService(ManagedPolicy.ManagedPolicy, policy),
+      Effect.provideService(Signature.Signature, signature),
+    );
+
   // With the token: make a key and connect it, revoking it again if connecting fails, so a failed
   // sign-in leaves nothing behind here or in LibraOS.
   const connectWithToken = Effect.fn("LibraosGateway.connectWithToken")(function* (
@@ -768,34 +849,34 @@ export const make = Effect.fn("LibraosGateway.make")(function* () {
         }),
       ),
     );
+    // Signing in makes this computer reachable from the person's phones, unless they turned
+    // remote access off here; the sign-in stands either way, and Settings shows why it is off.
+    if (yield* relayTurnedOff(stateDir)) {
+      yield* Effect.logInfo("LibraOS Gateway: remote access stays off, as chosen on this computer");
+    } else {
+      yield* registerRelay(token).pipe(
+        Effect.catchCause((cause) =>
+          Effect.logInfo("LibraOS Gateway: sign-in did not turn on remote access", {
+            reason: causeText(cause),
+          }),
+        ),
+      );
+    }
     return connected;
   });
 
-  // The Console answers this computer's host token once; the relay host connects with it.
-  const turnOnRelay = (token: string) =>
-    turnOnLibraosRelay({
-      stateDir,
-      consoleUrl: consoleOrigin,
-      accessToken: token,
-      deviceName: hostname,
-    }).pipe(
-      Effect.provideService(HttpClient.HttpClient, http),
-      Effect.provideService(ServerSecretStore.ServerSecretStore, secrets),
-      Effect.provideService(ManagedPolicy.ManagedPolicy, policy),
-      Effect.mapError(relayFailure),
-      Effect.andThen(status),
-    );
+  const turnOnRelay = (token: string) => registerRelay(token).pipe(Effect.andThen(status));
 
   const revokeWithToken = Effect.fn("LibraosGateway.revokeWithToken")(function* (token: string) {
     const account = yield* readAccount;
-    if (account === null) return yield* removeLocal(null);
+    if (account === null) return yield* signOutLocal(null);
     const revoked = yield* revokeInCloud(token, account.keyId).pipe(
       Effect.as(REVOKED_NOTICE),
       Effect.catch((error) =>
         Effect.succeed(`${error.message} It was removed here; ${REVOKE_IN_CONSOLE}`),
       ),
     );
-    return yield* removeLocal(revoked);
+    return yield* signOutLocal(revoked);
   });
 
   const signInStart: LibraosGateway["Service"]["signInStart"] = Effect.fn(
@@ -887,7 +968,7 @@ export const make = Effect.fn("LibraosGateway.make")(function* () {
         purpose !== "revoke"
           ? Effect.fail(fail(message))
           : // Revoking could not happen: still disconnect here, and say so.
-            removeLocal(
+            signOutLocal(
               `LibraOS did not revoke the key: ${message} It was removed here; ${REVOKE_IN_CONSOLE}`,
             ),
       );
@@ -992,6 +1073,62 @@ export const make = Effect.fn("LibraosGateway.make")(function* () {
     return {};
   });
 
+  const setPlanOverage: LibraosGateway["Service"]["setPlanOverage"] = Effect.fn(
+    "LibraosGateway.setPlanOverage",
+  )(function* (on) {
+    const key = yield* readKey;
+    if (Option.isNone(key))
+      return yield* fail("Sign in to LibraOS to use credits after the plan limit.");
+    const request = HttpClientRequest.patch(`${consoleOrigin}/v1/account/settings`).pipe(
+      HttpClientRequest.acceptJson,
+      HttpClientRequest.bodyJsonUnsafe({ plan_overage: on }),
+    );
+    const answer = yield* cloudCall(request, key.value);
+    const read = readPlanOverageAnswer(answer.status, answer.body, on);
+    if ("refusal" in read) return yield* fail(read.refusal);
+    return read;
+  });
+
+  const planResets: LibraosGateway["Service"]["planResets"] = Effect.gen(function* () {
+    const key = yield* readKey;
+    if (Option.isNone(key)) return null;
+    const request = HttpClientRequest.get(`${consoleOrigin}/v1/plan/resets`).pipe(
+      HttpClientRequest.acceptJson,
+    );
+    const answer = yield* cloudCall(request, key.value);
+    yield* recheckRefusedKey(answer.status);
+    const read = readPlanResetsAnswer(answer.status, answer.body);
+    if ("refusal" in read) return yield* fail(read.refusal);
+    return read.resets;
+  }).pipe(Effect.withSpan("LibraosGateway.planResets"));
+
+  const teamUsage: LibraosGateway["Service"]["teamUsage"] = Effect.gen(function* () {
+    const key = yield* readKey;
+    if (Option.isNone(key)) return null;
+    const request = HttpClientRequest.get(`${consoleOrigin}/v1/plan/members`).pipe(
+      HttpClientRequest.acceptJson,
+    );
+    const answer = yield* cloudCall(request, key.value);
+    yield* recheckRefusedKey(answer.status);
+    const read = readTeamUsageAnswer(answer.status, answer.body);
+    if ("refusal" in read) return yield* fail(read.refusal);
+    return read.team;
+  }).pipe(Effect.withSpan("LibraosGateway.teamUsage"));
+
+  const usePlanReset: LibraosGateway["Service"]["usePlanReset"] = Effect.fn(
+    "LibraosGateway.usePlanReset",
+  )(function* (id) {
+    const key = yield* readKey;
+    if (Option.isNone(key)) return yield* fail("Sign in to LibraOS to use a reset.");
+    const request = HttpClientRequest.post(
+      `${consoleOrigin}/v1/plan/resets/${encodeURIComponent(id)}/use`,
+    ).pipe(HttpClientRequest.acceptJson);
+    const answer = yield* cloudCall(request, key.value);
+    const read = readPlanResetUseAnswer(answer.status, answer.body);
+    if ("refusal" in read) return yield* fail(read.refusal);
+    return read;
+  });
+
   return LibraosGateway.of({
     status,
     connect,
@@ -1007,9 +1144,14 @@ export const make = Effect.fn("LibraosGateway.make")(function* () {
     plans,
     planCheckout,
     setCloudRoute,
+    setPlanOverage,
+    planResets,
+    teamUsage,
+    usePlanReset,
   });
 });
 
 export const layer = Layer.effect(LibraosGateway, make()).pipe(
   Layer.provide(FetchHttpClient.layer),
+  Layer.provide(ServerEnvironment.layerIdentity),
 );

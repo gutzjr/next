@@ -7,7 +7,7 @@ import { Pressable, ScrollView, View } from "react-native";
 import { AppText as Text } from "../../components/ui/AppText";
 import { SymbolView } from "../../components/ui/AppSymbol";
 import { useAssetUrl } from "../../state/assets";
-import { assetImageSource } from "../../lib/assetImageSource";
+import { useAssetImageSource } from "../../lib/assetImageSource";
 
 export function ComposerQueuedEditBanner(props: {
   readonly saving: boolean;
@@ -21,9 +21,9 @@ export function ComposerQueuedEditBanner(props: {
         <T>Editing queued message</T>
       </Text>
       <Button
-        label={gt("Cancel")}
+        label={gt`Cancel`}
         tone="text"
-        accessibilityLabel={gt("Cancel editing queued message")}
+        accessibilityLabel={gt`Cancel editing queued message`}
         disabled={props.saving}
         onPress={props.onCancel}
       />
@@ -76,12 +76,13 @@ function QueuedEditAttachmentChip(props: {
     disposition: "inline",
   } as const;
   const url = useAssetUrl(props.environmentId, isImage ? resource : null);
+  const imageSource = useAssetImageSource(props.environmentId, resource, url);
 
   return (
     <View className="max-w-[180px] flex-row items-center gap-2 rounded-xl border border-border bg-card py-1 pl-1 pr-2">
-      {isImage && url !== null ? (
+      {isImage && imageSource !== null ? (
         <Image
-          source={assetImageSource(props.environmentId, resource, url)}
+          source={imageSource}
           cachePolicy="memory-disk"
           contentFit="cover"
           style={{ width: 24, height: 24, borderRadius: 6 }}
@@ -101,7 +102,7 @@ function QueuedEditAttachmentChip(props: {
       </Text>
       <Pressable
         accessibilityRole="button"
-        accessibilityLabel={gt("Remove {name}", { name: attachment.name })}
+        accessibilityLabel={gt`Remove ${{ name: attachment.name }}`}
         disabled={props.disabled}
         hitSlop={8}
         onPress={() => props.onRemove(attachment.id)}

@@ -23,6 +23,7 @@ import {
   isFinishedAgentdTask,
 } from "./backgroundTasks.logic";
 import { SessionBackgroundTaskRow } from "./SessionBackgroundTaskRow";
+import { useWorkspacesWithTasks, WorkspaceTasksSection } from "./WorkspaceTasksSection";
 
 const EMPTY_ROWS: readonly AgentdTaskRow[] = [];
 const EMPTY_APPROVALS: readonly AgentdApproval[] = [];
@@ -67,6 +68,9 @@ export function BackgroundTasksPane({ threadRef }: { readonly threadRef: ScopedT
   const { data, error, failure, isPending } = useAgentdTasks(environmentId);
   const projection = useQuietThreadProjection(threadRef)?.projection ?? null;
   const sessionTasks = deriveThreadPendingBackgroundTasks(projection);
+  // Tasks listed under a workspace are background tasks too: no "none" line beneath them.
+  const inWorkspaces = useWorkspacesWithTasks(environmentId).workspaces.length > 0;
+  const nothingListed = sessionTasks.length === 0 && !inWorkspaces;
   const streamsOutput = useCommandOutputStreaming(environmentId);
   const rows = data ?? EMPTY_ROWS;
   const { running, queued, waiting, finished } = useAtomValue(taskSections(environmentId));
@@ -170,6 +174,7 @@ export function BackgroundTasksPane({ threadRef }: { readonly threadRef: ScopedT
             </ul>
           </section>
         ) : null}
+        <WorkspaceTasksSection environmentId={environmentId} />
         {data !== null && data.length > 0 ? (
           <section className="space-y-2">
             <h2 className="text-xs font-medium text-muted-foreground">
@@ -221,8 +226,8 @@ export function BackgroundTasksPane({ threadRef }: { readonly threadRef: ScopedT
         ) : failure?._tag === "AgentdCommandError" && failure.notSetUp ? (
           <p className="text-muted-foreground" role="status">
             <T>
-              LibraOS Engine is installed but not set up. Run <code>libraos-core init</code> on the
-              server to set it up.
+              LibraOS Engine is installed but not set up. Run <code>libraos-engine init</code> on
+              the server to set it up.
             </T>
           </p>
         ) : error ? (
@@ -239,7 +244,7 @@ export function BackgroundTasksPane({ threadRef }: { readonly threadRef: ScopedT
               </p>
             ) : (
               <>
-                {sessionTasks.length === 0 ? (
+                {nothingListed ? (
                   <p className="font-medium">
                     <T>No background tasks</T>
                   </p>
@@ -250,13 +255,9 @@ export function BackgroundTasksPane({ threadRef }: { readonly threadRef: ScopedT
               </>
             )}
           </div>
-        ) : data.length === 0 ? (
+        ) : data.length === 0 && !inWorkspaces ? (
           <p className="text-muted-foreground" role="status">
-            {sessionTasks.length === 0 ? (
-              <T>No background tasks</T>
-            ) : (
-              <T>No LibraOS Engine tasks.</T>
-            )}
+            {nothingListed ? <T>No background tasks</T> : <T>No LibraOS Engine tasks.</T>}
           </p>
         ) : null}
       </div>

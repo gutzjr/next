@@ -4,6 +4,10 @@ import {
   readCheckoutAnswer,
   readCloudRouteAnswer,
   readCreditsAnswer,
+  readPlanOverageAnswer,
+  readPlanResetUseAnswer,
+  readPlanResetsAnswer,
+  readTeamUsageAnswer,
   readPlansAnswer,
 } from "./gatewayCredits.ts";
 
@@ -36,7 +40,17 @@ describe("Console credits answer", () => {
           enforced: true,
           amounts_usd: [25, 10, 10, -5],
           credits_url: `${ORIGIN}/credits`,
-          plan: { name: "Pro", overage: true, used_percent: 40 },
+          plan: {
+            name: "Pro",
+            overage: true,
+            used_percent: 40,
+            resets_at: "2027-01-01T00:00:00Z",
+            windows: [
+              { name: "5h", used_percent: 12, resets_at: null },
+              { name: "month", used_percent: 40, reserved_percent: 5, resets_at: "nonsense" },
+              { name: "year", used_percent: 1 },
+            ],
+          },
         },
         ORIGIN,
       ),
@@ -47,7 +61,18 @@ describe("Console credits answer", () => {
         enforced: true,
         amountsUsd: [10, 25],
         creditsUrl: `${ORIGIN}/credits`,
-        plan: { name: "Pro", overage: true },
+        plan: {
+          name: "Pro",
+          overage: true,
+          usage: {
+            usedPercent: 40,
+            windows: [
+              { name: "5h", usedPercent: 12, reservedPercent: null, resetsAt: null },
+              { name: "month", usedPercent: 40, reservedPercent: 5, resetsAt: null },
+            ],
+            resetsAt: "2027-01-01T00:00:00Z",
+          },
+        },
         route: null,
       },
     });
@@ -82,6 +107,18 @@ describe("Console credits answer", () => {
         plan: {
           name: "Team",
           memberLimit: { limitPercent: 25, usedPercent: 81.5, resetsAt: "2027-01-01T00:00:00Z" },
+          usage: {
+            usedPercent: 40,
+            windows: [
+              {
+                name: "month",
+                usedPercent: 40,
+                reservedPercent: null,
+                resetsAt: "2027-01-01T00:00:00Z",
+              },
+            ],
+            resetsAt: "2027-01-01T00:00:00Z",
+          },
         },
         route: {
           setting: "auto",
@@ -338,5 +375,175 @@ describe("Console route block", () => {
     expect(readCloudRouteAnswer(403, { message: "owner only" }).refusal).toBe(
       "LibraOS refused to change where tasks run (HTTP 403).",
     );
+  });
+});
+
+describe("Console plan overage answer", () => {
+  it("reads the saved setting, or the one asked for when Console names none", () => {
+    expect(readPlanOverageAnswer(200, { plan_overage: true }, true)).toEqual({ planOverage: true });
+    expect(readPlanOverageAnswer(200, { plan_overage: false }, true)).toEqual({
+      planOverage: false,
+    });
+    expect(readPlanOverageAnswer(204, null, false)).toEqual({ planOverage: false });
+  });
+
+  it("tells an older Console that cannot change it apart from a refusal", () => {
+    expect(readPlanOverageAnswer(404, { error: "not_found" }, true)).toEqual({ unsupported: true });
+    expect(readPlanOverageAnswer(405, null, true)).toEqual({ unsupported: true });
+  });
+
+  it("says a team member's refused change is the owner's to make", () => {
+    const ownerOnly = { error: { type: "owner_only", message: "Only the account owner can." } };
+    expect(readPlanOverageAnswer(403, ownerOnly, true)).toEqual({
+      refusal:
+        "Only your team's owner can turn on credits after the plan limit. Ask them to turn it on in LibraOS.",
+    });
+  });
+
+  it("gives Console's reason when the plan has no such setting", () => {
+    const unavailable = {
+      error: { type: "overage_unavailable", message: "The Free plan has no overage." },
+    };
+    expect(readPlanOverageAnswer(409, unavailable, true)).toEqual({
+      refusal: "The Free plan has no overage.",
+    });
+    expect(readPlanOverageAnswer(409, { error: { code: "overage_unavailable" } }, true)).toEqual({
+      refusal: "Your plan has no setting to use credits after its limit.",
+    });
+  });
+
+  it("names any other refusal", () => {
+    expect(readPlanOverageAnswer(403, { error: { type: "missing_scope" } }, true)).toEqual({
+      refusal: "LibraOS refused to change credits after the plan limit (missing_scope).",
+    });
+    expect(readPlanOverageAnswer(500, { message: "boom" }, true)).toEqual({
+      refusal: "LibraOS could not change credits after the plan limit: boom",
+    });
+  });
+});
+
+describe("Console usage limit resets", () => {
+  it("reads the grants, leaving out one this app cannot read", () => {
+    expect(
+      readPlanResetsAnswer(200, {
+        can_use: true,
+        available: [
+          { id: "rg_1", kind: "full", expires_at: "2026-12-27T00:00:00Z" },
+          { id: "rg_2", kind: "monthly", expires_at: "2026-12-27T00:00:00Z" },
+          { id: "rg_3", kind: "weekly", expires_at: "soon" },
+        ],
+        history: [
+          { id: "rg_0", kind: "five_hour", state: "used", at: "2026-12-01T10:00:00Z" },
+          { id: "rg_9", kind: "weekly", state: "lost", at: "2026-12-01T10:00:00Z" },
+        ],
+      }),
+    ).toEqual({
+      resets: {
+        canUse: true,
+        available: [{ id: "rg_1", kind: "full", expiresAt: "2026-12-27T00:00:00Z" }],
+        history: [{ id: "rg_0", kind: "five_hour", state: "used", at: "2026-12-01T10:00:00Z" }],
+      },
+    });
+  });
+
+  it("reads a team member's answer as one that cannot use them", () => {
+    expect(readPlanResetsAnswer(200, { can_use: false, available: [], history: [] })).toEqual({
+      resets: { canUse: false, available: [], history: [] },
+    });
+  });
+
+  it("shows none from a Console without resets", () => {
+    expect(readPlanResetsAnswer(404, { error: "not_found" })).toEqual({ resets: null });
+    expect(readPlanResetsAnswer(501, null)).toEqual({ resets: null });
+  });
+
+  it("fails any other answer with Console's message", () => {
+    expect(
+      readPlanResetsAnswer(401, { error: { type: "invalid_api_key", message: "Revoked." } }),
+    ).toEqual({ refusal: "LibraOS could not read the usage limit resets: Revoked." });
+  });
+
+  it("reads a use, and each refusal as its code", () => {
+    expect(readPlanResetUseAnswer(200, { windows: [] })).toEqual({ used: true });
+    for (const code of ["used", "expired", "revoked", "nothing_to_reset", "month_used_up"]) {
+      expect(readPlanResetUseAnswer(409, { error: { type: code, message: "No." } })).toEqual({
+        refused: code,
+      });
+    }
+    expect(readPlanResetUseAnswer(403, { error: { type: "owner_only" } })).toEqual({
+      refused: "owner_only",
+    });
+    expect(readPlanResetUseAnswer(409, { error: { code: "no_plan" } })).toEqual({
+      refused: "no_plan",
+    });
+    expect(readPlanResetUseAnswer(402, { error: { type: "payment_required" } })).toEqual({
+      refused: "no_plan",
+    });
+    expect(readPlanResetUseAnswer(404, { error: { type: "not_found" } })).toEqual({
+      refused: "unknown",
+    });
+  });
+
+  it("fails a refusal it does not know with Console's message", () => {
+    expect(
+      readPlanResetUseAnswer(403, { error: { type: "account_suspended", message: "Suspended." } }),
+    ).toEqual({ refusal: "LibraOS could not use the reset: Suspended." });
+    expect(readPlanResetUseAnswer(500, null)).toEqual({
+      refusal: "LibraOS could not use the reset (HTTP 500).",
+    });
+  });
+});
+
+describe("Console team usage answer", () => {
+  it("reads each person's shares, the owner first, and leaves out a row it cannot read", () => {
+    expect(
+      readTeamUsageAnswer(200, {
+        resets_at: "2027-01-01T00:00:00Z",
+        members: [
+          { email: "owner@example.com", owner: true, used_percent: 5 },
+          {
+            email: "ann@example.com",
+            used_percent: 10,
+            reserved_percent: 2,
+            limit_percent: 20,
+            limit_used_percent: 60,
+            limit_default: true,
+          },
+          { email: "", used_percent: 1 },
+          { email: "bob@example.com" },
+        ],
+      }),
+    ).toEqual({
+      team: {
+        resetsAt: "2027-01-01T00:00:00Z",
+        members: [
+          {
+            email: "owner@example.com",
+            owner: true,
+            usedPercent: 5,
+            reservedPercent: null,
+            limitPercent: null,
+            limitUsedPercent: null,
+            limitDefault: false,
+          },
+          {
+            email: "ann@example.com",
+            owner: false,
+            usedPercent: 10,
+            reservedPercent: 2,
+            limitPercent: 20,
+            limitUsedPercent: 60,
+            limitDefault: true,
+          },
+        ],
+      },
+    });
+  });
+
+  it("shows nothing to a member's key or from a Console without it, and says a failure", () => {
+    const ownerOnly = { error: { type: "owner_only", message: "Only the team's owner can…" } };
+    expect(readTeamUsageAnswer(403, ownerOnly)).toEqual({ team: null });
+    expect(readTeamUsageAnswer(404, null)).toEqual({ team: null });
+    expect(readTeamUsageAnswer(500, null)).toHaveProperty("refusal");
   });
 });

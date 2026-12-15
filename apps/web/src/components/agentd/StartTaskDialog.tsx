@@ -4,6 +4,7 @@ import { squashAtomCommandFailure } from "@t3tools/client-runtime/state/runtime"
 import { threadRuntimeIsActive } from "@t3tools/client-runtime/state/shell";
 import {
   type AgentdBlockingTask,
+  type AgentdProviderRefusal,
   AgentdCommandError,
   type AgentdRunTasksOn,
   type EnvironmentId,
@@ -12,7 +13,7 @@ import {
 } from "@t3tools/contracts";
 import * as Schema from "effect/Schema";
 import { Atom } from "effect/reactivity";
-import { T, useGT, useMessages } from "gt-react";
+import { T, useGT, useMessages, plural, part } from "gt-react";
 import { type ReactNode, useId, useState } from "react";
 
 import { agentdEnvironment, useAgentdCommands, useAgentdTasks } from "~/lib/agentdState";
@@ -42,6 +43,7 @@ import { ClaudeTrustDialog } from "./ClaudeTrustDialog";
 import { WorkerCapabilityNote } from "./WorkerCapabilityNote";
 import { GitIdentitySetup } from "./GitIdentitySetup";
 import { BlockedTaskStart } from "./BlockedTaskStart";
+import { ProviderRefusedStart, providerRefusalOf } from "./ProviderRefusedStart";
 import { CloudWorkersSetup } from "./CloudWorkersSetup";
 import { CloudGitHubRefusal } from "./CloudGitHubAccess";
 import { InstallGitHubAppButton, isLibraosJobApi } from "./GitHubAppInstall";
@@ -96,9 +98,7 @@ const dialogState = Atom.make<{
 /** Opens Start task for the session, with fields from a task card's draft when given. */
 /** The question for agentd's replaceSubmission refusal, in the user's language. */
 export function replaceQuestion(gt: ReturnType<typeof useGT>): string {
-  return gt(
-    "LibraOS Engine hasn’t confirmed your last cloud submission for this project, and it may still start. Replace it with this one? If it started, this one isn’t sent.",
-  );
+  return gt`LibraOS Engine hasn’t confirmed your last cloud submission for this project, and it may still start. Replace it with this one? If it started, this one isn’t sent.`;
 }
 
 export function openStartTaskDialog(
@@ -141,9 +141,7 @@ function SyncedCloudTask({
   if (!started) return children;
   return (
     <p role="status" className="text-muted-foreground text-sm">
-      {gt("Task {taskId} started in Cloud Workers. Check Background tasks for its progress.", {
-        taskId,
-      })}
+      {gt`Task ${{ taskId }} started in Cloud Workers. Check Background tasks for its progress.`}
     </p>
   );
 }
@@ -184,7 +182,7 @@ function LocalWorkerUsage({
   const running = data.filter((row) => row.runsOn === "local" && row.workerRunning).length;
   return (
     <p className="text-muted-foreground text-xs">
-      {gt("Local workers: {running} of {max} running", { running, max })}
+      {gt`Local workers: ${{ running }} of ${{ max }} running`}
     </p>
   );
 }
@@ -249,6 +247,8 @@ function StartTaskDialog({
   const [offeredEarlier, setOfferedEarlier] = useState(false);
   // The open task agentd named when it refused the dispatch: Release it or Start anyway.
   const [blocking, setBlocking] = useState<AgentdBlockingTask | null>(null);
+  // The worker tool has no usable provider binding: bind it, then Start again.
+  const [providerRefusal, setProviderRefusal] = useState<AgentdProviderRefusal | null>(null);
   // An earlier cloud offer whose outcome is unknown: Start checks agentd before offering again.
   const [outcomeUnknown, setOutcomeUnknown] = useState(false);
   // The earlier submission agentd asked to replace, and the repository it was for.
@@ -277,6 +277,7 @@ function StartTaskDialog({
     estimate: defaults?.estimate ?? null,
     gatewayConnected,
     runOn: options.runOn,
+    modelInstanceId: thread?.modelSelection.instanceId,
     // A repository chosen or typed in the inputs keeps them open, its GitHub step with it.
     onRepositoryInput: () => setEditing(true),
   });
@@ -297,19 +298,19 @@ function StartTaskDialog({
   const { canStart, filled, validation, worker, starting } = plan;
   const goalReason =
     validation.goal === "required"
-      ? gt("Enter a goal.")
+      ? gt`Enter a goal.`
       : validation.goal === "invalid"
-        ? gt("Enter a goal that does not begin with a dash or contain a NUL character.")
+        ? gt`Enter a goal that does not begin with a dash or contain a NUL character.`
         : null;
   const checkReason =
     validation.check === "required" && !cloud.enabled
-      ? gt("Enter a check command.")
+      ? gt`Enter a check command.`
       : validation.check === "invalid"
-        ? gt("Enter a check command that does not begin with a dash or contain a NUL character.")
+        ? gt`Enter a check command that does not begin with a dash or contain a NUL character.`
         : null;
   const budgetReason =
     validation.budget === "invalid"
-      ? gt("Enter a positive budget such as 30m, $2, or 30m,$2.")
+      ? gt`Enter a positive budget such as 30m, $2, or 30m,$2.`
       : validation.budget === "no-prices"
         ? plan.noPricesReason
         : null;
@@ -317,16 +318,13 @@ function StartTaskDialog({
   const budgetHint =
     budgetReason ??
     (plan.dollarBudgets === false
-      ? gt("No dollar limit: LibraOS Engine on this machine has no model prices.")
+      ? gt`No dollar limit: LibraOS Engine on this machine has no model prices.`
       : null);
   const acceptReason =
     validation.accept === "invalid"
-      ? gt(
-          "Use at most {limit} acceptance criteria, one per line, with no leading dashes or NUL characters.",
-          { limit: TASK_ACCEPT_LIMIT },
-        )
+      ? gt`Use at most ${{ limit: TASK_ACCEPT_LIMIT }} acceptance criteria, one per line, with no leading dashes or NUL characters.`
       : null;
-  const issueReason = validation.issue ? gt("Use the format OWNER/REPO#123.") : null;
+  const issueReason = validation.issue ? gt`Use the format OWNER/REPO#123.` : null;
   const keysMissing = cloud.enabled && cloud.modelAccess !== "libraos" && cloud.input === null;
   const showInputs =
     editing ||
@@ -390,13 +388,20 @@ function StartTaskDialog({
       setDraftError(
         showFailure(
           squashAtomCommandFailure(result),
-          gt("Could not ask the session’s agent for a draft."),
+          gt`Could not ask the session’s agent for a draft.`,
         ),
       );
     }
   }
 
   function settle(outcome: TaskStartOutcome) {
+    setProviderRefusal(
+      outcome.kind === "offered"
+        ? (outcome.task.providerRefusal ?? null)
+        : outcome.kind === "failed"
+          ? providerRefusalOf(outcome.error)
+          : null,
+    );
     switch (outcome.kind) {
       case "refused":
         setStartError(outcome.reason);
@@ -418,7 +423,7 @@ function StartTaskDialog({
         setStartError(
           outcome.replaceSubmission !== null
             ? replaceQuestion(gt)
-            : showFailure(outcome.error, gt("LibraOS Engine could not start the task.")),
+            : showFailure(outcome.error, gt`LibraOS Engine could not start the task.`),
         );
         return;
       case "offered":
@@ -430,14 +435,14 @@ function StartTaskDialog({
         if (outcome.task.cloudGitHubRefusal !== undefined) {
           githubRefusal.report(outcome.task.cloudGitHubRefusal, true);
         } else {
-          setStartError(outcome.task.note ?? gt("LibraOS Engine did not dispatch the task."));
+          setStartError(outcome.task.note ?? gt`LibraOS Engine did not dispatch the task.`);
         }
         return;
       case "started":
         useRightPanelStore.getState().open(rightPanelHostRef(threadRef), "background-tasks");
         toastManager.add({
           type: "success",
-          title: gt("Started task {taskId}.", { taskId: outcome.task.id }),
+          title: gt`Started task ${{ taskId: outcome.task.id }}.`,
           ...startedPlacement(outcome.task, resolve),
         });
         onClose();
@@ -483,7 +488,7 @@ function StartTaskDialog({
       setUntrusted({ folder: failure.untrustedFolder, route: {} });
       return;
     }
-    setStartError(showFailure(failure, gt("LibraOS Engine could not start the task.")));
+    setStartError(showFailure(failure, gt`LibraOS Engine could not start the task.`));
   }
 
   function fieldProps(field: keyof TaskFields, reason: string | null) {
@@ -542,9 +547,7 @@ function StartTaskDialog({
           {draftError !== null || reply?.kind === "failed" ? (
             <p role="status" className="text-muted-foreground text-sm">
               {draftError ??
-                gt(
-                  "The session’s agent did not return a usable draft. You can still fill in the form.",
-                )}
+                gt`The session’s agent did not return a usable draft. You can still fill in the form.`}
             </p>
           ) : null}
           {filled.goal.trim() !== "" ? (
@@ -563,10 +566,7 @@ function StartTaskDialog({
           />
           {trimmed !== null && trimmed.accept === filled.accept ? (
             <p role="status" className="text-muted-foreground text-xs">
-              {gt(
-                "{count, plural, =1 {One acceptance criterion was cut short to fit, ending in …, and its cut text is dropped.} other {{count} acceptance criteria were cut short to fit, each ending in …, and their cut text is dropped.}} Review them before Start.",
-                { count: trimmed.count },
-              )}
+              {gt`${plural({ count: trimmed.count }, { "=1": "One acceptance criterion was cut short to fit, ending in …, and its cut text is dropped.", other: part`${{ count: trimmed.count }} acceptance criteria were cut short to fit, each ending in …, and their cut text is dropped.` })} Review them before Start.`}
             </p>
           ) : null}
           {/* With the inputs open, the cloud section beside them has the install button. */}
@@ -585,7 +585,10 @@ function StartTaskDialog({
               onSaved={plan.gitIdentity.refresh}
             />
           ) : null}
-          {plan.maxWorkers !== null && !cloud.enabled && !cloud.waiting ? (
+          {plan.maxWorkers !== null &&
+          !cloud.enabled &&
+          !cloud.waiting &&
+          cloud.workspace === null ? (
             <LocalWorkerUsage environmentId={environmentId} max={plan.maxWorkers} />
           ) : null}
           {showInputs && !editing ? null : (
@@ -601,7 +604,7 @@ function StartTaskDialog({
           )}
           {showInputs ? (
             <>
-              <TaskField label={gt("Goal")} id={goalProps.id} reason={goalReason}>
+              <TaskField label={gt`Goal`} id={goalProps.id} reason={goalReason}>
                 <Textarea
                   {...goalProps}
                   rows={2}
@@ -611,7 +614,7 @@ function StartTaskDialog({
                 />
               </TaskField>
               <TaskField
-                label={gt("Acceptance criteria (one per line)")}
+                label={gt`Acceptance criteria (one per line)`}
                 id={acceptProps.id}
                 reason={acceptReason}
               >
@@ -624,12 +627,12 @@ function StartTaskDialog({
                 />
               </TaskField>
               <TaskField
-                label={cloud.enabled ? gt("Check command (optional)") : gt("Check command")}
+                label={cloud.enabled ? gt`Check command (optional)` : gt`Check command`}
                 id={checkProps.id}
                 reason={
                   checkReason ??
                   (cloud.enabled && !validation.input.check
-                    ? gt("Without a check command, you’ll need to accept the result yourself.")
+                    ? gt`Without a check command, you’ll need to accept the result yourself.`
                     : null)
                 }
               >
@@ -649,7 +652,15 @@ function StartTaskDialog({
               />
               {!cloud.enabled && !cloud.waiting ? (
                 <div className="grid gap-4 sm:grid-cols-2">
-                  <TaskField label={gt("Worker")} id={workerProps.id}>
+                  <TaskField
+                    label={gt`Worker`}
+                    id={workerProps.id}
+                    reason={
+                      plan.workerFromSettings
+                        ? gt`From your settings. You can pick another for this task.`
+                        : null
+                    }
+                  >
                     <Select
                       value={worker}
                       items={TASK_WORKERS}
@@ -657,7 +668,7 @@ function StartTaskDialog({
                       onValueChange={(value) => updateField("worker", value)}
                     >
                       <SelectTrigger id={workerProps.id}>
-                        <SelectValue placeholder={gt("Choose a worker")} />
+                        <SelectValue placeholder={gt`Choose a worker`} />
                       </SelectTrigger>
                       <SelectPopup>
                         {Object.entries(TASK_WORKERS).map(([value, label]) => (
@@ -669,14 +680,12 @@ function StartTaskDialog({
                     </Select>
                   </TaskField>
                   <TaskField
-                    label={cloud.auto ? gt("Budget (optional)") : gt("Budget")}
+                    label={cloud.auto ? gt`Budget (optional)` : gt`Budget`}
                     id={budgetProps.id}
                     reason={
                       budgetHint ??
                       (cloud.auto
-                        ? gt(
-                            "A task in the cloud needs no budget: your plan sets its limit. The minutes still apply on this machine.",
-                          )
+                        ? gt`A task in the cloud needs no budget: your plan sets its limit. The minutes still apply on this machine.`
                         : null)
                     }
                   >
@@ -690,11 +699,11 @@ function StartTaskDialog({
                   </TaskField>
                 </div>
               ) : null}
-              <TaskField label={gt("Working directory")} id={`${id}-cwd`}>
+              <TaskField label={gt`Working directory`} id={`${id}-cwd`}>
                 <Input id={`${id}-cwd`} readOnly value={cwd ?? ""} />
               </TaskField>
               {!cloud.enabled ? (
-                <TaskField label={gt("Issue (optional)")} id={issueProps.id} reason={issueReason}>
+                <TaskField label={gt`Issue (optional)`} id={issueProps.id} reason={issueReason}>
                   <Input
                     {...issueProps}
                     maxLength={TASK_ISSUE_LIMIT}
@@ -724,11 +733,8 @@ function StartTaskDialog({
                 {offeredId !== null && !(cloud.enabled && offeredEarlier) && (
                   <p>
                     {cloud.enabled
-                      ? gt(
-                          "LibraOS Engine saved task {taskId}, but it didn’t start in Cloud Workers. Check Background tasks for updates before trying again.",
-                          { taskId: offeredId },
-                        )
-                      : gt("Task {taskId} was offered but did not start.", { taskId: offeredId })}
+                      ? gt`LibraOS Engine saved task ${{ taskId: offeredId }}, but it didn’t start in Cloud Workers. Check Background tasks for updates before trying again.`
+                      : gt`Task ${{ taskId: offeredId }} was offered but did not start.`}
                   </p>
                 )}
                 {githubRefusal.reason !== null ? (
@@ -738,6 +744,17 @@ function StartTaskDialog({
                     reason={githubRefusal.reason}
                     repository={githubRefusal.repository}
                     onConnected={cloud.refreshGitHub}
+                  />
+                ) : providerRefusal !== null && worker !== null ? (
+                  <ProviderRefusedStart
+                    environmentId={environmentId}
+                    taskId={offeredId}
+                    worker={worker}
+                    refusal={providerRefusal}
+                    onResult={(task) =>
+                      settle({ kind: task.started ? "started" : "offered", task })
+                    }
+                    onRetry={() => submit()}
                   />
                 ) : offeredId !== null && blocking !== null && worker !== null ? (
                   <BlockedTaskStart
@@ -807,7 +824,7 @@ function StartTaskDialog({
                         setStartError(
                           showFailure(
                             squashAtomCommandFailure(result),
-                            gt("Couldn’t change the file’s permissions."),
+                            gt`Couldn’t change the file’s permissions.`,
                           ),
                         );
                         return;

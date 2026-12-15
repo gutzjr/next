@@ -3,8 +3,8 @@
 LibraOS Next shows a Welcome page, **Welcome to LibraOS Next**, when you open a
 new installation. Existing workspaces skip it. You can check your agents, sign in
 to LibraOS, connect a key or gateway, and import projects you have used before.
-You do not need an account to open the page. To join a team, use **Join a team**
-in Settings.
+You do not need an account to open the page. Invited to a LibraOS team? Accept
+the email invite in your browser, then sign in to LibraOS with that email.
 
 To see the page again, go to **Settings → About → Welcome page** and select
 **Open**. Direct links, such as Settings, open normally before setup is done.
@@ -18,13 +18,18 @@ unreadable settings with defaults.
 
 ## Agents
 
-The first row is **LibraOS**: models through LibraOS Gateway, paid as you go,
-with no agent to install. **Sign in** opens LibraOS in your browser; sign in or
+The first row is **LibraOS**: one account for cloud workers that keep going
+while this computer is off, all your computers and your phone, and models with
+no agent to install. You do not need it for your own agents, which keep their
+own sign-in and billing. **Sign in** opens LibraOS in your browser; sign in or
 create an account there and click **Approve**. Until you do, the page shows only
 the code to check, **Open LibraOS again** and **Cancel**; a code that expired
 offers **Get a new code**. Once you are connected, the row names the Gateway's
 agents that are ready and your balance, and **Manage** opens the LibraOS Gateway
 screen. When the credits are used up, the row says so and offers **Buy credits**.
+If the Gateway rejects this computer's key, only the Gateway's models are
+unavailable: the row says so and offers **Reconnect**, and the rest of the
+account still works.
 
 Below it, the Welcome page checks Claude Code, Codex, and opencode on the selected
 computer. Open **More agents** to see other agents or browse the ACP Registry. You
@@ -59,7 +64,7 @@ environment. **Use an API key instead** takes a **LibraOS API key** you paste.
 The key stays on that environment; **Disconnect** removes it. Codex on the Gateway lists every
 model the key allows, and Claude Code all but a few named below, other families
 too. In the model picker each other family is a closed section under the agent
-(`openai`, `gemini`), and so are the agent's own models by full id; click one to open it. An agent's own models show twice,
+(**OpenAI · LibraOS Gateway**, **Google · LibraOS Gateway**), and so are the agent's own models by full id; click one to open it. An agent's own models show twice,
 by catalog name and by full Gateway id (`openai/gpt-5.5`), with the same options,
 except that a full Claude id has no 1M context choice; both run that model,
 unless the key also lists the bare id (`gpt-5.5`) as a route of its own: the
@@ -67,12 +72,44 @@ catalog-named row then runs that route. Claude Code leaves out the few ids
 it would run as another model, such as `best`, `default` or a name ending in
 `[1m]`; Codex still lists them.
 
+The **LibraOS** card at the top of **Settings → Providers** shows which account
+is signed in, or that a pasted API key is connected.
+
 Connecting adds agents named **Claude Code · LibraOS**, **Codex · LibraOS**,
 **opencode · LibraOS** and **Pi · LibraOS**. Pi needs nothing else installed:
 LibraOS Next ships Pi and uses it when no `pi` is on your `PATH` (your own
 install wins). This Pi keeps its own settings, so your `~/.pi` stays as it is.
 If no default model is chosen yet and neither Claude Code, Codex nor opencode
 is installed, it becomes the default.
+
+Your own Claude Code stays apart from **Claude Code · LibraOS**, and the model
+picker names what it signs in with, such as **Claude Code · Claude Pro**. A
+LibraOS Gateway address and key in the environment AgentD Next starts from are
+left out, so your Claude login is used. If it reads **Claude Code · Claude API
+Key**, a key of your own (`ANTHROPIC_API_KEY`) wins over your Claude login:
+remove it from your shell profile to use your subscription. **Claude Code ·
+LibraOS Gateway** means Claude Code's own settings or the agent's variables
+send it to the Gateway.
+
+Each model row also says who pays for a turn:
+
+- **Included**: your own plan's quota (a Claude or ChatGPT subscription).
+- **Plan**: the LibraOS Gateway while your account has a LibraOS plan.
+  Turns use the plan's allowance first, then your credits if **Use credits
+  after the plan limit** is on.
+- **Metered**: charged per token, from your LibraOS credits on the Gateway
+  without a plan, or to an API key.
+- **Gateway**: the Gateway with a key that was not made by signing in
+  here: a key you pasted, or one an agent or a gateway you added sends. The
+  LibraOS account that owns the key pays, by its plan or its credits, and it
+  may not be the account you are signed in to.
+
+Point at a badge to see which account it bills; the picker's footer names it
+for the model you picked. Point at **Standard**, **Fast** or **Ultracode** there
+to see what each costs: Fast is the same model with faster output, so it uses
+your quota or plan allowance faster, or costs more per token. Ultracode lets the
+agent split the task across parallel subagents, which uses many times the
+tokens.
 
 ### LibraOS credits
 
@@ -90,9 +127,29 @@ the app cannot start a checkout.
 
 When the credits run out, a Gateway agent's turn stops with **Your LibraOS
 credits have run out.** Buy credits, then press **Retry** to continue where the
-agent stopped. Pi cannot resume a turn, so with Pi send a message instead. A
-used-up Token Plan shows the same card with **Buy credits**. Starting a cloud
-worker without enough credit offers **Buy credits** too.
+agent stopped. Pi cannot resume a turn, so with Pi send a message instead.
+Starting a cloud worker without enough credit offers **Buy credits** too.
+
+A Claude turn that stops for billing says which account ran out. Only **Your
+LibraOS credits have run out** is your LibraOS balance. If it says the LibraOS
+Gateway's model provider refused the request, your balance and your Claude plan
+are fine and signing in again will not help: try again later, or pick
+**Claude Code** to use your own Claude login. A refusal from your own Claude
+plan or Anthropic API key names that account instead.
+
+When your plan's limit is reached, the card says until when. Buying more
+credits does not help while **Use credits after the plan limit** is off: press
+**Use credits to keep going**, confirm, and the agent continues on your credits
+(or send a message, for an agent that cannot resume). With no credits left, buy
+some as well. Turn the setting off or on again on the LibraOS card in
+**Settings → Providers**. On a team, only the owner can change it.
+
+LibraOS sometimes gives a plan **usage limit resets**. They show on the LibraOS
+card under **Usage limit resets**, each with its expiry date. **Use reset**
+restores the plan's 5-hour limit, its weekly limit, or both, at once; the
+monthly allowance stays as it is, so a reset cannot help once the month is used
+up. Each reset works once, and **History** lists the ones used or expired. On a
+team, only the owner can use one; members see how many the team has.
 
 ### LibraOS plans
 
@@ -148,9 +205,11 @@ installed on that computer. Until it is, the model picker shows that source as
 needing Claude Code, and **Install** opens the step that installs it. The same
 holds for Codex and opencode.
 
-**Join a team**, in the Settings sidebar, takes a **Team invitation link** from
-your team and enrolls this device with its LibraOS Engine server. Joining needs
-maintenance access to the environment.
+**Engine team server**, in the Settings sidebar, takes an **Engine invitation link**
+from a self-hosted LibraOS Engine team server and enrolls this device with it.
+Connecting needs maintenance access to the environment. It is not how you join a
+LibraOS team: if you paste a LibraOS team invite there, the page tells you to open
+it in your browser and offers to sign in to LibraOS.
 
 ### Hosted knowledge base
 
@@ -168,11 +227,11 @@ key it already holds for Cloud Workers; LibraOS Next never reads that key.
 
 While it is on, the row shows how many documents your workspace holds and their size. **Turn off**
 stops the uploads. The copy already uploaded stays in your workspace unless you also choose to
-delete it; to delete it later, run `libraos-core cloud disconnect --delete` in a terminal.
+delete it; to delete it later, run `libraos-engine cloud disconnect --delete` in a terminal.
 
 When it cannot be turned on, the row says why: LibraOS Engine is not set up, its End User
-Agreement is not accepted yet (run `libraos-core init` in a terminal), LibraOS Engine is too old
-(`libraos-core upgrade`), your key lacks the knowledge scope (change the key on Console's API keys
+Agreement is not accepted yet (run `libraos-engine init` in a terminal), LibraOS Engine is too old
+(`libraos-engine upgrade`), your key lacks the knowledge scope (change the key on Console's API keys
 page), or a local Runtime is configured, which LibraOS Engine searches instead. Turning it on or off
 needs maintain access to the environment. On a phone, the LibraOS Engine screen shows the same
 state, or why it is unavailable; turn it on or off on your computer, where the upload is previewed.

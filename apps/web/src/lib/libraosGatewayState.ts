@@ -14,6 +14,7 @@ import {
   type LibraosGatewayCheckout,
   type LibraosCloudRouteSetting,
   type LibraosGatewaySignIn,
+  type LibraosPlanResetRefusal,
 } from "@t3tools/contracts";
 import * as Effect from "effect/Effect";
 import * as Atom from "effect/reactivity/Atom";
@@ -27,6 +28,7 @@ import { useEnvironmentQuery } from "../state/query";
 import { useEnvironmentScope } from "../state/session";
 import { serverEnvironment } from "../state/server";
 import { useAtomCommand } from "../state/use-atom-command";
+import { agentdEnvironment } from "./agentdState";
 import {
   isLibraosGatewayUsable,
   libraosGatewayAgentsChecked,
@@ -76,6 +78,20 @@ const plans = createEnvironmentRpcQueryAtomFamily(connectionAtomRuntime, {
   staleTimeMs: 60_000,
 });
 
+// The account's usage limit resets; only the LibraOS card reads them, and a use reads them again.
+const planResets = createEnvironmentRpcQueryAtomFamily(connectionAtomRuntime, {
+  label: "environment-data:libraos-gateway:plan-resets",
+  tag: WS_METHODS.libraosGatewayPlanResets,
+  staleTimeMs: 60_000,
+});
+
+// Each person's use of the Team plan; only Settings → Team reads it, for the team's owner.
+const teamUsage = createEnvironmentRpcQueryAtomFamily(connectionAtomRuntime, {
+  label: "environment-data:libraos-gateway:team-usage",
+  tag: WS_METHODS.libraosGatewayTeamUsage,
+  staleTimeMs: 60_000,
+});
+
 // One listener per read and environment however many views show it, and one read per few seconds
 // at most: moving between windows fires focus often.
 const FOCUS_REFRESH_FLOOR_MS = 5_000;
@@ -113,6 +129,24 @@ const refreshStatus = (
     registry.refresh(status({ environmentId: target.environmentId, input: {} }));
     registry.refresh(credits({ environmentId: target.environmentId, input: {} }));
     registry.refresh(plans({ environmentId: target.environmentId, input: {} }));
+    registry.refresh(planResets({ environmentId: target.environmentId, input: {} }));
+  });
+
+// A reset moves the plan's windows, which the balance carries, and the grant into History.
+const refreshAfterReset = (
+  target: { readonly environmentId: EnvironmentId },
+  registry: { readonly refresh: <A>(atom: Atom.Atom<A>) => void },
+) =>
+  Effect.sync(() => {
+    registry.refresh(credits({ environmentId: target.environmentId, input: {} }));
+    registry.refresh(planResets({ environmentId: target.environmentId, input: {} }));
+    // The Usage page's windows are LibraOS Engine's reading of the account, kept for a minute.
+    registry.refresh(
+      agentdEnvironment.cloudBalance({
+        environmentId: target.environmentId,
+        input: { cwd: null, includeBalance: true },
+      }),
+    );
   });
 
 const libraosGatewayEnvironment = {
@@ -161,6 +195,20 @@ const libraosGatewayEnvironment = {
     scheduler,
     onSettled: refreshStatus,
   }),
+  // The balance carries the setting as `plan.overage`: it is read again after.
+  setPlanOverage: createEnvironmentRpcCommand(connectionAtomRuntime, {
+    label: "environment-data:libraos-gateway:set-plan-overage",
+    tag: WS_METHODS.libraosGatewaySetPlanOverage,
+    scheduler,
+    onSettled: refreshStatus,
+  }),
+  // Read again after a refusal too: a grant used or expired meanwhile moves into History.
+  applyPlanReset: createEnvironmentRpcCommand(connectionAtomRuntime, {
+    label: "environment-data:libraos-gateway:use-plan-reset",
+    tag: WS_METHODS.libraosGatewayUsePlanReset,
+    scheduler,
+    onSettled: refreshAfterReset,
+  }),
 };
 
 /** The environment gateways are set up on: `target`, else the primary one; null if unreadable. */
@@ -173,11 +221,14 @@ export function useGatewayEnvironment(
   return canRead ? environmentId : null;
 }
 
-/** The environment the Gateway is set up on (the primary one unless named) and its status. */
-export function useLibraosGateway(target?: EnvironmentId | null) {
+/**
+ * The environment the Gateway is set up on (the primary one unless named) and its status, read
+ * only while `enabled`.
+ */
+export function useLibraosGateway(target?: EnvironmentId | null, enabled = true) {
   const environmentId = useGatewayEnvironment(target);
   const query = useEnvironmentQuery(
-    environmentId === null ? null : liveStatus(environmentId),
+    environmentId === null || !enabled ? null : liveStatus(environmentId),
     useMessages(),
   );
   return { environmentId, ...query };
@@ -254,6 +305,80 @@ export function useLibraosPlans(target?: EnvironmentId | null) {
   return { environmentId, connected, ...query };
 }
 
+/**
+ * The connected key's account's usage limit resets: null data while none is connected, or from a
+ * Console without resets (404), which shows nothing.
+ */
+export function useLibraosPlanResets(target?: EnvironmentId | null) {
+  const gateway = useLibraosGateway(target);
+  const environmentId = gateway.environmentId;
+  const connected = gateway.data?.connected === true;
+  const query = useEnvironmentQuery(
+    connected && environmentId !== null ? planResets({ environmentId, input: {} }) : null,
+    useMessages(),
+  );
+  return { environmentId, connected, ...query };
+}
+
+/**
+ * Each person's use of the connected account's Team plan: null data while none is connected, for
+ * a team member's key, or from a Console without it. Read again when the window regains focus.
+ */
+export function useLibraosTeamUsage(target?: EnvironmentId | null) {
+  const gateway = useLibraosGateway(target);
+  const environmentId = gateway.environmentId;
+  const connected = gateway.data?.connected === true;
+  const registry = useContext(RegistryContext);
+  const query = useEnvironmentQuery(
+    connected && environmentId !== null ? teamUsage({ environmentId, input: {} }) : null,
+    useMessages(),
+  );
+  // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- reads each person's use again when the window regains focus, as when the owner comes back from changing limits in Console
+  useEffect(() => {
+    if (!connected || environmentId === null) return;
+    return watchFocus(`team-usage:${environmentId}`, () =>
+      registry.refresh(teamUsage({ environmentId, input: {} })),
+    );
+  }, [connected, environmentId, registry]);
+  return { environmentId, connected, ...query };
+}
+
+/**
+ * Uses one of the account's resets. `apply` resolves to `used`, Console's refusal code, `failed`
+ * with `error` holding what went wrong, or null while a use is under way.
+ */
+export function useApplyLibraosPlanReset(environmentId: EnvironmentId | null) {
+  const gt = useGT();
+  const m = useMessages();
+  const canApply = useAtomValue(
+    libraosGatewayEnvironment.applyPlanReset.permissionAtom(environmentId ?? null),
+  );
+  const applyPlanReset = useAtomCommand(libraosGatewayEnvironment.applyPlanReset, {
+    reportFailure: false,
+  });
+  const [state, setState] = useState<{
+    readonly applying: string | null;
+    readonly error: string | null;
+  }>({ applying: null, error: null });
+  const apply = async (id: string): Promise<"used" | LibraosPlanResetRefusal | "failed" | null> => {
+    if (environmentId === null || state.applying !== null) return null;
+    setState({ applying: id, error: null });
+    const result = await applyPlanReset({ environmentId, input: { id } });
+    if (result._tag === "Failure") {
+      setState({
+        applying: null,
+        error:
+          thrownErrorMessage(squashAtomCommandFailure(result), m) ||
+          gt`Could not reach this environment.`,
+      });
+      return "failed";
+    }
+    setState({ applying: null, error: null });
+    return "used" in result.value ? "used" : result.value.refused;
+  };
+  return { canApply, apply, ...state };
+}
+
 // The sign-in a click started outlives the row or card that started it: the page shows the waiting
 // view in their place.
 const signInAttempt = Atom.family((environmentId: EnvironmentId) =>
@@ -302,7 +427,7 @@ export function useLibraosSignIn(target?: EnvironmentId | null) {
   const view = libraosSignInView(attempt, pending);
   const failure = (result: Parameters<typeof squashAtomCommandFailure>[0]) =>
     thrownErrorMessage(squashAtomCommandFailure(result), m) ||
-    gt("Could not reach this environment.");
+    gt`Could not reach this environment.`;
 
   const set = (target: EnvironmentId, next: LibraosSignInAttempt, onlyId?: number) => {
     const atom = signInAttempt(target);
@@ -431,7 +556,7 @@ export function useBuyLibraosCredits(environmentId: EnvironmentId | null) {
     readonly opened: string | null;
   }>({ buying: null, error: null, opened: null });
   const failed = (cause: unknown) =>
-    thrownErrorMessage(cause, m) || gt("Could not reach this environment.");
+    thrownErrorMessage(cause, m) || gt`Could not reach this environment.`;
 
   const buy = async (usd: number) => {
     if (environmentId === null || state.buying !== null) return;
@@ -471,9 +596,46 @@ export function useSetLibraosCloudRoute(environmentId: EnvironmentId | null) {
       error:
         result._tag === "Failure"
           ? thrownErrorMessage(squashAtomCommandFailure(result), m) ||
-            gt("Could not reach this environment.")
+            gt`Could not reach this environment.`
           : null,
     });
+  };
+  return { canChange, set, ...state };
+}
+
+/**
+ * Turns the account's "Use credits after the plan limit" on or off in Console. `set` resolves to
+ * `unsupported` from a Console that cannot change it from the app (the owner then changes it in
+ * Console), `failed` with `error` holding Console's refusal, or null when a change is under way.
+ */
+export function useSetLibraosPlanOverage(environmentId: EnvironmentId | null) {
+  const gt = useGT();
+  const m = useMessages();
+  const canChange = useAtomValue(
+    libraosGatewayEnvironment.setPlanOverage.permissionAtom(environmentId ?? null),
+  );
+  const setPlanOverage = useAtomCommand(libraosGatewayEnvironment.setPlanOverage, {
+    reportFailure: false,
+  });
+  const [state, setState] = useState<{
+    readonly saving: boolean;
+    readonly error: string | null;
+  }>({ saving: false, error: null });
+  const set = async (on: boolean): Promise<"saved" | "unsupported" | "failed" | null> => {
+    if (environmentId === null || state.saving) return null;
+    setState({ saving: true, error: null });
+    const result = await setPlanOverage({ environmentId, input: { on } });
+    if (result._tag === "Failure") {
+      setState({
+        saving: false,
+        error:
+          thrownErrorMessage(squashAtomCommandFailure(result), m) ||
+          gt`Could not reach this environment.`,
+      });
+      return "failed";
+    }
+    setState({ saving: false, error: null });
+    return "unsupported" in result.value ? "unsupported" : "saved";
   };
   return { canChange, set, ...state };
 }
@@ -497,7 +659,7 @@ export function useSubscribeLibraosPlan(environmentId: EnvironmentId | null) {
     readonly opened: string | null;
   }>({ subscribing: null, error: null, opened: null });
   const failed = (cause: unknown) =>
-    thrownErrorMessage(cause, m) || gt("Could not reach this environment.");
+    thrownErrorMessage(cause, m) || gt`Could not reach this environment.`;
 
   const subscribe = async (plan: string) => {
     if (environmentId === null || state.subscribing !== null) return;

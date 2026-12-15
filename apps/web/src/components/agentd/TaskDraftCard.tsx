@@ -1,5 +1,9 @@
-import type { AgentdBlockingTask, ScopedThreadRef } from "@t3tools/contracts";
-import { T, useGT, useMessages } from "gt-react";
+import type {
+  AgentdBlockingTask,
+  AgentdProviderRefusal,
+  ScopedThreadRef,
+} from "@t3tools/contracts";
+import { T, useGT, useMessages, plural, part } from "gt-react";
 import { useState } from "react";
 
 import { useLibraosGatewayConnected } from "~/lib/libraosGatewayState";
@@ -8,6 +12,7 @@ import { Button } from "../ui/button";
 import { toastManager } from "../ui/toast";
 import { ClaudeTrustDialog } from "./ClaudeTrustDialog";
 import { BlockedTaskStart } from "./BlockedTaskStart";
+import { ProviderRefusedStart, providerRefusalOf } from "./ProviderRefusedStart";
 import { CloudGitHubRefusal } from "./CloudGitHubAccess";
 import {
   StartTaskGitHubAccess,
@@ -37,12 +42,13 @@ export function TaskDraftCard({
 }) {
   const gt = useGT();
   const resolve = useMessages();
-  const { cwd } = useTaskDirectory(threadRef);
+  const { cwd, thread } = useTaskDirectory(threadRef);
   const defaults = useTaskDefaults(cwd, threadRef.environmentId, fields.size);
   const gatewayConnected = useLibraosGatewayConnected(threadRef.environmentId);
   const cloud = useStartTaskCloud(cwd, threadRef.environmentId, {
     estimate: defaults?.estimate ?? null,
     gatewayConnected,
+    modelInstanceId: thread?.modelSelection.instanceId,
     // The card runs on the checkout's origin; Edit opens the dialog with the repository list.
     listRepositories: false,
   });
@@ -71,9 +77,17 @@ export function TaskDraftCard({
     readonly route: TaskStartRoute;
   } | null>(null);
   const [blocking, setBlocking] = useState<AgentdBlockingTask | null>(null);
+  const [providerRefusal, setProviderRefusal] = useState<AgentdProviderRefusal | null>(null);
 
   function settle(outcome: TaskStartOutcome) {
     setBlocking(outcome.kind === "offered" ? (outcome.task.blocking ?? null) : null);
+    setProviderRefusal(
+      outcome.kind === "offered"
+        ? (outcome.task.providerRefusal ?? null)
+        : outcome.kind === "failed"
+          ? providerRefusalOf(outcome.error)
+          : null,
+    );
     switch (outcome.kind) {
       case "started":
         setResult(null);
@@ -81,7 +95,7 @@ export function TaskDraftCard({
         useRightPanelStore.getState().open(rightPanelHostRef(threadRef), "background-tasks");
         toastManager.add({
           type: "success",
-          title: gt("Started task {taskId}.", { taskId: outcome.task.id }),
+          title: gt`Started task ${{ taskId: outcome.task.id }}.`,
           ...startedPlacement(outcome.task, resolve),
         });
         return;
@@ -94,7 +108,7 @@ export function TaskDraftCard({
         } else {
           setResult(
             outcome.task.note ??
-              gt("Task {taskId} was offered but did not start.", { taskId: outcome.task.id }),
+              gt`Task ${{ taskId: outcome.task.id }} was offered but did not start.`,
           );
         }
         return;
@@ -114,7 +128,7 @@ export function TaskDraftCard({
             ? replaceQuestion(gt)
             : outcome.error instanceof Error
               ? outcome.error.message
-              : gt("LibraOS Engine could not start the task."),
+              : gt`LibraOS Engine could not start the task.`,
         );
     }
   }
@@ -134,7 +148,7 @@ export function TaskDraftCard({
 
   return (
     <section
-      aria-label={gt("Drafted task")}
+      aria-label={gt`Drafted task`}
       className="my-1 min-w-0 space-y-2 rounded-lg border border-border p-3"
     >
       <p className="wrap-anywhere whitespace-pre-wrap text-sm font-medium">{plan.filled.goal}</p>
@@ -153,13 +167,8 @@ export function TaskDraftCard({
       {repaired !== null && startedId === null ? (
         <p role="status" className="text-muted-foreground text-xs">
           {repaired.trimmed === null
-            ? gt(
-                "The acceptance criteria were shortened to fit, each with its full text in the goal. Review them with Edit, or Start.",
-              )
-            : gt(
-                "{count, plural, =1 {One acceptance criterion was cut short to fit, ending in …, and its cut text is dropped.} other {{count} acceptance criteria were cut short to fit, each ending in …, and their cut text is dropped.}} Review them with Edit, or Start.",
-                { count: repaired.trimmed },
-              )}
+            ? gt`The acceptance criteria were shortened to fit, each with its full text in the goal. Review them with Edit, or Start.`
+            : gt`${plural({ count: repaired.trimmed }, { "=1": "One acceptance criterion was cut short to fit, ending in …, and its cut text is dropped.", other: part`${{ count: repaired.trimmed }} acceptance criteria were cut short to fit, each ending in …, and their cut text is dropped.` })} Review them with Edit, or Start.`}
         </p>
       ) : null}
       {githubRefusal.reason === null && startedId === null ? (
@@ -170,7 +179,18 @@ export function TaskDraftCard({
         onTrust={() => void start(null, true, untrusted?.route)}
         onCancel={() => setUntrusted(null)}
       />
-      {startedId !== null && blocking !== null && plan.worker !== null ? (
+      {providerRefusal !== null && plan.worker !== null ? (
+        <div role="status" className="text-xs">
+          <ProviderRefusedStart
+            environmentId={threadRef.environmentId}
+            taskId={startedId}
+            worker={plan.worker}
+            refusal={providerRefusal}
+            onResult={(task) => settle({ kind: task.started ? "started" : "offered", task })}
+            onRetry={() => void start()}
+          />
+        </div>
+      ) : startedId !== null && blocking !== null && plan.worker !== null ? (
         <div role="status" className="text-xs">
           <BlockedTaskStart
             key={blocking.id}
@@ -253,7 +273,7 @@ export function TaskDraftCard({
         </div>
       ) : (
         <p className="text-muted-foreground text-xs">
-          {gt("Task {taskId} is in Background tasks.", { taskId: startedId })}
+          {gt`Task ${{ taskId: startedId }} is in Background tasks.`}
         </p>
       )}
     </section>

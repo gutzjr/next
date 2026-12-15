@@ -1,8 +1,10 @@
+import * as NodeCrypto from "@effect/platform-node/NodeCrypto";
 import * as NodeServices from "@effect/platform-node/NodeServices";
 import { assert, it } from "@effect/vitest";
 import {
   AgentdCommandError,
   type AgentdCloudSetup,
+  EnvironmentId,
   libraosOwnerCredits,
   type ManagedPolicyDocument,
 } from "@t3tools/contracts";
@@ -23,6 +25,7 @@ import { HttpClient, HttpClientResponse } from "effect/http";
 import { AgentdBridge } from "../agentd/AgentdBridge.ts";
 import * as ServerSecretStore from "../auth/ServerSecretStore.ts";
 import * as ServerConfig from "../config.ts";
+import * as ServerEnvironment from "../environment/ServerEnvironment.ts";
 import * as ManagedPolicy from "../policy/ManagedPolicy.ts";
 import { relayEndpoint } from "../agentd/relay/relayApi.ts";
 import * as ProcessRunner from "../processRunner.ts";
@@ -100,6 +103,11 @@ function setup(
     /** What Console answers GET /v1/plans and POST /v1/plans/checkout; 404 when absent. */
     readonly plans?: { readonly status: number; readonly body: unknown };
     readonly planCheckout?: { readonly status: number; readonly body: unknown };
+    /** What Console answers PATCH /v1/account/settings; 404 when absent. */
+    readonly accountSettings?: { readonly status: number; readonly body: unknown };
+    /** What Console answers GET /v1/plan/resets and POST /v1/plan/resets/{id}/use; 404 when absent. */
+    readonly planResets?: { readonly status: number; readonly body: unknown };
+    readonly planResetUse?: { readonly status: number; readonly body: unknown };
     /** What Console answers POST /v1/cloud-keys; 404, as a Console without the endpoint, when absent. */
     readonly cloudKey?: { readonly status: number; readonly body: unknown };
     /** What Console answers POST /v1/relay/hosts; 404 when absent. */
@@ -139,7 +147,7 @@ function setup(
     get: (name) => Effect.sync(() => Option.fromUndefinedOr(secrets.get(name))),
     set: (name, value) => Effect.sync(() => void secrets.set(name, value)),
     remove: (name) => Effect.sync(() => void secrets.delete(name)),
-    create: () => Effect.die("unused"),
+    create: (name, value) => Effect.sync(() => void secrets.set(name, value)),
     getOrCreateRandom: () => Effect.die("unused"),
   });
   const runner = ProcessRunner.ProcessRunner.of({
@@ -201,7 +209,13 @@ function setup(
             ? options.plans
             : url.pathname === "/v1/plans/checkout" && method === "POST"
               ? options.planCheckout
-              : undefined;
+              : url.pathname === "/v1/account/settings" && method === "PATCH"
+                ? options.accountSettings
+                : url.pathname === "/v1/plan/resets" && method === "GET"
+                  ? options.planResets
+                  : url.pathname.startsWith("/v1/plan/resets/") && method === "POST"
+                    ? options.planResetUse
+                    : undefined;
     if (billing !== undefined) return Response.json(billing.body, { status: billing.status });
     return Response.json({ error: "not_found" }, { status: 404 });
   };
@@ -244,6 +258,9 @@ function setup(
         // The key file's mode 600 is the POSIX path; Windows uses an ACL instead.
         Layer.succeed(HostProcess.Platform, "linux"),
         Layer.succeed(HostProcess.Hostname, "testhost"),
+        Layer.succeed(ServerEnvironment.ServerEnvironmentIdentity, {
+          getEnvironmentId: Effect.succeed(EnvironmentId.make("env-testhost")),
+        }),
         options.env ? Layer.succeed(HostProcess.Environment, options.env) : Layer.empty,
         Layer.succeed(ServerSecretStore.ServerSecretStore, secretStore),
         Layer.succeed(ProcessRunner.ProcessRunner, runner),
@@ -293,6 +310,8 @@ function setup(
           : ServerSettingsService.layerTest(options.settings),
         ServerConfig.layerTest(process.cwd(), { prefix: "t3-gateway-test-" }),
         ManagedPolicy.layerTest(options.policy),
+        // Makes the environment key a registration names; the server and the CLI provide it too.
+        NodeCrypto.layer,
       ),
     ),
     Layer.provideMerge(NodeServices.layer),
@@ -807,7 +826,8 @@ it.effect("sign-in makes a key, connects it, keeps no token; disconnect revokes 
     assert.strictEqual(revoke?.authorization, `Bearer ${SESSION_TOKEN}`);
     assert.isFalse(disconnected.connected);
     assert.strictEqual(disconnected.notice, "The key was revoked in LibraOS.");
-    assert.strictEqual(secrets.size, 0);
+    // Only this server's own environment key stays: it is not the account's.
+    assert.deepStrictEqual([...secrets.keys()], ["cloud-link-ed25519-key-pair"]);
     const remaining = Object.keys((yield* settings.getSettings).providerInstances);
     for (const id of GATEWAY_INSTANCES) assert.notInclude(remaining, id);
   }).pipe(Effect.provide(layer));
@@ -1122,7 +1142,7 @@ it.effect("turning Cloud Workers on installs the key, or says why not without sh
       const gateway = yield* LibraosGateway.LibraosGateway;
       const codes = unoffered.cloud.filter((r) => r.url === "/v1/device/code").length;
       const exit = yield* Effect.exit(gateway.signInStart("cloud"));
-      assert.include(failureText(exit), "Run libraos-core cloud setup in a terminal instead.");
+      assert.include(failureText(exit), "Run libraos-engine cloud setup in a terminal instead.");
       assert.notInclude(failureText(exit), "Update");
       assert.strictEqual(unoffered.cloud.filter((r) => r.url === "/v1/device/code").length, codes);
     }).pipe(Effect.provide(unoffered.layer));
@@ -1214,6 +1234,104 @@ it.effect("a key Console refuses fails credits with Console's message", () => {
     assert.strictEqual((yield* gateway.status).refusal, "This API key is not valid.");
   }).pipe(Effect.provide(layer));
 });
+
+it.effect("plan overage is sent to Console with the connected key, as Run tasks on is", () =>
+  Effect.gen(function* () {
+    const saved = setup({ accountSettings: { status: 200, body: { plan_overage: true } } });
+    yield* Effect.gen(function* () {
+      const gateway = yield* LibraosGateway.LibraosGateway;
+      const before = yield* Effect.flip(gateway.setPlanOverage(true));
+      assert.strictEqual(before.message, "Sign in to LibraOS to use credits after the plan limit.");
+      yield* gateway.connect(GOOD_KEY);
+      assert.deepStrictEqual(yield* gateway.setPlanOverage(true), { planOverage: true });
+      assert.deepStrictEqual(saved.cloud.at(-1), {
+        method: "PATCH",
+        url: "/v1/account/settings",
+        authorization: `Bearer ${GOOD_KEY}`,
+        body: JSON.stringify({ plan_overage: true }),
+      });
+    }).pipe(Effect.provide(saved.layer));
+
+    // An older Console without the setting: the app opens Console's page instead.
+    const older = setup();
+    yield* Effect.gen(function* () {
+      const gateway = yield* LibraosGateway.LibraosGateway;
+      yield* gateway.connect(GOOD_KEY);
+      assert.deepStrictEqual(yield* gateway.setPlanOverage(true), { unsupported: true });
+    }).pipe(Effect.provide(older.layer));
+
+    const member = setup({
+      accountSettings: { status: 403, body: { error: { type: "owner_only", message: "No." } } },
+    });
+    yield* Effect.gen(function* () {
+      const gateway = yield* LibraosGateway.LibraosGateway;
+      yield* gateway.connect(GOOD_KEY);
+      const error = yield* Effect.flip(gateway.setPlanOverage(true));
+      assert.include(error.message, "Only your team's owner");
+    }).pipe(Effect.provide(member.layer));
+  }),
+);
+
+it.effect("usage limit resets are read and used with the connected key", () =>
+  Effect.gen(function* () {
+    const { cloud, layer } = setup({
+      planResets: {
+        status: 200,
+        body: {
+          can_use: true,
+          available: [{ id: "rg/1", kind: "full", expires_at: "2026-12-27T00:00:00Z" }],
+          history: [],
+        },
+      },
+      planResetUse: { status: 200, body: { windows: [] } },
+    });
+    yield* Effect.gen(function* () {
+      const gateway = yield* LibraosGateway.LibraosGateway;
+      assert.isNull(yield* gateway.planResets);
+      const before = yield* Effect.flip(gateway.usePlanReset("rg/1"));
+      assert.strictEqual(before.message, "Sign in to LibraOS to use a reset.");
+      yield* gateway.connect(GOOD_KEY);
+      assert.deepStrictEqual(yield* gateway.planResets, {
+        canUse: true,
+        available: [{ id: "rg/1", kind: "full", expiresAt: "2026-12-27T00:00:00Z" }],
+        history: [],
+      });
+      assert.deepStrictEqual(cloud.at(-1), {
+        method: "GET",
+        url: "/v1/plan/resets",
+        authorization: `Bearer ${GOOD_KEY}`,
+        body: "",
+      });
+      assert.deepStrictEqual(yield* gateway.usePlanReset("rg/1"), { used: true });
+      assert.deepStrictEqual(cloud.at(-1), {
+        method: "POST",
+        url: "/v1/plan/resets/rg%2F1/use",
+        authorization: `Bearer ${GOOD_KEY}`,
+        body: "",
+      });
+    }).pipe(Effect.provide(layer));
+
+    // An older Console without resets: the app shows none.
+    const older = setup();
+    yield* Effect.gen(function* () {
+      const gateway = yield* LibraosGateway.LibraosGateway;
+      yield* gateway.connect(GOOD_KEY);
+      assert.isNull(yield* gateway.planResets);
+    }).pipe(Effect.provide(older.layer));
+
+    const refused = setup({
+      planResetUse: {
+        status: 409,
+        body: { error: { type: "month_used_up", message: "Your monthly allowance is used up." } },
+      },
+    });
+    yield* Effect.gen(function* () {
+      const gateway = yield* LibraosGateway.LibraosGateway;
+      yield* gateway.connect(GOOD_KEY);
+      assert.deepStrictEqual(yield* gateway.usePlanReset("rg_1"), { refused: "month_used_up" });
+    }).pipe(Effect.provide(refused.layer));
+  }),
+);
 
 it.effect("checkout returns Stripe's page for the amount chosen", () => {
   const url = "https://checkout.stripe.com/c/pay/cs_test_123";
@@ -1521,7 +1639,18 @@ it.effect("turning on remote access registers this computer with Console's relay
     const register = cloud.find((r) => r.url === "/v1/relay/hosts");
     assert.strictEqual(register?.method, "POST");
     assert.strictEqual(register?.authorization, `Bearer ${SESSION_TOKEN}`);
-    assert.deepStrictEqual(JSON.parse(register?.body ?? ""), { device_name: "testhost" });
+    // With the key phones check this computer by, and the environment they list and are told of.
+    const registered = JSON.parse(register?.body ?? "") as Record<string, string>;
+    assert.deepStrictEqual(Object.keys(registered).toSorted(), [
+      "device_name",
+      "environment_id",
+      "environment_key",
+      "host_key",
+    ]);
+    assert.strictEqual(registered.device_name, "testhost");
+    assert.strictEqual(registered.environment_id, "env-testhost");
+    assert.match(registered.environment_key ?? "", /^-----BEGIN PUBLIC KEY-----/);
+    assert.match(registered.host_key ?? "", /^[A-Za-z0-9_-]{43}$/);
     // The relay alone: no Gateway key is made for it.
     assert.isUndefined(cloud.find((r) => r.url === "/v1/gateway-keys"));
     assert.strictEqual(
@@ -1568,6 +1697,65 @@ it.effect("a plan without remote access says so, and nothing is kept", () => {
     );
   }).pipe(Effect.provide(layer));
 });
+
+it.effect(
+  "signing in turns on remote access, signing out removes it, and one turned off here stays off",
+  () => {
+    const { secrets, cloud, layer } = setup({
+      cloudKey: cloudKeyMade,
+      relayHost: { status: 201, body: { host_id: "h1", host_token: HOST_TOKEN, name: "testhost" } },
+    });
+    const registrations = () => cloud.filter((r) => r.url === "/v1/relay/hosts").length;
+    const text = (name: string) => {
+      const value = secrets.get(name);
+      return value === undefined ? null : new TextDecoder().decode(value);
+    };
+    return Effect.gen(function* () {
+      const gateway = yield* LibraosGateway.LibraosGateway;
+      const fs = yield* FileSystem.FileSystem;
+      const path = yield* Path.Path;
+      const relayDir = path.join((yield* ServerConfig.ServerConfig).stateDir, "relay");
+      const relayJson = path.join(relayDir, "relay.json");
+
+      const first = yield* signIn();
+      assert.isTrue(Exit.isSuccess(first) && first.value.connected);
+      assert.strictEqual(registrations(), 1);
+      assert.isTrue(yield* fs.exists(relayJson));
+      // The server tells the account's phones what its agents do, through the Console.
+      assert.strictEqual(text("cloud-relay-url"), "https://console.libraos.com");
+      assert.strictEqual(text("cloud-relay-environment-credential"), HOST_TOKEN);
+      assert.strictEqual(text("cloud-publish-agent-activity"), "true");
+
+      // A phone the account let in, and one paired with a code here.
+      yield* fs.writeFileString(
+        path.join(relayDir, "devices.json"),
+        JSON.stringify([
+          { deviceId: "d-account", publicKey: "k1", label: "Phone", addedAt: "t", kind: "account" },
+          { deviceId: "d-paired", publicKey: "k2", label: "Tablet", addedAt: "t" },
+        ]),
+      );
+      yield* gateway.disconnect;
+      assert.isFalse(yield* fs.exists(relayJson));
+      assert.isNull(text("libraos-relay-host-token"));
+      assert.isNull(text("cloud-relay-environment-credential"));
+      assert.isNull(text("cloud-publish-agent-activity"));
+      const kept = JSON.parse(
+        yield* fs.readFileString(path.join(relayDir, "devices.json")),
+      ) as ReadonlyArray<{ deviceId: string }>;
+      assert.deepStrictEqual(
+        kept.map((device) => device.deviceId),
+        ["d-paired"],
+      );
+
+      // Turned off on this computer: the next sign-in stands, and does not turn it on.
+      yield* fs.writeFileString(path.join(relayDir, "preferences.json"), '{"off":true}');
+      const second = yield* signIn();
+      assert.isTrue(Exit.isSuccess(second) && second.value.connected);
+      assert.strictEqual(registrations(), 1);
+      assert.isFalse(yield* fs.exists(relayJson));
+    }).pipe(Effect.provide(layer));
+  },
+);
 
 it.effect("remote access is refused before the browser opens while another relay is in use", () => {
   const { cloud, layer } = setup();

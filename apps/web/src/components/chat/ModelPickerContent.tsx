@@ -1,4 +1,4 @@
-import { T, useGT, useLocale, useMessages } from "gt-react";
+import { T, useGT, useLocale, useMessages, plural, part } from "gt-react";
 import { useLegendListRef } from "~/hooks/useLegendListRef";
 import {
   ANTIGRAVITY_DEFAULT_MODEL,
@@ -9,6 +9,7 @@ import {
   MODEL_PICKER_JUMP_KEYBINDING_COMMANDS,
   customGatewayIdOfInstance,
   isGatewayInstanceId,
+  isLibraosGatewayInstanceId,
   isManagedDriverAllowed,
   isProviderDriverOffered,
 } from "@t3tools/contracts";
@@ -19,8 +20,12 @@ import {
   providerUpdateChannelLags,
 } from "@t3tools/client-runtime/providerUpdateRequiredModels";
 import {
+  gatewayNameOfInstance,
   groupModelsBySubProvider,
-  subProviderDisplayName,
+  isLibraosGatewaySource,
+  providerBillingRoute,
+  providerSourceLabel,
+  subProviderSectionTitle,
 } from "@t3tools/client-runtime/providerSubProviders";
 import { useNavigate } from "@tanstack/react-router";
 import { LegendList, type LegendListRef } from "@legendapp/list/react";
@@ -37,6 +42,7 @@ import {
 import { ChevronRightIcon } from "lucide-react";
 import { ModelListRow } from "./ModelListRow";
 import { claudeThirdPartyEndpointHost } from "../agentd/claudeEndpoint.logic";
+import { useLibraosSignInFacts } from "../agentd/useLibraosLimitAccount";
 import { barColor } from "../usage/UsageLimits";
 import { useProviderWorkspaceSnapshotRefresh } from "./useProviderWorkspaceSnapshotRefresh";
 import { getProviderStatusMessage, hasProviderSetup } from "./ProviderStatusBanner";
@@ -249,8 +255,8 @@ function ModelPickerProviderNotices({
                 }}
               >
                 {setupEntries.length > 1
-                  ? gt("Set up {provider}", { provider: entry.displayName })
-                  : gt("Open provider setup")}
+                  ? gt`Set up ${{ provider: entry.displayName }}`
+                  : gt`Open provider setup`}
               </InlineButton>
             </div>
           ))}
@@ -264,7 +270,7 @@ function ModelPickerProviderNotices({
           data-model-source-needs-agent={source}
           className="shrink-0 border-t border-border/70 px-3 py-2 text-xs leading-snug text-muted-foreground"
         >
-          {gt("{source} needs {agent}, which is not installed.", { source, agent })}{" "}
+          {gt`${{ source }} needs ${{ agent }}, which is not installed.`}{" "}
           <InlineButton
             onClick={() => {
               onRequestClose?.();
@@ -275,7 +281,7 @@ function ModelPickerProviderNotices({
               });
             }}
           >
-            {gt("Install {agent}", { agent })}
+            {gt`Install ${{ agent }}`}
           </InlineButton>
         </p>
       ))}
@@ -400,6 +406,7 @@ export const ModelPickerContent = memo(function ModelPickerContent(props: {
   onFocusEffort?: () => void;
   /** Closes the list column, inside the popup's fixed height. */
   listFooter?: ReactNode;
+  onAddProvider?: () => void;
 }) {
   const gt = useGT();
   const messages = useMessages();
@@ -437,6 +444,16 @@ export const ModelPickerContent = memo(function ModelPickerContent(props: {
       (entry.instanceId === props.activeInstanceId &&
         entry.driverKind === props.lockedProvider &&
         isManagedDriverAllowed(managedPolicy, entry.driverKind)),
+  );
+  const gatewaySourceIds = new Set(
+    instanceEntries.flatMap((entry) =>
+      isLibraosGatewaySource(entry.snapshot) ? [entry.instanceId] : [],
+    ),
+  );
+  // Read only when the Gateway's own agents are listed: no other route depends on the sign-in.
+  const libraosSignIn = useLibraosSignInFacts(
+    props.environmentId ?? undefined,
+    instanceEntries.some((entry) => isLibraosGatewayInstanceId(entry.instanceId)),
   );
   const isUnconfiguredDefault = (entry: ProviderInstanceEntry) =>
     entry.isDefault && !entry.enabled && !configuredInstances?.[entry.instanceId];
@@ -541,7 +558,7 @@ export const ModelPickerContent = memo(function ModelPickerContent(props: {
     }),
   );
   const needsAgentReason = (model: ModelPickerItem) =>
-    model.needsAgent === undefined ? null : gt("Needs {agent}", { agent: model.needsAgent });
+    model.needsAgent === undefined ? null : gt`Needs ${{ agent: model.needsAgent }}`;
 
   const handleModelSelect = (
     modelSlug: string,
@@ -649,6 +666,12 @@ export const ModelPickerContent = memo(function ModelPickerContent(props: {
       return host === null ? [] : [[entry.instanceId, host] as const];
     }),
   );
+  const billingRouteByInstanceId = new Map(
+    instanceEntries.map((entry) => [
+      entry.instanceId,
+      providerBillingRoute(entry.snapshot, libraosSignIn),
+    ]),
+  );
   const subProvidersByInstance = new Map(
     instanceEntries.flatMap((entry) =>
       entry.snapshot.subProviders?.length
@@ -681,7 +704,10 @@ export const ModelPickerContent = memo(function ModelPickerContent(props: {
     }
     return new Map(
       named.map(({ entry, gatewayId, source, agent }) => {
-        const label = entry.driverKind === "claudeAgent" ? entry.displayName : source;
+        const label =
+          entry.driverKind === "claudeAgent"
+            ? providerSourceLabel(entry.snapshot, entry.displayName)
+            : source;
         return [
           entry.instanceId,
           {
@@ -730,7 +756,7 @@ export const ModelPickerContent = memo(function ModelPickerContent(props: {
   type ModelRow = (typeof rows)[number];
   type SubProviderSection = {
     key: string;
-    name: string;
+    title: string;
     unavailableReason: string | undefined;
     models: ReadonlyArray<ModelRow>;
     isExpanded: boolean;
@@ -800,6 +826,8 @@ export const ModelPickerContent = memo(function ModelPickerContent(props: {
       }
       const subProviders = subProvidersByInstance.get(instanceId);
       if (subProviders) {
+        const entry = instanceEntries.find((candidate) => candidate.instanceId === instanceId);
+        const gatewayName = entry ? gatewayNameOfInstance(instanceId, entry.displayName) : null;
         const { ungrouped, groups } = groupModelsBySubProvider(
           items,
           subProviders,
@@ -811,7 +839,7 @@ export const ModelPickerContent = memo(function ModelPickerContent(props: {
           const isExpanded = expandedSubProviderKeys.has(key);
           subProviderSectionByKey.set(key, {
             key,
-            name: subProvider.name,
+            title: subProviderSectionTitle(subProvider.name, gatewayName),
             unavailableReason: subProvider.unavailableReason,
             models,
             isExpanded,
@@ -944,7 +972,7 @@ export const ModelPickerContent = memo(function ModelPickerContent(props: {
     const name = flatModels.find(
       (item) => item.slug === selectedSlug && item.instanceId === model.instanceId,
     )?.name;
-    announce(gt("Model: {name}", { name: name ?? selectedSlug }), "model-picker");
+    announce(gt`Model: ${{ name: name ?? selectedSlug }}`, "model-picker");
   };
 
   return (
@@ -1018,7 +1046,7 @@ export const ModelPickerContent = memo(function ModelPickerContent(props: {
           <div className="flex min-h-0 flex-1 flex-col overflow-hidden bg-muted/40">
             <ComboboxSearchInput
               ref={searchInputRef}
-              placeholder={gt("Search models...")}
+              placeholder={gt`Search models...`}
               value={searchQuery}
               onChange={(e) => {
                 if (!isSearching) setSearchHeight(pickerContentRef.current?.offsetHeight ?? 0);
@@ -1103,16 +1131,10 @@ export const ModelPickerContent = memo(function ModelPickerContent(props: {
                     >
                       <span className="text-sm leading-snug text-muted-foreground group-hover:text-foreground group-data-highlighted:text-foreground">
                         {fold.isExpanded
-                          ? gt("Show fewer {source} models", { source: fold.source })
+                          ? gt`Show fewer ${{ source: fold.source }} models`
                           : fold.whole
-                            ? gt("{source}: {count} models", {
-                                count: fold.hidden,
-                                source: fold.source,
-                              })
-                            : gt("Show {count} more {source} models", {
-                                count: fold.hidden,
-                                source: fold.source,
-                              })}
+                            ? gt`${{ source: fold.source }}: ${{ count: fold.hidden }} models`
+                            : gt`Show ${{ count: fold.hidden }} more ${{ source: fold.source }} models`}
                       </span>
                     </ComboboxItem>
                   );
@@ -1132,19 +1154,23 @@ export const ModelPickerContent = memo(function ModelPickerContent(props: {
                       <div className="min-w-0 flex-1 text-left">
                         <div className="flex min-w-0 items-center gap-2">
                           <div className="min-w-0 truncate text-sm font-normal leading-snug">
-                            {subProviderDisplayName(subProviderSection.name)}
+                            {subProviderSection.title}
                           </div>
                           {unavailable ? (
                             <Badge variant="outline" size="sm">
-                              {gt("Unavailable", { $context: "backend cannot be used right now" })}
+                              {gt({ context: "backend cannot be used right now" })`Unavailable`}
                             </Badge>
                           ) : null}
                         </div>
                         <div className="mt-1 text-xs font-normal leading-snug text-muted-foreground">
                           {subProviderSection.unavailableReason ??
-                            gt("{count, plural, one {{count} model} other {{count} models}}", {
-                              count: subProviderSection.models.length,
-                            })}
+                            gt`${plural(
+                              { count: subProviderSection.models.length },
+                              {
+                                one: part`${{ count: subProviderSection.models.length }} model`,
+                                other: part`${{ count: subProviderSection.models.length }} models`,
+                              },
+                            )}`}
                         </div>
                       </div>
                       {unavailable ? null : (
@@ -1169,7 +1195,8 @@ export const ModelPickerContent = memo(function ModelPickerContent(props: {
                   getModelDisabledReason?.(model.instanceId, model.slug) ?? needsAgentReason(model);
                 const labelOf = (variant: ModelPickerItem) => {
                   const missing = missingAgentByInstanceId.get(variant.instanceId);
-                  if (missing) return gt("{source} · needs {agent}", missing);
+                  if (missing)
+                    return gt`${{ source: missing.source }} · needs ${{ agent: missing.agent }}`;
                   return (
                     sourceLabels.get(variant.instanceId)?.variant ?? variant.instanceDisplayName
                   );
@@ -1194,6 +1221,8 @@ export const ModelPickerContent = memo(function ModelPickerContent(props: {
                     }
                     sourceColor={sourceColorOf(model)}
                     relayHost={relayHostByInstanceId.get(model.instanceId)}
+                    billingRoute={billingRouteByInstanceId.get(model.instanceId)}
+                    billedThroughLibraos={gatewaySourceIds.has(model.instanceId)}
                     sources={
                       !isVariant && row.variants.length > 1
                         ? row.variants.map((variant) => ({
@@ -1238,7 +1267,7 @@ export const ModelPickerContent = memo(function ModelPickerContent(props: {
               missingAgentSources={missingAgentSources}
               updateRequiredNotices={updateRequiredNotices}
               emptyLabel={
-                workspaceModelsScanning ? gt("Searching project models...") : gt("No models found")
+                workspaceModelsScanning ? gt`Searching project models...` : gt`No models found`
               }
               onRequestClose={onRequestClose}
               onOpenProviderSetup={onOpenProviderSetup}

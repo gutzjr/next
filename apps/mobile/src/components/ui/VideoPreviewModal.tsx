@@ -7,9 +7,15 @@ import { msg } from "gt-react-native";
 import { useEffect, useEffectEvent, useId } from "react";
 
 import { m } from "../../i18n/messages";
+import { isRelayAssetUrl } from "../../features/agentd/relay/relayAssets";
+import {
+  downloadAttachmentForPreview,
+  type AttachmentPreviewFile,
+} from "../../lib/attachmentDownload";
 import { loadLocalAttachmentPreview } from "../../lib/localAttachmentPreview";
 import { usePreviewPresentation, videoPreviewKey } from "../../lib/previewPresentation";
 import { fullscreenVideoClosed, fullscreenVideoOpened } from "../../lib/videoAudioSession";
+import type { AttachPreviewFile } from "../../lib/mediaActionsSource";
 import { mediaVideoPreviewUri, type VideoPreviewSource } from "../../lib/videoPreviewSource";
 import { refreshAssetUrl } from "../../state/assets";
 import { usePreparedConnection } from "../../state/session";
@@ -62,6 +68,18 @@ function NativeVideoPreview(props: {
         : m(msg("Could not load this video. Check the connection and try again.")),
     );
   });
+  // AVKit cannot resolve relay addresses, so it plays a copy downloaded through the relay.
+  const resolveRemotePlayback = useEffectEvent(
+    async (signal: AbortSignal): Promise<AttachmentPreviewFile | string | null> => {
+      const url = await resolvePlaybackUrl();
+      if (source.type !== "media" || !isRelayAssetUrl(url)) return url;
+      return downloadAttachmentForPreview({
+        url,
+        attachment: { name: source.name, mimeType: source.mimeType },
+        signal,
+      });
+    },
+  );
   const reauthorize = useEffectEvent(() => {
     if (source.type === "media" && "resource" in source) {
       void refreshAssetUrl(source.environmentId, source.resource).catch(() => {});
@@ -97,12 +115,13 @@ function NativeVideoPreview(props: {
     let ready = false;
     fullscreenVideoOpened();
     void (async () => {
-      const file =
+      const playback =
         localAttachment !== null
           ? await loadLocalAttachmentPreview(localAttachment, controller.signal)
-          : null;
-      if (localAttachment !== null && !file) return;
-      const uri = file?.uri ?? (await resolvePlaybackUrl());
+          : await resolveRemotePlayback(controller.signal);
+      if (playback === null) return;
+      const file = typeof playback === "string" ? null : playback;
+      const uri = typeof playback === "string" ? playback : playback.uri;
       if (controller.signal.aborted) {
         file?.dispose();
         return;
@@ -161,6 +180,8 @@ function NativeVideoPreview(props: {
 export function VideoPreviewModal(props: {
   readonly source: VideoPreviewSource | null;
   readonly onRequestClose: () => void;
+  /** Android only: iOS plays in AVKit, which has no app actions. */
+  readonly onAttachFile?: AttachPreviewFile | undefined;
 }) {
   usePreviewPresentation(
     props.source === null ? null : videoPreviewKey(props.source),
