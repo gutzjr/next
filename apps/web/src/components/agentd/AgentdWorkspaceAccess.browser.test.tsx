@@ -205,6 +205,33 @@ it("ends a dash or terminal that answers after its page closed, opening nothing"
   expect(fake.openExternal).not.toHaveBeenCalled();
 });
 
+it("never lets a left page's late answer close the terminal a newer page opened", async () => {
+  using _bridge = desktop();
+  setup([]);
+  const answers: Array<(value: AgentdWorkspaceSession) => void> = [];
+  fake.run.mockImplementation(({ input }: { input: { open: boolean } }) =>
+    input.open
+      ? new Promise((resolve) => answers.push((value) => resolve({ _tag: "Success", value })))
+      : Promise.resolve({ _tag: "Success", value: { kind: "closed" } }),
+  );
+  const opened = {
+    kind: "terminal",
+    threadId: "agentd-workspace-dev",
+    terminalId: "ssh",
+    cwd: "/",
+  };
+  const left = await render(<AgentdWorkspaceAccess environmentId={here} name="dev" open />);
+  await page.getByRole("button", { name: "Terminal", exact: true }).click();
+  await left.unmount();
+  await using screen = await render(<AgentdWorkspaceAccess environmentId={here} name="dev" open />);
+  await page.getByRole("button", { name: "Terminal", exact: true }).click();
+  expect(answers).toHaveLength(2);
+  answers[0]?.(opened as AgentdWorkspaceSession);
+  answers[1]?.(opened as AgentdWorkspaceSession);
+  await expect.element(screen.getByRole("button", { name: "Close terminal" })).toBeVisible();
+  expect(fake.run.mock.calls.map(([call]) => call.input.open)).toEqual([true, true]);
+});
+
 /** `window.open`, so Open loads nothing, restored when the test ends. */
 function stubOpen() {
   const open = vi.spyOn(window, "open").mockReturnValue(null);
