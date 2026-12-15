@@ -60,8 +60,8 @@ describe("typeBehindClear", () => {
   const session = { threadId: "agentd-workspace-dev", terminalId: "ssh" };
   const LINE = "exec '/home/person/bin/libraos-engine' workspace ssh dev";
 
-  /** A shell that echoes what is typed and, when `clears`, then runs the line's clear. */
-  function fakeTerminal(clears: boolean, afterClear = "", later: ReadonlyArray<string> = []) {
+  /** A shell that echoes what is typed, then prints `chunks` (the line's clear, when it runs). */
+  function fakeTerminal(chunks: ReadonlyArray<string> = []) {
     const calls: string[] = [];
     let listener: ((event: TerminalAttachStreamEvent) => Effect.Effect<void>) | null = null;
     const output = (data: string) =>
@@ -84,39 +84,40 @@ describe("typeBehindClear", () => {
         Effect.gen(function* () {
           calls.push("write");
           yield* output(`person@computer ~ % ${data}`);
-          if (clears) yield* output(`\u001b[H\u001b[2J\u001b[3J${afterClear}`);
-          for (const chunk of later) yield* output(chunk);
+          for (const chunk of chunks) yield* output(chunk);
         }),
-      clear: () => Effect.sync(() => void calls.push("clear")),
+      clear: (_input, options) =>
+        Effect.sync(() => {
+          // The manager keeps the history when text follows the clear; the shell's echo has none.
+          expect(
+            "\u001b[H\u001b[2J\u001b[3J".match(options?.unlessShownAfter ?? /$^/),
+          ).not.toBeNull();
+          expect(`% ${LINE}`.match(options?.unlessShownAfter ?? /$^/)).toBeNull();
+          calls.push("clear");
+        }),
     };
     return { calls, terminals };
   }
 
   it.effect("drops the echoed line once its clear has run, before handing over", () =>
     Effect.gen(function* () {
-      const { calls, terminals } = fakeTerminal(true, "\u001b[?25h\r\n");
+      const { calls, terminals } = fakeTerminal(["\u001b[H\u001b[2J\u001b[3J\u001b[?25h\r\n"]);
       yield* typeBehindClear(terminals, session, LINE);
       expect(calls).toEqual(["observe", "write", "stop", "clear"]);
     }),
   );
 
-  it.effect("keeps an error that arrives with the clear, or after it, instead of dropping it", () =>
+  it.effect("sees a clear that a chunk boundary cuts", () =>
     Effect.gen(function* () {
-      const withClear = fakeTerminal(
-        true,
-        "ssh: connect to host dev port 22: Connection refused\r\n",
-      );
-      yield* typeBehindClear(withClear.terminals, session, LINE);
-      expect(withClear.calls).toEqual(["observe", "write", "stop"]);
-      const after = fakeTerminal(true, "", ["\u001b[31mworkspace dev isn’t running\u001b[0m"]);
-      yield* typeBehindClear(after.terminals, session, LINE);
-      expect(after.calls).toEqual(["observe", "write", "stop"]);
+      const { calls, terminals } = fakeTerminal(["\u001b[H\u001b[2", "J\u001b[3J"]);
+      yield* typeBehindClear(terminals, session, LINE);
+      expect(calls).toEqual(["observe", "write", "stop", "clear"]);
     }),
   );
 
   it.effect("still drops it when no clear is seen, after a while", () =>
     Effect.gen(function* () {
-      const { calls, terminals } = fakeTerminal(false);
+      const { calls, terminals } = fakeTerminal();
       const fiber = yield* typeBehindClear(terminals, session, LINE).pipe(Effect.forkChild);
       yield* Effect.yieldNow;
       expect(calls).toEqual(["observe", "write"]);
