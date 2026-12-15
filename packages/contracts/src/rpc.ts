@@ -464,6 +464,8 @@ import {
   AgentdEula,
   AgentdWorkerGateway,
   AgentdWorkerGatewayInput,
+  AgentdWorkerProviders,
+  AgentdWorkerProviderInput,
   AgentdSetMaxWorkersInput,
   AgentdSetupState,
   AgentdSetupStartInput,
@@ -543,6 +545,11 @@ import {
 } from "./agentdPlugins.ts";
 import {
   AgentdConnectorAddInput,
+  AgentdConnectorConnectCompleteInput,
+  AgentdConnectorConnectInput,
+  AgentdConnectorConnectStarted,
+  AgentdConnectorProbe,
+  AgentdConnectorProbeInput,
   AgentdConnectorRef,
   AgentdConnectors,
   AgentdConnectorSetEnabledInput,
@@ -576,6 +583,10 @@ import {
   LibraosGatewayStatus,
   LibraosPlanOverageInput,
   LibraosPlanOverageResult,
+  LibraosPlanResetUseInput,
+  LibraosPlanResetUseResult,
+  LibraosPlanResets,
+  LibraosTeamUsage,
 } from "./libraosGateway.ts";
 import {
   RelayHostApproveInput,
@@ -1002,6 +1013,8 @@ export const WS_METHODS = {
   agentdEula: "agentd.eula",
   agentdWorkerGateway: "agentd.workerGateway",
   agentdSetWorkerGateway: "agentd.setWorkerGateway",
+  agentdWorkerProviders: "agentd.workerProviders",
+  agentdWorkerProviderAction: "agentd.workerProviderAction",
   agentdSetupStart: "agentd.setupStart",
   agentdSubscribeSetup: "agentd.subscribeSetup",
   agentdPermissionMode: "agentd.permissionMode",
@@ -1021,6 +1034,10 @@ export const WS_METHODS = {
   agentdCustomizeConnectorSetEnabled: "agentd.customizeConnectorSetEnabled",
   agentdCustomizeConnectorAdd: "agentd.customizeConnectorAdd",
   agentdCustomizeConnectorRemove: "agentd.customizeConnectorRemove",
+  agentdCustomizeConnectorProbe: "agentd.customizeConnectorProbe",
+  agentdCustomizeConnectorConnectStart: "agentd.customizeConnectorConnectStart",
+  agentdCustomizeConnectorConnectComplete: "agentd.customizeConnectorConnectComplete",
+  agentdCustomizeConnectorDisconnect: "agentd.customizeConnectorDisconnect",
   agentdCustomizeSkillRead: "agentd.customizeSkillRead",
   agentdCustomizeSkillSetEnabled: "agentd.customizeSkillSetEnabled",
   agentdPluginsAddSource: "agentd.pluginsAddSource",
@@ -1054,6 +1071,9 @@ export const WS_METHODS = {
   libraosGatewayPlanCheckout: "libraosGateway.planCheckout",
   libraosGatewaySetCloudRoute: "libraosGateway.setCloudRoute",
   libraosGatewaySetPlanOverage: "libraosGateway.setPlanOverage",
+  libraosGatewayPlanResets: "libraosGateway.planResets",
+  libraosGatewayTeamUsage: "libraosGateway.teamUsage",
+  libraosGatewayUsePlanReset: "libraosGateway.usePlanReset",
   relayHostStatus: "relayHost.status",
   relayHostRevokeDevice: "relayHost.revokeDevice",
   relayHostDisconnect: "relayHost.disconnect",
@@ -3280,6 +3300,18 @@ const WsAgentdSetWorkerGatewayRpc = Rpc.make(WS_METHODS.agentdSetWorkerGateway, 
   error: AgentdRpcError,
 });
 
+const WsAgentdWorkerProvidersRpc = Rpc.make(WS_METHODS.agentdWorkerProviders, {
+  payload: Schema.Struct({}),
+  success: AgentdWorkerProviders,
+  error: AgentdRpcError,
+});
+
+const WsAgentdWorkerProviderActionRpc = Rpc.make(WS_METHODS.agentdWorkerProviderAction, {
+  payload: AgentdWorkerProviderInput,
+  success: AgentdWorkerProviders,
+  error: AgentdRpcError,
+});
+
 const WsAgentdSetupStartRpc = Rpc.make(WS_METHODS.agentdSetupStart, {
   payload: AgentdSetupStartInput,
   success: AgentdSetupState,
@@ -3401,6 +3433,40 @@ const WsAgentdCustomizeConnectorRemoveRpc = Rpc.make(WS_METHODS.agentdCustomizeC
   success: AgentdConnectors,
   error: AgentdCustomizeRpcError,
 });
+
+/** Whether a URL signs in with the service, before it is added. */
+const WsAgentdCustomizeConnectorProbeRpc = Rpc.make(WS_METHODS.agentdCustomizeConnectorProbe, {
+  payload: AgentdConnectorProbeInput,
+  success: AgentdConnectorProbe,
+  error: AgentdCustomizeRpcError,
+});
+
+const WsAgentdCustomizeConnectorConnectStartRpc = Rpc.make(
+  WS_METHODS.agentdCustomizeConnectorConnectStart,
+  {
+    payload: AgentdConnectorConnectInput,
+    success: AgentdConnectorConnectStarted,
+    error: AgentdCustomizeRpcError,
+  },
+);
+
+const WsAgentdCustomizeConnectorConnectCompleteRpc = Rpc.make(
+  WS_METHODS.agentdCustomizeConnectorConnectComplete,
+  {
+    payload: AgentdConnectorConnectCompleteInput,
+    success: AgentdConnectors,
+    error: AgentdCustomizeRpcError,
+  },
+);
+
+const WsAgentdCustomizeConnectorDisconnectRpc = Rpc.make(
+  WS_METHODS.agentdCustomizeConnectorDisconnect,
+  {
+    payload: AgentdConnectorConnectInput,
+    success: AgentdConnectors,
+    error: AgentdCustomizeRpcError,
+  },
+);
 
 const AgentdHostedKnowledgeRpcError = Schema.Union([
   AgentdHostedKnowledgeError,
@@ -3656,6 +3722,28 @@ const WsLibraosGatewaySetCloudRouteRpc = Rpc.make(WS_METHODS.libraosGatewaySetCl
 const WsLibraosGatewaySetPlanOverageRpc = Rpc.make(WS_METHODS.libraosGatewaySetPlanOverage, {
   payload: LibraosPlanOverageInput,
   success: LibraosPlanOverageResult,
+  error: LibraosGatewayRpcError,
+});
+
+// Null while no key is connected or Console has no resets yet (an older Console answers 404).
+const WsLibraosGatewayPlanResetsRpc = Rpc.make(WS_METHODS.libraosGatewayPlanResets, {
+  payload: Schema.Struct({}),
+  success: Schema.NullOr(LibraosPlanResets),
+  error: LibraosGatewayRpcError,
+});
+
+// Each person's use of the Team plan, for its owner. Null while no key is connected, for a team
+// member's key (the team's use is the owner's to see), or from a Console without it (404).
+const WsLibraosGatewayTeamUsageRpc = Rpc.make(WS_METHODS.libraosGatewayTeamUsage, {
+  payload: Schema.Struct({}),
+  success: Schema.NullOr(LibraosTeamUsage),
+  error: LibraosGatewayRpcError,
+});
+
+// Restores the plan's 5-hour and/or weekly limit; only the plan's owner may use a reset.
+const WsLibraosGatewayUsePlanResetRpc = Rpc.make(WS_METHODS.libraosGatewayUsePlanReset, {
+  payload: LibraosPlanResetUseInput,
+  success: LibraosPlanResetUseResult,
   error: LibraosGatewayRpcError,
 });
 
@@ -3968,6 +4056,8 @@ export const WsRpcGroup = RpcGroup.make(
   WsAgentdEulaRpc,
   WsAgentdWorkerGatewayRpc,
   WsAgentdSetWorkerGatewayRpc,
+  WsAgentdWorkerProvidersRpc,
+  WsAgentdWorkerProviderActionRpc,
   WsAgentdSetupStartRpc,
   WsAgentdPermissionModeRpc,
   WsAgentdLowerPermissionModeRpc,
@@ -3986,6 +4076,10 @@ export const WsRpcGroup = RpcGroup.make(
   WsAgentdCustomizeConnectorSetEnabledRpc,
   WsAgentdCustomizeConnectorAddRpc,
   WsAgentdCustomizeConnectorRemoveRpc,
+  WsAgentdCustomizeConnectorProbeRpc,
+  WsAgentdCustomizeConnectorConnectStartRpc,
+  WsAgentdCustomizeConnectorConnectCompleteRpc,
+  WsAgentdCustomizeConnectorDisconnectRpc,
   WsAgentdCustomizeSkillReadRpc,
   WsAgentdCustomizeSkillSetEnabledRpc,
   WsAgentdHostedKnowledgeStatusRpc,
@@ -4019,6 +4113,9 @@ export const WsRpcGroup = RpcGroup.make(
   WsLibraosGatewayPlanCheckoutRpc,
   WsLibraosGatewaySetCloudRouteRpc,
   WsLibraosGatewaySetPlanOverageRpc,
+  WsLibraosGatewayPlanResetsRpc,
+  WsLibraosGatewayTeamUsageRpc,
+  WsLibraosGatewayUsePlanResetRpc,
   WsRelayHostStatusRpc,
   WsRelayHostRevokeDeviceRpc,
   WsRelayHostDisconnectRpc,
