@@ -11,6 +11,7 @@ import {
 import * as HostProcess from "@t3tools/shared/HostProcess";
 import { CommandAvailability } from "@t3tools/shared/shell";
 import * as Cause from "effect/Cause";
+import * as Deferred from "effect/Deferred";
 import * as Effect from "effect/Effect";
 import * as Fiber from "effect/Fiber";
 import * as Exit from "effect/Exit";
@@ -20,7 +21,7 @@ import * as Logger from "effect/Logger";
 import * as Option from "effect/Option";
 import * as Path from "effect/Path";
 import * as TestClock from "effect/testing/TestClock";
-import { HttpClient, HttpClientResponse } from "effect/http";
+import { HttpClient, type HttpClientRequest, HttpClientResponse } from "effect/http";
 
 import { AgentdBridge } from "../agentd/AgentdBridge.ts";
 import * as ServerSecretStore from "../auth/ServerSecretStore.ts";
@@ -122,6 +123,8 @@ function setup(
     readonly installFails?: (key: string) => string;
     /** The server's environment; the test process's when absent. */
     readonly env?: Record<string, string>;
+    /** Runs after each provider instance the gateway adds or replaces. */
+    readonly onUpsert?: (instanceId: string) => Effect.Effect<unknown>;
     /** Where the fake Console answers; LibraOS's own when absent. */
     readonly consoleOrigin?: string;
   } = {},
@@ -134,7 +137,8 @@ function setup(
   const cloudKeys = { answer: options.cloudKey };
   const logs: string[] = [];
   // What Console says of the key now: served, revoked, or the Gateway is down.
-  const gatewayState = { now: "served" as "served" | "revoked" | "down" };
+  // "hang": the Gateway never answers, so only the check's own deadline ends the wait.
+  const gatewayState = { now: "served" as "served" | "revoked" | "down" | "hang" };
   const served: Array<{ readonly id: string }> = [
     { id: "anthropic/claude-opus-5-5" },
     { id: "openai/gpt-5.5" },
@@ -156,7 +160,9 @@ function setup(
         runs.push({ command: input.command, args: input.args });
         const help = input.args.includes("--help");
         return {
-          stdout: help ? "usage: agentd init [--no-services] [--model-key FILE]" : "set up",
+          stdout: help
+            ? "usage: agentd init [--no-services] [--model-key FILE [--model-base URL]]"
+            : "set up",
           stderr: "",
           code: 0,
           timedOut: false,
@@ -220,38 +226,42 @@ function setup(
     return Response.json({ error: "not_found" }, { status: 404 });
   };
   const http = HttpClient.make((request) =>
-    Effect.sync(() => {
+    Effect.suspend(() => {
       const url = new URL(request.url);
       origins.push(url.origin);
-      if (url.origin === consoleOrigin) {
-        const body = request.body;
-        cloud.push({
-          method: request.method,
-          url: url.pathname,
-          authorization: request.headers.authorization,
-          body:
-            "body" in body && body.body instanceof Uint8Array
-              ? new TextDecoder().decode(body.body)
-              : "",
-        });
-        return HttpClientResponse.fromWeb(request, cloudAnswer(url, request.method));
-      }
-      const key = request.headers.authorization?.replace("Bearer ", "");
-      return HttpClientResponse.fromWeb(
-        request,
-        gatewayState.now === "down"
-          ? Response.json({ error: { message: "Upstream unavailable." } }, { status: 503 })
-          : (key === GOOD_KEY || key === SIGNED_IN_KEY) && gatewayState.now === "served"
-            ? Response.json({ data: served })
-            : key === OWN_KEY
-              ? Response.json({ data: [{ id: "openai/gpt-6-sol" }] })
-              : Response.json(
-                  { error: { message: "This API key is not valid.", type: "invalid_api_key" } },
-                  { status: 401 },
-                ),
-      );
+      if (url.origin !== consoleOrigin && gatewayState.now === "hang") return Effect.never;
+      return Effect.succeed(answer(request, url));
     }),
   );
+  const answer = (request: HttpClientRequest.HttpClientRequest, url: URL) => {
+    if (url.origin === consoleOrigin) {
+      const body = request.body;
+      cloud.push({
+        method: request.method,
+        url: url.pathname,
+        authorization: request.headers.authorization,
+        body:
+          "body" in body && body.body instanceof Uint8Array
+            ? new TextDecoder().decode(body.body)
+            : "",
+      });
+      return HttpClientResponse.fromWeb(request, cloudAnswer(url, request.method));
+    }
+    const key = request.headers.authorization?.replace("Bearer ", "");
+    return HttpClientResponse.fromWeb(
+      request,
+      gatewayState.now === "down"
+        ? Response.json({ error: { message: "Upstream unavailable." } }, { status: 502 })
+        : (key === GOOD_KEY || key === SIGNED_IN_KEY) && gatewayState.now === "served"
+          ? Response.json({ data: served })
+          : key === OWN_KEY
+            ? Response.json({ data: [{ id: "openai/gpt-6-sol" }] })
+            : Response.json(
+                { error: { message: "This API key is not valid.", type: "invalid_api_key" } },
+                { status: 401 },
+              ),
+    );
+  };
   const layer = Layer.effect(LibraosGateway.LibraosGateway, LibraosGateway.make()).pipe(
     Layer.provideMerge(
       Layer.mergeAll(
@@ -300,11 +310,24 @@ function setup(
         Layer.succeed(CommandAvailability, (command: string) =>
           Effect.succeed(options.found?.includes(command) ?? false),
         ),
-        options.holdStartup
+        options.holdStartup || options.onUpsert
           ? Layer.effect(
               ServerSettingsService,
               Effect.map(Effect.service(ServerSettingsService), (service) =>
-                ServerSettingsService.of({ ...service, ready: Effect.never }),
+                ServerSettingsService.of({
+                  ...service,
+                  ...(options.holdStartup ? { ready: Effect.never } : {}),
+                  updateProviderInstance: (mutation, patch) =>
+                    service
+                      .updateProviderInstance(mutation, patch)
+                      .pipe(
+                        Effect.tap(() =>
+                          mutation.operation === "upsert" && options.onUpsert
+                            ? options.onUpsert(mutation.instanceId)
+                            : Effect.void,
+                        ),
+                      ),
+                }),
               ),
             ).pipe(Layer.provide(ServerSettingsService.layerTest(options.settings)))
           : ServerSettingsService.layerTest(options.settings),
@@ -894,6 +917,100 @@ const signIn = (purpose: "connect" | "cloud" | "relay" = "connect") =>
     yield* TestClock.adjust("5 seconds");
     return yield* Effect.exit(Fiber.join(wait));
   });
+
+it.effect("a sign-in the Gateway does not answer stands, and its agents come when it answers", () =>
+  Effect.gen(function* () {
+    for (const outage of ["down", "hang"] as const) {
+      const piAdded = Deferred.makeUnsafe<void>();
+      const { gatewayState, secrets, cloud, layer } = setup({
+        onUpsert: (instanceId) =>
+          instanceId === GATEWAY_INSTANCE_IDS.pi
+            ? Deferred.succeed(piAdded, undefined)
+            : Effect.void,
+      });
+      gatewayState.now = outage;
+      yield* Effect.gen(function* () {
+        const gateway = yield* LibraosGateway.LibraosGateway;
+        const settings = yield* ServerSettingsService;
+        yield* gateway.signInStart("connect");
+        const wait = yield* Effect.forkChild(gateway.signInWait);
+        yield* TestClock.adjust("5 seconds");
+        // A Gateway that never answers is given up on at the check's own deadline.
+        if (outage === "hang") yield* TestClock.adjust("15 seconds");
+        const signedIn = yield* Fiber.join(wait);
+
+        assert.isTrue(signedIn.connected, outage);
+        assert.deepStrictEqual(signedIn.account, { email: "jo@example.com", workspace: "Acme" });
+        assert.deepStrictEqual(signedIn.models, []);
+        assert.isString(signedIn.modelsUnavailable);
+        assert.isNull(signedIn.refusal ?? null);
+        assert.isUndefined(cloud.find((r) => r.method === "DELETE"));
+        assert.strictEqual(
+          new TextDecoder().decode(secrets.get("libraos-gateway-key")),
+          SIGNED_IN_KEY,
+        );
+        // Unknown is not empty: no agent with no models, and no default chosen from nothing.
+        const before = yield* settings.getSettings;
+        for (const id of GATEWAY_INSTANCES) assert.notProperty(before.providerInstances, id);
+        assert.isNull(before.defaultModelSelection);
+
+        // Still down at the next try: still signed in, still waiting.
+        yield* TestClock.adjust("30 seconds");
+        if (outage === "hang") yield* TestClock.adjust("15 seconds");
+        assert.isString((yield* gateway.status).modelsUnavailable);
+
+        gatewayState.now = "served";
+        yield* TestClock.adjust("30 seconds");
+        // The retry adds the agents in the background; its last settings write is the milestone.
+        yield* Deferred.await(piAdded);
+        const after = yield* gateway.status;
+        assert.isTrue(after.connected);
+        assert.isNull(after.modelsUnavailable);
+        assert.deepStrictEqual(
+          after.models.map((model) => model.id),
+          ["anthropic/claude-opus-5-5", "openai/gpt-5.5"],
+        );
+        const instances = (yield* settings.getSettings).providerInstances;
+        for (const id of GATEWAY_INSTANCES) assert.property(instances, id);
+        assert.deepStrictEqual(
+          (instances[GATEWAY_INSTANCE_IDS.claude]?.config as { customModels?: unknown } | undefined)
+            ?.customModels,
+          [
+            { slug: "claude-opus-5-5" },
+            ownFullId("anthropic/claude-opus-5-5"),
+            otherFamily("openai/gpt-5.5"),
+          ],
+        );
+      }).pipe(Effect.provide(layer));
+    }
+  }),
+);
+
+it.effect("a refresh adds the agents of a sign-in the Gateway did not answer", () => {
+  const { gatewayState, layer } = setup();
+  gatewayState.now = "down";
+  return Effect.gen(function* () {
+    const gateway = yield* LibraosGateway.LibraosGateway;
+    const settings = yield* ServerSettingsService;
+    assert.isTrue(Exit.isSuccess(yield* signIn()));
+    gatewayState.now = "served";
+    yield* gateway.refreshModels;
+    const instances = (yield* settings.getSettings).providerInstances;
+    for (const id of GATEWAY_INSTANCES) assert.property(instances, id);
+    assert.isNull((yield* gateway.status).modelsUnavailable);
+  }).pipe(Effect.provide(layer));
+});
+
+it.effect("a pasted key the Gateway does not answer is not kept", () => {
+  const { gatewayState, secrets, layer } = setup();
+  gatewayState.now = "down";
+  return Effect.gen(function* () {
+    const gateway = yield* LibraosGateway.LibraosGateway;
+    const exit = yield* Effect.exit(gateway.connect(GOOD_KEY));
+    assert.include(failureText(exit), "Upstream unavailable.");
+    assert.strictEqual(secrets.size, 0);
+  }).pipe(Effect.provide(layer));
+});
 
 it.effect("sign-in gets the device's cloud key from Console and has agentd install it", () => {
   const { secrets, cloud, installs, logs, layer } = setup({ cloudKey: cloudKeyMade });
@@ -1800,12 +1917,16 @@ it.effect(
 );
 
 const DEV_CONSOLE = "http://127.0.0.1:8080";
+const DEV_GATEWAY = "http://localhost:8900";
 
 it.effect(
-  "a development run's Console origin takes the sign-in, the keys, the relay and the balance",
+  "a development run's Console and Gateway take the sign-in, the keys, the relay and the balance",
   () => {
-    const { cloud, origins, logs, layer } = setup({
-      env: { LIBRAOS_DEV_CONSOLE_ORIGIN: `${DEV_CONSOLE}/` },
+    const { cloud, origins, logs, runs, layer } = setup({
+      env: {
+        LIBRAOS_DEV_CONSOLE_ORIGIN: `${DEV_CONSOLE}/`,
+        LIBRAOS_DEV_GATEWAY_ORIGIN: DEV_GATEWAY,
+      },
       consoleOrigin: DEV_CONSOLE,
       relayHost: { status: 201, body: { host_id: "h1", host_token: HOST_TOKEN } },
       credits: { status: 200, body: { available_usd: 3, credits_url: `${DEV_CONSOLE}/credits` } },
@@ -1851,12 +1972,46 @@ it.effect(
           "/v1/credits",
         ],
       );
-      assert.notInclude(origins, "https://console.libraos.com");
+      // Nothing of a development sign-in reaches LibraOS's own hosts, the Gateway included.
+      assert.isEmpty(origins.filter((origin) => origin.endsWith("libraos.com")));
+      assert.include(origins, DEV_GATEWAY);
       assert.include(logs.join("\n"), `uses ${DEV_CONSOLE}`);
+      assert.include(logs.join("\n"), `uses ${DEV_GATEWAY}`);
+      // agentd's workers and the Gateway agents send to the development Gateway too.
+      const init = runs.find((run) => run.args.includes("--model-key"));
+      assert.includeMembers([...(init?.args ?? [])], ["--model-base", DEV_GATEWAY]);
+      const instances = (yield* (yield* ServerSettingsService).getSettings).providerInstances;
+      assert.strictEqual(
+        instances[GATEWAY_INSTANCE_IDS.claude]?.environment?.find(
+          (variable) => variable.name === "ANTHROPIC_BASE_URL",
+        )?.value,
+        DEV_GATEWAY,
+      );
+      assert.include(
+        String(
+          (instances[GATEWAY_INSTANCE_IDS.codex]?.config as { launchArgs?: string } | undefined)
+            ?.launchArgs,
+        ),
+        `${DEV_GATEWAY}/v1`,
+      );
       assert.notInclude(logs.join("\n"), SESSION_TOKEN);
     }).pipe(Effect.provide(layer));
   },
 );
+
+it.effect("a development Console without a development Gateway stops the server", () => {
+  const { origins, layer } = setup({ env: { LIBRAOS_DEV_CONSOLE_ORIGIN: DEV_CONSOLE } });
+  return Effect.gen(function* () {
+    const exit = yield* Effect.exit(
+      Effect.provide(Effect.service(LibraosGateway.LibraosGateway), layer),
+    );
+    assert.include(
+      failureText(exit),
+      "LIBRAOS_DEV_CONSOLE_ORIGIN is set but LIBRAOS_DEV_GATEWAY_ORIGIN is not",
+    );
+    assert.deepStrictEqual(origins, []);
+  });
+});
 
 it.effect("a development Console origin on plain http off this machine stops the server", () => {
   const { origins, layer } = setup({

@@ -2,7 +2,7 @@ import {
   resolveSettings,
   type Settings as ClaudeSdkSettings,
 } from "@anthropic-ai/claude-agent-sdk";
-import { LIBRAOS_GATEWAY_ORIGIN } from "@t3tools/contracts";
+import { libraosGatewayOrigin } from "@t3tools/contracts";
 import { parseCliArgs } from "@t3tools/shared/cliArgs";
 import { fromLenientJson } from "@t3tools/shared/schemaJson";
 import * as Effect from "effect/Effect";
@@ -39,7 +39,7 @@ export function claudeAtLibraosGateway(
   environment: ClaudeKeyVariables,
 ): boolean {
   const baseUrl = settingsEnv.ANTHROPIC_BASE_URL ?? environment.ANTHROPIC_BASE_URL;
-  return URL.parse(baseUrl?.trim() ?? "")?.origin === LIBRAOS_GATEWAY_ORIGIN;
+  return URL.parse(baseUrl?.trim() ?? "")?.origin === libraosGatewayOrigin();
 }
 
 /**

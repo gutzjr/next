@@ -1,7 +1,7 @@
 import {
   type CustomGatewayMediaModel,
   type CustomModelSetting,
-  LIBRAOS_GATEWAY_ORIGIN,
+  libraosGatewayOrigin,
   type LibraosGatewayModel,
 } from "@t3tools/contracts";
 import type { EndpointKeyModels } from "@t3tools/provider-core/server/snapshotProbe";
@@ -119,7 +119,7 @@ export const askModels = Effect.fn("Gateway.askModels")(function* (gateway: {
 
 /** Asks LibraOS Gateway which models `key` allows. */
 export const askGatewayModels = (key: string) =>
-  askModels({ base: `${LIBRAOS_GATEWAY_ORIGIN}/v1`, name: "LibraOS Gateway", key });
+  askModels({ base: `${libraosGatewayOrigin()}/v1`, name: "LibraOS Gateway", key });
 
 /**
  * Reads, each time it runs, the key this app connected to the Gateway (a sign-in's model key or a
@@ -151,7 +151,7 @@ export const makeGatewayKeyModels = Effect.fn("LibraosGateway.makeGatewayKeyMode
   // In memory only, beside the environment the key was read from; never written or logged.
   const lastAllowed = new Map<string, ReadonlyArray<CustomModelSetting>>();
   const keyModels: EndpointKeyModels = ({ endpoint, key, known }) => {
-    if (endpoint !== LIBRAOS_GATEWAY_ORIGIN) return Effect.undefined;
+    if (endpoint !== libraosGatewayOrigin()) return Effect.undefined;
     if (!key) return Effect.succeed([]);
     return askGatewayModels(key).pipe(
       Effect.provideService(HttpClient.HttpClient, http),

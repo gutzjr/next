@@ -3,7 +3,7 @@ import {
   type CustomGatewayFormat,
   type CustomModelSetting,
   LIBRAOS_GATEWAY_INSTANCE_IDS,
-  LIBRAOS_GATEWAY_ORIGIN,
+  libraosGatewayOrigin,
   ProviderDriverKind,
   ProviderInstanceId,
   type CustomModelEntry,
@@ -141,7 +141,7 @@ const CLAUDE_CODE_KEEP_MODEL = [
 
 /** The keep-model flags any Claude Code process sending to the Gateway gets, however configured. */
 export function gatewayClaudeEnvironment(baseUrl: string | undefined): Record<string, string> {
-  if (URL.parse(baseUrl?.trim() ?? "")?.origin !== LIBRAOS_GATEWAY_ORIGIN) return {};
+  if (URL.parse(baseUrl?.trim() ?? "")?.origin !== libraosGatewayOrigin()) return {};
   return Object.fromEntries(CLAUDE_CODE_KEEP_MODEL.map((name) => [name, "1"]));
 }
 
@@ -221,8 +221,13 @@ const LIBRAOS_SHAPE: GatewayShape = {
   providerId: PROVIDER_ID,
   name: DISPLAY_SUFFIX,
   agentSuffix: AGENT_SUFFIX,
-  origin: LIBRAOS_GATEWAY_ORIGIN,
-  base: `${LIBRAOS_GATEWAY_ORIGIN}/v1`,
+  // Getters: a development run moves the Gateway at start, after this module loads.
+  get origin() {
+    return libraosGatewayOrigin();
+  },
+  get base() {
+    return `${libraosGatewayOrigin()}/v1`;
+  },
   keyEnv: KEY_ENV,
   opencodeNpm: "@ai-sdk/openai-compatible",
   agents: ["claude", "codex"],
@@ -338,7 +343,9 @@ export function piGatewayFiles(
 
 export const LIBRAOS_PI_TARGET: PiGatewayTarget = {
   providerId: PROVIDER_ID,
-  base: `${LIBRAOS_GATEWAY_ORIGIN}/v1`,
+  get base() {
+    return `${libraosGatewayOrigin()}/v1`;
+  },
   keyEnv: KEY_ENV,
 };
 

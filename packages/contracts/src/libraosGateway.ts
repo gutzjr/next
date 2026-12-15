@@ -5,6 +5,7 @@ import { TrimmedNonEmptyString } from "./baseSchemas.ts";
 // The LibraOS Gateway: a Console API key (lk_…) that agentd's workers and the app's chats use for
 // model access, pay as you go. The server keeps the key; clients only see whether it is connected.
 
+/** LibraOS's own Gateway; compare endpoints with `libraosGatewayOrigin()`, which a dev run may move. */
 export const LIBRAOS_GATEWAY_ORIGIN = "https://api.libraos.com";
 /** LibraOS Cloud (Console): device sign-in (RFC 8628) and the Gateway keys a sign-in may make. */
 export const LIBRAOS_CLOUD_ORIGIN = "https://console.libraos.com";
@@ -16,6 +17,22 @@ export const LIBRAOS_DEVICE_CLIENT_ID = "agentd-desktop";
  * production builds never read it.
  */
 export const LIBRAOS_DEV_CONSOLE_ORIGIN_ENV = "LIBRAOS_DEV_CONSOLE_ORIGIN";
+/** The same for the Gateway (`/v1/models` and every Gateway agent's requests). */
+export const LIBRAOS_DEV_GATEWAY_ORIGIN_ENV = "LIBRAOS_DEV_GATEWAY_ORIGIN";
+
+let gatewayOrigin = LIBRAOS_GATEWAY_ORIGIN;
+
+/**
+ * The Gateway this process uses and recognizes in agents' endpoints: LIBRAOS_GATEWAY_ORIGIN, unless
+ * a development run set another at start (the server from LIBRAOS_DEV_GATEWAY_ORIGIN, the web app
+ * under the Vite dev server from its `VITE_` twin). Never set in a packed or production build.
+ */
+export const libraosGatewayOrigin = (): string => gatewayOrigin;
+
+/** For a development run's start only; `origin` has passed `parseLibraosConsoleOrigin`. */
+export function setLibraosDevGatewayOrigin(origin: string): void {
+  gatewayOrigin = origin;
+}
 
 const isLoopbackHostname = (hostname: string) =>
   hostname === "localhost" ||
@@ -28,6 +45,7 @@ const isLoopbackHostname = (hostname: string) =>
  */
 export function parseLibraosConsoleOrigin(
   value: string,
+  service: "Console" | "Gateway" = "Console",
 ):
   | { readonly ok: true; readonly origin: string }
   | { readonly ok: false; readonly message: string } {
@@ -44,7 +62,7 @@ export function parseLibraosConsoleOrigin(
   if (url.protocol === "http:" && !isLoopbackHostname(url.hostname)) {
     return {
       ok: false,
-      message: `"${trimmed}" must use https://; http:// works only for a Console on this machine (localhost, 127.0.0.1 or [::1]).`,
+      message: `"${trimmed}" must use https://; http:// works only for a ${service} on this machine (localhost, 127.0.0.1 or [::1]).`,
     };
   }
   if (url.username !== "" || url.password !== "" || url.search !== "" || url.hash !== "") {
@@ -159,6 +177,11 @@ export const LibraosGatewayStatus = Schema.Struct({
   connected: Schema.Boolean,
   /** The models the key may use, from its last check; empty while not connected. */
   models: Schema.Array(LibraosGatewayModel),
+  /**
+   * Why the key's models are not known yet: the Gateway did not answer (down, busy or unreadable).
+   * The server asks again by itself and then adds the Gateway agents; null once it has answered.
+   */
+  modelsUnavailable: Schema.optional(Schema.NullOr(Schema.String)),
   /** agentd's answer to the last connect since the server started; null before one. */
   agentd: Schema.NullOr(LibraosGatewayAgentdSetup),
   /** The Gateway's reason for refusing the key at its last refresh; null while it serves it. */

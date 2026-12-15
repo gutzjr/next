@@ -3,7 +3,7 @@ import {
   defaultInstanceIdForDriver,
   isGatewayInstanceId,
   isLibraosGatewayInstanceId,
-  LIBRAOS_GATEWAY_ORIGIN,
+  libraosGatewayOrigin,
   type ServerProvider,
   type ServerProviderSubProvider,
 } from "@t3tools/contracts";
@@ -93,7 +93,7 @@ export function subProviderSectionTitle(name: string, gatewayName: string | null
  */
 function claudeLoginLabel(auth: ServerProvider["auth"]): string | undefined {
   if (auth.endpoint !== undefined) {
-    return URL.parse(auth.endpoint)?.origin === LIBRAOS_GATEWAY_ORIGIN
+    return URL.parse(auth.endpoint)?.origin === libraosGatewayOrigin()
       ? LIBRAOS_GATEWAY_NAME
       : undefined;
   }
@@ -126,7 +126,7 @@ export function isLibraosGatewaySource(provider: Pick<ServerProvider, "instanceI
   const { endpoint } = provider.auth;
   return (
     isLibraosGatewayInstanceId(provider.instanceId) ||
-    (endpoint !== undefined && URL.parse(endpoint)?.origin === LIBRAOS_GATEWAY_ORIGIN)
+    (endpoint !== undefined && URL.parse(endpoint)?.origin === libraosGatewayOrigin())
   );
 }
 
