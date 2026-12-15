@@ -412,7 +412,7 @@ it("speaks Chinese in a zh session", async () => {
   }
 });
 
-it("names the Team, the role and who pays in Chinese", async () => {
+it("names the Team and the role in Chinese, and that a billing-only account uses no models", async () => {
   await reset();
   signIn({ email: "inv@example.com", workspace: "Acme" }, ownerCredits);
   const account = (
@@ -449,4 +449,28 @@ it("names the Team, the role and who pays in Chinese", async () => {
   await expect.element(item("新建团队")).toBeVisible();
   expect(item("邀请成员").all()).toHaveLength(0);
   teams.accounts = null;
+});
+
+it("never says who pays for a member's models (core#2010)", async () => {
+  await reset();
+  signIn({ email: "mo@example.com", workspace: "Boss Co" }, ownerCredits);
+  teams.accounts = [
+    {
+      accountId: "a1",
+      name: "boss@example.com",
+      role: "member",
+      group: "member",
+      billingOnly: false,
+      canUseModels: true,
+      plan: "Team",
+      status: "ok" as const,
+      current: true,
+    },
+  ];
+  await using _screen = await render(<Footer />);
+  await button().click();
+  const menu = page.getByRole("menu");
+  await expect.element(menu.getByText("Your team")).toBeVisible();
+  expect(menu.getByText(/billed to|paid by|pays/i).all()).toHaveLength(0);
+  expect(menu.getByText("This account doesn't use LibraOS models").all()).toHaveLength(0);
 });
