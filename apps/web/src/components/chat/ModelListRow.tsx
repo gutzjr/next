@@ -143,11 +143,11 @@ export const ModelListRow = memo(function ModelListRow(props: {
   onToggleFavorite: (instanceId: ProviderInstanceId, slug: string) => void;
 }) {
   const gt = useGT();
-  const model = {
+  const displayName = getDisplayModelName({
     slug: props.slug,
     name: props.name,
     subProvider: props.subProvider,
-  };
+  });
 
   const row = (
     <ComboboxItem
@@ -179,9 +179,16 @@ export const ModelListRow = memo(function ModelListRow(props: {
       <div className="flex min-w-0 flex-auto items-center gap-2 text-left">
         <div
           className="min-w-0 truncate text-sm font-normal leading-snug"
-          onPointerEnter={titleWhenCutOff(getDisplayModelName(model))}
+          onPointerEnter={
+            // A name spelled out from a raw id keeps that id on hover.
+            displayName === props.slug
+              ? titleWhenCutOff(displayName)
+              : (event) => {
+                  event.currentTarget.title = props.slug;
+                }
+          }
         >
-          {getDisplayModelName(model)}
+          {displayName}
           {/* The logo is decorative, so name the provider for screen readers. */}
           <span className="sr-only">, {props.providerDisplayName}</span>
         </div>
