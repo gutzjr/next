@@ -304,7 +304,7 @@ export function useLibraosPlans(target?: EnvironmentId | null) {
       registry.refresh(plans({ environmentId, input: {} })),
     );
   }, [connected, environmentId, registry]);
-  return { environmentId, connected, ...query };
+  return { environmentId, connected, missingScope: isMissingBudgetScope(query.failure), ...query };
 }
 
 /**

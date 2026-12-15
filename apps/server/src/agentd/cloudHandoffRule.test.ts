@@ -63,7 +63,8 @@ const world = {
     routeSetting: "auto",
     project: "acme/app",
   } as unknown as AgentdCloudSetup,
-  signedIn: "auto" as "auto" | "local" | "missing_scope" | "failed",
+  signedIn: "auto" as "auto" | "local" | "missing_scope" | "failed" | "signed_out",
+  keyRevision: 0,
   setupReads: 0,
 };
 
@@ -88,10 +89,13 @@ const layerFor = () =>
               )
             : world.signedIn === "failed"
               ? Effect.fail(new LibraosGatewayError({ message: "LibraOS could not read" }))
-              : Effect.succeed({
-                  route: { setting: world.signedIn },
-                } as unknown as LibraosGatewayCredits),
+              : world.signedIn === "signed_out"
+                ? Effect.succeed(null)
+                : Effect.succeed({
+                    route: { setting: world.signedIn },
+                  } as unknown as LibraosGatewayCredits),
         ),
+        keyRevision: Effect.sync(() => world.keyRevision),
       }),
     ),
     Layer.provide(ServerSettings.layerTest({ agentdDefaultBudget: "45m,$3" })),
@@ -151,6 +155,41 @@ it.effect("still hands off when the signed-in read fails for another reason", ()
     world.signedIn = "failed";
     assert.include(
       yield* rule.forTurn({ threadId: ThreadId.make("thread:s2"), cwd: "/b" }),
+      "where=auto",
+    );
+    world.signedIn = "auto";
+  }).pipe(Effect.provide(layerFor())),
+);
+
+it.effect("reads the signed-in setting again at once after the key changes or is signed out", () =>
+  Effect.gen(function* () {
+    const rule = yield* CloudHandoffRule;
+    world.signedIn = "auto";
+    const app = (n: string) => ({ threadId: ThreadId.make(`thread:k${n}`), cwd: "/k" });
+    assert.include(yield* rule.forTurn(app("1")), "where=auto");
+    // Replaced with a key without the budget scope, inside the cache window.
+    world.signedIn = "missing_scope";
+    world.keyRevision += 1;
+    assert.isUndefined(yield* rule.forTurn(app("2")));
+    // Signed out: no key, so the rule is as before any sign-in.
+    world.signedIn = "signed_out";
+    world.keyRevision += 1;
+    assert.include(yield* rule.forTurn(app("3")), "where=auto");
+    world.signedIn = "auto";
+  }).pipe(Effect.provide(layerFor())),
+);
+
+it.effect("keeps the same key's setting for the cache window", () =>
+  Effect.gen(function* () {
+    const rule = yield* CloudHandoffRule;
+    world.signedIn = "auto";
+    assert.include(
+      yield* rule.forTurn({ threadId: ThreadId.make("thread:t1"), cwd: "/t" }),
+      "where=auto",
+    );
+    world.signedIn = "missing_scope";
+    assert.include(
+      yield* rule.forTurn({ threadId: ThreadId.make("thread:t2"), cwd: "/t" }),
       "where=auto",
     );
     world.signedIn = "auto";

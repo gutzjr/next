@@ -115,6 +115,8 @@ export class LibraosGateway extends Context.Service<
     readonly connect: (key: string) => Effect.Effect<LibraosGatewayStatus, LibraosGatewayError>;
     /** Removes the key, its agentd key file and the Gateway agents, here only. */
     readonly disconnect: Effect.Effect<LibraosGatewayStatus, LibraosGatewayError>;
+    /** Changes whenever a key is connected, replaced or removed, so a cached read can tell. */
+    readonly keyRevision: Effect.Effect<number>;
     /**
      * Asks the Gateway for the key's models again and gives the Gateway agents the new list; a
      * refused key leaves them none. An unreachable Gateway leaves the last list.
@@ -244,6 +246,7 @@ export const make = Effect.fn("LibraosGateway.make")(function* () {
   const models = yield* Ref.make<ReadonlyArray<LibraosGatewayModel> | null>(null);
   const agentdSetup = yield* Ref.make<LibraosGatewayAgentdSetup | null>(null);
   const refusal = yield* Ref.make<string | null>(null);
+  const keyRevision = yield* Ref.make(0);
   const gatewayMcp = yield* Effect.serviceOption(GatewayMcpService);
   const probeMcp = (key: string) =>
     Option.isNone(gatewayMcp) ? Effect.void : gatewayMcp.value.probe(libraosGatewayMcpTarget(key));
@@ -535,6 +538,7 @@ export const make = Effect.fn("LibraosGateway.make")(function* () {
         yield* secrets
           .set(GATEWAY_KEY_SECRET, textEncoder.encode(key))
           .pipe(Effect.catch(storageFailure("store the LibraOS Gateway key")));
+        yield* Ref.update(keyRevision, (n) => n + 1);
         yield* writeKeyFile(key);
         // Before the instance, so its first probe already reads the Gateway's models.
         yield* withFiles(writePiGatewayAgentDir(piDir, LIBRAOS_PI_TARGET, list)).pipe(
@@ -592,6 +596,7 @@ export const make = Effect.fn("LibraosGateway.make")(function* () {
         yield* secrets
           .remove(GATEWAY_KEY_SECRET)
           .pipe(Effect.catch(storageFailure("remove the LibraOS Gateway key")));
+        yield* Ref.update(keyRevision, (n) => n + 1);
         yield* secrets
           .remove(ACCOUNT_SECRET_NAME)
           .pipe(Effect.catch(storageFailure("remove the LibraOS account")));
@@ -1140,6 +1145,7 @@ export const make = Effect.fn("LibraosGateway.make")(function* () {
     status,
     connect,
     disconnect,
+    keyRevision: Ref.get(keyRevision),
     refreshModels,
     backfillPi,
     shortenNames,

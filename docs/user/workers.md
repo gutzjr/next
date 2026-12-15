@@ -92,7 +92,7 @@ card; it still shows with your background tasks. On a team, your team admin rais
 sets **Run tasks on**. If the app says your sign-in can't change **Run tasks on**, sign out of
 LibraOS and sign in again, or change it in Console under **Workers**. If it says your LibraOS key
 can't read usage, the key lacks the budget scope: tasks stay on this machine until you sign in again
-or connect a key that has it.
+or connect a key that has it, unless you choose the cloud for a task yourself.
 
 While a cloud task runs, its card shows what the worker is doing, such as "Running check · go test
 ./...", and updates every few seconds while the card is on screen. **Show progress** lists the

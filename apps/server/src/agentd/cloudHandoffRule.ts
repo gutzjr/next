@@ -85,7 +85,11 @@ const make = Effect.gen(function* () {
     string,
     { readonly at: number; readonly setup: AgentdCloudSetup | null }
   >();
-  let signedIn: { readonly at: number; readonly setting: SignedInSetting | null } | null = null;
+  let signedIn: {
+    readonly at: number;
+    readonly revision: number;
+    readonly setting: SignedInSetting | null;
+  } | null = null;
   // The last mode each thread was told, so a switch back to This machine is said once.
   const told = new Map<ThreadId, "cloud" | "local">();
 
@@ -104,7 +108,10 @@ const make = Effect.gen(function* () {
   const signedInSetting = Effect.fn("CloudHandoffRule.signedInSetting")(function* () {
     if (Option.isNone(gateway)) return null;
     const now = yield* Clock.currentTimeMillis;
-    if (signedIn !== null && now - signedIn.at < ACCOUNT_TTL_MS) return signedIn.setting;
+    // A key connected, replaced or signed out since is read at once; the same key waits the TTL.
+    const revision = yield* gateway.value.keyRevision;
+    if (signedIn !== null && signedIn.revision === revision && now - signedIn.at < ACCOUNT_TTL_MS)
+      return signedIn.setting;
     const setting: SignedInSetting | null = yield* gateway.value.credits.pipe(
       Effect.timeout(READ_TIMEOUT),
       Effect.map((credits) => credits?.route?.setting ?? null),
@@ -114,7 +121,7 @@ const make = Effect.gen(function* () {
         ),
       ),
     );
-    signedIn = { at: now, setting };
+    signedIn = { at: now, revision, setting };
     return setting;
   });
 

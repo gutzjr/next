@@ -97,6 +97,8 @@ const state = vi.hoisted(() => ({
   setGitIdentity: vi.fn(),
   // Console's balance with its route block; null reads as no Console balance.
   credits: null as LibraosGatewayCredits | null,
+  // The LibraOS key lacks the budget scope, so Console refused the credits read.
+  missingScope: false,
   // More of the checkout's Git status: its local and unpushed changes.
   git: {} as Record<string, unknown>,
   // Engine's `cloud estimate` per tool; null for none (below its floor, older Engine, no answer).
@@ -261,9 +263,10 @@ vi.mock("~/lib/libraosGatewayState", () => ({
   openLibraosSignInPage: state.openSignInPage,
   useLibraosCredits: () => ({
     environmentId: null,
-    connected: state.credits !== null,
+    connected: state.credits !== null || state.missingScope,
     data: state.credits,
-    error: null,
+    missingScope: state.missingScope,
+    error: state.missingScope ? "no budget scope" : null,
     isPending: false,
     refresh: () => {},
   }),
@@ -359,6 +362,7 @@ function setup(
   state.draft = false;
   state.identity = { name: "Ada Lovelace", email: "ada@example.com" };
   state.credits = null;
+  state.missingScope = false;
   state.git = {};
   state.cloudEstimates = {};
   state.estimatesAsked = [];
@@ -1188,6 +1192,51 @@ it("fills where and with what budget a task runs from Settings → Workers", asy
     else await expect.element(choice).not.toBeChecked();
     await page.getByRole("button", { name: "Cancel" }).click();
   }
+});
+
+it("starts on this machine for a LibraOS key without the budget scope, whatever Settings keeps", async () => {
+  setup("feature/export", true, { agentdRunTasksOn: "cloud" });
+  state.missingScope = true;
+  state.cloud = {
+    supported: true,
+    project: "acme/app",
+    balanceUsd: 20,
+    balanceText: null,
+    defaultBudget: null,
+    problem: null,
+  };
+  await using _screen = await renderDialog();
+  const option = page.getByRole("checkbox", { name: "Run in the cloud" });
+  await expect.element(option).not.toBeChecked();
+  // The person can still choose the cloud for this task.
+  await option.click();
+  await expect.element(option).toBeChecked();
+});
+
+it("takes an Engine key whose balance is withheld as signed in to LibraOS", async () => {
+  setup("feature/export", drafted);
+  state.cloud = {
+    supported: true,
+    project: "acme/app",
+    accountRead: true,
+    balanceUsd: null,
+    balanceText: null,
+    defaultBudget: null,
+    problem: null,
+  };
+  await using _screen = await renderDialog();
+  await page.getByRole("button", { name: "Edit" }).click();
+  await page.getByRole("checkbox", { name: "Run in the cloud" }).click();
+  await expect
+    .element(page.getByRole("combobox", { name: "Model access" }))
+    .toHaveTextContent("LibraOS");
+  await expect
+    .element(
+      page.getByText("Sign in to LibraOS or connect the LibraOS Gateway to use LibraOS models."),
+    )
+    .not.toBeInTheDocument();
+  await expect.element(page.getByText(/Available LibraOS credit/)).not.toBeInTheDocument();
+  await expect.element(page.getByRole("button", { name: "Start", exact: true })).toBeEnabled();
 });
 
 it("checks an unknown cloud outcome before retrying and can replace an earlier submission", async () => {

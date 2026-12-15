@@ -27,6 +27,8 @@ export function useCloudRouting(environmentId: EnvironmentId | null) {
     otherAccount: applied?.otherAccount ?? null,
     account: account.data ?? null,
     credits: credits.data ?? null,
+    /** The LibraOS key may not read usage (no budget scope): tasks default to this machine. */
+    missingScope: credits.missingScope,
     refreshAccount: account.refresh,
   };
 }

@@ -360,8 +360,12 @@ it.effect("connect keeps the key for agentd and the agents; disconnect removes i
       "libraos-gateway-key",
     );
 
+    const before = yield* gateway.keyRevision;
     const connected = yield* gateway.connect(`  ${GOOD_KEY}\n`);
     assert.isTrue(connected.connected);
+    // A cached read of the old key (the chat's handoff rule) sees the key changed.
+    const afterConnect = yield* gateway.keyRevision;
+    assert.notStrictEqual(afterConnect, before);
     assert.deepStrictEqual(
       connected.models.map((model) => model.id),
       ["anthropic/claude-opus-5-5", "openai/gpt-5.5"],
@@ -412,6 +416,7 @@ it.effect("connect keeps the key for agentd and the agents; disconnect removes i
     });
 
     const disconnected = yield* gateway.disconnect;
+    assert.notStrictEqual(yield* gateway.keyRevision, afterConnect);
     assert.deepStrictEqual(disconnected, {
       connected: false,
       models: [],
