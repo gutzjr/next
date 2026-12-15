@@ -20,6 +20,7 @@ import {
   libraosWorkspace,
 } from "./libraosAccount.logic";
 import { libraosConsoleUrl } from "./libraosConsole";
+import { useLibraosSignOut } from "./useLibraosSignOut";
 
 const rowClass =
   "flex w-full min-w-0 cursor-pointer items-center gap-2 rounded-md px-2 py-1 text-left text-xs text-sidebar-foreground outline-hidden ring-ring hover:bg-sidebar-row-hover focus-visible:ring-2 focus-visible:ring-inset data-[popup-open]:bg-sidebar-row-hover group-data-[collapsible=icon]:justify-center group-data-[collapsible=icon]:px-0";
@@ -30,7 +31,7 @@ const textClass = "min-w-0 flex-1 group-data-[collapsible=icon]:hidden";
 /**
  * The sidebar footer's LibraOS account: who Next is signed in as and on which plan, from the reads
  * the Settings card already makes. Its menu leads to that card, Console's billing (owners only) and
- * Settings; switching or leaving the account is not offered here.
+ * Settings, and signs out.
  */
 export function SidebarAccountChip() {
   const gt = useGT();
@@ -39,9 +40,10 @@ export function SidebarAccountChip() {
   const gateway = useLibraosGateway();
   const credits = useLibraosCredits();
   const plans = useLibraosPlans();
+  const { canSignOut, signOut } = useLibraosSignOut();
   if (gateway.environmentId === null) return null;
   const connection = libraosConnection(gateway);
-  const go = (to: "/settings" | "/settings/providers", hash?: string) => {
+  const go = (to: "/settings" | "/settings/account", hash?: string) => {
     if (isMobile) setOpenMobile(false);
     void navigate(hash === undefined ? { to } : { to, hash });
   };
@@ -57,7 +59,7 @@ export function SidebarAccountChip() {
               type="button"
               aria-label={label}
               className={rowClass}
-              onClick={() => go("/settings/providers", "libraos-credits")}
+              onClick={() => go("/settings/account", "libraos-credits")}
             />
           }
         >
@@ -154,7 +156,7 @@ export function SidebarAccountChip() {
           )}
         </div>
         <MenuSeparator />
-        <MenuItem onClick={() => go("/settings/providers", "libraos-credits")}>
+        <MenuItem onClick={() => go("/settings/account", "libraos-credits")}>
           <T>Account & credits</T>
         </MenuItem>
         {ownsAccount ? (
@@ -169,6 +171,19 @@ export function SidebarAccountChip() {
         <MenuItem onClick={() => go("/settings")}>
           <T>Settings</T>
         </MenuItem>
+        {canSignOut ? (
+          <>
+            <MenuSeparator />
+            <MenuItem
+              onClick={() => {
+                if (isMobile) setOpenMobile(false);
+                void signOut();
+              }}
+            >
+              <T>Sign out</T>
+            </MenuItem>
+          </>
+        ) : null}
       </MenuPopup>
     </Menu>
   );
