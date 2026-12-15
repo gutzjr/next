@@ -61,10 +61,7 @@ const ENGINE_CHECKS = new Set(["binary", "config", "ledger", "ledger-format"]);
  * Whether a check stops a worker on this machine. A worker's login and connect checks are its own:
  * only those of the worker that would run count. Sign-ins are judged apart, as `sign-in`.
  */
-export function blocksLocalWorker(
-  check: AgentdDoctorCheck,
-  worker: AgentdWorkerTool | null,
-): boolean {
+function blocksLocalWorker(check: AgentdDoctorCheck, worker: AgentdWorkerTool | null): boolean {
   if (check.status !== "fail" || SIGN_IN_CHECKS.has(check.id)) return false;
   const owner = connectFixFor(check.id);
   // Engine gives managed Pi runs their own MCP config; the interactive registration is separate.
