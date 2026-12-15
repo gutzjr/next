@@ -10,7 +10,6 @@ import {
   type McpServerConfig,
 } from "@t3tools/contracts";
 import { useAtomValue } from "@effect/atom-react";
-import { Link } from "@tanstack/react-router";
 import { T, useGT, useMessages } from "gt-react";
 import { BuildingIcon, CheckIcon, EllipsisIcon, PlusIcon } from "lucide-react";
 import { type ReactNode, useEffect, useState } from "react";
@@ -48,7 +47,6 @@ import {
   configOf,
   formatAgentSourcesCompact,
   formatAgentSourcesDetail,
-  gatewayOffImpact,
   groupMcpServers,
   isAgentMcpServerInT3,
   mcpServerNote,
@@ -248,16 +246,12 @@ function McpServerRows({
     );
   }
 
-  const offImpact = gatewayOffImpact(query.data.enabled, query.data.servers);
   const { groups, showGroupHeaders } = groupMcpServers(query.data.servers);
   const gridCols = canManage ? TOOLS_GRID_ACTIONS : TOOLS_GRID_READONLY;
-  const hasTopBanner = offImpact !== null || editDisabledReason !== undefined;
+  const hasTopBanner = editDisabledReason !== undefined;
 
   return (
     <>
-      {offImpact !== null ? (
-        <McpGatewayOffRow environmentId={environmentId} impact={offImpact} />
-      ) : null}
       {notice}
       <div className="@container/tools-table">
         <div className={gridCols}>
@@ -317,37 +311,6 @@ function McpServerRows({
         </div>
       </div>
     </>
-  );
-}
-
-function McpGatewayOffRow({
-  environmentId,
-  impact,
-}: {
-  readonly environmentId: EnvironmentId;
-  readonly impact: "sign-in-and-use" | "sign-in" | "use";
-}) {
-  return (
-    <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 px-4 py-2.5 first:rounded-t-xl">
-      <p className="min-w-0 text-xs text-muted-foreground">
-        {impact === "sign-in" ? (
-          <T>The MCP gateway is off, so you can't sign in here.</T>
-        ) : impact === "use" ? (
-          <T>The MCP gateway is off, so agents don't use these sign-ins.</T>
-        ) : (
-          <T>The MCP gateway is off. Turn it on in Labs to use sign-ins here.</T>
-        )}
-      </p>
-      <Button
-        variant="outline"
-        size="sm"
-        render={
-          <Link to="/settings/labs" search={{ machine: environmentId }} hash="mcp-gateway-beta" />
-        }
-      >
-        <T>Open Labs</T>
-      </Button>
-    </div>
   );
 }
 

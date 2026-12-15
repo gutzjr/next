@@ -71,15 +71,15 @@ agent like any other key:
 }
 ```
 
-To sign a server in once for every agent, use **Sign in** in Settings → Tools or **Connect** in
-Customize → Connectors. No Labs switch is needed. LibraOS Next keeps the sign-in, and each new agent
-session reaches that server through LibraOS Next, so the sign-in never goes into the agent's config.
-A session already running picks it up when it next starts. **Sign out** stops access at once and
-revokes the sign-in with the service; new sessions then get the server as configured again.
+To sign a server in once for supported agents, use **Sign in** in Settings → Tools or **Connect** in
+Customize → Connectors. Approve access with the service, then paste the redirect address into
+LibraOS Next to finish. The sign-in stays on the computer running LibraOS Next, and agents pick it
+up when their sessions start. **Sign out** stops access through that sign-in at once and asks the
+service to revoke it. New sessions get the server as configured again.
 
-Servers you haven't signed in to this way reach agents exactly as configured. With **Settings →
-Labs → MCP gateway** on, LibraOS Next also signs in to them itself when a thread's notice asks.
-With it off, only Claude and Codex use `oauth`; other agents connect without it.
+With **Settings → Labs → MCP gateway** off, servers you haven't signed in to this way reach
+agents as configured. Claude and Codex use `oauth` for those servers, and other agents connect
+without it. Turn the optional switch on to let LibraOS Next also handle sign-in from agent threads.
 
 Set `"enabled": false` on a server to switch it off without removing it. The names `agentd-next`, `agentd-next-direct`, `t3-code`, and
 `t3-code-direct` are reserved by LibraOS Next's own servers.

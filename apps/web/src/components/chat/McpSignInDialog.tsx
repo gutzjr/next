@@ -1,7 +1,8 @@
 import { T, useGT } from "gt-react";
 import { CheckIcon, CopyIcon, ExternalLinkIcon } from "lucide-react";
-import { useId, useRef, useState } from "react";
+import { useEffect, useId, useRef, useState } from "react";
 
+import { isWebUrl } from "../../browser/webUrl";
 import { useCopyToClipboard } from "../../hooks/useCopyToClipboard";
 import { ensureLocalApi } from "../../localApi";
 import { Button } from "../ui/button";
@@ -34,6 +35,7 @@ type SignIn =
  */
 export function useMcpSignInDialog(options: {
   readonly server: string;
+  readonly openOnStart?: boolean;
   readonly start: () => Promise<McpSignInStep<string | null>>;
   readonly complete: (callbackUrl: string) => Promise<McpSignInStep<unknown>>;
 }) {
@@ -45,9 +47,21 @@ export function useMcpSignInDialog(options: {
   const [callbackUrl, setCallbackUrl] = useState("");
   // Counts attempts, so a result that lands after a close or a restart changes nothing.
   const attempt = useRef(0);
+  const startingTab = useRef<Window | null>(null);
+  // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- close any tab reserved for an unfinished sign-in when this dialog unmounts
+  useEffect(() => {
+    if (!options.openOnStart) return;
+    return () => {
+      attempt.current += 1;
+      startingTab.current?.close();
+      startingTab.current = null;
+    };
+  }, [options.openOnStart]);
 
   const close = () => {
     attempt.current += 1;
+    startingTab.current?.close();
+    startingTab.current = null;
     setSignIn(null);
   };
   const done = () => {
@@ -56,16 +70,35 @@ export function useMcpSignInDialog(options: {
   };
   const begin = async () => {
     const current = ++attempt.current;
+    const desktop = window.desktopBridge !== undefined;
+    startingTab.current?.close();
+    // Reserve the tab during the click, before browsers block opens after the sign-in RPC.
+    const tab = options.openOnStart && !desktop ? window.open("about:blank", "_blank") : null;
+    if (tab !== null) tab.opener = null;
+    startingTab.current = tab;
     setSignIn({ phase: "starting" });
     setCallbackUrl("");
     const result = await options.start();
     if (current !== attempt.current) return;
+    startingTab.current = null;
     if (!result.ok) {
+      tab?.close();
       setSignIn({ phase: "failed", url: null, message: result.message });
     } else if (result.value === null) {
+      tab?.close();
       done();
     } else {
-      setSignIn({ phase: "ready", url: result.value });
+      const url = result.value;
+      setSignIn({ phase: "ready", url });
+      if (options.openOnStart && isWebUrl(url)) {
+        if (tab !== null && !tab.closed) tab.location.replace(url);
+        else if (desktop)
+          void ensureLocalApi()
+            .shell.openExternal(url)
+            .catch(() => undefined);
+      } else {
+        tab?.close();
+      }
     }
   };
   const finish = async (url: string) => {

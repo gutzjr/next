@@ -42,6 +42,7 @@ export function AppConnectorSignIn({
   const input = { name: connector.name };
   const { begin, dialog } = useMcpSignInDialog({
     server: connector.name,
+    openOnStart: true,
     start: async () => {
       const result = await commands.connectorConnectStart({ environmentId, input });
       return result._tag === "Failure"
@@ -87,7 +88,7 @@ export function AppConnectorSignIn({
       </>
     );
   }
-  if (connector.signIn !== "needsSignIn") return null;
+  if (connector.signIn !== "needsSignIn" || !connector.enabled) return null;
   return (
     <>
       <Button

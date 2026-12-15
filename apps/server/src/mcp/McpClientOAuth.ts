@@ -856,7 +856,7 @@ const make = Effect.gen(function* () {
 
   const signOut = Effect.fn("McpClientOAuth.signOut")(function* (
     server: ResolvedMcpServer,
-    onLocalSignOut = Effect.void,
+    onLocalSignOut: Effect.Effect<void> = Effect.void,
   ) {
     const key = yield* keyOf(server);
     const dropped = yield* refreshLock.withLock(
