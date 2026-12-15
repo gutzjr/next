@@ -1,0 +1,143 @@
+import type {
+  LibraosTeamAccount,
+  LibraosTeamGroup,
+  LibraosTeamSummaryRow,
+} from "@t3tools/contracts";
+
+/** The switcher shows a search box from this many accounts on. */
+export const TEAM_SEARCH_FROM = 6;
+
+const GROUP_ORDER: ReadonlyArray<LibraosTeamGroup> = ["own", "managed", "member", "viewer"];
+
+/** The switcher's groups, in Console's order (own account, managed, seat, viewed), each by name. */
+export function groupTeamAccounts<A extends Pick<LibraosTeamAccount, "group" | "name">>(
+  accounts: ReadonlyArray<A>,
+): ReadonlyArray<{ readonly group: LibraosTeamGroup; readonly accounts: ReadonlyArray<A> }> {
+  return GROUP_ORDER.flatMap((group) => {
+    const inGroup = accounts
+      .filter((account) => account.group === group)
+      .toSorted((a, b) => a.name.localeCompare(b.name));
+    return inGroup.length === 0 ? [] : [{ group, accounts: inGroup }];
+  });
+}
+
+/** Accounts whose name has `query` in it, case and accents aside. */
+export function filterTeamAccounts<A extends Pick<LibraosTeamAccount, "name">>(
+  accounts: ReadonlyArray<A>,
+  query: string,
+): ReadonlyArray<A> {
+  const wanted = fold(query.trim());
+  return wanted === ""
+    ? accounts
+    : accounts.filter((account) => fold(account.name).includes(wanted));
+}
+
+const fold = (text: string) =>
+  text
+    .normalize("NFD")
+    .replace(/\p{Diacritic}/gu, "")
+    .toLocaleLowerCase();
+
+/** The account the connected key is for. */
+export const currentTeamAccount = <A extends Pick<LibraosTeamAccount, "current">>(
+  accounts: ReadonlyArray<A> | null,
+): A | null => accounts?.find((account) => account.current) ?? null;
+
+/** Someone with more than their own account: the account button names the Team and the role. */
+export const hasTeams = (accounts: ReadonlyArray<LibraosTeamAccount> | null): boolean =>
+  accounts !== null &&
+  (accounts.length >= 2 || accounts.some((account) => account.group !== "own"));
+
+/** Only the owner of an account of their own opens a Team (Console's `owner_only` otherwise). */
+export const canOpenTeam = (accounts: ReadonlyArray<LibraosTeamAccount> | null): boolean =>
+  accounts?.some((account) => account.group === "own" && account.role === "owner") ?? false;
+
+/** Owners and managers change a Team; Members and Viewers don't. */
+export const managesTeam = (account: Pick<LibraosTeamAccount, "role"> | null): boolean =>
+  account?.role === "owner";
+
+export type TeamSort = "attention" | "name" | "spend";
+
+/**
+ * All teams' rows, those whose name has `query`, in `sort`'s order: needing attention first then by
+ * name (Console's order), by name, or by this month's spend, highest first.
+ */
+export function sortTeamRows(
+  rows: ReadonlyArray<LibraosTeamSummaryRow>,
+  sort: TeamSort,
+  query: string,
+): ReadonlyArray<LibraosTeamSummaryRow> {
+  const byName = (a: LibraosTeamSummaryRow, b: LibraosTeamSummaryRow) =>
+    a.name.localeCompare(b.name);
+  return filterTeamAccounts(rows, query).toSorted((a, b) => {
+    if (sort === "spend") return (b.spendUsd ?? -1) - (a.spendUsd ?? -1) || byName(a, b);
+    if (sort === "attention" && a.needsAttention !== b.needsAttention) {
+      return a.needsAttention ? -1 : 1;
+    }
+    return byName(a, b);
+  });
+}
+
+/** The weekly bar's colour: amber from 80%, red once used up. */
+export function weeklyUsageTone(percent: number): "ok" | "warning" | "used" {
+  if (percent >= 100) return "used";
+  if (percent >= 80) return "warning";
+  return "ok";
+}
+
+/** The email addresses typed into Invite, one per comma, space or line, each once. */
+export function parseInviteEmails(text: string): ReadonlyArray<string> {
+  const seen = new Set<string>();
+  return text
+    .split(/[\s,;]+/)
+    .map((email) => email.trim().toLowerCase())
+    .filter((email) => {
+      if (email === "" || seen.has(email)) return false;
+      seen.add(email);
+      return true;
+    });
+}
+
+export const looksLikeEmail = (email: string) => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email);
+
+/** Who to welcome to All teams on their first sign-in with 2+ Teams: once per email, per browser. */
+const ALL_TEAMS_SHOWN_KEY = "libraos.allTeamsShown";
+
+export function allTeamsShownTo(email: string): boolean {
+  try {
+    const shown: unknown = JSON.parse(localStorage.getItem(ALL_TEAMS_SHOWN_KEY) ?? "[]");
+    return Array.isArray(shown) && shown.includes(email.toLowerCase());
+  } catch {
+    return false;
+  }
+}
+
+export function rememberAllTeamsShown(email: string): void {
+  try {
+    const shown: unknown = JSON.parse(localStorage.getItem(ALL_TEAMS_SHOWN_KEY) ?? "[]");
+    const list = Array.isArray(shown) ? shown.filter((entry) => typeof entry === "string") : [];
+    localStorage.setItem(
+      ALL_TEAMS_SHOWN_KEY,
+      JSON.stringify([...new Set([...list, email.toLowerCase()])].slice(-20)),
+    );
+  } catch {
+    // Storage off: the page opens again on the next sign-in, which is harmless.
+  }
+}
+
+/** Settings → Teams' search: `view` all teams or the current one, `invite` Invite, `new` New team. */
+export interface TeamsSearch {
+  readonly view?: "all" | "team";
+  readonly invite?: true;
+  readonly new?: true;
+}
+
+const isOn = (value: unknown) => value === true || value === 1 || value === "1" || value === "true";
+
+export function validateTeamsSearch(search: Record<string, unknown>): TeamsSearch {
+  return {
+    ...(search.view === "all" || search.view === "team" ? { view: search.view } : {}),
+    ...(isOn(search.invite) ? { invite: true as const } : {}),
+    ...(isOn(search.new) ? { new: true as const } : {}),
+  };
+}

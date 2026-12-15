@@ -93,6 +93,27 @@ const teamUsage = createEnvironmentRpcQueryAtomFamily(connectionAtomRuntime, {
   staleTimeMs: 60_000,
 });
 
+// The person's accounts and Teams (libraos/cloud#864): the switcher and All teams read them, and a
+// switch or a change to the Team reads them again.
+const teamAccounts = createEnvironmentRpcQueryAtomFamily(connectionAtomRuntime, {
+  label: "environment-data:libraos-gateway:team-accounts",
+  tag: WS_METHODS.libraosGatewayTeamAccounts,
+  staleTimeMs: 60_000,
+});
+const teamsSummary = createEnvironmentRpcQueryAtomFamily(connectionAtomRuntime, {
+  label: "environment-data:libraos-gateway:teams-summary",
+  tag: WS_METHODS.libraosGatewayTeamsSummary,
+  staleTimeMs: 60_000,
+});
+const team = createEnvironmentRpcQueryAtomFamily(connectionAtomRuntime, {
+  label: "environment-data:libraos-gateway:team",
+  tag: WS_METHODS.libraosGatewayTeam,
+  staleTimeMs: 60_000,
+});
+
+/** @public for libraosTeamsState, which reads the team atoms. */
+export const libraosTeamQueries = { teamAccounts, teamsSummary, team };
+
 // One listener per read and environment however many views show it, and one read per few seconds
 // at most: moving between windows fires focus often.
 const FOCUS_REFRESH_FLOOR_MS = 5_000;
@@ -132,6 +153,22 @@ const refreshStatus = (
     registry.refresh(plans({ environmentId: target.environmentId, input: {} }));
     registry.refresh(planResets({ environmentId: target.environmentId, input: {} }));
     registry.refresh(teamUsage({ environmentId: target.environmentId, input: {} }));
+    registry.refresh(teamAccounts({ environmentId: target.environmentId, input: {} }));
+    registry.refresh(teamsSummary({ environmentId: target.environmentId, input: {} }));
+    registry.refresh(team({ environmentId: target.environmentId, input: {} }));
+  });
+
+// A change to the Team's people, invites or seats moves its view, All teams and the balance.
+const refreshTeam = (
+  target: { readonly environmentId: EnvironmentId },
+  registry: { readonly refresh: <A>(atom: Atom.Atom<A>) => void },
+) =>
+  Effect.sync(() => {
+    registry.refresh(team({ environmentId: target.environmentId, input: {} }));
+    registry.refresh(teamsSummary({ environmentId: target.environmentId, input: {} }));
+    registry.refresh(teamAccounts({ environmentId: target.environmentId, input: {} }));
+    registry.refresh(teamUsage({ environmentId: target.environmentId, input: {} }));
+    registry.refresh(credits({ environmentId: target.environmentId, input: {} }));
   });
 
 // A reset moves the plan's windows, which the balance carries, and the grant into History.
@@ -211,6 +248,60 @@ const libraosGatewayEnvironment = {
     scheduler,
     onSettled: refreshAfterReset,
   }),
+  // A switch connects another key: everything the old one read is read again.
+  switchTeam: createEnvironmentRpcCommand(connectionAtomRuntime, {
+    label: "environment-data:libraos-gateway:switch-team",
+    tag: WS_METHODS.libraosGatewaySwitchTeam,
+    scheduler,
+    onSettled: refreshStatus,
+  }),
+  // A dry run only prices the invite; one sent moves the Team.
+  teamInvite: createEnvironmentRpcCommand(connectionAtomRuntime, {
+    label: "environment-data:libraos-gateway:team-invite",
+    tag: WS_METHODS.libraosGatewayTeamInvite,
+    onSettled: (target, registry) =>
+      target.input.dryRun ? Effect.void : refreshTeam(target, registry),
+  }),
+  teamRevokeInvite: createEnvironmentRpcCommand(connectionAtomRuntime, {
+    label: "environment-data:libraos-gateway:team-revoke-invite",
+    tag: WS_METHODS.libraosGatewayTeamRevokeInvite,
+    scheduler,
+    onSettled: refreshTeam,
+  }),
+  teamRemoveMember: createEnvironmentRpcCommand(connectionAtomRuntime, {
+    label: "environment-data:libraos-gateway:team-remove-member",
+    tag: WS_METHODS.libraosGatewayTeamRemoveMember,
+    scheduler,
+    onSettled: refreshTeam,
+  }),
+  teamSetMemberLimit: createEnvironmentRpcCommand(connectionAtomRuntime, {
+    label: "environment-data:libraos-gateway:team-set-member-limit",
+    tag: WS_METHODS.libraosGatewayTeamSetMemberLimit,
+    scheduler,
+    onSettled: refreshTeam,
+  }),
+  // The owner's seat decides whether this key may use models: the status is read again too.
+  teamSetBillingOnly: createEnvironmentRpcCommand(connectionAtomRuntime, {
+    label: "environment-data:libraos-gateway:team-set-billing-only",
+    tag: WS_METHODS.libraosGatewayTeamSetBillingOnly,
+    scheduler,
+    onSettled: refreshStatus,
+  }),
+  newTeam: createEnvironmentRpcCommand(connectionAtomRuntime, {
+    label: "environment-data:libraos-gateway:new-team",
+    tag: WS_METHODS.libraosGatewayNewTeam,
+  }),
+};
+
+/** @public for libraosTeamsState, which runs the team commands. */
+export const libraosTeamCommands = {
+  switchTeam: libraosGatewayEnvironment.switchTeam,
+  teamInvite: libraosGatewayEnvironment.teamInvite,
+  teamRevokeInvite: libraosGatewayEnvironment.teamRevokeInvite,
+  teamRemoveMember: libraosGatewayEnvironment.teamRemoveMember,
+  teamSetMemberLimit: libraosGatewayEnvironment.teamSetMemberLimit,
+  teamSetBillingOnly: libraosGatewayEnvironment.teamSetBillingOnly,
+  newTeam: libraosGatewayEnvironment.newTeam,
 };
 
 /** The environment gateways are set up on: `target`, else the primary one; null if unreadable. */

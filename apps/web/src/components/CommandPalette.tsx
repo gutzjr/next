@@ -153,6 +153,7 @@ import { useWorkflowEnvironmentIds } from "./workflows/useWorkflowEnvironmentIds
 import { useStartTriage } from "../hooks/useStartTriage";
 import { pickTriageEnvironment } from "../lib/triageTarget";
 import { useLibraosCredits } from "../lib/libraosGatewayState";
+import { useSwitchTeamPaletteItem } from "./agentd/useSwitchTeamPaletteItem";
 import { productProfile } from "../productProfile";
 import { useNewProject } from "../hooks/useNewProject";
 import { useSetEnvironmentPinned } from "../hooks/useEnvironmentPin";
@@ -575,6 +576,7 @@ function OpenCommandPaletteDialog(props: {
   const primaryEnvironmentId = usePrimaryEnvironmentId();
   // agentd: a team member's LibraOS key buys nothing; only the team's owner does.
   const libraosMember = libraosMemberCredits(useLibraosCredits().data) !== null;
+  const switchTeamItem = useSwitchTeamPaletteItem();
   const settingsSearchItems = useCommandPaletteSettingsItems(deferredQuery.trim().length > 0);
   const { activeDraftThread, activeThread, defaultProjectRef, handleNewThread } =
     useHandleNewThread();
@@ -2039,6 +2041,8 @@ function OpenCommandPaletteDialog(props: {
       },
     });
   }
+
+  if (switchTeamItem !== null) actionItems.push(switchTeamItem);
 
   actionItems.push({
     kind: "action",
