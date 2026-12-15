@@ -460,14 +460,11 @@ export const registerWorkspaceHost = Effect.fn("WorkspaceRelay.register")(functi
   if (answer === null || answer.status >= 500) return { kind: "unclear" } satisfies Registration;
   const code = relayErrorCode(answer.body);
   const body = isRecord(answer.body) ? answer.body : {};
+  const signInSecrets = [input.accessToken, input.refreshToken, input.pollingCode ?? ""];
   if (answer.status === 409 && code === "environment_in_use")
     return {
       kind: "in_use",
-      computer: computerNameOf(body.computer, [
-        input.accessToken,
-        input.refreshToken,
-        input.pollingCode ?? "",
-      ]),
+      computer: computerNameOf(body.computer, signInSecrets),
     } satisfies Registration;
   if (answer.status === 409 && code === "too_many_computers")
     return { kind: "too_many" } satisfies Registration;
@@ -480,10 +477,10 @@ export const registerWorkspaceHost = Effect.fn("WorkspaceRelay.register")(functi
   if (
     typeof hostId !== "string" ||
     typeof hostToken !== "string" ||
+    !HOST_ID.test(hostId) ||
     !HOST_TOKEN.test(hostToken) ||
-    hostToken === input.accessToken ||
-    hostToken === input.refreshToken ||
-    !HOST_ID.test(hostId)
+    holdsSecret(hostId, signInSecrets) ||
+    holdsSecret(hostToken, signInSecrets)
   )
     return { kind: "unclear" } satisfies Registration;
   return { kind: "registered", hostId, hostToken } satisfies Registration;
@@ -541,8 +538,14 @@ export const revokeAttempt = Effect.fn("WorkspaceRelay.revokeAttempt")(function*
   if (token === "unreachable") return { kind: "retry", afterSeconds: 0 } satisfies RevokeAttempt;
   if (token === "expired") return { kind: "stuck", record } satisfies RevokeAttempt;
   const out = yield* signOutWorkspaceSignIn(record.consoleUrl, token.token);
-  // A refused bearer cannot ask Console to clean up anything it left.
-  if (out?.status === 401) return { kind: "stuck", record: token.record } satisfies RevokeAttempt;
+  if (out?.status === 401) {
+    // Console can reject a saved bearer before our expiry estimate. Try its refresh token next.
+    if (token.record === record && record.refreshToken !== "") {
+      yield* writeWorkspaceHost(name, { ...record, accessExpiresAt: 0 });
+      return { kind: "retry", afterSeconds: 0 } satisfies RevokeAttempt;
+    }
+    return { kind: "stuck", record: token.record } satisfies RevokeAttempt;
+  }
   if (out?.status !== 204)
     return {
       kind: "retry",

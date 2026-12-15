@@ -838,6 +838,22 @@ describe("AgentdWorkspaceSessions machine", () => {
     }).pipe(Effect.scoped),
   );
 
+  it.effect("refreshes a bearer Console refuses before its recorded expiry", () =>
+    Effect.gen(function* () {
+      const { run, consoleRelay, secrets } = yield* machines({});
+      expect((yield* connectApproved(run)).kind).toBe("connected");
+      using _fetch = vi
+        .spyOn(globalThis, "fetch")
+        .mockResolvedValueOnce(new Response(null, { status: 401 }));
+
+      expect((yield* run("disconnect")).kind).toBe("disconnecting");
+      yield* retryAt(run, "2 seconds");
+      expect(consoleRelay.refreshTrades()).toBe(1);
+      expect(consoleRelay.hostRevoked()).toBe(true);
+      expect(record(secrets)).toBeNull();
+    }).pipe(Effect.scoped),
+  );
+
   it.effect("goes on with a revocation a restart cut short", () =>
     Effect.gen(function* () {
       const first = yield* machines({});
@@ -1477,22 +1493,42 @@ describe("AgentdWorkspaceSessions machine", () => {
   );
 
   it.effect.each([
-    { label: "access", token: TEST_SIGN_IN_TOKEN, refresh: TEST_REFRESH_TOKEN },
-    { label: "refresh", token: TEST_HOST_TOKEN, refresh: TEST_HOST_TOKEN },
-  ])("does not adopt the sign-in's $label token as a host token", ({ token, refresh }) =>
-    Effect.gen(function* () {
-      const { run, calls, consoleRelay, secrets } = yield* machines({});
-      consoleRelay.setRefreshToken(refresh);
-      consoleRelay.answerRegistration({ host_id: TEST_HOST_ID, host_token: token });
-      const answer = yield* connectApproved(run);
-      expect(answer.kind).toBe("error");
-      expect(JSON.stringify(answer)).not.toContain(token);
-      expect(calls().some((call) => String(call.stdin).includes("relay workspace adopt"))).toBe(
-        false,
-      );
-      expect(consoleRelay.hostRevoked()).toBe(true);
-      expect(record(secrets)).toBeNull();
-    }).pipe(Effect.scoped),
+    { label: "access token", token: TEST_SIGN_IN_TOKEN, hostToken: TEST_SIGN_IN_TOKEN },
+    {
+      label: "refresh token",
+      token: TEST_HOST_TOKEN,
+      refresh: TEST_HOST_TOKEN,
+      hostToken: TEST_HOST_TOKEN,
+    },
+    {
+      label: "refresh token as the host ID",
+      token: TEST_REFRESH_TOKEN,
+      hostId: TEST_REFRESH_TOKEN,
+    },
+    {
+      label: "private polling code in the host token",
+      token: "test-device-code",
+      hostToken: "lrh_test-device-code-0123456789",
+    },
+  ])(
+    "rejects a registration that repeats the sign-in's $label",
+    ({ token, refresh, hostId, hostToken }) =>
+      Effect.gen(function* () {
+        const { run, calls, consoleRelay, secrets } = yield* machines({});
+        if (refresh !== undefined) consoleRelay.setRefreshToken(refresh);
+        consoleRelay.answerRegistration({
+          host_id: hostId ?? TEST_HOST_ID,
+          host_token: hostToken ?? TEST_HOST_TOKEN,
+        });
+        const answer = yield* connectApproved(run);
+        expect(answer.kind).toBe("error");
+        expect(JSON.stringify(answer)).not.toContain(token);
+        expect(calls().some((call) => String(call.stdin).includes("relay workspace adopt"))).toBe(
+          false,
+        );
+        expect(consoleRelay.hostRevoked()).toBe(true);
+        expect(record(secrets)).toBeNull();
+      }).pipe(Effect.scoped),
   );
 
   // Finding 6.
