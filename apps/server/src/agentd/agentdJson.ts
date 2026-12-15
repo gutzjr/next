@@ -319,6 +319,8 @@ export function agentdTask(show: AgentdHandoffShowJson, viewer: string | null): 
       ({ check_result }) => nonEmpty(check_result) && check_result !== "not run",
     )?.check_result,
   );
+  // Results are oldest first: an earlier failure past a later "not run" is a superseded attempt.
+  const lastCheck = nonEmpty(show.results?.at(-1)?.check_result);
   const total = show.cost?.total ?? null;
   const cloudState = nonEmpty(show.cloud?.state) ?? nonEmpty(show.cloud_state);
   const modelAccess = nonEmpty(show.body?.model_access);
@@ -383,9 +385,11 @@ export function agentdTask(show: AgentdHandoffShowJson, viewer: string | null): 
     check: nonEmpty(show.check_cmd),
     verdict:
       verdict === null
-        ? // Without Core's verdict a worker's failed check still shows, not as a check never run.
-          workerCheck !== null && FAILED_CHECK.test(workerCheck)
-          ? { verdict: "act", check: workerCheck, delivery: null, next: null }
+        ? // A finished task without Core's verdict still shows its last worker's failed check.
+          (show.state === "done" || show.state === "delivered") &&
+          lastCheck !== null &&
+          FAILED_CHECK.test(lastCheck)
+          ? { verdict: "act", check: lastCheck, delivery: null, next: null }
           : null
         : {
             verdict: verdict.verdict,
