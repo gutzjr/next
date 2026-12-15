@@ -9578,6 +9578,7 @@
   "8a79f8db0d916279": "a day",
   "6cba79f204fdf554": "a month",
   "0eadf4cab66aa627": "Spending limit period",
+  "f187a6003b6b2ea0": "LibraOS couldn’t confirm that remote access ended. Remove the workspace on My computers.",
   "3a43ee90ccebf99b": "Cloud workspaces",
   "10b711843f7b186a": "A workspace is a machine in the cloud that keeps running while this computer is off. LibraOS runs it for your account.",
   "3e94ae32ede4b5ab": "A workspace is a machine in the cloud with LibraOS Engine inside it. It keeps running when this computer sleeps, and it’s billed by the hour up to its spending limit.",

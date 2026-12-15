@@ -44,12 +44,14 @@ export function AgentdWorkspaceMachine({
   name,
   onError,
   disconnectOnly = false,
+  removing = false,
 }: {
   readonly environmentId: EnvironmentId;
   readonly name: string;
   readonly onError: (error: AgentdWorkspaceError | null) => void;
   /** A saved workspace: nothing can connect it, but a connected one can still be revoked. */
   readonly disconnectOnly?: boolean;
+  readonly removing?: boolean;
 }) {
   const gt = useGT();
   const allowed = useAtomValue(agentdEnvironment.workspaceMachine.permissionAtom(environmentId));
@@ -107,25 +109,28 @@ export function AgentdWorkspaceMachine({
     if (pending !== null) await removeRoute(pending);
   }
   const read = useRef<string | null>(null);
-  // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- shows a connection the server already holds when the card mounts.
+  // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- reads the server's registration on mount and after an attempted Remove.
   useEffect(() => {
     const key = `${environmentId}:${name}`;
+    if (removing) {
+      read.current = null;
+      return;
+    }
     if (!allowed || read.current === key) return;
     read.current = key;
     void readStatus();
   });
   // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- reads the server's retries again while it hasn't confirmed a Disconnect; one read per 10 seconds, no animation.
   useEffect(() => {
-    if (!disconnecting) return;
+    if (!disconnecting || removing) return;
     const timer = window.setInterval(() => void readStatus(), 10_000);
     return () => window.clearInterval(timer);
-  }, [disconnecting, readStatus]);
+  }, [disconnecting, readStatus, removing]);
 
   if (!allowed || (disconnectOnly && !connected)) return null;
 
   async function connect() {
     onError(null);
-    setStuck(false);
     setBusy("connect");
     let answer = await send("connect");
     if (answer?.kind === "signIn") {
@@ -139,6 +144,7 @@ export function AgentdWorkspaceMachine({
       if (answer?.kind === "error" && answer.error.code === "revoke_stuck") setStuck(true);
       return onError(answer?.kind === "error" ? answer.error : unanswered);
     }
+    setStuck(false);
     setRegistered(EnvironmentId.make(answer.environmentId));
     // A new host for the same environment (the old one is confirmed gone): its old route goes
     // first, or pairing would refuse the new address.
@@ -218,7 +224,7 @@ export function AgentdWorkspaceMachine({
           type="button"
           size="xs"
           variant="outline"
-          disabled={busy !== null}
+          disabled={busy !== null || removing}
           onClick={() => void connect()}
         >
           {busy === "connect" ? <T>Reconnecting…</T> : <T>Reconnect</T>}
@@ -229,7 +235,7 @@ export function AgentdWorkspaceMachine({
           type="button"
           size="xs"
           variant="outline"
-          disabled={busy !== null || disconnecting}
+          disabled={busy !== null || disconnecting || removing}
           onClick={() => void (connected && !stuck ? disconnect() : connect())}
         >
           {busy === "connect" && (stuck || !connected) ? (

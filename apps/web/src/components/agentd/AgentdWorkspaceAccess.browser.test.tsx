@@ -453,6 +453,22 @@ it("offers no Reconnect while the workspace's server answers", async () => {
     .not.toBeInTheDocument();
 });
 
+it("shows Connect as machine when Remove disconnects the workspace but leaves its row", async () => {
+  using _bridge = desktop();
+  setup([]);
+  let registration: string | null = "env-ws";
+  withStatus(() => ({ environmentId: registration }));
+  await using screen = await render(<AgentdWorkspaceAccess environmentId={here} name="dev" />);
+  const disconnect = page.getByRole("button", { name: "Disconnect", exact: true });
+  await expect.element(disconnect).toBeEnabled();
+  await screen.rerender(<AgentdWorkspaceAccess environmentId={here} name="dev" removing />);
+  await expect.element(disconnect).toBeDisabled();
+
+  registration = null;
+  await screen.rerender(<AgentdWorkspaceAccess environmentId={here} name="dev" />);
+  await expect.element(page.getByRole("button", { name: "Connect as machine" })).toBeEnabled();
+});
+
 it("leaves a stuck Disconnect once the host is removed on My computers: Connect again", async () => {
   using _bridge = desktop();
   const NEW_HOST = "fedcba9876543210fedcba9876543210";
@@ -477,10 +493,20 @@ it("leaves a stuck Disconnect once the host is removed on My computers: Connect 
     relayHostId: RELAY_HOST_ID,
     disconnecting: "stuck",
   }));
+  const approval = Promise.withResolvers<void>();
+  const run = fake.run.getMockImplementation()!;
+  fake.run.mockImplementation(async (call: { input?: { action?: string } }) => {
+    if (call.input?.action === "await") await approval.promise;
+    return run(call);
+  });
   await using _screen = await render(<AgentdWorkspaceAccess environmentId={here} name="dev" />);
   await expect.element(page.getByRole("link", { name: "Open My computers" })).toBeVisible();
   await expect.element(page.getByRole("button", { name: "Disconnect" })).not.toBeInTheDocument();
   await page.getByRole("button", { name: "Connect again" }).click();
+  await expect.element(page.getByText("BCDF-GHJK")).toBeVisible();
+  await expect.element(page.getByRole("button", { name: "Connecting…" })).toBeDisabled();
+  await expect.element(page.getByRole("button", { name: "Disconnect" })).not.toBeInTheDocument();
+  approval.resolve();
   await expect.element(page.getByRole("button", { name: "Disconnect" })).toBeVisible();
   // The removed host's route goes before the new host's link is added.
   const calls = fake.run.mock.calls.map(([call]) => call);

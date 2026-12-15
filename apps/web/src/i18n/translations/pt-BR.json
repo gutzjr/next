@@ -9758,6 +9758,7 @@
   "8a79f8db0d916279": "por dia",
   "6cba79f204fdf554": "por mês",
   "0eadf4cab66aa627": "Período do limite de gastos",
+  "f187a6003b6b2ea0": "O LibraOS não conseguiu confirmar que o acesso remoto foi encerrado. Remova o espaço de trabalho em My computers.",
   "3a43ee90ccebf99b": "Workspaces na nuvem",
   "10b711843f7b186a": "Um workspace é uma máquina na nuvem que continua rodando enquanto este computador está desligado. O LibraOS o executa para sua conta.",
   "3e94ae32ede4b5ab": "Um workspace é uma máquina na nuvem com o LibraOS Engine dentro. Ele continua em execução quando este computador dorme e é cobrado por hora até o limite de gastos dele.",

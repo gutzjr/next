@@ -1298,6 +1298,8 @@ export const AgentdWorkspaceActionResult = Schema.Union([
     /** False: the gateway did not confirm, so the workspace may still run and be billed. */
     gatewayConfirmed: Schema.Boolean,
     remains: Schema.Array(AgentdWorkspaceRemains),
+    /** Only the owner can finish revoking the removed workspace's relay host. */
+    needsRemoteAccessCleanup: Schema.optionalKey(Schema.Boolean),
   }),
   Schema.Struct({ kind: Schema.Literal("error"), error: AgentdWorkspaceError }),
 ]);

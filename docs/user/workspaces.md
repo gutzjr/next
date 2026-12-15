@@ -160,7 +160,8 @@ setting itself.
   Saved snapshots, pushed branches and pull requests, usage records, and credentials copied into it
   until you revoke them stay." A workspace connected as a machine is disconnected first. If
   LibraOS can't be reached at that moment, the workspace is still removed and the app keeps asking
-  LibraOS to remove it from your machines, even after it restarts.
+  LibraOS to remove it from your machines, even after it restarts. If Remove says remote access
+  needs manual cleanup, use its My computers link to remove the workspace from your account.
 
 ## Costs and limits
 

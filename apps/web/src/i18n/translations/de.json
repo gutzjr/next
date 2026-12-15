@@ -9816,6 +9816,7 @@
   "8a79f8db0d916279": "pro Tag",
   "6cba79f204fdf554": "pro Monat",
   "0eadf4cab66aa627": "Zeitraum des Ausgabenlimits",
+  "f187a6003b6b2ea0": "LibraOS konnte nicht bestätigen, dass der Fernzugriff beendet wurde. Entferne den Arbeitsbereich unter My computers.",
   "3a43ee90ccebf99b": "Cloud-Workspaces",
   "10b711843f7b186a": "Ein Workspace ist eine Maschine in der Cloud, die weiterläuft, während dieser Computer aus ist. LibraOS betreibt ihn für dein Konto.",
   "3e94ae32ede4b5ab": "Ein Workspace ist eine Maschine in der Cloud mit LibraOS Engine darin. Er läuft weiter, wenn dieser Computer schläft, und wird stundenweise bis zu seinem Ausgabenlimit abgerechnet.",

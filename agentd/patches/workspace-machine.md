@@ -1,17 +1,18 @@
 # A running cloud workspace as a machine
 
 - `packages/contracts/src/rpc.ts`: declare `agentd.workspaceMachine`.
-- `packages/contracts/src/agentd.ts`: include the revoked relay host ID so Disconnect removes only its saved route, and a `routes` action that hands the desktop app the confirmed routes it still has to remove.
+- `packages/contracts/src/agentd.ts`: include the revoked relay host ID, the desktop's `routes` action for confirmed removal, and the Remove outcome's manual remote access flag.
 - `packages/contracts/src/clientRpcPermissions.ts`: it needs the maintain scope, like the workspace's other actions: it installs and starts a server inside and signs it in.
 - `packages/ssh/src/tunnel.ts`: share the runner setup and stop script builders with workspace inspection and shutdown.
 - `apps/server/src/ws.ts`: route the method to the workspace sessions service and identify the local desktop session that started the sign-in; workspace actions go through that service too, so Remove revokes a connected workspace's host first.
 - `apps/web/src/routes/__root.tsx`: one import and one `<AgentdWorkspaceRoutesCleanup />`, which removes confirmed workspace relay routes on the primary desktop.
+- `apps/web/src/components/agentd/AgentdPageWorkspaces.tsx`: keep relay controls on rows managed by this Engine and show the My computers link when Remove needs manual remote access cleanup.
 - `packages/client-runtime/src/connection/onboarding.ts`: check the expected environment ID and its saved address together for workspace pairing.
 - `packages/client-runtime/src/connection/onboarding.test.ts`: cover pairing that reports a saved ID from a different address.
 - `apps/server/src/server.ts`: give the workspace sessions service the secret store, which keeps each workspace's sign-in.
 - `apps/server/src/observability/RpcInstrumentation.ts`: count the method under `agentd`.
 - `apps/server/vite.config.ts`: the server build carries the release source and the archive hashes, as the desktop build does since #500.
-- `apps/web/src/i18n/translations/*.json`: the button's, the sign-in's and Disconnecting's copy.
+- `apps/web/src/i18n/translations/*.json`: translate the workspace buttons, approval, disconnect, and manual cleanup text.
 - `apps/server/src/cloud/environmentKeys.ts`: a way to forget the signing key pair, for a copied workspace's new identity.
 - `packages/contracts/src/libraosGateway.ts`: the gateway error names a 409 `too_many_computers` or `environment_in_use` from turning on remote access, so Settings → Phone says why and links to My computers.
 - `apps/server/src/gateway/LibraosGateway.ts`: carry the relay refusal and preserve the Console's tenant ID on desktop sign-in.
@@ -22,7 +23,7 @@ The action is on a running workspace's row on the Machines page (and wherever el
 
 The workspace then becomes its own LibraOS relay host (libraos/core#1941), so the account's phones and other computers list and open it, and it keeps working with this computer closed. The Console ties a host to the device sign-in that registered it and replaces that sign-in's earlier host on a second registration, so this computer's own sign-in cannot register the workspace without losing its own host. Each workspace therefore gets a device sign-in of its own, approved in the browser once. This computer reads the server's public keys inside (`lnext relay workspace identity`), registers the host with them, and hands only the host token in on stdin (`relay workspace adopt`, the token in a heredoc of the stdin script, never an argument). No account token or key enters the workspace. This computer keeps that sign-in's refresh token in its own secret store, for one use: Disconnect trades it and signs the sign-in out, which revokes the host and every device paired with it, then removes the registration inside, stops the server, and the client removes the saved environment. A workspace that could not keep the token has its host revoked at once.
 
-The client pairs with a link at the host's relay address (`relay workspace pair`), so no `workspace forward` is held. The workspace's relay host admits devices the Console vouches for as the owner's with no step inside, since nobody sits at it, and refuses others without a pairing code. A saved workspace shows offline on every device until it is woken; its server is started again by Connect, which then needs no new sign-in. Only the desktop app on the computer running Engine can connect (it runs the commands and opens the browser for the sign-in); status and disconnect answer any client.
+The client pairs with a link at the host's relay address (`relay workspace pair`), so no `workspace forward` is held. The workspace's relay host admits devices the Console vouches for as the owner's with no step inside, since nobody sits at it, and refuses others without a pairing code. A saved workspace shows offline on every device until it is woken. Wake in Next restarts its registered server, and Reconnect can do the same for one already running. Only the desktop app on the computer running Engine can connect (it runs the commands and opens the browser for the sign-in); status and disconnect answer any client.
 
 Guards around the registration, since a workspace's output and the Console's answers are not trusted.
 

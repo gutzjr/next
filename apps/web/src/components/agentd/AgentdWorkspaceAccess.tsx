@@ -46,6 +46,7 @@ export function AgentdWorkspaceAccess({
   children,
   open = false,
   details,
+  removing,
 }: {
   readonly environmentId: EnvironmentId;
   readonly name: string;
@@ -56,6 +57,7 @@ export function AgentdWorkspaceAccess({
   readonly open?: boolean;
   /** The card's own detail rows, after this component's. */
   readonly details?: ReactNode;
+  readonly removing?: boolean;
 }) {
   const gt = useGT();
   const allowed = useAtomValue(agentdEnvironment.workspaceSession.permissionAtom(environmentId));
@@ -193,7 +195,12 @@ export function AgentdWorkspaceAccess({
           </Button>
         ) : null}
         {machineHere ? (
-          <AgentdWorkspaceMachine environmentId={environmentId} name={name} onError={setError} />
+          <AgentdWorkspaceMachine
+            environmentId={environmentId}
+            name={name}
+            onError={setError}
+            removing={removing ?? false}
+          />
         ) : null}
         {children}
       </div>
@@ -392,9 +399,11 @@ export function DetailRow({
 export function AgentdSavedWorkspaceMachine({
   environmentId,
   name,
+  removing,
 }: {
   readonly environmentId: EnvironmentId;
   readonly name: string;
+  readonly removing?: boolean;
 }) {
   const primary = usePrimaryEnvironmentId();
   const [error, setError] = useState<AgentdWorkspaceError | null>(null);
@@ -406,6 +415,7 @@ export function AgentdSavedWorkspaceMachine({
         name={name}
         onError={setError}
         disconnectOnly
+        removing={removing ?? false}
       />
       {error === null ? null : <WorkspaceError error={error} />}
     </div>

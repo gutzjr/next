@@ -9670,6 +9670,7 @@
   "8a79f8db0d916279": "per dag",
   "6cba79f204fdf554": "per månad",
   "0eadf4cab66aa627": "Period för utgiftsgränsen",
+  "f187a6003b6b2ea0": "LibraOS kunde inte bekräfta att fjärråtkomsten avslutades. Ta bort arbetsytan i My computers.",
   "3a43ee90ccebf99b": "Molnarbetsytor",
   "10b711843f7b186a": "En arbetsyta är en maskin i molnet som fortsätter att köras medan den här datorn är avstängd. LibraOS kör den för ditt konto.",
   "3e94ae32ede4b5ab": "En arbetsyta är en maskin i molnet med LibraOS Engine i. Den fortsätter köra när den här datorn sover och debiteras per timme upp till sin utgiftsgräns.",

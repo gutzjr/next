@@ -9,7 +9,7 @@ import { expect, it, vi } from "vite-plus/test";
 import { page } from "vite-plus/test/browser";
 
 import "../../index.css";
-import { fakeTimers, render } from "../../../test/render";
+import { fakeTimers, render, stubGlobal } from "../../../test/render";
 import { AppAtomRegistryProvider } from "../../rpc/atomRegistry";
 
 const fake = vi.hoisted(() => {
@@ -24,6 +24,7 @@ const fake = vi.hoisted(() => {
       for (const listener of listeners) listener();
     },
     run: vi.fn(),
+    machineRun: vi.fn(),
     keyRun: vi.fn(),
     accessRun: vi.fn(),
     disclosureRun: vi.fn(),
@@ -57,6 +58,7 @@ vi.mock("~/lib/agentdState", async () => {
   return {
     agentdEnvironment: {
       workspaceAction: { permissionAtom: () => allowed },
+      workspaceMachine: { machine: true, permissionAtom: () => allowed },
       workspaceGatewayKey: { key: true },
       workspaceAgentAccess: { access: true, permissionAtom: () => allowed },
       workspaceAgentAccessDisclosure: { disclosure: true },
@@ -88,6 +90,10 @@ vi.mock("~/lib/libraosGatewayState", () => ({
   openLibraosSignInPage: () => {},
 }));
 vi.mock("./taskPlan", () => ({ useTaskDirectory: () => ({ cwd: "/repo" }) }));
+vi.mock("~/state/environments", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("~/state/environments")>()),
+  usePrimaryEnvironmentId: () => here,
+}));
 // Stubbed whole: it and AgentdWorkspaceAccess import each other, and a partial mock of one in a
 // cycle hangs the run.
 vi.mock("./AgentdWorkspaceCredentials", () => ({ AgentdWorkspaceCredentials: () => null }));
@@ -116,14 +122,17 @@ vi.mock("./AgentdWorkspaceAccess", async (importOriginal) => {
   };
 });
 vi.mock("~/state/use-atom-command", () => ({
-  useAtomCommand: (command: { key?: boolean; access?: boolean; disclosure?: boolean }) =>
-    command.key
-      ? fake.keyRun
-      : command.access
-        ? fake.accessRun
-        : command.disclosure
-          ? fake.disclosureRun
-          : fake.run,
+  useAtomCommand: (command: {
+    key?: boolean;
+    access?: boolean;
+    disclosure?: boolean;
+    machine?: boolean;
+  }) => {
+    if (command.key) return fake.keyRun;
+    if (command.access) return fake.accessRun;
+    if (command.disclosure) return fake.disclosureRun;
+    return command.machine ? fake.machineRun : fake.run;
+  },
 }));
 
 import { AgentdPageWorkspaces } from "./AgentdPageWorkspaces";
@@ -647,6 +656,53 @@ const SAVED: AgentdWorkspace = {
   currency: "USD",
   localKey: true,
 };
+
+it("offers Disconnect only on the local workspace when an elsewhere workspace shares its name", async () => {
+  using _desktop = stubGlobal("desktopBridge", {
+    getClientPlatform: () => "linux",
+    getLocalEnvironmentEnabled: async () => false,
+    getLocalEnvironmentBootstraps: async () => [],
+  });
+  fake.machineRun.mockReset().mockResolvedValue({
+    _tag: "Success",
+    value: { kind: "status", name: SAVED.name, environmentId: "env-workspace" },
+  });
+  await using screen = await setup(READ, [SAVED, { ...SAVED, localKey: false }]);
+  const local = screen.getByRole("listitem").first();
+  const elsewhere = screen.getByRole("listitem").last();
+  await expect.element(local.getByRole("button", { name: "Disconnect" })).toBeVisible();
+  await expect.element(elsewhere.getByText(/Opened from another computer/)).toBeVisible();
+  await expect
+    .element(elsewhere.getByRole("button", { name: "Disconnect" }))
+    .not.toBeInTheDocument();
+  expect(fake.machineRun).toHaveBeenCalledExactlyOnceWith({
+    environmentId: here,
+    input: { name: SAVED.name, action: "status" },
+  });
+});
+
+it("reports that a removed workspace still needs remote access ended on My computers", async () => {
+  await using _screen = await setup(READ, [SAVED]);
+  fake.run.mockImplementation(async () => {
+    fake.list([]);
+    return {
+      _tag: "Success",
+      value: {
+        kind: "removed",
+        name: SAVED.name,
+        gatewayConfirmed: true,
+        remains: [],
+        needsRemoteAccessCleanup: true,
+      },
+    };
+  });
+  await page.getByRole("button", { name: "Remove", exact: true }).click();
+  await page.getByRole("alertdialog").getByRole("button", { name: "Remove", exact: true }).click();
+  await expect.element(page.getByText(/Removed docs\./)).toBeVisible();
+  await expect
+    .element(page.getByRole("alert").getByRole("link", { name: "Open My computers" }))
+    .toBeVisible();
+});
 
 const accessSent = () => fake.accessRun.mock.calls.map(([{ input }]) => input);
 const answer = (value: unknown) => fake.accessRun.mockResolvedValue({ _tag: "Success", value });

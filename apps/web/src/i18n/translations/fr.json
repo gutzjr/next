@@ -9804,6 +9804,7 @@
   "8a79f8db0d916279": "par jour",
   "6cba79f204fdf554": "par mois",
   "0eadf4cab66aa627": "Période de la limite de dépenses",
+  "f187a6003b6b2ea0": "LibraOS n’a pas pu confirmer la fin de l’accès à distance. Supprimez l’espace de travail dans My computers.",
   "3a43ee90ccebf99b": "Espaces de travail cloud",
   "10b711843f7b186a": "Un espace de travail est une machine dans le cloud qui continue de tourner pendant que cet ordinateur est éteint. LibraOS l’exécute pour votre compte.",
   "3e94ae32ede4b5ab": "Un espace de travail est une machine dans le cloud avec LibraOS Engine à l’intérieur. Il continue de fonctionner quand cet ordinateur est en veille et il est facturé à l’heure jusqu’à sa limite de dépenses.",

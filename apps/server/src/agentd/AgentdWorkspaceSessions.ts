@@ -1089,27 +1089,33 @@ const make = Effect.fn("AgentdWorkspaceSessions.make")(function* (given?: Remote
     const read = yield* withRelay(readWorkspaceHost(name)).pipe(Effect.result);
     if (read._tag === "Failure") return removeFailed(name);
     const record = read.success;
-    if (record !== null) {
-      // A stuck sign-in can't ask LibraOS anything more: only My computers can end its host.
-      const key = record.revoke === "stuck" ? null : retiredKey(name, NodeCrypto.randomUUID());
-      const retired = { ...record, revoke: "pending" } as const;
-      const moved = yield* withRelay(
-        (key === null ? Effect.void : writeWorkspaceHost(key, retired)).pipe(
-          Effect.andThen(removeWorkspaceHost(name)),
-        ),
-      ).pipe(Effect.result);
-      if (moved._tag === "Failure") {
-        if (key !== null) yield* withRelay(removeWorkspaceHost(key)).pipe(Effect.ignore);
-        return removeFailed(name);
-      }
-      // Remove holds the workspace's lock already.
-      if (key !== null) yield* startRevoke(key, retired);
-      // As Disconnect does, so a workspace Engine then fails to remove is left disconnected.
-      yield* exec(forgetCommand(name), "1 minute");
-      yield* exec(stopCommand(name), "1 minute");
-    }
-    // Engine's refusal leaves the workspace listed and disconnected; Connect works again.
-    return yield* bridge.workspaceAction(input);
+    if (record === null) return yield* bridge.workspaceAction(input);
+
+    const key = retiredKey(name, NodeCrypto.randomUUID());
+    const retired = { ...record, revoke: record.revoke === "stuck" ? "stuck" : "pending" } as const;
+    // Once the move starts it must finish, and a cancelled first attempt still needs its retry.
+    const revoked = yield* Effect.uninterruptibleMask((restore) =>
+      Effect.gen(function* () {
+        const moved = yield* withRelay(
+          writeWorkspaceHost(key, retired).pipe(Effect.andThen(removeWorkspaceHost(name))),
+        ).pipe(Effect.result);
+        if (moved._tag === "Failure") {
+          yield* withRelay(removeWorkspaceHost(key)).pipe(Effect.ignore);
+          return "unreadable" as const;
+        }
+        if (retired.revoke === "stuck") return "stuck" as const;
+        return yield* restore(startRevoke(key, retired)).pipe(
+          Effect.onInterrupt(() => retryLater(key, null)),
+        );
+      }),
+    );
+    if (revoked === "unreadable") return removeFailed(name);
+    yield* exec(forgetCommand(name), "1 minute");
+    yield* exec(stopCommand(name), "1 minute");
+    const result = yield* bridge.workspaceAction(input);
+    return result.kind === "removed" && revoked === "stuck"
+      ? { ...result, needsRemoteAccessCleanup: true }
+      : result;
   });
 
   /** The confirmed routes still to remove; `removed` are those the desktop app dropped. */
@@ -1179,7 +1185,13 @@ const make = Effect.fn("AgentdWorkspaceSessions.make")(function* (given?: Remote
       return result;
     }),
     machine: Effect.fn("AgentdWorkspaceSessions.machine")(function* (input, sessionId) {
-      if (input.action === "routes") return yield* confirmedRoutes(input.removed ?? []);
+      if (input.action === "routes")
+        return sessionId !== null
+          ? yield* confirmedRoutes(input.removed ?? [])
+          : machineError({
+              code: "failed",
+              message: "Workspace connections are managed by the local LibraOS Next desktop app.",
+            });
       const { name, action } = input;
       if (action === "connect" || action === "await") {
         if (sessionId === null)

@@ -17,6 +17,7 @@ import {
 import * as HostProcess from "@t3tools/shared/HostProcess";
 import * as Clock from "effect/Clock";
 import * as Context from "effect/Context";
+import * as Deferred from "effect/Deferred";
 import type * as Duration from "effect/Duration";
 import * as Effect from "effect/Effect";
 import * as Fiber from "effect/Fiber";
@@ -495,8 +496,14 @@ describe("AgentdWorkspaceSessions machine", () => {
           service.machine({ name: "dev", action }, local === true ? "desktop" : local || null),
         remove: () => service.act({ name: "dev", action: "rm" }),
         wake: () => service.act({ name: "dev", action: "wake" }),
-        routes: (removed?: ReadonlyArray<{ environmentId: string; relayHostId: string }>) =>
-          service.machine({ action: "routes", ...(removed ? { removed } : {}) }, null),
+        routes: (
+          removed?: ReadonlyArray<{ environmentId: string; relayHostId: string }>,
+          local = true,
+        ) =>
+          service.machine(
+            { action: "routes", ...(removed ? { removed } : {}) },
+            local ? "desktop" : null,
+          ),
         actions,
         engineRefusesRemove: () => void (removes = false),
         calls,
@@ -511,7 +518,7 @@ describe("AgentdWorkspaceSessions machine", () => {
               run: (action: MachineAction, local = true) =>
                 restarted.machine({ name: "dev", action }, local ? "desktop" : null),
               routes: (removed?: ReadonlyArray<{ environmentId: string; relayHostId: string }>) =>
-                restarted.machine({ action: "routes", ...(removed ? { removed } : {}) }, null),
+                restarted.machine({ action: "routes", ...(removed ? { removed } : {}) }, "desktop"),
               secrets,
             })),
           ),
@@ -847,6 +854,7 @@ describe("AgentdWorkspaceSessions machine", () => {
       expect(retiredKeys(secrets)).toEqual([]);
       // The saved route goes once the desktop app reads it, then never again.
       expect(yield* routes()).toEqual({ kind: "routes", routes: [ROUTE], pending: false });
+      expect(yield* routes([ROUTE], false)).toMatchObject({ kind: "error" });
       expect(yield* routes([ROUTE])).toEqual({ kind: "routes", routes: [], pending: false });
     }).pipe(Effect.scoped),
   );
@@ -887,6 +895,49 @@ describe("AgentdWorkspaceSessions machine", () => {
       expect(answer.kind === "error" && answer.error.message).toContain("nothing was removed");
       expect(actions).toEqual([]);
       expect(record(secrets)).toMatchObject({ revoke: "none" });
+    }).pipe(Effect.scoped),
+  );
+
+  it.effect("retains a stuck host after Remove and tells the person where to revoke it", () =>
+    Effect.gen(function* () {
+      const { run, remove, routes, consoleRelay, secrets } = yield* machines({});
+      expect((yield* connectApproved(run)).kind).toBe("connected");
+      consoleRelay.ignoreSignOuts(true);
+      yield* expireSavedAccessSoon(secrets);
+      expect((yield* run("disconnect")).kind).toBe("disconnecting");
+      yield* retryAt(run, "2 seconds");
+      expect(record(secrets)).toMatchObject({ revoke: "stuck" });
+
+      expect(yield* remove()).toMatchObject({
+        kind: "removed",
+        needsRemoteAccessCleanup: true,
+      });
+      expect(record(secrets)).toBeNull();
+      expect(retiredKeys(secrets)).toEqual([expect.any(String)]);
+      expect(consoleRelay.hostRevoked()).toBe(false);
+      expect(yield* routes()).toMatchObject({ routes: [] });
+    }).pipe(Effect.scoped),
+  );
+
+  it.effect("continues the retired host's revocation after Remove is interrupted", () =>
+    Effect.gen(function* () {
+      const { run, remove, actions, routes, consoleRelay, secrets } = yield* machines({});
+      expect((yield* connectApproved(run)).kind).toBe("connected");
+      const called = yield* Deferred.make<void>();
+      const fetchSpy = vi.spyOn(globalThis, "fetch").mockImplementationOnce(() => {
+        Deferred.doneUnsafe(called, Effect.void);
+        return new Promise<Response>(() => {});
+      });
+      const removing = yield* remove().pipe(Effect.forkChild);
+      yield* Deferred.await(called);
+      yield* Fiber.interrupt(removing);
+      fetchSpy.mockRestore();
+
+      expect(actions).toEqual([]);
+      yield* run("status");
+      expect(consoleRelay.hostRevoked()).toBe(true);
+      expect(retiredKeys(secrets)).toEqual([]);
+      expect(yield* routes()).toMatchObject({ routes: [ROUTE] });
     }).pipe(Effect.scoped),
   );
 
