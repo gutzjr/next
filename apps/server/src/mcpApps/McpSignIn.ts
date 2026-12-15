@@ -21,6 +21,7 @@ import {
   type ThreadId,
 } from "@t3tools/contracts";
 import * as HostProcess from "@t3tools/shared/HostProcess";
+import * as KeyedLock from "@t3tools/shared/KeyedLock";
 import * as ChildProcessSpawner from "effect/process/ChildProcessSpawner";
 import * as Context from "effect/Context";
 import * as DateTime from "effect/DateTime";
@@ -147,11 +148,12 @@ const make = Effect.gen(function* () {
         Effect.map((current) => current.mcpGatewayEnabled),
         Effect.orElseSucceed(() => false),
       );
-  /**
-   * Who runs each sign-in, fixed when it starts, so completion can't switch owners. Each start
-   * stores a new entry, so a completion clears only its own, never a newer attempt's.
-   */
-  const owners = new Map<string, { readonly owner: "t3" | "t3-finished" | "agent" }>();
+  // A failed start leaves the previous owner in place, so its address can't reach another driver.
+  const owners = new Map<
+    string,
+    { readonly owner: "t3"; completed: boolean; refused: boolean } | { readonly owner: "agent" }
+  >();
+  const startLocks = yield* KeyedLock.make<string>();
   const ownerKey = (input: ProviderMcpSignInStartInput) =>
     `${input.threadId}\u0000${input.providerThreadId}\u0000${input.server}`;
 
@@ -306,52 +308,58 @@ const make = Effect.gen(function* () {
   const start = Effect.fn("McpSignIn.start")(
     function* (input: ProviderMcpSignInStartInput) {
       const key = ownerKey(input);
-      owners.delete(key);
-      const target = yield* gatewayTarget(input);
-      if (target !== undefined) {
-        const owner = { owner: "t3" } as const;
-        // The browser's return runs the same completion as a pasted address, for this attempt.
-        const started = yield* target.oauth
-          .start(target.server, (callbackUrl) =>
-            owners.get(key) === owner
-              ? complete({ ...input, callbackUrl }).pipe(Effect.ignore)
-              : Effect.void,
-          )
-          .pipe(Effect.result);
-        if (started._tag === "Success") {
-          owners.set(key, owner);
-          return {
-            authorizationUrl: started.success.authorizationUrl,
-            signedInAt: null,
-            attemptId: started.success.attemptId,
-            listening: started.success.listening,
-          };
-        }
-        // T3 refused where the server sends its sign-in: nothing else may sign it in either.
-        if (started.failure.untrusted === true) {
-          return yield* fail(input.server, started.failure.detail);
-        }
-        // T3 can't sign this one in; the agent's own sign-in still can, and then the server
-        // stays the agent's rather than the gateway's.
-        const native = yield* resolve(input).pipe(Effect.option);
-        if (Option.isNone(native)) return yield* fail(input.server, started.failure.detail);
-      }
-      const { providerThread, mcpSignIn } = yield* resolve(input);
-      owners.set(key, { owner: "agent" });
-      const { authorizationUrl } = yield* mcpSignIn.start({
-        providerThread,
-        server: input.server,
-      });
-      return {
-        authorizationUrl,
-        signedInAt: authorizationUrl === null ? DateTime.formatIso(yield* DateTime.now) : null,
-      };
+      return yield* startLocks.withLock(key, startForOwner(input, key));
     },
     (effect, input) =>
       effect.pipe(
         Effect.catch(toSignInError(input, `Couldn't start the sign-in to ${input.server}.`)),
       ),
   );
+
+  const startForOwner = Effect.fn("McpSignIn.startForOwner")(function* (
+    input: ProviderMcpSignInStartInput,
+    key: string,
+  ) {
+    const target = yield* gatewayTarget(input);
+    if (target !== undefined) {
+      const owner = { owner: "t3" as const, completed: false, refused: false };
+      // The browser's return runs the same completion as a pasted address, for this attempt.
+      const started = yield* target.oauth
+        .start(target.server, (callbackUrl) =>
+          owners.get(key) === owner && !owner.completed && !owner.refused
+            ? complete({ ...input, callbackUrl }).pipe(Effect.ignore)
+            : Effect.void,
+        )
+        .pipe(Effect.result);
+      if (started._tag === "Success") {
+        owners.set(key, owner);
+        return {
+          authorizationUrl: started.success.authorizationUrl,
+          signedInAt: null,
+          attemptId: started.success.attemptId,
+          listening: started.success.listening,
+        };
+      }
+      // T3 refused where the server sends its sign-in: nothing else may sign it in either.
+      if (started.failure.untrusted === true) {
+        return yield* fail(input.server, started.failure.detail);
+      }
+      // T3 can't sign this one in; the agent's own sign-in still can, and then the server
+      // stays the agent's rather than the gateway's.
+      const native = yield* resolve(input).pipe(Effect.option);
+      if (Option.isNone(native)) return yield* fail(input.server, started.failure.detail);
+    }
+    const { providerThread, mcpSignIn } = yield* resolve(input);
+    const { authorizationUrl } = yield* mcpSignIn.start({
+      providerThread,
+      server: input.server,
+    });
+    owners.set(key, { owner: "agent" });
+    return {
+      authorizationUrl,
+      signedInAt: authorizationUrl === null ? DateTime.formatIso(yield* DateTime.now) : null,
+    };
+  });
 
   /**
    * After T3 signs a server in: a server already routed takes the new grant on its next request,
@@ -403,33 +411,23 @@ const make = Effect.gen(function* () {
     function* (input: ProviderMcpSignInCompleteInput) {
       const key = ownerKey(input);
       const attempt = owners.get(key);
-      const forget = () => {
-        if (owners.get(key) === attempt) owners.delete(key);
-      };
       if (attempt?.owner === "t3") {
+        const restart = () => fail(input.server, `Start the sign-in to ${input.server} again.`);
+        if (attempt.refused) return yield* restart();
         // Labs, the provider instance and the server must all still route through T3.
         const target = yield* gatewayTarget(input);
-        if (target === undefined) {
-          forget();
-          return yield* fail(input.server, `Start the sign-in to ${input.server} again.`);
+        if (target === undefined || owners.get(key) !== attempt) {
+          attempt.refused = true;
+          return yield* restart();
         }
-        yield* target.oauth
+        if (attempt.refused) return yield* restart();
+        const signedIn = yield* target.oauth
           .complete(target.server, input.callbackUrl)
           .pipe(Effect.mapError((error) => fail(input.server, error.detail)));
-        // Still T3's: the address pasted after the browser already returned is T3's to refuse
-        // or accept as done, never the agent's.
-        if (owners.get(key) === attempt) owners.set(key, { owner: "t3-finished" });
-        yield* connectSignedIn(input);
-        return { signedInAt: DateTime.formatIso(yield* DateTime.now) };
-      }
-      if (attempt?.owner === "t3-finished") {
-        const target = yield* gatewayTarget(input);
-        if (target === undefined) {
-          return yield* fail(input.server, `Start the sign-in to ${input.server} again.`);
+        if (signedIn) {
+          attempt.completed = true;
+          yield* connectSignedIn(input);
         }
-        yield* target.oauth
-          .complete(target.server, input.callbackUrl)
-          .pipe(Effect.mapError((error) => fail(input.server, error.detail)));
         return { signedInAt: DateTime.formatIso(yield* DateTime.now) };
       }
       const { providerThread, mcpSignIn } = yield* resolve(input);
@@ -611,12 +609,12 @@ const make = Effect.gen(function* () {
     input: McpGatewaySignInCompleteInput,
   ) {
     const { server, oauth: client } = yield* gatewayServer(input.server);
-    yield* client
+    const signedIn = yield* client
       .complete(server, input.callbackUrl)
       .pipe(Effect.mapError((error) => fail(input.server, error.detail)));
     // Live sessions offered the server connect it now, as after a thread's own sign-in. Each is
     // best effort: one that can't still picks the sign-in up when it next opens.
-    if (Option.isSome(gateway)) {
+    if (signedIn && Option.isSome(gateway)) {
       const threads = yield* gateway.value.threadsOffering(input.server);
       yield* Effect.forEach(
         threads,

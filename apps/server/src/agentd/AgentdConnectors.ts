@@ -546,9 +546,11 @@ const make = Effect.gen(function* () {
     input: AgentdConnectorConnectCompleteInput,
   ) {
     const { server, client } = yield* appSignIn(input.name, "connect");
-    yield* client.complete(server, input.callbackUrl).pipe(Effect.mapError(signInFailed));
+    const signedIn = yield* client
+      .complete(server, input.callbackUrl)
+      .pipe(Effect.mapError(signInFailed));
     // Open relays to an older grant's route end; new sessions route to the server.
-    if (Option.isSome(mcpGateway)) yield* mcpGateway.value.serverChanged(input.name);
+    if (signedIn && Option.isSome(mcpGateway)) yield* mcpGateway.value.serverChanged(input.name);
     return yield* relist(input);
   });
 

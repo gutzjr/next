@@ -6,6 +6,8 @@ import * as NodeServices from "@effect/platform-node/NodeServices";
 import { assert, it } from "@effect/vitest";
 import type { ResolvedMcpServer } from "@t3tools/contracts";
 import * as Effect from "effect/Effect";
+import * as Fiber from "effect/Fiber";
+import * as NodeNet from "node:net";
 import { FetchHttpClient, HttpClient } from "effect/http";
 import * as Layer from "effect/Layer";
 import * as Option from "effect/Option";
@@ -49,6 +51,8 @@ const oauthServer = (
     readonly revocationStatus?: number;
     /** Grant an access token with no refresh token. */
     readonly accessOnly?: boolean;
+    readonly register?: (redirectUri: string, reply: () => void) => void;
+    readonly grant?: (reply: () => void) => void;
   } = {},
 ) =>
   Effect.acquireRelease(
@@ -117,7 +121,12 @@ const oauthServer = (
                     : {}),
                 });
               }
-              if (path === "/register") return json(201, { client_id: "registered" });
+              if (path === "/register") {
+                const reply = () => json(201, { client_id: "registered" });
+                if (options.register === undefined) return reply();
+                const registration = JSON.parse(body) as { redirect_uris: [string] };
+                return options.register(registration.redirect_uris[0], reply);
+              }
               // The person approves at once: the browser is sent on to the client's redirect.
               if (path === "/authorize") {
                 const asked = new URL(request.url ?? "", base).searchParams;
@@ -150,13 +159,16 @@ const oauthServer = (
                 if (form.get("grant_type") === "refresh_token" && mock.refresh !== undefined) {
                   return json(mock.refresh.status, mock.refresh.body);
                 }
-                return form.get("grant_type") === "refresh_token"
-                  ? json(200, { access_token: "second", expires_in: 3600 })
-                  : json(200, {
-                      access_token: "first",
-                      expires_in: 60,
-                      ...(options.accessOnly ? {} : { refresh_token: "r" }),
-                    });
+                if (form.get("grant_type") === "refresh_token") {
+                  return json(200, { access_token: "second", expires_in: 3600 });
+                }
+                const reply = () =>
+                  json(200, {
+                    access_token: "first",
+                    expires_in: 60,
+                    ...(options.accessOnly ? {} : { refresh_token: "r" }),
+                  });
+                return options.grant === undefined ? reply() : options.grant(reply);
               }
               return json(404, {});
             });
@@ -584,14 +596,19 @@ it.effect("finishes when the browser returns to the listener, with nothing paste
     assert.strictEqual(page.headers["referrer-policy"], "no-referrer");
     assert.isTrue(yield* oauth.holdsToken(server));
     assert.deepStrictEqual(mock.grants, ["authorization_code"]);
-    assert.deepStrictEqual(yield* progressOf(oauth, started.attemptId), [
-      { state: "signed-in", listening: false },
-    ]);
+    const [progress] = yield* progressOf(oauth, started.attemptId);
+    assert.include(progress, { state: "signed-in", listening: false });
+    assert.isString(progress?.signedInAt);
 
     // The port is closed; pasting the same address afterwards changes nothing.
     const landed = approve(started.authorizationUrl).toString();
     assert.isFalse(yield* answers(landed));
-    yield* oauth.complete(server, landed);
+    assert.isFalse(yield* oauth.complete(server, landed));
+    yield* oauth.signOut(server);
+    const replay = yield* Effect.flip(oauth.complete(server, landed));
+    assert.include(replay.detail, "Start the sign-in");
+    assert.strictEqual((yield* progressOf(oauth, started.attemptId))[0]?.state, "expired");
+    assert.isFalse(yield* oauth.holdsToken(server));
     assert.deepStrictEqual(mock.grants, ["authorization_code"]);
   }).pipe(Effect.scoped, Effect.provide(layer)),
 );
@@ -610,13 +627,25 @@ it.effect("answers only GET /callback with the attempt's state, and only once", 
     wrongState.searchParams.set("state", "guess");
     const otherPath = new URL(callback);
     otherPath.pathname = "/elsewhere";
+    const duplicate = new URL(callback);
+    duplicate.searchParams.append("state", "duplicate");
+    const noResult = new URL(callback);
+    noResult.searchParams.delete("code");
+    const conflictingResult = new URL(callback);
+    conflictingResult.searchParams.set("error", "access_denied");
     for (const [url, method] of [
       [wrongState.toString(), "GET"],
       [otherPath.toString(), "GET"],
       [`${callback.origin}/callback`, "GET"],
       [callback.toString(), "POST"],
+      [duplicate.toString(), "GET"],
+      [noResult.toString(), "GET"],
+      [conflictingResult.toString(), "GET"],
     ] as const) {
       assert.strictEqual((yield* browse(url, method)).status, 404, url);
+    }
+    for (const invalid of [duplicate, noResult, conflictingResult]) {
+      yield* Effect.flip(oauth.complete(server, invalid.toString()));
     }
     assert.deepStrictEqual(mock.grants, []);
     assert.isFalse(yield* oauth.holdsToken(server));
@@ -720,9 +749,10 @@ it.effect("still signs in by pasting, with the listener on or when no port opens
       // Pasted as a browser on another device would show it, scheme and all dropped.
       yield* oauth.complete(server, callback.toString().replace(/^http:\/\//, ""));
       assert.isTrue(yield* oauth.holdsToken(server), String(portOpens));
-      assert.deepStrictEqual(yield* progressOf(oauth, started.attemptId), [
-        { state: "signed-in", listening: false },
-      ]);
+      assert.include((yield* progressOf(oauth, started.attemptId))[0], {
+        state: "signed-in",
+        listening: false,
+      });
       // The listener closed with it: a browser arriving late spends nothing.
       assert.isFalse(yield* answers(callback.toString()));
       assert.deepStrictEqual(mock.grants, ["authorization_code"]);
@@ -742,4 +772,138 @@ it.effect("still signs in by pasting, with the listener on or when no port opens
       }),
     ),
   ),
+);
+
+it.effect("closes the listener if the client leaves while registration is pending", () =>
+  Effect.gen(function* () {
+    const registered = Promise.withResolvers<string>();
+    const mock = yield* oauthServer({
+      register: (redirect) => registered.resolve(redirect),
+    });
+    const oauth = yield* McpClientOAuth.McpClientOAuth;
+    const server: ResolvedMcpServer = {
+      name: "interrupted",
+      transport: { type: "http", url: mock.url, headers: [] },
+    };
+
+    const start = yield* oauth.start(server).pipe(Effect.forkScoped);
+    const redirect = yield* Effect.promise(() => registered.promise);
+    assert.isTrue(yield* answers(redirect));
+    yield* Fiber.interrupt(start);
+    assert.isFalse(yield* answers(redirect));
+    assert.deepStrictEqual(mock.grants, []);
+  }).pipe(Effect.scoped, Effect.provide(layer)),
+);
+
+it.effect("does not publish a slow start after a later start or sign-out", () =>
+  Effect.gen(function* () {
+    for (const action of ["start", "sign-out"] as const) {
+      const registered = Promise.withResolvers<{ redirect: string; reply: () => void }>();
+      let holdRegistration = true;
+      const mock = yield* oauthServer({
+        register: (redirect, reply) => {
+          if (!holdRegistration) return reply();
+          holdRegistration = false;
+          registered.resolve({ redirect, reply });
+        },
+      });
+      const oauth = yield* McpClientOAuth.McpClientOAuth;
+      const server: ResolvedMcpServer = {
+        name: action,
+        transport: { type: "http", url: mock.url, headers: [] },
+      };
+
+      const old = yield* oauth.start(server).pipe(Effect.result, Effect.forkScoped);
+      const { redirect, reply } = yield* Effect.promise(() => registered.promise);
+      const next = action === "start" ? yield* oauth.start(server) : undefined;
+      if (action === "sign-out") yield* oauth.signOut(server);
+      yield* Effect.sync(reply);
+
+      assert.strictEqual((yield* Fiber.join(old))._tag, "Failure");
+      assert.isFalse(yield* answers(redirect));
+      if (next !== undefined) {
+        assert.strictEqual((yield* browse(next.authorizationUrl)).status, 200);
+        assert.deepStrictEqual(mock.grants, ["authorization_code"]);
+      } else {
+        assert.deepStrictEqual(mock.grants, []);
+        assert.isFalse(yield* oauth.holdsToken(server));
+      }
+    }
+  }).pipe(Effect.scoped, Effect.provide(layer)),
+);
+
+it.effect("spends the code once when the browser and the paste arrive together", () =>
+  Effect.gen(function* () {
+    const exchanging = Promise.withResolvers<() => void>();
+    const mock = yield* oauthServer({
+      grant: (reply) => exchanging.resolve(reply),
+    });
+    const oauth = yield* McpClientOAuth.McpClientOAuth;
+    const server: ResolvedMcpServer = {
+      name: "concurrent",
+      transport: { type: "http", url: mock.url, headers: [] },
+    };
+
+    const started = yield* oauth.start(server);
+    const callback = approve(started.authorizationUrl).toString();
+    const browser = yield* browse(callback).pipe(Effect.forkScoped);
+    const reply = yield* Effect.promise(() => exchanging.promise);
+    const paste = yield* oauth.complete(server, callback).pipe(Effect.forkScoped);
+    yield* Effect.sync(reply);
+    assert.strictEqual((yield* Fiber.join(browser)).status, 200);
+    assert.isFalse(yield* Fiber.join(paste));
+    assert.deepStrictEqual(mock.grants, ["authorization_code"]);
+  }).pipe(Effect.scoped, Effect.provide(layer)),
+);
+
+it.effect("does not save a grant delivered after sign-out", () =>
+  Effect.gen(function* () {
+    const exchanging = Promise.withResolvers<() => void>();
+    const mock = yield* oauthServer({
+      grant: (reply) => exchanging.resolve(reply),
+    });
+    const oauth = yield* McpClientOAuth.McpClientOAuth;
+    const server: ResolvedMcpServer = {
+      name: "sign-out-during-exchange",
+      transport: { type: "http", url: mock.url, headers: [] },
+    };
+
+    const started = yield* oauth.start(server);
+    const browser = yield* browse(approve(started.authorizationUrl).toString()).pipe(
+      Effect.forkScoped,
+    );
+    const reply = yield* Effect.promise(() => exchanging.promise);
+    yield* oauth.signOut(server);
+    yield* Effect.sync(reply);
+    assert.strictEqual((yield* Fiber.join(browser)).status, 400);
+    assert.isFalse(yield* oauth.holdsToken(server));
+    assert.strictEqual((yield* progressOf(oauth, started.attemptId))[0]?.state, "expired");
+  }).pipe(Effect.scoped, Effect.provide(layer)),
+);
+
+it.effect("closes the port and incomplete connections when the OAuth service shuts down", () =>
+  Effect.gen(function* () {
+    const mock = yield* oauthServer();
+    const connection = yield* Effect.gen(function* () {
+      const oauth = yield* McpClientOAuth.McpClientOAuth;
+      const server: ResolvedMcpServer = {
+        name: "shutdown",
+        transport: { type: "http", url: mock.url, headers: [] },
+      };
+      const started = yield* oauth.start(server);
+      const redirect = approve(started.authorizationUrl);
+      const closed = Promise.withResolvers<void>();
+      yield* Effect.promise(
+        () =>
+          new Promise<void>((resolve) => {
+            const socket = NodeNet.connect(Number(redirect.port), "127.0.0.1");
+            socket.once("close", () => closed.resolve());
+            socket.once("connect", () => resolve());
+          }),
+      );
+      return { redirect, closed: closed.promise };
+    }).pipe(Effect.provide(layer));
+    yield* Effect.promise(() => connection.closed);
+    assert.isFalse(yield* answers(connection.redirect.toString()));
+  }).pipe(Effect.scoped),
 );

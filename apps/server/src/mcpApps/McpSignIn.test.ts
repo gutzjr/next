@@ -53,6 +53,7 @@ const harness = (options: {
     native: [] as Array<string>,
     released: 0,
     reconnected: [] as Array<string>,
+    canRoute: true,
   };
   const layer = McpSignIn.layer.pipe(
     Layer.provide(Layer.mock(McpSignInNotices.McpSignInNotices)({})),
@@ -92,7 +93,7 @@ const harness = (options: {
                 };
               }),
         complete: (_server, callbackUrl) =>
-          Effect.sync(() => void calls.t3Completed.push(callbackUrl)),
+          Effect.sync(() => calls.t3Completed.push(callbackUrl) === 1),
       }),
     ),
     Layer.provide(
@@ -120,9 +121,9 @@ const harness = (options: {
       Layer.mock(ThreadManagementService.ThreadManagementService)({
         getThreadRecords: () =>
           Effect.succeed({
-            providerThreads: [
-              { id: providerThreadId, providerSessionId, providerInstanceId: claude },
-            ],
+            providerThreads: calls.canRoute
+              ? [{ id: providerThreadId, providerSessionId, providerInstanceId: claude }]
+              : [],
           } as never),
       }),
     ),
@@ -233,6 +234,23 @@ it.effect("never falls back to the agent when T3 refused to trust the sign-in se
   }),
 );
 
+it.effect("keeps a refused thread callback with its original owner when retried", () =>
+  Effect.gen(function* () {
+    const { calls, signIn } = harness({ enabled: true });
+    const service = yield* signIn;
+    yield* service.start(input);
+    calls.canRoute = false;
+    const first = yield* Effect.flip(service.complete({ ...input, callbackUrl }));
+    assert.include(first.detail, "Start the sign-in");
+
+    calls.canRoute = true;
+    const retry = yield* Effect.flip(service.complete({ ...input, callbackUrl }));
+    assert.include(retry.detail, "Start the sign-in");
+    assert.deepStrictEqual(calls.t3Completed, []);
+    assert.deepStrictEqual(calls.native, []);
+  }),
+);
+
 it.effect("checks the server against current settings, and spares a session already routed", () =>
   Effect.gen(function* () {
     // Removed since the route was recorded: T3 no longer signs it in; the agent's own card does.
@@ -317,7 +335,11 @@ const toolsHarness = (
             attemptId: "attempt",
             listening: true,
           }),
-        complete: (server) => Effect.sync(() => void signedIn.add(grantOf(server))),
+        complete: (server) =>
+          Effect.sync(() => {
+            signedIn.add(grantOf(server));
+            return true;
+          }),
         signOut: (server, onLocalSignOut = Effect.void) =>
           options.signOutFails
             ? Effect.fail(

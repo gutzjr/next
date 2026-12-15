@@ -161,6 +161,7 @@ export const McpSignInProgress = Schema.Struct({
   state: Schema.Literals(["waiting", "signed-in", "declined", "failed", "expired"]),
   /** Whether this server is still listening for the browser's return. */
   listening: Schema.Boolean,
+  signedInAt: Schema.optionalKey(IsoDateTime),
   detail: Schema.optionalKey(Schema.String),
 });
 export type McpSignInProgress = typeof McpSignInProgress.Type;
