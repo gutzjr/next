@@ -49,7 +49,7 @@ lost_device="device offline|device '[^']*' not found|DeviceServerDiedException"
 device_lost() {
   grep -rqE "$lost_device" "$1" "$2" 2>/dev/null && return 0
   ! grep -qE '\.\.\. FAILED' "$1" &&
-    grep -rqE '"status" *: *"RUNNING"' --include=commands.json "$2" 2>/dev/null
+    grep -rqE '"status" *: *"RUNNING"' --include='commands*.json' "$2" 2>/dev/null
 }
 flow() {
   local name=$1 before=$2 file=$3 uses_host=${4:-}
