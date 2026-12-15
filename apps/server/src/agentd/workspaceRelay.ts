@@ -66,7 +66,9 @@ export const readWorkspaceHost = Effect.fn("WorkspaceRelay.read")(function* (nam
 
 // The workspaces with a record, so revocations go on after a restart: the store can't list.
 const INDEX_NAME = "libraos-workspace-hosts";
-const decodeIndex = Schema.decodeUnknownOption(Schema.fromJsonString(Schema.Array(Schema.String)));
+const WorkspaceIndex = Schema.fromJsonString(Schema.Array(Schema.String));
+const decodeIndex = Schema.decodeUnknownOption(WorkspaceIndex);
+const encodeIndex = Schema.encodeSync(WorkspaceIndex);
 
 /** The names of the workspaces that have a record; empty when the index can't be read. */
 export const workspaceHostNames = Effect.fn("WorkspaceRelay.names")(function* () {
@@ -83,9 +85,7 @@ const setIndex = Effect.fn("WorkspaceRelay.setIndex")(function* (
   const before = yield* workspaceHostNames();
   const after = change(before);
   if (after.length === before.length && after.every((name, i) => name === before[i])) return;
-  yield* secrets
-    .set(INDEX_NAME, new TextEncoder().encode(JSON.stringify(after)))
-    .pipe(Effect.ignore);
+  yield* secrets.set(INDEX_NAME, new TextEncoder().encode(encodeIndex(after))).pipe(Effect.ignore);
 });
 
 export const writeWorkspaceHost = Effect.fn("WorkspaceRelay.write")(function* (

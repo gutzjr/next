@@ -151,8 +151,21 @@ export const startTestRelay = async () => {
   let notAllowed = false;
   let nextId = 0;
   const id = () => `id${String((nextId += 1))}`;
-  const activeHost = (token: string) => hosts.find((host) => host.token === token && !host.revoked);
   const workspaceHost = () => hosts.findLast((host) => host.id === TEST_HOST_ID);
+  // A host added by hand with its token (`relay connect`), until a registration takes its id.
+  const manualHost: Host = {
+    id: TEST_HOST_ID,
+    token: TEST_HOST_TOKEN,
+    session: "",
+    environmentId: "",
+    hostKey: "",
+    revoked: false,
+    devices: [],
+    listed: false,
+  };
+  const activeHost = (token: string) =>
+    hosts.find((host) => host.token === token && !host.revoked) ??
+    (token === TEST_HOST_TOKEN && workspaceHost() === undefined ? manualHost : undefined);
   const signInOf = (request: NodeHttp.IncomingMessage) => {
     const found = signIns.get(bearer(request));
     return found === undefined || found.signedOut ? undefined : found;
