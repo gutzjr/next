@@ -18,8 +18,8 @@ usage="usage: $0 linux|mac arm64|x64"
 platform=${1:-}
 arch=${2:-}
 case "$platform/$arch" in
-  linux/x64) os=linux cpu=amd64 rust_target=x86_64-unknown-linux-gnu ;;
-  linux/arm64) os=linux cpu=arm64 rust_target=aarch64-unknown-linux-gnu ;;
+  linux/x64) os=linux cpu=amd64 rust_target=x86_64-unknown-linux-musl ;;
+  linux/arm64) os=linux cpu=arm64 rust_target=aarch64-unknown-linux-musl ;;
   mac/arm64) os=darwin cpu=arm64 rust_target=aarch64-apple-darwin ;;
   *) echo "$usage" >&2; exit 2 ;;
 esac
@@ -70,10 +70,14 @@ if [ -z "$expected" ] || [ "$expected" != "$actual" ]; then
 fi
 
 echo "[agentd] building the $key server archive $version with the engine from $AGENTD_DIST_DIR"
-vp run --filter t3 build
+# The server reports the archive's version, as the desktop's bundled server does: the runner
+# reuses a host's own t3 and prunes old runtimes by it. Without APP_VERSION a tag build would
+# report the tag's version and any other build apps/server/package.json's.
+APP_VERSION=$version vp run --filter t3 build
 node scripts/apply-web-brand-assets.ts production apps/server/dist/client
 node apps/server/scripts/cli.ts build-exe
 
+# Linux: a static musl monitor, so it loads on a host whose glibc is older than the runner's.
 cargo build --locked --release --manifest-path native/resource-monitor/Cargo.toml \
   --target "$rust_target"
 monitor_dir=$repo/release/cli-resource-monitor
@@ -102,9 +106,7 @@ packed=$(tar -xzOf "$archive" "t3-$version-$key/engine/libraos-engine" | {
 if [ "$platform" = linux ] && [ "$packed" != "$actual" ]; then
   echo "$0: the engine in $archive is not $engine_asset" >&2; exit 1
 fi
-# The executable reports the server's own version, not the app's.
-node scripts/smoke-cli-archive.ts --archive "$archive" \
-  --expect-version "$(node -p 'require("./apps/server/package.json").version')"
+node scripts/smoke-cli-archive.ts --archive "$archive" --expect-version "v$version"
 # Apple reviews the archive without changing its bytes; nothing is published before it accepts.
 if [ ${#extra[@]} -gt 0 ]; then
   node scripts/build-cli-archive.ts await-notarization --submission-file "$submission"
