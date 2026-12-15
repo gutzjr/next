@@ -9,7 +9,7 @@ When you switch providers mid-thread, continue after a portable restart, or fork
 - Your new prompt is never shortened to make history fit.
 - Codex receives historical messages directly when supported; other providers receive attributed conversation context.
 - Reasoning traces, raw tool-call state, and attachments are not copied.
-- Omitted history is referenced so the agent can retrieve saved messages on demand using LibraOS Next's thread-reading tool. Still, repeat any critical constraint in your next message if you want to be sure.
+- Omitted history is referenced so the agent can retrieve saved messages on demand using LibraOS Next's thread-reading tool. That tool is off by default, with the other built-in thread tools; set `"enableAgentOrchestrationTools": true` in the server's `userdata/settings.json` to offer it. Until then, repeat any critical constraint in your next message.
 
 ## Context limits and configuration
 

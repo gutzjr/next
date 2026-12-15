@@ -6,7 +6,8 @@ PostHog and fetches nothing from upstream's servers.
 
 The app still uses the network. Some requests start on their own: it checks which
 providers are installed and signed in, and checks for provider updates unless you turn
-that setting off. Listing, installing or removing Skills can fetch `catalog.json` from `libraos/skills` at `raw.githubusercontent.com`, normally no more than once every 24 hours for each server. Installing a Skill also fetches its source repository's file listing from `api.github.com` and its files from `raw.githubusercontent.com`. GitHub receives the server's outgoing IP address, the request time and the requested paths, along with HTTP headers including a User-Agent and tracing identifiers. An administrator can block these requests with the [managed policy](./managed-policy.md) limit `skillCatalog: false`. The rest follow from what you do: your
+that setting off. The desktop app checks the `libraos/next` releases on GitHub for app
+updates ([Updating](./updating.md#update-the-desktop-app)). Listing, installing or removing Skills can fetch `catalog.json` from `libraos/skills` at `raw.githubusercontent.com`, normally no more than once every 24 hours for each server. Installing a Skill also fetches its source repository's file listing from `api.github.com` and its files from `raw.githubusercontent.com`. GitHub receives the server's outgoing IP address, the request time and the requested paths, along with HTTP headers including a User-Agent and tracing identifiers. An administrator can block these requests with the [managed policy](./managed-policy.md) limit `skillCatalog: false`. The rest follow from what you do: your
 providers' CLIs talking to their vendors, source control, provider installs, speech
 model downloads, and similar actions.
 
@@ -42,7 +43,8 @@ Upstream's hosted relay, its relay connection traces and mobile crash reports ar
 part of LibraOS Next: the releases have no hosted relay configured, so none of these are
 sent. Agent activity for phone notifications goes only to the LibraOS Console, and only
 from computers signed in to your LibraOS account with remote access on, as described
-below.
+below. For each thread it holds the project and thread titles, the model, its state and a
+short status line.
 
 The LibraOS Next phone apps send no analytics, crash reports or traces. Signed out, they
 talk only to the computers you pair them with, and notifications arrive while the app is
