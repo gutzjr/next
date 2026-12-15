@@ -25,7 +25,7 @@ From `main` or `master`, the worker runs on a new branch in its own worktree and
 checkout alone.
 
 For LibraOS Cloud Workers, link your LibraOS account in **Settings → Workers → Cloud Workers**. Cloud
-Workers and cloud workspaces run on LibraOS, so they go on while this computer is off; signed
+Workers and [cloud workspaces](./workspaces.md) run on LibraOS, so they go on while this computer is off; signed
 out, each says it needs a LibraOS account and offers **Sign in to LibraOS**. Choose
 **Connect GitHub** and check that the code on the approval page matches the one in Next.
 Use a GitHub account with write access to the repositories where you want to run tasks.
