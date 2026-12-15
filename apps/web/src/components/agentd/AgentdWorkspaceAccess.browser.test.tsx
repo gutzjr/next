@@ -14,6 +14,8 @@ const LINK = "http://127.0.0.1:41234/login?code=0123456789abcdef0123456789abcdef
 
 const fake = vi.hoisted(() => ({
   primary: "env-here" as string,
+  // The client's connection to each saved environment, by id; absent: not saved here.
+  phases: new Map<string, string>(),
   answers: [] as Array<AgentdWorkspaceSession | AgentdWorkspacePorts | AgentdWorkspaceMachine>,
   run: vi.fn(),
   // The desktop app's launcher of links in the system browser.
@@ -36,7 +38,13 @@ vi.mock("~/lib/agentdState", async () => {
 vi.mock("~/state/use-atom-command", () => ({ useAtomCommand: () => fake.run }));
 vi.mock("~/connection/onboarding", () => ({ connectPairing: {} }));
 vi.mock("~/connection/catalog", () => ({ environmentCatalog: { removeRoute: {} } }));
-vi.mock("~/state/environments", () => ({ usePrimaryEnvironmentId: () => fake.primary }));
+vi.mock("~/state/environments", () => ({
+  usePrimaryEnvironmentId: () => fake.primary,
+  useEnvironment: (id: string | null) => {
+    const phase = id === null ? undefined : fake.phases.get(id);
+    return phase === undefined ? null : { connection: { phase } };
+  },
+}));
 vi.mock("~/state/server", async () => {
   const { Atom } = await import("effect/reactivity");
   const config = Atom.make({ keybindings: [] });
@@ -61,6 +69,7 @@ function setup(
 ) {
   fake.primary = primary;
   fake.answers = answers;
+  fake.phases = new Map([["env-ws", "connected"]]);
   fake.openExternal.mockReset().mockResolvedValue(true);
   fake.run.mockReset().mockImplementation(async (call: unknown) => {
     // The machine button's read on mount, adding the environment it connects, removing it.
@@ -398,4 +407,85 @@ it("shows why a workspace couldn't be connected", async () => {
   await page.getByRole("button", { name: "Connect as machine" }).click();
   await expect.element(page.getByRole("alert")).toHaveTextContent(message);
   expect(fake.run.mock.calls.some(([call]) => call.pairingUrl !== undefined)).toBe(false);
+});
+
+/** Answers status as `status` says; other calls as `setup` does. */
+function withStatus(status: () => Record<string, unknown>) {
+  const run = fake.run.getMockImplementation()!;
+  fake.run.mockImplementation(async (call: { input?: { action?: string } }) =>
+    call.input?.action === "status"
+      ? { _tag: "Success", value: { kind: "status", name: "dev", ...status() } }
+      : run(call),
+  );
+}
+
+it("offers Reconnect for a registered workspace whose server doesn't answer, and it pairs again", async () => {
+  using _bridge = desktop();
+  setup([
+    { kind: "connected", name: "dev", pairingUrl: RELAY_PAIRING_URL, environmentId: "env-ws" },
+  ]);
+  fake.phases.set("env-ws", "reconnecting");
+  withStatus(() => ({ environmentId: "env-ws", relayHostId: RELAY_HOST_ID }));
+  await using _screen = await render(<AgentdWorkspaceAccess environmentId={here} name="dev" />);
+  await expect.element(page.getByRole("button", { name: "Disconnect" })).toBeVisible();
+  await page.getByRole("button", { name: "Reconnect", exact: true }).click();
+  expect(fake.run).toHaveBeenCalledWith({
+    environmentId: here,
+    input: { name: "dev", action: "connect" },
+  });
+  // The same host and environment: its route stays, and the link adds it again.
+  expect(fake.run).not.toHaveBeenCalledWith(REMOVED_ROUTE);
+  expect(fake.run).toHaveBeenLastCalledWith({
+    pairingUrl: RELAY_PAIRING_URL,
+    expectedEnvironmentId: "env-ws",
+    knownAddressOnly: true,
+  });
+});
+
+it("offers no Reconnect while the workspace's server answers", async () => {
+  using _bridge = desktop();
+  setup([]);
+  withStatus(() => ({ environmentId: "env-ws", relayHostId: RELAY_HOST_ID }));
+  await using _screen = await render(<AgentdWorkspaceAccess environmentId={here} name="dev" />);
+  await expect.element(page.getByRole("button", { name: "Disconnect" })).toBeVisible();
+  await expect
+    .element(page.getByRole("button", { name: "Reconnect", exact: true }))
+    .not.toBeInTheDocument();
+});
+
+it("leaves a stuck Disconnect once the host is removed on My computers: Connect again", async () => {
+  using _bridge = desktop();
+  const NEW_HOST = "fedcba9876543210fedcba9876543210";
+  const newLink = `https://${NEW_HOST}.relay.invalid/pair#token=PAIRCODE123&relay=https%3A%2F%2Fconsole.example&host=${NEW_HOST}&hk=KEY&dt=lrd_x`;
+  setup([
+    {
+      kind: "signIn",
+      name: "dev",
+      userCode: "BCDF-GHJK",
+      verificationUriComplete: "https://console.example/device?user_code=BCDF-GHJK",
+      expiresAt: 0,
+    },
+    {
+      kind: "connected",
+      name: "dev",
+      pairingUrl: newLink,
+      environmentId: "env-ws",
+    },
+  ]);
+  withStatus(() => ({
+    environmentId: "env-ws",
+    relayHostId: RELAY_HOST_ID,
+    disconnecting: "stuck",
+  }));
+  await using _screen = await render(<AgentdWorkspaceAccess environmentId={here} name="dev" />);
+  await expect.element(page.getByRole("link", { name: "Open My computers" })).toBeVisible();
+  await expect.element(page.getByRole("button", { name: "Disconnect" })).not.toBeInTheDocument();
+  await page.getByRole("button", { name: "Connect again" }).click();
+  await expect.element(page.getByRole("button", { name: "Disconnect" })).toBeVisible();
+  // The removed host's route goes before the new host's link is added.
+  const calls = fake.run.mock.calls.map(([call]) => call);
+  const removed = calls.findIndex((call) => JSON.stringify(call) === JSON.stringify(REMOVED_ROUTE));
+  const paired = calls.findIndex((call) => call.pairingUrl !== undefined);
+  expect(removed).toBeGreaterThan(-1);
+  expect(removed).toBeLessThan(paired);
 });

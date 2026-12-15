@@ -221,6 +221,31 @@ const expiresAtOf = (body: unknown, now: number) => {
   return now + (Number.isFinite(seconds) && seconds > 0 ? seconds : 3600) * 1000;
 };
 
+// Console's display code (device.NewUserCode): 8 consonants in two groups, nothing else.
+const USER_CODE = /^[BCDFGHJKMNPQRSTVWXZ]{4}-[BCDFGHJKMNPQRSTVWXZ]{4}$/;
+
+/**
+ * What the app shows and opens holds no part of the private polling code: the display code has
+ * Console's shape, and the approval link names at most that code (RFC 8628 §3.3).
+ */
+const shownSafely = (code: DeviceCode) => {
+  if (!USER_CODE.test(code.userCode)) return false;
+  const complete = new URL(code.verificationUriComplete);
+  const params = [...complete.searchParams];
+  const linkQuery =
+    complete.hash === "" &&
+    params.every(([key, value]) => key === "user_code" && value === code.userCode);
+  const shown = [code.userCode, code.verificationUri, code.verificationUriComplete];
+  const decoded = shown.map((text) => {
+    try {
+      return decodeURIComponent(text);
+    } catch {
+      return text;
+    }
+  });
+  return linkQuery && ![...shown, ...decoded].some((text) => text.includes(code.deviceCode));
+};
+
 /** Starts the workspace's own device sign-in; the person approves the code in a browser. */
 export const startWorkspaceSignIn = Effect.fn("WorkspaceRelay.startSignIn")(function* (
   consoleUrl: string,
@@ -246,7 +271,8 @@ export const startWorkspaceSignIn = Effect.fn("WorkspaceRelay.startSignIn")(func
   if (
     code === null ||
     !isVerificationPage(code.verificationUri) ||
-    !isVerificationPage(code.verificationUriComplete)
+    !isVerificationPage(code.verificationUriComplete) ||
+    !shownSafely(code)
   )
     return yield* fail("LibraOS didn't start a sign-in for the workspace. Connect again.");
   return { code, expiresAt: (yield* Clock.currentTimeMillis) + code.expiresInSeconds * 1000 };
@@ -351,10 +377,30 @@ export const accountComputers = Effect.fn("WorkspaceRelay.accountComputers")(fun
 const HOST_TOKEN = /^lrh_[A-Za-z0-9_-]{16,256}$/;
 const HOST_ID = /^[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?$/;
 
+const COMPUTER_NAME_MAX = 64;
+
+/** The name in a 409's `computer`, as one line of plain text of limited length; null without one. */
+export const computerNameOf = (computer: unknown) => {
+  const raw = isRecord(computer) && typeof computer.name === "string" ? computer.name : "";
+  // Control, format (bidi) and line characters would let a name pose as other text.
+  const plain = raw
+    .replace(/[\p{Cc}\p{Cf}\p{Zl}\p{Zp}]/gu, " ")
+    .replace(/\s+/g, " ")
+    .trim();
+  if (plain === "") return null;
+  const chars = [...plain];
+  return chars.length <= COMPUTER_NAME_MAX
+    ? plain
+    : `${chars.slice(0, COMPUTER_NAME_MAX - 1).join("")}…`;
+};
+
 export type Registration =
   | { readonly kind: "registered"; readonly hostId: string; readonly hostToken: string }
-  /** Another sign-in's computer has this environment id (Console's 409 environment_in_use). */
-  | { readonly kind: "in_use" }
+  /**
+   * Another sign-in's computer has this environment id (Console's 409 environment_in_use). `computer`:
+   * its name as Console gave it, as plain text, or null.
+   */
+  | { readonly kind: "in_use"; readonly computer: string | null }
   /** The plan's computers are used up (409 too_many_computers). */
   | { readonly kind: "too_many" }
   /** The account's plan has no remote access (403 relay_not_allowed). */
@@ -394,7 +440,7 @@ export const registerWorkspaceHost = Effect.fn("WorkspaceRelay.register")(functi
   const code = relayErrorCode(answer.body);
   const body = isRecord(answer.body) ? answer.body : {};
   if (answer.status === 409 && code === "environment_in_use")
-    return { kind: "in_use" } satisfies Registration;
+    return { kind: "in_use", computer: computerNameOf(body.computer) } satisfies Registration;
   if (answer.status === 409 && code === "too_many_computers")
     return { kind: "too_many" } satisfies Registration;
   if (answer.status === 403 && code === "relay_not_allowed")

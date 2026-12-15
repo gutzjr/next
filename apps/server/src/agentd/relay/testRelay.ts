@@ -23,7 +23,7 @@ export const TEST_HOST_ID = "0123456789abcdef0123456789abcdef";
 export const TEST_SIGN_IN_TOKEN = "device-sign-in-token";
 /** The refresh token the sign-in answers with, which the Console trades for a new access token. */
 export const TEST_REFRESH_TOKEN = "device-refresh-token";
-export const TEST_USER_CODE = "ABCD-EFGH";
+export const TEST_USER_CODE = "BCDF-GHJK";
 export const TEST_ACCOUNT_EMAIL = "person@example.test";
 export const TEST_ACCOUNT_TENANT_ID = "tenant-test";
 
@@ -146,6 +146,7 @@ export const startTestRelay = async () => {
   // Another sign-in's environment id with a different key is a 409; off, as an older Console, the
   // registration replaces that computer.
   let refuseInUse = true;
+  let inUseName: unknown;
   // The plan's computers; null is no limit.
   let computerLimit: number | null = null;
   // Called as a registration is accepted, before it answers.
@@ -153,6 +154,8 @@ export const startTestRelay = async () => {
   // What the next registrations answer instead of the host's id and token.
   let registrationAnswer: Record<string, unknown> | null = null;
   let verificationPage: string | undefined;
+  // Fields the next device codes answer instead of their own, as a malformed Console might.
+  let deviceCodeAnswer: Record<string, unknown> = {};
   let environmentsAnswer: Record<string, unknown> | undefined;
   // The person's plans don't include remote access: every socket closes with 4405.
   let notAllowed = false;
@@ -220,9 +223,10 @@ export const startTestRelay = async () => {
         device_code: "test-device-code",
         user_code: TEST_USER_CODE,
         verification_uri: verificationUri,
-        verification_uri_complete: `${verificationUri}?code=${TEST_USER_CODE}`,
+        verification_uri_complete: `${verificationUri}?user_code=${encodeURIComponent(TEST_USER_CODE)}`,
         expires_in: 600,
         interval: 1,
+        ...deviceCodeAnswer,
       });
     }
     if (request.method === "POST" && request.url === "/v1/device/token") {
@@ -339,7 +343,7 @@ export const startTestRelay = async () => {
         return json(response, 409, {
           error: "environment_in_use",
           message: "another computer uses it",
-          computer: { id: clash.id, name: clash.session },
+          computer: { id: clash.id, name: inUseName === undefined ? clash.session : inUseName },
         });
       // The Console decides an id in use before the plan's cap.
       if (computerLimit !== null && others.length >= computerLimit)
@@ -487,6 +491,13 @@ export const startTestRelay = async () => {
       });
       return deviceId;
     },
+    /** The owner removes the workspace's host on My computers, as Console's page does. */
+    removeOnMyComputers: () => {
+      const host = workspaceHost();
+      if (host !== undefined) revokeHosts((each) => each === host);
+    },
+    /** The name a 409 environment_in_use gives the computer holding the id; undefined: its own. */
+    nameInUseComputer: (name: unknown) => void (inUseName = name),
     /** Answers sign-outs 204 without signing anything out (the refresh token is revoked). */
     ignoreSignOuts: (value: boolean) => void (signOutIgnored = value),
     /** Answers the next `count` sign-outs 503 with Retry-After. */
@@ -501,6 +512,7 @@ export const startTestRelay = async () => {
     answerRegistration: (body: Record<string, unknown> | null) => void (registrationAnswer = body),
     answerEnvironments: (body?: Record<string, unknown>) => void (environmentsAnswer = body),
     setVerificationPage: (url: string) => void (verificationPage = url),
+    answerDeviceCode: (fields: Record<string, unknown>) => void (deviceCodeAnswer = fields),
     setRefreshToken: (token: string) => void (initialRefreshToken = token),
     /** The method and path of every HTTP request, answered or not. */
     requests,

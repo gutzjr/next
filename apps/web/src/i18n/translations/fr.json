@@ -10133,6 +10133,7 @@
   "50d55d89adc66bde": "Don't suggest again",
   "01fbd3f68be13cc1": ["Espace de travail ", ["name"]],
   "8ba8f98cd6ef40b9": ["Détails de ", ["name"]],
+  "a3fdd12da050f707": "Ouvrir My computers",
   "871625f40ba78a3d": "Fermer le tableau de bord",
   "ec4f4829528daad0": "Fermer le terminal",
   "403a00a83147e8e3": "Démarrage du terminal…",
@@ -10246,6 +10247,11 @@
   "cfebf10d05a066bb": "Enregistrer la clé",
   "f2594a09a1e3b285": "Utiliser cette passerelle",
   "07080294a2b847f1": "La clé est transmise à LibraOS Engine et n’est pas conservée ici.",
+  "cd635a3e8ec0d421": [
+    "LibraOS n’a pas confirmé que le workspace ",
+    ["name"],
+    " a été retiré, et cet ordinateur ne peut plus le demander. Retirez-le dans My computers sur LibraOS."
+  ],
   "4a05e9d44ba38a27": [
     "Le serveur de l’espace de travail ",
     ["name"],
@@ -10255,6 +10261,7 @@
   ],
   "4c5bfb953db25c7b": ["Espace de travail ", ["name"], " connecté"],
   "f96a8e578d003309": "Votre téléphone et vos autres ordinateurs connectés à LibraOS peuvent aussi l’ouvrir, même quand cet ordinateur est fermé.",
+  "2148967f8c3630ae": "LibraOS n’a pas encore confirmé le retrait. Cet ordinateur continue de demander, même après un redémarrage.",
   "b7519ab2d5fc3661": [
     "Approuvez la connexion du workspace dans votre navigateur. Vérifiez qu’elle affiche",
     " ",
@@ -10268,8 +10275,10 @@
     },
     "."
   ],
+  "43b6273a36bbbd78": "Reconnexion…",
   "c404674ac931b4cd": "Connexion…",
   "a0340a56f677bfff": "Déconnexion…",
+  "f2694c0153bde638": "Se connecter à nouveau",
   "d356add77d113720": "Déconnecter",
   "85365e2abb26c3a0": "Connecter comme machine",
   "9bb081a75b4a9d37": ["Ports dans ", ["name"]],
@@ -26186,6 +26195,8 @@
   "4253a73232769b8e": "L’accès à distance n’est pas inclus dans votre offre LibraOS. Choisissez une offre qui l’inclut dans Offres.",
   "5712e81d0c51a3c4": "Ouvrir Offres",
   "386f58598ecc100f": "Cet ordinateur a déjà autant de téléphones et de navigateurs que votre forfait LibraOS le permet. Retirez-en un dans Paramètres → Téléphone sur cet ordinateur, ou choisissez un forfait plus large dans Forfaits.",
+  "01c5a5eb6582153f": "Tous les ordinateurs de votre forfait LibraOS sont utilisés, l'accès à distance n'a donc pas été activé. Retirez-en un dans My computers, puis réactivez-le.",
+  "832094f0b22246f1": "Un autre ordinateur de votre compte LibraOS a l'identifiant de cet ordinateur, l'accès à distance n'a donc pas été activé. Retirez-le dans My computers, puis réactivez-le.",
   "64b2bacf7df9fe6e": "Impossible d'enregistrer les clés du relais dans ce navigateur.",
   "56a5cfb01be8cac0": "Code pour ouvrir ce fil sur un téléphone",
   "e8a3c9f9d9c331a1": "Ouvrir ce fil sur le web",
@@ -26363,14 +26374,5 @@
   "8a7fde7c3ead39fc": "Guide de revue prêt",
   "6d7f7e9d1c304fbf": "Échec du guide de revue",
   "3c0251c48f1b09b1": "Ouvrir le guide",
-  "f105ebba00bd4f07": "Impossible de démarrer un guide de revue",
-  "a3fdd12da050f707": "Ouvrir My computers",
-  "cd635a3e8ec0d421": [
-    "LibraOS n’a pas confirmé que le workspace ",
-    ["name"],
-    " a été retiré, et cet ordinateur ne peut plus le demander. Retirez-le dans My computers sur LibraOS."
-  ],
-  "2148967f8c3630ae": "LibraOS n’a pas encore confirmé le retrait. Cet ordinateur continue de demander, même après un redémarrage.",
-  "01c5a5eb6582153f": "Tous les ordinateurs de votre forfait LibraOS sont utilisés, l'accès à distance n'a donc pas été activé. Retirez-en un dans My computers, puis réactivez-le.",
-  "832094f0b22246f1": "Un autre ordinateur de votre compte LibraOS a l'identifiant de cet ordinateur, l'accès à distance n'a donc pas été activé. Retirez-le dans My computers, puis réactivez-le."
+  "f105ebba00bd4f07": "Impossible de démarrer un guide de revue"
 }

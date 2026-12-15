@@ -9996,6 +9996,7 @@
   "50d55d89adc66bde": "Don't suggest again",
   "01fbd3f68be13cc1": ["Arbetsyta ", ["name"]],
   "8ba8f98cd6ef40b9": ["Detaljer för ", ["name"]],
+  "a3fdd12da050f707": "Öppna My computers",
   "871625f40ba78a3d": "Stäng instrumentpanelen",
   "ec4f4829528daad0": "Stäng terminalen",
   "403a00a83147e8e3": "Startar terminalen…",
@@ -10109,6 +10110,11 @@
   "cfebf10d05a066bb": "Spara nyckeln",
   "f2594a09a1e3b285": "Använd den här gatewayen",
   "07080294a2b847f1": "Nyckeln går till LibraOS Engine och sparas inte här.",
+  "cd635a3e8ec0d421": [
+    "LibraOS bekräftade inte att workspace ",
+    ["name"],
+    " togs bort, och den här datorn kan inte längre fråga. Ta bort den under My computers i LibraOS."
+  ],
   "4a05e9d44ba38a27": [
     "Servern i arbetsytan ",
     ["name"],
@@ -10118,6 +10124,7 @@
   ],
   "4c5bfb953db25c7b": ["Arbetsytan ", ["name"], " är ansluten"],
   "f96a8e578d003309": "Din telefon och dina andra datorer som är inloggade i LibraOS kan också öppna den, även när den här datorn är stängd.",
+  "2148967f8c3630ae": "LibraOS har inte bekräftat borttagningen än. Den här datorn fortsätter att fråga, även efter en omstart.",
   "b7519ab2d5fc3661": [
     "Godkänn arbetsytans inloggning i webbläsaren. Kontrollera att den visar",
     " ",
@@ -10131,8 +10138,10 @@
     },
     "."
   ],
+  "43b6273a36bbbd78": "Ansluter igen…",
   "c404674ac931b4cd": "Ansluter…",
   "a0340a56f677bfff": "Kopplar från…",
+  "f2694c0153bde638": "Anslut igen",
   "d356add77d113720": "Koppla från",
   "85365e2abb26c3a0": "Anslut som maskin",
   "9bb081a75b4a9d37": ["Portar i ", ["name"]],
@@ -25876,6 +25885,8 @@
   "4253a73232769b8e": "Fjärråtkomst ingår inte i din LibraOS-plan. Välj en plan som innehåller den under Planer.",
   "5712e81d0c51a3c4": "Öppna Planer",
   "386f58598ecc100f": "Den datorn har redan så många telefoner och webbläsare som din LibraOS-plan tillåter. Ta bort en under Inställningar → Telefon på den datorn, eller välj en plan med fler under Planer.",
+  "01c5a5eb6582153f": "Alla datorer i din LibraOS-plan används, så fjärråtkomst slogs inte på. Ta bort en under My computers och slå sedan på den igen.",
+  "832094f0b22246f1": "En annan dator på ditt LibraOS-konto har den här datorns id, så fjärråtkomst slogs inte på. Ta bort den under My computers och slå sedan på den igen.",
   "64b2bacf7df9fe6e": "Det gick inte att spara reläets nycklar i den här webbläsaren.",
   "56a5cfb01be8cac0": "Kod för att öppna den här tråden på en telefon",
   "e8a3c9f9d9c331a1": "Öppna den här tråden på webben",
@@ -26052,14 +26063,5 @@
   "8a7fde7c3ead39fc": "Granskningsguiden är klar",
   "6d7f7e9d1c304fbf": "Granskningsguiden misslyckades",
   "3c0251c48f1b09b1": "Öppna guiden",
-  "f105ebba00bd4f07": "Kunde inte starta en granskningsguide",
-  "a3fdd12da050f707": "Öppna My computers",
-  "cd635a3e8ec0d421": [
-    "LibraOS bekräftade inte att workspace ",
-    ["name"],
-    " togs bort, och den här datorn kan inte längre fråga. Ta bort den under My computers i LibraOS."
-  ],
-  "2148967f8c3630ae": "LibraOS har inte bekräftat borttagningen än. Den här datorn fortsätter att fråga, även efter en omstart.",
-  "01c5a5eb6582153f": "Alla datorer i din LibraOS-plan används, så fjärråtkomst slogs inte på. Ta bort en under My computers och slå sedan på den igen.",
-  "832094f0b22246f1": "En annan dator på ditt LibraOS-konto har den här datorns id, så fjärråtkomst slogs inte på. Ta bort den under My computers och slå sedan på den igen."
+  "f105ebba00bd4f07": "Kunde inte starta en granskningsguide"
 }

@@ -582,6 +582,40 @@ const make = Effect.fn("AgentdWorkspaceSessions.make")(function* (given?: Remote
     readHostPublicKey(serverConfig.stateDir).catch(() => null),
   );
 
+  /** Whether the inside server still holds the registration this computer kept for it. */
+  const sameRegistration = (
+    kept: WorkspaceHostRecord | null,
+    account: { readonly email: string; readonly tenantId: string },
+    prepared: InsideIdentity,
+  ): kept is WorkspaceHostRecord & { readonly hostKey: string } =>
+    prepared.relay &&
+    kept !== null &&
+    kept.revoke === "none" &&
+    kept.accountEmail === account.email.toLowerCase() &&
+    kept.tenantId === account.tenantId &&
+    kept.consoleUrl === consoleUrl &&
+    kept.hostId !== "" &&
+    prepared.hostId === kept.hostId &&
+    prepared.environmentId === kept.environmentId &&
+    prepared.relayUrl === consoleUrl &&
+    prepared.hostKey === kept.hostKey;
+
+  /**
+   * After a wake, with the lock held: starts the server inside again when it still holds the
+   * registration this computer kept, so its relay host comes back. Anything else starts nothing.
+   */
+  const relaunchAfterWake = Effect.fn("AgentdWorkspaceSessions.relaunchAfterWake")(function* (
+    name: string,
+  ) {
+    const kept = yield* withRelay(readWorkspaceHost(name)).pipe(Effect.orElseSucceed(() => null));
+    if (kept === null || kept.revoke !== "none") return;
+    const account = yield* signedInAccount;
+    if (account === null) return;
+    const prepared = yield* prepare(name);
+    if ("kind" in prepared || !sameRegistration(kept, account, prepared)) return;
+    yield* launchInside(name);
+  });
+
   const connect = Effect.fn("AgentdWorkspaceSessions.connect")(function* (
     name: string,
     sessionId: string,
@@ -599,21 +633,9 @@ const make = Effect.fn("AgentdWorkspaceSessions.make")(function* (given?: Remote
     const prepared = yield* prepare(name);
     if ("kind" in prepared) return prepared;
     // Reuse the registration only while this computer is signed in to the account that made it.
-    if (
-      prepared.relay &&
-      kept !== null &&
-      kept.revoke === "none" &&
-      kept.accountEmail === account.email.toLowerCase() &&
-      kept.tenantId === account.tenantId &&
-      kept.consoleUrl === consoleUrl &&
-      kept.hostId !== "" &&
-      prepared.hostId === kept.hostId &&
-      prepared.environmentId === kept.environmentId &&
-      prepared.relayUrl === consoleUrl &&
-      prepared.hostKey === kept.hostKey
-    ) {
+    if (sameRegistration(kept, account, prepared)) {
       const failure = yield* launchInside(name);
-      return failure ?? (yield* pair(name, { ...kept, hostKey: kept.hostKey }));
+      return failure ?? (yield* pair(name, kept));
     }
     if (consoleUrl === null)
       return machineError({
@@ -772,6 +794,18 @@ const make = Effect.fn("AgentdWorkspaceSessions.make")(function* (given?: Remote
         message: `Workspace ${name} is still on your LibraOS account from before. Remove “Workspace ${name}” on My computers, then connect again.`,
       });
     }
+    // The person removed the stuck host on My computers: its saved route goes as a confirmed one.
+    if (before?.revoke === "stuck" && before.hostId !== "" && before.environmentId !== "") {
+      const confirmed = yield* withRelay(
+        updateConfirmedRoutes({
+          add: [{ environmentId: before.environmentId, relayHostId: before.hostId }],
+        }),
+      ).pipe(Effect.result);
+      if (confirmed._tag === "Failure") {
+        yield* signedOutNow(consoleUrl, token.accessToken);
+        return relayFailure(confirmed.failure);
+      }
+    }
     let identity = yield* uniqueIdentity(name, prepared, listed);
     // A restart before adoption finishes should revoke this registration.
     const record: WorkspaceHostRecord = {
@@ -832,7 +866,10 @@ const make = Effect.fn("AgentdWorkspaceSessions.make")(function* (given?: Remote
         return yield* giveUp(
           machineError({
             code: "failed",
-            message: `Workspace ${name} names the same machine as another computer on your LibraOS account, so it wasn’t added. Check My computers, then connect again.`,
+            message:
+              host.computer === null
+                ? `Workspace ${name} names the same machine as another computer on your LibraOS account, so it wasn’t added. Check My computers, then connect again.`
+                : `Workspace ${name} names the same machine as “${host.computer}” on your LibraOS account, so it wasn’t added. Check “${host.computer}” on My computers, then connect again.`,
           }),
         );
       case "too_many":
@@ -1088,16 +1125,28 @@ const make = Effect.fn("AgentdWorkspaceSessions.make")(function* (given?: Remote
     } satisfies AgentdWorkspaceMachine;
   });
 
-  // Revocations a restart cut short go on from where they were.
+  // Revocations a restart cut short go on from where they were. A record that can't be read yet
+  // gets a loop too, which retries it and ends once it reads as nothing to revoke.
   const resumeRevocations = Effect.gen(function* () {
     for (const name of yield* withRelay(workspaceHostNames())) {
       const record = yield* withRelay(readWorkspaceHost(name)).pipe(Effect.option);
-      if (Option.isSome(record) && record.value?.revoke === "pending")
+      if (Option.isNone(record) || record.value?.revoke === "pending")
         yield* retryLater(name, null);
     }
   });
-  // A store that can't be read at start leaves them for the next Disconnect, never the server down.
-  yield* resumeRevocations.pipe(Effect.ignoreCause);
+  // A store that can't be read at start is read again with the revocations' backoff, in the
+  // background, so the server starts all the same.
+  const resumed = yield* Effect.exit(resumeRevocations);
+  if (resumed._tag === "Failure")
+    yield* Effect.gen(function* () {
+      let delay = 2;
+      while (true) {
+        yield* Effect.sleep(Duration.seconds(delay));
+        delay = Math.min(delay * 2, 300);
+        const again = yield* Effect.exit(resumeRevocations);
+        if (again._tag === "Success") return;
+      }
+    }).pipe(Effect.ignoreCause, Effect.forkScoped);
 
   return AgentdWorkspaceSessions.of({
     session: Effect.fn("AgentdWorkspaceSessions.session")(function* ({ name, kind, open }, local) {
@@ -1122,8 +1171,12 @@ const make = Effect.fn("AgentdWorkspaceSessions.make")(function* (given?: Remote
         : listed;
     }),
     act: Effect.fn("AgentdWorkspaceSessions.act")(function* (input) {
-      if (input.action !== "rm") return yield* bridge.workspaceAction(input);
-      return yield* lockOf(input.name)(remove(input));
+      if (input.action === "rm") return yield* lockOf(input.name)(remove(input));
+      const result = yield* bridge.workspaceAction(input);
+      // Nothing inside starts the server at boot: a woken workspace's relay host comes back here.
+      if (input.action === "wake" && result.kind === "workspace")
+        yield* lockOf(input.name)(relaunchAfterWake(input.name));
+      return result;
     }),
     machine: Effect.fn("AgentdWorkspaceSessions.machine")(function* (input, sessionId) {
       if (input.action === "routes") return yield* confirmedRoutes(input.removed ?? []);

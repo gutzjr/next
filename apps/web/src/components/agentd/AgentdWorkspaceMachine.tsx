@@ -10,11 +10,12 @@ import {
   EnvironmentId,
 } from "@t3tools/contracts";
 import { useAtomValue } from "@effect/atom-react";
-import { relayBaseUrl, relayHostLabel } from "@t3tools/relay-session/route";
+import { readRelayRouteFromUrl, relayBaseUrl, relayHostLabel } from "@t3tools/relay-session/route";
 import { T, useGT, Var } from "gt-react";
 import { useEffect, useRef, useState } from "react";
 
 import { environmentCatalog } from "~/connection/catalog";
+import { useEnvironment } from "~/state/environments";
 import { connectPairing } from "~/connection/onboarding";
 import { m } from "~/i18n/messages";
 import { agentdEnvironment } from "../../lib/agentdState";
@@ -55,7 +56,16 @@ export function AgentdWorkspaceMachine({
   const run = useAtomCommand(agentdEnvironment.workspaceMachine, { reportFailure: false });
   const pair = useAtomCommand(connectPairing, { reportFailure: false });
   const removeRoute = useAtomCommand(environmentCatalog.removeRoute, { reportFailure: false });
-  const [connected, setConnected] = useState(false);
+  // The workspace's environment while this computer holds its registration.
+  const [registered, setRegistered] = useState<EnvironmentId | null>(null);
+  const connected = registered !== null;
+  // Only My computers could end the old host; a fresh approval sees it gone and connects again.
+  const [stuck, setStuck] = useState(false);
+  // Its server doesn't answer (woken elsewhere, or stopped), or this app lost its saved route:
+  // Reconnect starts it again. Idle or this device offline says nothing about the server.
+  const phase = useEnvironment(registered)?.connection.phase;
+  const unreachable =
+    connected && !stuck && (phase === undefined || phase === "reconnecting" || phase === "error");
   // LibraOS hasn't confirmed the removal yet; the server keeps retrying, even after a restart.
   const [disconnecting, setDisconnecting] = useState(false);
   const [busy, setBusy] = useState<"connect" | "disconnect" | null>(null);
@@ -74,12 +84,16 @@ export function AgentdWorkspaceMachine({
 
   // The saved environment a Disconnect still waiting for LibraOS removes once it confirms.
   const pendingRemoval = useRef<ReturnType<typeof workspaceRoute>>(null);
+  // The relay route this server last named for the workspace, replaced by a new host's.
+  const savedRoute = useRef<ReturnType<typeof workspaceRoute>>(null);
   /** Reads whether this server holds the registration; it opens no connection to the workspace. */
   async function readStatus() {
     const result = await run({ environmentId, input: { name, action: "status" } });
     if (result._tag !== "Success" || result.value.kind !== "status") return;
     const status = result.value;
-    setConnected(status.environmentId !== null);
+    setRegistered(status.environmentId === null ? null : EnvironmentId.make(status.environmentId));
+    setStuck(status.disconnecting === "stuck");
+    savedRoute.current = workspaceRoute(status.environmentId, status.relayHostId);
     if (status.disconnecting === "retrying") {
       pendingRemoval.current = workspaceRoute(status.environmentId, status.relayHostId);
       return setDisconnecting(true);
@@ -111,6 +125,7 @@ export function AgentdWorkspaceMachine({
 
   async function connect() {
     onError(null);
+    setStuck(false);
     setBusy("connect");
     let answer = await send("connect");
     if (answer?.kind === "signIn") {
@@ -121,9 +136,20 @@ export function AgentdWorkspaceMachine({
     }
     if (answer?.kind !== "connected") {
       setBusy(null);
+      if (answer?.kind === "error" && answer.error.code === "revoke_stuck") setStuck(true);
       return onError(answer?.kind === "error" ? answer.error : unanswered);
     }
-    setConnected(true);
+    setRegistered(EnvironmentId.make(answer.environmentId));
+    // A new host for the same environment (the old one is confirmed gone): its old route goes
+    // first, or pairing would refuse the new address.
+    const previous = savedRoute.current;
+    const next = workspaceRoute(
+      answer.environmentId,
+      readRelayRouteFromUrl(answer.pairingUrl)?.hostId,
+    );
+    savedRoute.current = next;
+    if (previous !== null && next !== null && previous.routeId !== next.routeId)
+      await removeRoute(previous);
     // Only the environment the workspace's server named is added, never another the link leads to.
     const added = await pair({
       pairingUrl: answer.pairingUrl,
@@ -161,7 +187,8 @@ export function AgentdWorkspaceMachine({
       pendingRemoval.current = workspaceRoute(answer.environmentId, answer.relayHostId);
       return setDisconnecting(true);
     }
-    if (answer?.kind === "disconnected") return setConnected(false);
+    if (answer?.kind === "disconnected") return setRegistered(null);
+    if (answer?.kind === "error" && answer.error.code === "revoke_stuck") setStuck(true);
     onError(answer?.kind === "error" ? answer.error : unanswered);
   }
 
@@ -186,23 +213,38 @@ export function AgentdWorkspaceMachine({
           </T>
         </span>
       ) : null}
-      <Button
-        type="button"
-        size="xs"
-        variant="outline"
-        disabled={busy !== null || disconnecting}
-        onClick={() => void (connected ? disconnect() : connect())}
-      >
-        {busy === "connect" ? (
-          <T>Connecting…</T>
-        ) : busy === "disconnect" || disconnecting ? (
-          <T>Disconnecting…</T>
-        ) : connected ? (
-          <T>Disconnect</T>
-        ) : (
-          <T>Connect as machine</T>
-        )}
-      </Button>
+      {unreachable && !disconnectOnly && !disconnecting ? (
+        <Button
+          type="button"
+          size="xs"
+          variant="outline"
+          disabled={busy !== null}
+          onClick={() => void connect()}
+        >
+          {busy === "connect" ? <T>Reconnecting…</T> : <T>Reconnect</T>}
+        </Button>
+      ) : null}
+      {stuck && disconnectOnly ? null : (
+        <Button
+          type="button"
+          size="xs"
+          variant="outline"
+          disabled={busy !== null || disconnecting}
+          onClick={() => void (connected && !stuck ? disconnect() : connect())}
+        >
+          {busy === "connect" && (stuck || !connected) ? (
+            <T>Connecting…</T>
+          ) : busy === "disconnect" || disconnecting ? (
+            <T>Disconnecting…</T>
+          ) : stuck ? (
+            <T>Connect again</T>
+          ) : connected ? (
+            <T>Disconnect</T>
+          ) : (
+            <T>Connect as machine</T>
+          )}
+        </Button>
+      )}
     </>
   );
 }

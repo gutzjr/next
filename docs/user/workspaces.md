@@ -122,7 +122,9 @@ workspace joins the same account. The first time, your browser opens to approve 
 LibraOS sign-in: check that it shows the same code as the app, and approve it with the account this
 computer is signed in to. After that, every phone and computer signed in to your LibraOS account
 lists the workspace and opens it, even with this computer closed. A saved workspace shows as offline
-there until you wake it and connect again.
+there until you wake it: **Wake** in this app starts LibraOS Next inside again. If it was woken some
+other way, or LibraOS Next inside stopped, its row offers **Reconnect**, which starts it again with no
+new sign-in.
 
 Each connected workspace counts as one of your plan's computers. When they are all in use, the app
 says so and links to My computers in LibraOS, where you can remove one.
@@ -133,8 +135,9 @@ its own when you connect it, so the other computer and the phones paired with it
 **Disconnect** removes the workspace from your account's machines, signs it out, and stops LibraOS
 Next inside. Its disk and work stay. It shows on a saved workspace too, so you can remove one you
 can't wake. The button says **Disconnecting…** until LibraOS confirms the removal; the app keeps
-asking, even after it restarts, and then removes the workspace from this app's machines. If it can no longer ask, it says so: remove the workspace on My
-computers in LibraOS.
+asking, even after it restarts, and then removes the workspace from this app's machines. If it can
+no longer ask, it says so: remove the workspace on My computers in LibraOS, then choose **Connect
+again** on its row if you want it back.
 
 ## Allow AI sessions
 
@@ -151,7 +154,8 @@ setting itself.
 
 - **Save**, on a running workspace's row, stops the machine and keeps its disk. The gateway also
   saves a workspace that is left idle, and one that reaches its spending limit.
-- **Wake**, on a saved workspace's row, starts it again.
+- **Wake**, on a saved workspace's row, starts it again, and a workspace connected as a machine
+  becomes reachable again.
 - **Remove**, on the row, asks first. "Its machine and disk are deleted, with any work not pushed.
   Saved snapshots, pushed branches and pull requests, usage records, and credentials copied into it
   until you revoke them stay." A workspace connected as a machine is disconnected first. If

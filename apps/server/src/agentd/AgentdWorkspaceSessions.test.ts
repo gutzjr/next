@@ -420,6 +420,8 @@ describe("AgentdWorkspaceSessions machine", () => {
         workspaceAction: (input: AgentdWorkspaceActionInput) =>
           Effect.sync(() => {
             actions.push(input);
+            if (input.action === "wake")
+              return { kind: "workspace", workspace: workspace("running") };
             return removes
               ? { kind: "removed", name: input.name, gatewayConfirmed: true, remains: [] }
               : { kind: "error", error: { code: "failed", message: "Engine refused." } };
@@ -434,6 +436,8 @@ describe("AgentdWorkspaceSessions machine", () => {
               }),
       };
       const secrets = new Map<string, Uint8Array>();
+      // While set, reading these names fails as a locked keyring does.
+      const unreadable = new Set<string>();
       const signedIn = options.signedIn === undefined ? TEST_ACCOUNT_EMAIL : options.signedIn;
       if (signedIn !== null)
         secrets.set(
@@ -448,7 +452,12 @@ describe("AgentdWorkspaceSessions machine", () => {
           ),
         );
       const secretStore = ServerSecretStore.ServerSecretStore.of({
-        get: (name) => Effect.sync(() => Option.fromUndefinedOr(secrets.get(name))),
+        get: (name) =>
+          unreadable.has(name)
+            ? Effect.fail(
+                new ServerSecretStore.SecretStoreReadError({ resource: name, cause: "locked" }),
+              )
+            : Effect.sync(() => Option.fromUndefinedOr(secrets.get(name))),
         set: (name, value) => Effect.sync(() => void secrets.set(name, value)),
         remove: (name) => Effect.sync(() => void secrets.delete(name)),
         create: (name, value) => Effect.sync(() => void secrets.set(name, value)),
@@ -485,6 +494,7 @@ describe("AgentdWorkspaceSessions machine", () => {
         run: (action: MachineAction, local: boolean | string = true) =>
           service.machine({ name: "dev", action }, local === true ? "desktop" : local || null),
         remove: () => service.act({ name: "dev", action: "rm" }),
+        wake: () => service.act({ name: "dev", action: "wake" }),
         routes: (removed?: ReadonlyArray<{ environmentId: string; relayHostId: string }>) =>
           service.machine({ action: "routes", ...(removed ? { removed } : {}) }, null),
         actions,
@@ -492,6 +502,7 @@ describe("AgentdWorkspaceSessions machine", () => {
         calls,
         consoleRelay,
         secrets,
+        unreadable,
         home,
         /** A new service over the same home and secret store, as after an app restart. */
         restart: () =>
@@ -599,6 +610,8 @@ describe("AgentdWorkspaceSessions machine", () => {
       ? null
       : (JSON.parse(new TextDecoder().decode(raw)) as Record<string, unknown>);
   };
+
+  const ROUTE = { environmentId: "env-ws", relayHostId: TEST_HOST_ID };
 
   const expireSavedAccessSoon = Effect.fnUntraced(function* (secrets: Map<string, Uint8Array>) {
     const now = yield* Clock.currentTimeMillis;
@@ -711,6 +724,29 @@ describe("AgentdWorkspaceSessions machine", () => {
     }).pipe(Effect.scoped),
   );
 
+  // Finding 3: once the owner removed the host on My computers, Connect again leaves the state.
+  it.effect("connects again after the stuck host was removed on My computers, same id", () =>
+    Effect.gen(function* () {
+      const { run, routes, consoleRelay, secrets } = yield* machines({});
+      expect((yield* connectApproved(run)).kind).toBe("connected");
+      consoleRelay.ignoreSignOuts(true);
+      yield* expireSavedAccessSoon(secrets);
+      expect((yield* run("disconnect")).kind).toBe("disconnecting");
+      yield* retryAt(run, "2 seconds");
+      expect(record(secrets)).toMatchObject({ revoke: "stuck" });
+      consoleRelay.ignoreSignOuts(false);
+      consoleRelay.removeOnMyComputers();
+      const again = yield* connectApproved(run);
+      expect(again).toMatchObject({ kind: "connected", environmentId: "env-ws" });
+      expect(record(secrets)).toMatchObject({ revoke: "none", environmentId: "env-ws" });
+      expect(consoleRelay.activeHosts()).toEqual([
+        expect.objectContaining({ environmentId: "env-ws" }),
+      ]);
+      // The removed host's saved route goes, so pairing the new host isn't refused.
+      expect(yield* routes()).toMatchObject({ routes: [ROUTE] });
+    }).pipe(Effect.scoped),
+  );
+
   it.effect("refreshes access when Console leaves the sign-in active after a 503", () =>
     Effect.gen(function* () {
       const { run, consoleRelay, secrets } = yield* machines({});
@@ -740,6 +776,44 @@ describe("AgentdWorkspaceSessions machine", () => {
     }).pipe(Effect.scoped),
   );
 
+  // Finding 5: a store that can't be read at start is read again, with the same backoff.
+  it.effect("resumes a pending revocation once a store unreadable at start can be read", () =>
+    Effect.gen(function* () {
+      const { run, consoleRelay, secrets, unreadable, restart } = yield* machines({});
+      expect((yield* connectApproved(run)).kind).toBe("connected");
+      // As after a crash mid-Disconnect: the record says pending, and no try runs any more.
+      secrets.set(
+        "libraos-workspace-host-dev",
+        new TextEncoder().encode(JSON.stringify({ ...record(secrets), revoke: "pending" })),
+      );
+      unreadable.add("libraos-workspace-hosts");
+      const restarted = yield* restart();
+      expect(consoleRelay.hostRevoked()).toBe(false);
+      unreadable.delete("libraos-workspace-hosts");
+      yield* TestClock.adjust("2 seconds");
+      yield* retryAt(restarted.run, "1 second");
+      expect(consoleRelay.hostRevoked()).toBe(true);
+      expect(record(secrets)).toBeNull();
+    }).pipe(Effect.scoped),
+  );
+
+  it.effect("retries a record unreadable at start instead of skipping it", () =>
+    Effect.gen(function* () {
+      const { run, consoleRelay, secrets, unreadable, restart } = yield* machines({});
+      expect((yield* connectApproved(run)).kind).toBe("connected");
+      secrets.set(
+        "libraos-workspace-host-dev",
+        new TextEncoder().encode(JSON.stringify({ ...record(secrets), revoke: "pending" })),
+      );
+      unreadable.add("libraos-workspace-host-dev");
+      const restarted = yield* restart();
+      unreadable.delete("libraos-workspace-host-dev");
+      yield* TestClock.adjust("2 seconds");
+      yield* retryAt(restarted.run, "1 second");
+      expect(consoleRelay.hostRevoked()).toBe(true);
+    }).pipe(Effect.scoped),
+  );
+
   it.effect("revokes an incomplete registration on startup", () =>
     Effect.gen(function* () {
       const { run, consoleRelay, secrets, restart } = yield* machines({});
@@ -758,7 +832,6 @@ describe("AgentdWorkspaceSessions machine", () => {
     }).pipe(Effect.scoped),
   );
 
-  const ROUTE = { environmentId: "env-ws", relayHostId: TEST_HOST_ID };
   const retiredKeys = (secrets: Map<string, Uint8Array>) =>
     [...secrets.keys()].filter((key) => key.startsWith("libraos-workspace-host-dev."));
 
@@ -974,8 +1047,12 @@ describe("AgentdWorkspaceSessions machine", () => {
         twice.consoleRelay.refuseEnvironmentInUse(true);
         for (const environmentId of ["env-ws", "env-new-1"])
           twice.consoleRelay.addComputer({ environmentId, hostKey: "OTHER", listed: false });
+        twice.consoleRelay.nameInUseComputer("Jo’s studio");
         const answer = yield* connectApproved(twice.run);
-        expect(answer.kind === "error" && answer.error.message).toContain("the same machine as");
+        // Finding 9: the computer Console named, to find on My computers.
+        expect(answer.kind === "error" && answer.error.message).toContain(
+          "the same machine as “Jo’s studio”",
+        );
         expect(twice.consoleRelay.registrations).toEqual([]);
         expect(record(twice.secrets)).toBeNull();
       }).pipe(Effect.scoped),
@@ -994,6 +1071,44 @@ describe("AgentdWorkspaceSessions machine", () => {
       expect(calls().some((call) => String(call.stdin).includes("relay workspace renew"))).toBe(
         false,
       );
+    }).pipe(Effect.scoped),
+  );
+
+  const launches = (calls: () => ReadonlyArray<Record<string, unknown>>) =>
+    calls()
+      .filter((call) => "launchedHostId" in call)
+      .map((call) => call.launchedHostId);
+
+  // Finding 4: nothing inside starts the server at boot, so a wake through Next does.
+  it.effect("a wake starts the registered server again, with its relay host, and no sign-in", () =>
+    Effect.gen(function* () {
+      const { run, wake, calls, consoleRelay } = yield* machines({});
+      expect((yield* connectApproved(run)).kind).toBe("connected");
+      const before = calls().length;
+      expect(yield* wake()).toMatchObject({ kind: "workspace" });
+      const after = calls().slice(before);
+      // The identity is read and checked first, then the server starts with the kept host.
+      expect(String(after[0]?.stdin)).toContain("relay workspace identity");
+      expect(launches(() => after)).toEqual([TEST_HOST_ID]);
+      expect(after.some((call) => String(call.stdin).includes("relay workspace pair"))).toBe(false);
+      expect(consoleRelay.registrations).toHaveLength(1);
+      expect(consoleRelay.hostRevoked()).toBe(false);
+      expect(yield* run("status", false)).toMatchObject({ environmentId: "env-ws" });
+    }).pipe(Effect.scoped),
+  );
+
+  it.effect("a wake starts nothing in a workspace that isn't connected, or lost its host", () =>
+    Effect.gen(function* () {
+      const { run, wake, calls, home } = yield* machines({});
+      expect(yield* wake()).toMatchObject({ kind: "workspace" });
+      // Not connected: nothing runs inside at all.
+      expect(calls()).toEqual([]);
+      expect((yield* connectApproved(run)).kind).toBe("connected");
+      // The grant inside no longer matches this computer's record: the server isn't started.
+      NodeFS.rmSync(NodePath.join(home, "adopted"));
+      const before = calls().length;
+      yield* wake();
+      expect(launches(() => calls().slice(before))).toEqual([]);
     }).pipe(Effect.scoped),
   );
 
@@ -1105,6 +1220,29 @@ describe("AgentdWorkspaceSessions machine", () => {
       expect((yield* run("connect")).kind).toBe("error");
       consoleRelay.setVerificationPage(`${consoleRelay.url}/elsewhere`);
       expect((yield* run("connect")).kind).toBe("error");
+      expect(consoleRelay.requests).not.toContain("POST /v1/device/token");
+    }).pipe(Effect.scoped),
+  );
+
+  // Finding 6: what is shown and opened never carries the private polling code.
+  it.effect.each([
+    { label: "a display code of another shape", fields: { user_code: "test-device-code" } },
+    { label: "a display code of lower case", fields: { user_code: "bcdf-ghjk" } },
+    { label: "the polling code in the link", query: "?user_code=BCDF-GHJK&d=test-device-code" },
+    { label: "another query in the link", query: "?code=BCDF-GHJK" },
+    { label: "a fragment in the link", query: "?user_code=BCDF-GHJK#test-device-code" },
+    { label: "an escaped polling code", query: "?user_code=BCDF-GHJK&d=test%2Ddevice%2Dcode" },
+  ])("refuses a sign-in answer with $label", ({ fields, query }) =>
+    Effect.gen(function* () {
+      const { run, consoleRelay } = yield* machines({});
+      consoleRelay.answerDeviceCode(
+        query === undefined
+          ? (fields ?? {})
+          : { verification_uri_complete: `${consoleRelay.url}/device${query}` },
+      );
+      const answer = yield* run("connect");
+      expect(answer.kind).toBe("error");
+      expect(JSON.stringify(answer)).not.toContain("test-device-code");
       expect(consoleRelay.requests).not.toContain("POST /v1/device/token");
     }).pipe(Effect.scoped),
   );
