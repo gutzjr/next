@@ -5,7 +5,7 @@ import {
   AuthOrchestrationReadScope,
   type AgentdTaskRow,
 } from "@t3tools/contracts";
-import { Link, useNavigate } from "@tanstack/react-router";
+import { Link, useLocation, useNavigate } from "@tanstack/react-router";
 import * as Schema from "effect/Schema";
 import { T, useGT } from "gt-react";
 import { RefreshCwIcon } from "lucide-react";
@@ -35,7 +35,7 @@ import { AgentdCloudSummary } from "./AgentdPageCloud";
 import { AgentdPageWorkers } from "./AgentdPageWorkers";
 import { openAgentdSetupDialog, useCanSetUpAgentd } from "./AgentdSetupDialog";
 import { AgentdTeamNodeSwitch } from "./AgentdTeamNodeSwitch";
-import { agentdTaskLink } from "./backgroundTasks.logic";
+import { agentdTaskIdFromHash, agentdTaskLink } from "./backgroundTasks.logic";
 import { CloudGitHubRefusal } from "./CloudGitHubAccess";
 import { CloudTaskCostLink } from "./CloudTaskCost";
 
@@ -60,7 +60,14 @@ export function AgentdPage() {
     id: AgentdHandoffId;
     environmentId: NonNullable<typeof environmentId>;
   } | null>(null);
-  const task = useAgentdTask(selectedTask?.id ?? null, selectedTask?.environmentId ?? null);
+  // A link to #agentd-task-<id> (an automation's run in Settings) opens that task here.
+  const linkedId = useLocation({ select: (location) => agentdTaskIdFromHash(location.hash) });
+  const shownTask =
+    selectedTask ??
+    (activeEnvironmentId !== null && linkedId !== null && isHandoffId(linkedId)
+      ? { id: linkedId, environmentId: activeEnvironmentId }
+      : null);
+  const task = useAgentdTask(shownTask?.id ?? null, shownTask?.environmentId ?? null);
   const cloudAccount = useAgentdCloudAccount(activeEnvironmentId);
 
   const refresh = () => {
@@ -125,9 +132,16 @@ export function AgentdPage() {
       </header>
       <div className="min-h-0 grow overflow-y-auto scrollbar-gutter-both">
         <div className="mx-auto grid max-w-4xl gap-4 p-5 sm:p-7">
-          {selectedTask !== null ? (
+          {shownTask !== null ? (
             <AgentdSection id="agentd-task" title={<T>Background task</T>}>
-              <Button size="sm" variant="outline" onClick={() => setSelectedTask(null)}>
+              <Button
+                size="sm"
+                variant="outline"
+                onClick={() => {
+                  setSelectedTask(null);
+                  if (linkedId !== null) void navigate({ to: "/agentd", replace: true });
+                }}
+              >
                 <T>Back to LibraOS Engine</T>
               </Button>
               <AgentdRead query={task}>
@@ -142,7 +156,7 @@ export function AgentdPage() {
                     {data.workerState === "blocked" ? <TaskWaiting task={data} /> : null}
                     {data.cloud?.githubRefusal ? (
                       <CloudGitHubRefusal
-                        environmentId={selectedTask.environmentId}
+                        environmentId={shownTask.environmentId}
                         reason={data.cloud.githubRefusal}
                         repository={data.project}
                       />

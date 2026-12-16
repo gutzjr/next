@@ -3372,6 +3372,96 @@
   "cf640d931f079bd3": "Zaloguj się do LibraOS, aby połączyć się ze swoimi komputerami.",
   "24dfca6468943dba": "Nie udało się połączyć z LibraOS. Sprawdź połączenie i spróbuj ponownie.",
   "f80d16ee5937d0cd": "LibraOS nie mógł rozpocząć logowania. Spróbuj ponownie za chwilę.",
+  "4985b4457f392613": [
+    [
+      "count",
+      "plural",
+      {
+        "one": "Co minutę",
+        "few": ["Co ", ["count"], " minuty"],
+        "many": ["Co ", ["count"], " minut"],
+        "other": ["Co ", ["count"], " minuty"]
+      }
+    ]
+  ],
+  "c76706455dc25d78": [
+    [
+      "count",
+      "plural",
+      {
+        "one": ["Co godzinę w minucie ", ["minute"]],
+        "few": ["Co ", ["count"], " godziny w minucie ", ["minute"]],
+        "many": ["Co ", ["count"], " godzin w minucie ", ["minute"]],
+        "other": ["Co ", ["count"], " godziny w minucie ", ["minute"]]
+      }
+    ]
+  ],
+  "183402731118d359": [
+    [
+      "count",
+      "plural",
+      {
+        "one": ["Co minutę w miesiącach: ", ["months"]],
+        "few": ["Co ", ["count"], " minuty w miesiącach: ", ["months"]],
+        "many": ["Co ", ["count"], " minut w miesiącach: ", ["months"]],
+        "other": ["Co ", ["count"], " minuty w miesiącach: ", ["months"]]
+      }
+    ]
+  ],
+  "394fc5c3738ac30d": [
+    [
+      "count",
+      "plural",
+      {
+        "one": ["Co godzinę w minucie ", ["minute"], ", w miesiącach: ", ["months"]],
+        "few": [
+          "Co ",
+          ["count"],
+          " godziny w minucie ",
+          ["minute"],
+          ", w miesiącach: ",
+          ["months"]
+        ],
+        "many": [
+          "Co ",
+          ["count"],
+          " godzin w minucie ",
+          ["minute"],
+          ", w miesiącach: ",
+          ["months"]
+        ],
+        "other": [
+          "Co ",
+          ["count"],
+          " godziny w minucie ",
+          ["minute"],
+          ", w miesiącach: ",
+          ["months"]
+        ]
+      }
+    ]
+  ],
+  "49c1ce369aafedd3": ["Według harmonogramu ", ["cron"]],
+  "ecf4b14b120e526d": ["Codziennie w miesiącach: ", ["months"], ", o ", ["time"]],
+  "9cdb84133fe30f83": ["Od poniedziałku do piątku w miesiącach: ", ["months"], ", o ", ["time"]],
+  "c3cc84b177f54d48": ["Co tydzień: ", ["days"], ", w miesiącach: ", ["months"], ", o ", ["time"]],
+  "d2d6520c5ad182c0": [["day"], ". dnia miesiąca, w miesiącach: ", ["months"], ", o ", ["time"]],
+  "eb08ecdb00b8a2eb": ["Codziennie o ", ["time"]],
+  "43930b29acfca6f4": ["Od poniedziałku do piątku o ", ["time"]],
+  "86d9a1a2f5d2a841": ["Co tydzień: ", ["days"], " o ", ["time"]],
+  "a902cb225bf9509a": [["day"], ". dnia każdego miesiąca o ", ["time"]],
+  "9c2b4531b541e1d6": "Nieznany",
+  "b33170f529f000d0": "This computer",
+  "4a0d961c6042952b": "Działa tylko przy włączonym komputerze",
+  "fb613b2de704aefe": "Chmura",
+  "70efb03945625a66": "Startuje, gdy ten komputer jest włączony",
+  "b4d8a71b4cf5c5e4": "Działa także przy wyłączonym komputerze",
+  "11fb7979a1dd7046": "Włączona",
+  "81ff05863c824ea5": "Wyłączona",
+  "53426ea02fd3edbd": "Działa",
+  "d9a52cb58892d43e": "Wstrzymana: osiągnięto limit wydatków",
+  "8cd90ec5aa2727a5": "Wstrzymana: trzeba ją ponownie włączyć",
+  "ae29f5ce57135414": "Wstrzymana: brak połączenia z Cloud Workers",
   "b153ba11b13829e6": [
     "Zatwierdź to urządzenie na ",
     ["host"],
@@ -7569,6 +7659,7 @@
   "377e304a1d7b8c31": "See LibraOS plans",
   "c39fc3e230b0f6bf": "Otwórz Maszyny",
   "b34c44fcef6dabf2": "Open LibraOS Engine",
+  "1a8fa207fb23d4a4": "Otwórz Automatyzacje",
   "4a3fd0c30b593bb5": "Open plugins",
   "43bf8f748f083289": "Przejdź do następnego obszaru workspace",
   "b67bb846c01caafa": "Przejdź do poprzedniego obszaru workspace",
@@ -10483,7 +10574,6 @@
   "71a82bc25c6b1e9f": "not linked (optional): Cloud Workers and reporting need it",
   "13cb2097d7df7360": ["linked, Cloud Workers credit ", ["credit"]],
   "71a079977f263319": "linked",
-  "b33170f529f000d0": "This computer",
   "5d91deb6e6c5cb88": "Gotowe",
   "71ac34832dab1c5e": "Konfiguracja nie powiodła się",
   "dffd08e29de91e54": "Wymaga konfiguracji",
@@ -11245,6 +11335,77 @@
   "b88f69793bb36a15": "Nie wylogowano konektora.",
   "78a1a02732fc74e8": "Wyloguj się",
   "90f46dbf8782cfde": "Połącz",
+  "c8db2d6780f2d851": "LibraOS Engine tego nie dokończył.",
+  "85e95b3c2484d9ba": "Następne:",
+  "78807d2cfb173b59": "Automatyzacje",
+  "149340cad6356255": [
+    "LibraOS Engine nie jest tu skonfigurowany. Skonfiguruj go w ",
+    {
+      "t": "Link",
+      "i": 1,
+      "c": "Ustawienia → Workers"
+    },
+    "."
+  ],
+  "bcee1e8118d8699d": "Ten serwer LibraOS Next nie potrafi jeszcze wyświetlać automatyzacji. Zaktualizuj go.",
+  "82aa8c373d833050": "Automatyzacje wymagają nowszego LibraOS Engine. Zaktualizuj LibraOS Engine.",
+  "30b329be6cf2a8e7": [
+    "Nie ma jeszcze automatyzacji. Dodaj ją poleceniem ",
+    {
+      "t": "code",
+      "i": 1,
+      "c": "libraos-engine schedule"
+    },
+    " w terminalu albo jako tabelę ",
+    {
+      "t": "code",
+      "i": 2,
+      "c": "[schedules.NAME]"
+    },
+    " w pliku ",
+    {
+      "t": "code",
+      "i": 3,
+      "c": ".agentd/tasks.toml"
+    },
+    " repozytorium."
+  ],
+  "61007c6dc154f71e": "Zadania, które LibraOS Engine uruchamia według harmonogramu. Tutaj możesz je wyłączyć; włącza się je w terminalu.",
+  "d25cf51f3d92eeb6": "Tylko osoba, która może tu uruchamiać zadania, może wyłączać automatyzacje.",
+  "43c5fbd02c6f330a": "Pokaż mniej",
+  "7b56780d0f1aba76": "Pokaż cały cel",
+  "4c8b302794a21450": "Ostatnie uruchomienie:",
+  "00e78e9bfdca0955": "Otwórz jej zadanie",
+  "5ec9123a56c8be78": [
+    "Z ",
+    {
+      "t": "span",
+      "i": 1,
+      "c": ".agentd/tasks.toml"
+    },
+    " w ",
+    {
+      "t": "span",
+      "i": 2,
+      "c": {
+        "i": 3,
+        "v": "v"
+      }
+    },
+    ": zmień ją lub usuń w tym pliku."
+  ],
+  "cc20b1ffcf83c360": [
+    "Z ",
+    {
+      "t": "span",
+      "i": 1,
+      "c": ".agentd/tasks.toml"
+    },
+    ": zmień ją lub usuń w tym pliku."
+  ],
+  "89b0ae11d790b024": "Włącz w terminalu:",
+  "aa482c7725ea10a9": "Wyłączanie…",
+  "ab5a2a5731282a75": "Wyłącz",
   "4b19bb5fa21c743e": [
     "Running ",
     {
@@ -12293,16 +12454,38 @@
   "d511fe43a99fd62a": "Cloud Workers on this machine use another LibraOS account, which is set to this machine, so tasks you hand to a worker run here.",
   "7af00a32ca27332c": "Where Hand to a worker starts a task. You can change it for each task.",
   "d9913a13e0133224": "Cloud Workers need LibraOS Engine set up and your LibraOS account linked under Cloud Workers below.",
-  "5d41bcb98996afa7": [
-    "Zaplanowane i wyzwalane uruchomienia mogą przypaść, gdy ten komputer jest wyłączony lub uśpiony. Startują tylko wtedy, gdy jest włączony; praca przekazana do",
-    " ",
+  "8ccb3cb7da73a12c": [
+    "Zaplanowane i wyzwalane uruchomienia mogą przypaść, gdy ten komputer jest wyłączony lub uśpiony. Te, które uruchamia ten komputer, czekają, aż będzie włączony; praca przekazana do ",
     {
       "t": "Link",
       "i": 1,
       "c": "Cloud Workers"
     },
-    " ",
-    "działa na Twoim koncie LibraOS, więc trwa dalej, gdy komputer jest wyłączony."
+    " działa na twoim koncie LibraOS, więc trwa dalej przy wyłączonym komputerze."
+  ],
+  "496f58997d087ac5": [
+    {
+      "t": "Link",
+      "i": 1,
+      "c": "Automatyzacje"
+    },
+    " w chmurze na zegarze chmury działają przy wyłączonym komputerze; pozostałe uruchamiają się, gdy jest włączony, a potem działają w chmurze."
+  ],
+  "fd66c4020645576e": [
+    {
+      "t": "Link",
+      "i": 1,
+      "c": "Automatyzacje"
+    },
+    " w chmurze działają także przy wyłączonym komputerze."
+  ],
+  "a5ba4bde708c6a4b": [
+    {
+      "t": "Link",
+      "i": 1,
+      "c": "Automatyzacje"
+    },
+    " w chmurze startują, gdy ten komputer jest włączony, a potem działają w chmurze."
   ],
   "a3a757da09429992": "Praca w tle",
   "8e47a67e3d028872": "Waiting for a LibraOS Engine worker",
@@ -14712,7 +14895,6 @@
   "8dc01c69f37e07bb": "Przywróć gałąź",
   "b2ca78e944d7f42b": "Nie udało się zaktualizować automatyzacji",
   "31e1de387cb2bfdf": "Nie udało się uruchomić automatyzacji",
-  "78807d2cfb173b59": "Automatyzacje",
   "3077560fdab78024": "Zarządzaj zaplanowanymi zadaniami",
   "381a989d1c911bf6": ["Edytuj ", ["title"]],
   "c45431083208136c": ["Uruchom ", ["title"], " teraz"],
@@ -14785,7 +14967,6 @@
   "0e88ab9f5175886c": ["Upuszczono ", ["item"], " na ", ["target"], "."],
   "01c4c228140e4c4d": ["Przenieś: ", ["name"]],
   "3ed9c97f8d57c3ee": "Szczegóły wątku",
-  "43c5fbd02c6f330a": "Pokaż mniej",
   "28d123ab4d64cf98": [
     "Pokaż ",
     {
@@ -20441,7 +20622,6 @@
   "670bbbd596a4be8f": ["JSON nagłówków tylko do zapisu, np. ", ["example"]],
   "357990deea2bcf58": "Dostawcy agentów",
   "615119bd425385a3": "Skonfiguruj routing bez sekretów. Nagłówki są tylko do zapisu.",
-  "ab5a2a5731282a75": "Wyłącz",
   "6a2ffa44596f88ca": "Osobiste",
   "ec1861cb511607a6": "Dodaj konto ChatGPT",
   "2586a4f199e1b2ab": "Każde konto ma własną instancję Codex i własne logowanie. Wybierz inne konto na stronie logowania.",
@@ -26276,6 +26456,7 @@
   "17705d2a5c2f4986": "odśwież dostępność wersje stan uwierzytelniania modele sondy w tle sekundy wyłączone",
   "f1304a8413576c37": "telefon mobilny skanuj kod qr połącz relay dostęp zdalny urządzenia zatwierdź unieważnij sparowane szyfrowanie end-to-end dowolna sieć",
   "fd3d6b4efdaf2992": "libraos engine libraos core agentd suggest workers run tasks on cloud workers default budget",
+  "e95d9f27f59751fa": "automatyzacje harmonogramy cykliczne cron codziennie uruchom teraz włącz wyłącz libraos engine automations schedules recurring every day run now enable disable",
   "ad8b026267b92455": "cloud workspace machine remote where workspaces run libraos cloud own gateway computing gateway key address",
   "d0a704131bf21945": "narzędzia tools mcp serwer dodaj edytuj usuń zaloguj wyloguj oauth brama konektor token unieważnij",
   "152ac21fae301582": "importuj mcp serwery claude codex grok cursor kiro antigravity konfiguracja",

@@ -4890,6 +4890,8 @@ export const layerWsRpc = (
           },
         ),
         [WS_METHODS.agentdWorkspaceCredential]: (input) => agentd.workspaceCredential(input),
+        [WS_METHODS.agentdSchedules]: (_input) => agentd.schedules(),
+        [WS_METHODS.agentdScheduleAction]: (input) => agentd.scheduleAction(input),
         [WS_METHODS.agentdWorkspaceSession]: (input) =>
           workspaceSessions
             .session(input, currentSession.subject === "desktop-bootstrap")

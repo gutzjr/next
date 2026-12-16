@@ -127,6 +127,8 @@ export const CLIENT_GUARDED_RPC_SCOPES = {
   // Installs and starts a server in the workspace and mints its pairing code.
   [WS_METHODS.agentdWorkspaceMachine]: AuthEnvironmentMaintainScope,
   [WS_METHODS.agentdWorkspaceCredential]: AuthEnvironmentMaintainScope,
+  // Turning an automation off changes what Engine runs, as stopping a task does.
+  [WS_METHODS.agentdScheduleAction]: AuthOrchestrationOperateScope,
   [WS_METHODS.agentdCloudGitHubConnect]: AuthEnvironmentMaintainScope,
   [WS_METHODS.agentdCloudGitHubWait]: AuthEnvironmentMaintainScope,
   // Making a key file private changes a mode anywhere the server user can, not only in a workspace.

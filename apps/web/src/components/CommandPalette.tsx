@@ -68,6 +68,7 @@ import {
   BotIcon,
   BugIcon,
   ActivityIcon,
+  CalendarClockIcon,
   ChartNoAxesColumnIcon,
   CreditCardIcon,
   CheckIcon,
@@ -2108,6 +2109,17 @@ function OpenCommandPaletteDialog(props: {
     icon: <ActivityIcon className={ITEM_ICON_CLASS} />,
     run: async () => {
       await navigate({ to: "/agentd" });
+    },
+  });
+
+  actionItems.push({
+    kind: "action",
+    value: "action:automations",
+    searchTerms: ["automations", "schedules", "schedule", "recurring", "cron", "agentd"],
+    title: gt`Open Automations`,
+    icon: <CalendarClockIcon className={ITEM_ICON_CLASS} />,
+    run: async () => {
+      await navigate({ to: "/settings/automations" });
     },
   });
 

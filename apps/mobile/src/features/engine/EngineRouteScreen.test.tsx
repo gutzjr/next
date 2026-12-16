@@ -12,7 +12,7 @@ import { beforeEach, describe, expect, it, vi } from "vite-plus/test";
 
 type Query = { data: unknown; failure: unknown; refresh: () => void };
 
-const { Children, Section, queries, allowed, readDenied } = vi.hoisted(() => {
+const { Children, Section, queries, allowed, readDenied, presses, sent } = vi.hoisted(() => {
   const Children = ({ children }: { children?: ReactNode }) => <>{children}</>;
   const Section = ({ title, children }: { title: string; children?: ReactNode }) => (
     <section>
@@ -26,6 +26,8 @@ const { Children, Section, queries, allowed, readDenied } = vi.hoisted(() => {
     queries: new Map<string, Query>(),
     allowed: new Set<string>(),
     readDenied: { current: false },
+    presses: new Map<string, Array<() => void>>(),
+    sent: [] as Array<unknown>,
   };
 });
 
@@ -47,13 +49,20 @@ vi.mock("../../state/agentd", () => ({
     workspaces: () => "workspaces",
     workspaceAction: { permissionAtom: () => "canAct" },
     workspaceSession: { permissionAtom: () => "canOpenTerminal" },
+    schedules: () => "schedules",
+    scheduleAction: { permissionAtom: () => "canSchedule" },
   },
 }));
 vi.mock("../../state/query", () => ({
   useEnvironmentQuery: (key: string | null) =>
     key === null ? { data: null, failure: null, refresh: vi.fn() } : queries.get(key),
 }));
-vi.mock("../../state/use-atom-command", () => ({ useAtomCommand: () => vi.fn() }));
+vi.mock("../../state/use-atom-command", () => ({
+  useAtomCommand: () => async (value: unknown) => {
+    sent.push(value);
+    return { _tag: "Success", value: { kind: "done", nextDue: null } };
+  },
+}));
 vi.mock("../../components/ui/AppActivityIndicator", () => ({
   AppActivityIndicator: () => <progress />,
 }));
@@ -62,7 +71,10 @@ vi.mock("../../components/ui/AppText", () => ({
 }));
 vi.mock("../../components/ui/Dialog", () => ({ confirm: vi.fn() }));
 vi.mock("../../components/ui/ListActionRow", () => ({
-  ListActionRow: ({ label }: { label: string }) => <button>{label}</button>,
+  ListActionRow: ({ label, onPress }: { label: string; onPress?: () => void }) => {
+    if (onPress !== undefined) presses.set(label, [...(presses.get(label) ?? []), onPress]);
+    return <button>{label}</button>;
+  },
 }));
 vi.mock("../../components/ui/ListRowLayout", () => ({
   ListRowLayout: ({ label, description }: { label: string; description?: string }) => (
@@ -102,8 +114,11 @@ describe("EngineRouteScreen", () => {
   beforeEach(() => {
     queries.clear();
     allowed.clear();
+    presses.clear();
+    sent.length = 0;
     readDenied.current = false;
     queries.set("workspaces", answered({ state: "listed", workspaces: [] }));
+    queries.set("schedules", answered({ state: "listed", schedules: [] }));
     queries.set("tasks", answered([]));
     queries.set("approvals", answered([]));
     queries.set(
@@ -207,6 +222,90 @@ describe("EngineRouteScreen", () => {
       expect(render()).toContain("Couldn&#x27;t read workspaces from LibraOS Engine.");
       readDenied.current = true;
       expect(render()).toContain("This connection doesn’t have permission to see workspaces.");
+    });
+  });
+
+  describe("Automations", () => {
+    const schedule = (name: string, enabled: boolean, clock: "local" | "cloud") => ({
+      name,
+      source: "engine",
+      where: "cloud",
+      state: enabled ? "enabled" : "disabled",
+      enabled,
+      cron: "0 9 * * 1-5",
+      timezone: "UTC",
+      nextDue: enabled ? "2026-12-16T09:00:00Z" : null,
+      lastRun: null as unknown,
+      clock,
+      owner: null,
+      goal: "Review the open pull requests",
+      repo: null as string | null,
+      problem: null,
+    });
+
+    beforeEach(() => {
+      queries.set("status", answered(status(true)));
+    });
+
+    it("lists file and Engine automations with state, where, next and last run", () => {
+      allowed.add("canSchedule");
+      queries.set(
+        "schedules",
+        answered({
+          state: "listed",
+          schedules: [
+            {
+              ...schedule("reviews", true, "local"),
+              lastRun: { handoff: "hof-c357b80b83", state: "done", at: "2026-12-15T09:00:00Z" },
+            },
+            { ...schedule("digest", false, "cloud"), source: "file", repo: "/work/app" },
+          ],
+        }),
+      );
+      const html = render();
+      expect(html).toContain("Every weekday at 9:00");
+      expect(html).toContain("Starts when this computer is on");
+      expect(html).toContain("Runs while this computer is off");
+      expect(html).toContain("Next: ");
+      expect(html).toContain("Last run: done");
+      expect(html).toContain("hof-c357b80b83");
+      expect(html).toContain("From .agentd/tasks.toml");
+      expect(html).toContain("libraos-engine schedule enable digest --repo /work/app");
+      expect(html).not.toContain("libraos-engine schedule enable reviews");
+      expect(html.match(/<button>Disable<\/button>/g)).toHaveLength(1);
+      expect(html).not.toContain("<button>Enable</button>");
+    });
+
+    it("sends disable with the row's identity, then refreshes", async () => {
+      allowed.add("canSchedule");
+      const listed = answered({
+        state: "listed",
+        schedules: [schedule("reviews", true, "local"), schedule("digest", false, "cloud")],
+      });
+      queries.set("schedules", listed);
+      render();
+      expect(presses.get("Enable")).toBeUndefined();
+      await presses.get("Disable")?.[0]?.();
+      await vi.waitFor(() => expect(sent).toHaveLength(1));
+      expect(sent).toEqual([
+        { environmentId, input: { name: "reviews", action: "disable", source: "engine" } },
+      ]);
+      expect(listed.refresh).toHaveBeenCalledTimes(1);
+    });
+
+    it("offers no Disable to a connection that may not change automations", () => {
+      queries.set(
+        "schedules",
+        answered({ state: "listed", schedules: [schedule("reviews", true, "local")] }),
+      );
+      const html = render();
+      expect(html).toContain("reviews");
+      expect(html).not.toContain("<button>Disable</button>");
+    });
+
+    it("says a newer Engine is needed when it can't list automations", () => {
+      queries.set("schedules", answered({ state: "engine-too-old" }));
+      expect(render()).toContain("Automations need a newer LibraOS Engine.");
     });
   });
 });

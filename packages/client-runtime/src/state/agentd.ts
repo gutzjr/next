@@ -416,6 +416,20 @@ export function createAgentdEnvironmentAtoms<R, E>(
       label: "environment-data:agentd:workspace-action",
       tag: WS_METHODS.agentdWorkspaceAction,
     }),
+    // Engine's schedules, read each time: the app keeps no copy. A server older than Automations
+    // lists none and says nothing of drafting.
+    schedules: createEnvironmentQueryAtomFamily(runtime, {
+      label: "environment-data:agentd:schedules",
+      staleTimeMs: 5_000,
+      execute: (_input: Record<string, never>) =>
+        request(WS_METHODS.agentdSchedules, {}).pipe(
+          whenUnknownRequest(WS_METHODS.agentdSchedules, { state: "unsupported" } as const),
+        ),
+    }),
+    scheduleAction: createEnvironmentRpcCommand(runtime, {
+      label: "environment-data:agentd:schedule-action",
+      tag: WS_METHODS.agentdScheduleAction,
+    }),
     workspaceAgentAccess: createEnvironmentRpcCommand(runtime, {
       label: "environment-data:agentd:workspace-agent-access",
       tag: WS_METHODS.agentdWorkspaceAgentAccess,

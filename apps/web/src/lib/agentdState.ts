@@ -398,6 +398,15 @@ export function useAgentdWorkspaceTasks(target: EnvironmentId) {
   );
 }
 
+/** Engine's schedules, file and Engine-kept, and whether Engine can draft one. */
+export function useAgentdSchedules(target?: EnvironmentId | null) {
+  const environmentId = useAgentdEnvironment(target);
+  return useEnvironmentQuery(
+    environmentId === null ? null : agentdEnvironment.schedules({ environmentId, input: {} }),
+    useMessages(),
+  );
+}
+
 /** One task in a workspace, while its row is open. */
 export function useAgentdWorkspaceTask(
   target: EnvironmentId,

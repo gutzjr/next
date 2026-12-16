@@ -42,6 +42,9 @@ import {
   type AgentdWorkspaceAgentAccessInput,
   type AgentdWorkspaceCredential,
   type AgentdWorkspaceCredentialInput,
+  type AgentdScheduleActionInput,
+  type AgentdScheduleActionResult,
+  type AgentdSchedules,
   type AgentdWorkspaces,
   type AgentdWorkspaceTask,
   type AgentdWorkspaceTaskInput,
@@ -105,6 +108,7 @@ import * as BackgroundPolicy from "../background/BackgroundPolicy.ts";
 import * as ProcessRunner from "../processRunner.ts";
 import { makeAgentdCloud, UPGRADE_ROUTING } from "./agentdCloud.ts";
 import { makeWorkspaceCredentials } from "./agentdWorkspaceCredentials.ts";
+import { makeSchedules } from "./agentdSchedules.ts";
 import { makeWorkspaces } from "./agentdWorkspaces.ts";
 import { makeCloudReview } from "./agentdCloudReview.ts";
 import {
@@ -236,6 +240,12 @@ export class AgentdBridge extends Context.Service<
     readonly workspaceCredential: (
       input: AgentdWorkspaceCredentialInput,
     ) => Effect.Effect<AgentdWorkspaceCredential, AgentdError>;
+    /** `schedule list`: file and Engine-kept schedules. */
+    readonly schedules: () => Effect.Effect<AgentdSchedules, AgentdError>;
+    /** `schedule disable NAME`, on a person's click only; any other action is refused. */
+    readonly scheduleAction: (
+      input: AgentdScheduleActionInput,
+    ) => Effect.Effect<AgentdScheduleActionResult, AgentdError>;
     /** `agentd cloud estimate`; null for any miss, an older Engine's included. */
     readonly cloudEstimate: (
       input: AgentdCloudEstimateInput,
@@ -546,6 +556,7 @@ export const make = Effect.fn("AgentdBridge.make")(function* () {
   });
 
   const workspaces = makeWorkspaces({ binary, runProcess: runner.run });
+  const schedules = makeSchedules({ binary, runProcess: runner.run });
   const workspaceCredentials = makeWorkspaceCredentials({ binary, runProcess: runner.run });
 
   const readShow = (id: string) =>
@@ -1524,6 +1535,8 @@ export const make = Effect.fn("AgentdBridge.make")(function* () {
     workspaceListening: workspaces.ports,
     workspaceGatewayKey: workspaces.gatewayKey,
     workspaceCredential: workspaceCredentials.credential,
+    schedules: schedules.list,
+    scheduleAction: schedules.act,
     cloudReview,
     cloudConfigure: cloud.cloudConfigure,
     cloudKeyFile,

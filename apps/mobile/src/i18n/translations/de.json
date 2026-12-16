@@ -7381,6 +7381,67 @@
   "cf640d931f079bd3": "Melde dich bei LibraOS an, um auf deine Computer zuzugreifen.",
   "24dfca6468943dba": "LibraOS ist nicht erreichbar. Prüfe deine Verbindung und versuche es erneut.",
   "f80d16ee5937d0cd": "LibraOS konnte keine Anmeldung starten. Versuche es gleich noch einmal.",
+  "4985b4457f392613": [
+    [
+      "count",
+      "plural",
+      {
+        "one": "Jede Minute",
+        "other": ["Alle ", ["count"], " Minuten"]
+      }
+    ]
+  ],
+  "c76706455dc25d78": [
+    [
+      "count",
+      "plural",
+      {
+        "one": ["Jede Stunde zur Minute ", ["minute"]],
+        "other": ["Alle ", ["count"], " Stunden zur Minute ", ["minute"]]
+      }
+    ]
+  ],
+  "183402731118d359": [
+    [
+      "count",
+      "plural",
+      {
+        "one": ["Jede Minute im ", ["months"]],
+        "other": ["Alle ", ["count"], " Minuten im ", ["months"]]
+      }
+    ]
+  ],
+  "394fc5c3738ac30d": [
+    [
+      "count",
+      "plural",
+      {
+        "one": ["Jede Stunde zur Minute ", ["minute"], " im ", ["months"]],
+        "other": ["Alle ", ["count"], " Stunden zur Minute ", ["minute"], " im ", ["months"]]
+      }
+    ]
+  ],
+  "49c1ce369aafedd3": ["Nach Zeitplan ", ["cron"]],
+  "ecf4b14b120e526d": ["Jeden Tag im ", ["months"], " um ", ["time"]],
+  "9cdb84133fe30f83": ["Montags bis freitags im ", ["months"], " um ", ["time"]],
+  "c3cc84b177f54d48": ["Wöchentlich: ", ["days"], " im ", ["months"], " um ", ["time"]],
+  "d2d6520c5ad182c0": ["Am ", ["day"], ". ", ["months"], " um ", ["time"]],
+  "eb08ecdb00b8a2eb": ["Jeden Tag um ", ["time"]],
+  "43930b29acfca6f4": ["Montags bis freitags um ", ["time"]],
+  "86d9a1a2f5d2a841": ["Wöchentlich: ", ["days"], " um ", ["time"]],
+  "a902cb225bf9509a": ["Am ", ["day"], ". jedes Monats um ", ["time"]],
+  "9c2b4531b541e1d6": "Unbekannt",
+  "b33170f529f000d0": "Dieser Computer",
+  "4a0d961c6042952b": "Läuft nur, solange dieser Computer an ist",
+  "fb613b2de704aefe": "Cloud",
+  "70efb03945625a66": "Startet, wenn dieser Computer an ist",
+  "b4d8a71b4cf5c5e4": "Läuft auch bei ausgeschaltetem Computer",
+  "11fb7979a1dd7046": "An",
+  "81ff05863c824ea5": "Aus",
+  "53426ea02fd3edbd": "Läuft",
+  "d9a52cb58892d43e": "Pausiert: Das Ausgabenlimit ist erreicht",
+  "8cd90ec5aa2727a5": "Pausiert: Sie muss erneut aktiviert werden",
+  "ae29f5ce57135414": "Pausiert: Cloud Workers sind nicht erreichbar",
   "b153ba11b13829e6": [
     "Genehmige dieses Gerät auf ",
     ["host"],
@@ -11648,6 +11709,20 @@
   "1dd993097b000338": "Diff konnte nicht angezeigt werden",
   "9f5803fbf9c4c9f2": "Versuch, die Diff-Ansicht erneut zu laden.",
   "6303d25312581389": "Diff erneut laden",
+  "562f55db46891945": "LibraOS Engine hat den Befehl nicht abgeschlossen.",
+  "941d97cd30fb60e9": "Diese Verbindung kann LibraOS Engine nicht lesen.",
+  "b5e1d24c67ee4ace": "LibraOS Next auf diesem Computer kann Automatisierungen noch nicht auflisten. Aktualisiere es.",
+  "6a8124ba8b98039f": "Automatisierungen brauchen eine neuere LibraOS Engine. Aktualisiere LibraOS Engine.",
+  "979a3302cf4a6bf6": "Automatisierungen konnten nicht aus LibraOS Engine gelesen werden.",
+  "e1d67a3516cca6fa": "Noch keine Automatisierungen. Füge auf deinem Computer eine mit libraos-engine schedule hinzu.",
+  "78807d2cfb173b59": "Automatisierungen",
+  "42c24cc9890a24db": "Nur wer hier Aufgaben ausführen darf, kann Automatisierungen ausschalten.",
+  "e1491e5aac31af7e": ["Nächste: ", ["time"]],
+  "8916498a80a9625a": ["Letzter Lauf: ", ["state"], " · ", ["time"]],
+  "3874992d2d348283": ["Ihre Aufgabe: ", ["task"]],
+  "510318d76b93d5f0": "Aus .agentd/tasks.toml: Ändere sie in dieser Datei.",
+  "a743074ea6f564b8": "Auf deinem Computer in einem Terminal einschalten:",
+  "bde7b6c93d288f0e": "Deaktivieren",
   "fcd9df5ef50dccf0": "Noch keine Aufgaben",
   "688fefe633059e3b": "Freigaben",
   "b5fc41a870889c58": "Gehostete Wissensdatenbank",
@@ -11656,7 +11731,6 @@
   "9365343721e022da": "Stoppen",
   "862c3a3d7cf1649b": "Die Aufgabe konnte nicht gestoppt werden.",
   "8ce8de303ddd34bc": "Stopp angefordert",
-  "562f55db46891945": "LibraOS Engine hat den Befehl nicht abgeschlossen.",
   "209ad3228229dad1": ["Workspace ", ["name"], " speichern?"],
   "eb5bbfdba54d8c28": "Stoppt die Maschine und behält ihre Festplatte. Wecke sie auf, um weiterzumachen.",
   "24a7d7303afa38dc": "Speichern",

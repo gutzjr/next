@@ -2399,6 +2399,67 @@
   "cf640d931f079bd3": "LibraOS에 로그인하여 컴퓨터에 접속하세요.",
   "24dfca6468943dba": "LibraOS에 연결할 수 없습니다. 연결을 확인하고 다시 시도하세요.",
   "f80d16ee5937d0cd": "LibraOS에서 로그인을 시작하지 못했습니다. 잠시 후 다시 시도하세요.",
+  "4985b4457f392613": [
+    [
+      "count",
+      "plural",
+      {
+        "one": "1분마다",
+        "other": [["count"], "분마다"]
+      }
+    ]
+  ],
+  "c76706455dc25d78": [
+    [
+      "count",
+      "plural",
+      {
+        "one": ["매시간 ", ["minute"], "분"],
+        "other": [["count"], "시간마다 ", ["minute"], "분"]
+      }
+    ]
+  ],
+  "183402731118d359": [
+    [
+      "count",
+      "plural",
+      {
+        "one": [["months"], " 매분"],
+        "other": [["months"], " ", ["count"], "분마다"]
+      }
+    ]
+  ],
+  "394fc5c3738ac30d": [
+    [
+      "count",
+      "plural",
+      {
+        "one": [["months"], " 매시간 ", ["minute"], "분"],
+        "other": [["months"], " ", ["count"], "시간마다 ", ["minute"], "분"]
+      }
+    ]
+  ],
+  "49c1ce369aafedd3": ["일정: ", ["cron"]],
+  "ecf4b14b120e526d": [["months"], " 매일 ", ["time"]],
+  "9cdb84133fe30f83": [["months"], " 월요일~금요일 ", ["time"]],
+  "c3cc84b177f54d48": [["months"], " 매주 ", ["days"], " ", ["time"]],
+  "d2d6520c5ad182c0": [["months"], " ", ["day"], "일 ", ["time"]],
+  "eb08ecdb00b8a2eb": ["매일 ", ["time"]],
+  "43930b29acfca6f4": ["월요일~금요일 ", ["time"]],
+  "86d9a1a2f5d2a841": ["매주 ", ["days"], " ", ["time"]],
+  "a902cb225bf9509a": ["매월 ", ["day"], "일 ", ["time"]],
+  "9c2b4531b541e1d6": "알 수 없음",
+  "b33170f529f000d0": "This computer",
+  "4a0d961c6042952b": "이 컴퓨터가 켜져 있는 동안에만 실행",
+  "fb613b2de704aefe": "클라우드",
+  "70efb03945625a66": "이 컴퓨터가 켜져 있을 때 시작",
+  "b4d8a71b4cf5c5e4": "이 컴퓨터가 꺼져 있어도 실행",
+  "11fb7979a1dd7046": "켜짐",
+  "81ff05863c824ea5": "꺼짐",
+  "53426ea02fd3edbd": "실행 중",
+  "d9a52cb58892d43e": "일시 중지됨: 지출 한도에 도달했습니다",
+  "8cd90ec5aa2727a5": "일시 중지됨: 다시 활성화해야 합니다",
+  "ae29f5ce57135414": "일시 중지됨: Cloud Workers에 연결할 수 없습니다",
   "b153ba11b13829e6": [
     ["host"],
     "에서 이 기기를 승인하세요. 코드 ",
@@ -6383,6 +6444,7 @@
   "377e304a1d7b8c31": "LibraOS 요금제 보기",
   "c39fc3e230b0f6bf": "머신 열기",
   "b34c44fcef6dabf2": "Open LibraOS Engine",
+  "1a8fa207fb23d4a4": "자동화 열기",
   "4a3fd0c30b593bb5": "플러그인 열기",
   "43bf8f748f083289": "다음 작업 영역으로 포커스 이동",
   "b67bb846c01caafa": "이전 작업 영역으로 포커스 이동",
@@ -8944,7 +9006,6 @@
   "71a82bc25c6b1e9f": "not linked (optional): Cloud Workers and reporting need it",
   "13cb2097d7df7360": ["linked, Cloud Workers credit ", ["credit"]],
   "71a079977f263319": "linked",
-  "b33170f529f000d0": "This computer",
   "5d91deb6e6c5cb88": "준비됨",
   "71ac34832dab1c5e": "설정 실패",
   "dffd08e29de91e54": "설정 필요",
@@ -9703,6 +9764,75 @@
   "b88f69793bb36a15": "커넥터에서 로그아웃하지 못했습니다.",
   "78a1a02732fc74e8": "로그아웃",
   "90f46dbf8782cfde": "연결",
+  "c8db2d6780f2d851": "LibraOS Engine이 작업을 끝내지 못했습니다.",
+  "85e95b3c2484d9ba": "다음:",
+  "78807d2cfb173b59": "자동화",
+  "149340cad6356255": [
+    "LibraOS Engine이 여기에 설정되어 있지 않습니다. ",
+    {
+      "t": "Link",
+      "i": 1,
+      "c": "설정 → Workers"
+    },
+    "에서 설정하세요."
+  ],
+  "bcee1e8118d8699d": "이 LibraOS Next 서버는 아직 자동화 목록을 표시할 수 없습니다. 업데이트하세요.",
+  "82aa8c373d833050": "자동화에는 더 새로운 LibraOS Engine이 필요합니다. LibraOS Engine을 업데이트하세요.",
+  "30b329be6cf2a8e7": [
+    "아직 자동화가 없습니다. 터미널에서 ",
+    {
+      "t": "code",
+      "i": 1,
+      "c": "libraos-engine schedule"
+    },
+    "로 추가하거나 저장소의 ",
+    {
+      "t": "code",
+      "i": 3,
+      "c": ".agentd/tasks.toml"
+    },
+    "에 ",
+    {
+      "t": "code",
+      "i": 2,
+      "c": "[schedules.NAME]"
+    },
+    " 테이블로 추가하세요."
+  ],
+  "61007c6dc154f71e": "LibraOS Engine이 일정에 따라 시작하는 작업입니다. 여기서는 끌 수 있으며, 켜는 것은 터미널에서 합니다.",
+  "d25cf51f3d92eeb6": "여기서 작업을 실행할 수 있는 사람만 자동화를 끌 수 있습니다.",
+  "43c5fbd02c6f330a": "간략히 보기",
+  "7b56780d0f1aba76": "목표 전체 보기",
+  "4c8b302794a21450": "마지막 실행:",
+  "00e78e9bfdca0955": "작업 열기",
+  "5ec9123a56c8be78": [
+    {
+      "t": "span",
+      "i": 2,
+      "c": {
+        "i": 3,
+        "v": "v"
+      }
+    },
+    "의 ",
+    {
+      "t": "span",
+      "i": 1,
+      "c": ".agentd/tasks.toml"
+    },
+    "에서 가져왔습니다. 변경하거나 삭제하려면 해당 파일에서 하세요."
+  ],
+  "cc20b1ffcf83c360": [
+    {
+      "t": "span",
+      "i": 1,
+      "c": ".agentd/tasks.toml"
+    },
+    "에서 가져왔습니다. 변경하거나 삭제하려면 해당 파일에서 하세요."
+  ],
+  "89b0ae11d790b024": "터미널에서 켜기:",
+  "aa482c7725ea10a9": "사용 안 함으로 변경 중…",
+  "ab5a2a5731282a75": "사용 안 함",
   "4b19bb5fa21c743e": [
     "Running ",
     {
@@ -10715,16 +10845,41 @@
   "d511fe43a99fd62a": "이 머신의 Cloud Workers는 다른 LibraOS 계정을 사용하며, 그 계정이 이 머신으로 설정되어 있어 Hand to a worker로 넘긴 작업은 여기서 실행됩니다.",
   "7af00a32ca27332c": "Where Hand to a worker starts a task. You can change it for each task.",
   "d9913a13e0133224": "Cloud Workers를 사용하려면 LibraOS Engine을 설정하고 아래 Cloud Workers에서 LibraOS 계정을 연결해야 합니다.",
-  "5d41bcb98996afa7": [
-    "예약 및 트리거 실행은 이 컴퓨터가 꺼져 있거나 절전 중일 때 올 수 있습니다. 실행은 켜져 있는 동안에만 시작됩니다.",
-    " ",
+  "8ccb3cb7da73a12c": [
+    "예약 실행과 트리거 실행은 이 컴퓨터가 꺼져 있거나 절전 중일 때 예정될 수 있습니다. 이 컴퓨터가 시작하는 실행은 컴퓨터가 켜질 때까지 기다립니다. ",
     {
       "t": "Link",
       "i": 1,
       "c": "Cloud Workers"
     },
-    " ",
-    "에 맡긴 작업은 LibraOS 계정에서 실행되므로 컴퓨터가 꺼져 있어도 계속됩니다."
+    "에 넘긴 작업은 LibraOS 계정에서 실행되므로 컴퓨터가 꺼져 있어도 계속됩니다."
+  ],
+  "496f58997d087ac5": [
+    "클라우드 시계를 쓰는 클라우드 ",
+    {
+      "t": "Link",
+      "i": 1,
+      "c": "자동화"
+    },
+    "는 이 컴퓨터가 꺼져 있어도 실행되고, 나머지는 컴퓨터가 켜지면 시작한 뒤 클라우드에서 실행됩니다."
+  ],
+  "fd66c4020645576e": [
+    "클라우드 ",
+    {
+      "t": "Link",
+      "i": 1,
+      "c": "자동화"
+    },
+    "는 이 컴퓨터가 꺼져 있어도 실행됩니다."
+  ],
+  "a5ba4bde708c6a4b": [
+    "클라우드 ",
+    {
+      "t": "Link",
+      "i": 1,
+      "c": "자동화"
+    },
+    "는 이 컴퓨터가 켜져 있을 때 시작된 후 클라우드에서 실행됩니다."
   ],
   "a3a757da09429992": "백그라운드 작업",
   "8e47a67e3d028872": "Waiting for a LibraOS Engine worker",
@@ -12982,7 +13137,6 @@
   "8dc01c69f37e07bb": "브랜치 복원",
   "b2ca78e944d7f42b": "자동화를 업데이트할 수 없습니다",
   "31e1de387cb2bfdf": "자동화를 실행할 수 없습니다",
-  "78807d2cfb173b59": "자동화",
   "3077560fdab78024": "예약된 작업 관리",
   "381a989d1c911bf6": [["title"], " 편집"],
   "c45431083208136c": ["지금 ", ["title"], " 실행"],
@@ -13052,7 +13206,6 @@
   "0e88ab9f5175886c": [["item"], "을(를) ", ["target"], "에 놓았습니다."],
   "01c4c228140e4c4d": [["name"], " 이동"],
   "3ed9c97f8d57c3ee": "스레드 세부 정보",
-  "43c5fbd02c6f330a": "간략히 보기",
   "28d123ab4d64cf98": [
     {
       "i": 1,
@@ -18077,7 +18230,6 @@
   "670bbbd596a4be8f": ["쓰기 전용 헤더 JSON, 예: ", ["example"]],
   "357990deea2bcf58": "에이전트 제공자",
   "615119bd425385a3": "비밀이 아닌 라우팅을 구성합니다. 헤더는 쓰기 전용입니다.",
-  "ab5a2a5731282a75": "사용 안 함",
   "6a2ffa44596f88ca": "개인",
   "ec1861cb511607a6": "ChatGPT 계정 추가",
   "2586a4f199e1b2ab": "각 계정에는 자체 Codex 인스턴스와 로그인이 있습니다. 로그인 페이지에서 다른 계정을 선택하세요.",
@@ -23597,6 +23749,7 @@
   "17705d2a5c2f4986": "새로 고침 가용성 버전 인증 상태 모델 백그라운드 검사 초 끔",
   "f1304a8413576c37": "휴대폰 모바일 스캔 코드 qr 연결 릴레이 원격 액세스 기기 승인 취소 페어링 종단 간 암호화 모든 네트워크",
   "fd3d6b4efdaf2992": "libraos engine libraos core agentd suggest workers run tasks on cloud workers default budget",
+  "e95d9f27f59751fa": "자동화 일정 예약 반복 cron 매일 지금 실행 켜기 끄기 사용 안 함 automations schedules recurring cron every day run now enable disable libraos engine",
   "ad8b026267b92455": "cloud workspace machine remote where workspaces run libraos cloud own gateway computing gateway key address",
   "d0a704131bf21945": "도구 tools mcp 서버 추가 편집 삭제 로그인 로그아웃 oauth 게이트웨이 커넥터 토큰 해지",
   "152ac21fae301582": "가져오기 mcp 서버 claude codex grok cursor kiro antigravity 설정",

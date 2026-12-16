@@ -115,6 +115,7 @@ const SETTINGS_SECTION_ICONS: Readonly<
   "/settings/snap-shot": SnapShotIcon,
   "/settings/providers": BotIcon,
   "/settings/workers": WorkflowIcon,
+  "/settings/automations": CalendarClockIcon,
   "/settings/workspaces": CloudIcon,
   "/settings/tools": PlugIcon,
   "/settings/threads": MessagesSquareIcon,
