@@ -197,7 +197,22 @@ function fakeConsole(
     ),
     answerRpc(WS_METHODS.libraosGatewayCredits, () => Effect.succeed(owner)),
     answerRpc(WS_METHODS.libraosGatewayPlans, () => Effect.succeed(plans)),
-    answerRpc(WS_METHODS.libraosGatewayTeamUsage, () => Effect.succeed(null)),
+    answerRpc(WS_METHODS.libraosGatewayTeamUsage, () =>
+      Effect.succeed({
+        resetsAt: "2027-01-01T00:00:00Z",
+        members: [
+          {
+            email: "ann@example.com",
+            owner: false,
+            usedPercent: 10,
+            reservedPercent: 2,
+            limitPercent: 20,
+            limitUsedPercent: 50,
+            limitDefault: false,
+          },
+        ],
+      }),
+    ),
     answerRpc(WS_METHODS.libraosGatewayTeamAccounts, () =>
       Effect.sync(() => ({ accounts: state.accounts })),
     ),
@@ -350,6 +365,21 @@ it("the account button and menu with one, two and twelve teams", async () => {
   expect(menuItem("Lab Owner").query()).toBeNull();
 });
 
+it("a Member's only team has no All teams: the menu has none and Settings → Teams opens the team", async () => {
+  using _environment = installFakeEnvironment([]);
+  using _console = fakeConsole([account("acc_seat", "Seat team", "member", "member")], "acc_seat");
+  await using app = await openApp("/");
+  await expectText(button(), "Seat team · Member");
+  await button().click();
+  await expect.element(page.getByTestId("sidebar-team-list")).toBeVisible();
+  expect(menuItem("All teams").query()).toBeNull();
+  await userEvent.keyboard("{Escape}");
+  await app.router.navigate({ to: "/settings/team", search: { view: "all" } });
+  await expectText(page.getByTestId("team-heading"), "Seat team · Your role: Member");
+  expect(page.getByTestId("all-teams-totals").query()).toBeNull();
+  expect(page.getByRole("tab", { name: "All teams" }).query()).toBeNull();
+});
+
 it("switching from the menu says which team is in use, and the button follows", async () => {
   using _environment = installFakeEnvironment([]);
   using console = fakeConsole(portfolio(3), "acc_own");
@@ -365,9 +395,15 @@ it("switching from the menu says which team is in use, and the button follows", 
     .toBeVisible();
 });
 
-it("All teams totals the month and sorts by attention, name or spend", async () => {
+const allTeamsNames = () =>
+  Array.from(
+    document.querySelectorAll('[data-testid="all-teams-row"] button'),
+    (node) => node.textContent,
+  );
+
+it("All teams totals what was charged to credits, and from six teams sorts by attention, name or spend", async () => {
   using _environment = installFakeEnvironment([]);
-  const list = portfolio(4);
+  const list = portfolio(6);
   list[2] = { ...list[2]!, status: "payment_failed" };
   using _console = fakeConsole(list, "acc_own");
   await using _app = await openApp("/settings/team");
@@ -375,14 +411,18 @@ it("All teams totals the month and sorts by attention, name or spend", async () 
   await expect.element(page.getByTestId("all-teams-totals")).toBeVisible();
   await expectText(
     page.getByTestId("all-teams-totals"),
-    "4 teams · $49.75 this month · 1 needs attention",
+    "6 teams · $92.25 charged to credits this month · 1 needs attention",
   );
-  const names = () =>
-    Array.from(
-      document.querySelectorAll('[data-testid="all-teams-row"] button'),
-      (node) => node.textContent,
-    );
-  expect(names()).toEqual(["Portfolio 02", "Lab", "Portfolio 01", "Viewed 2"]);
+  await expectText(page.getByTestId("all-teams-table"), "Charged to credits");
+  const names = allTeamsNames;
+  expect(names()).toEqual([
+    "Portfolio 02",
+    "Lab",
+    "Portfolio 01",
+    "Portfolio 03",
+    "Portfolio 04",
+    "Viewed 4",
+  ]);
   await expect.element(page.getByText("Payment failed")).toBeVisible();
   const bars = Array.from(document.querySelectorAll('[data-testid="weekly-bar"]'), (bar) =>
     bar.getAttribute("data-tone"),
@@ -391,11 +431,44 @@ it("All teams totals the month and sorts by attention, name or spend", async () 
   expect(bars).toContain("used");
 
   await page.getByRole("button", { name: "Spend", exact: true }).click();
-  expect(names()).toEqual(["Portfolio 01", "Lab", "Viewed 2", "Portfolio 02"]);
+  expect(names()).toEqual([
+    "Portfolio 01",
+    "Viewed 4",
+    "Lab",
+    "Portfolio 04",
+    "Portfolio 03",
+    "Portfolio 02",
+  ]);
   await page.getByRole("button", { name: "Name", exact: true }).click();
-  expect(names()).toEqual(["Lab", "Portfolio 01", "Portfolio 02", "Viewed 2"]);
+  expect(names()).toEqual([
+    "Lab",
+    "Portfolio 01",
+    "Portfolio 02",
+    "Portfolio 03",
+    "Portfolio 04",
+    "Viewed 4",
+  ]);
   await page.getByRole("searchbox", { name: "Search teams" }).fill("view");
-  expect(names()).toEqual(["Viewed 2"]);
+  expect(names()).toEqual(["Viewed 4"]);
+});
+
+it("All teams with fewer than six teams has no search or sort, and no spend on a Member's row", async () => {
+  using _environment = installFakeEnvironment([]);
+  using _console = fakeConsole(
+    [...portfolio(3), account("acc_seat", "Seat team", "member", "member")],
+    "acc_own",
+  );
+  await using _app = await openApp("/settings/team");
+  await expectText(
+    page.getByTestId("all-teams-totals"),
+    "4 teams · $42.50 charged to credits this month",
+  );
+  expect(allTeamsNames()).toEqual(["Lab", "Portfolio 01", "Seat team", "Viewed 1"]);
+  expect(page.getByRole("searchbox", { name: "Search teams" }).query()).toBeNull();
+  expect(page.getByRole("group", { name: "Sort teams" }).query()).toBeNull();
+  await expect.element(page.getByRole("button", { name: "New team" })).toBeVisible();
+  const seat = page.getByTestId("all-teams-row").filter({ hasText: "Seat team" });
+  expect(seat.element().textContent).not.toContain("$");
 });
 
 it("the owner changes a member's limit in place", async () => {
@@ -404,16 +477,24 @@ it("the owner changes a member's limit in place", async () => {
   await using _app = await openApp("/settings/team?view=team");
   await expectText(
     page.getByTestId("team-heading"),
-    "Portfolio 01 · you're the Owner (billing only)",
+    "Portfolio 01 · Your role: Owner (billing only)",
   );
   await expectText(page.getByTestId("team-seats"), "3 of 3 seats used");
   const ann = page.getByTestId("team-person").filter({ hasText: "ann@example.com" });
-  await expect.element(ann.getByText("Limit of 20%")).toBeVisible();
+  await expectText(ann, "$12.50 Cloud Workers this month");
+  await expect.element(ann.getByText("Used 10% of the team allowance")).toBeVisible();
+  await expect
+    .element(
+      ann.getByText("Limit: 20% of the allowance (50% of it used) · 2% reserved by running jobs", {
+        exact: true,
+      }),
+    )
+    .toBeVisible();
   await page.getByRole("button", { name: "Change the limit of ann@example.com" }).click();
   const field = page.getByRole("textbox", { name: "Limit of ann@example.com, in percent" });
   await field.fill("35");
   await ann.getByRole("button", { name: "Save" }).click();
-  await expect.element(ann.getByText("Limit of 35%")).toBeVisible();
+  await expect.element(ann.getByText(/^Limit: 35% of the allowance/)).toBeVisible();
   expect(console.limitChanges).toEqual([{ id: "m_ann", limitPercent: 35 }]);
   // A Viewer uses no models: no limit to change.
   const bob = page.getByTestId("team-person").filter({ hasText: "bob@example.com" });
@@ -447,7 +528,11 @@ it("Invite prices the seats before sending, and a Viewer is free", async () => {
     dialog.getByTestId("invite-effect"),
     "Viewers take no seat, so nothing changes on the bill.",
   );
-  await dialog.getByRole("button", { name: "Invite as Viewers" }).click();
+  const emails = dialog.getByRole("textbox", { name: "Email addresses" });
+  await emails.fill("a@x.com");
+  await expect.element(dialog.getByRole("button", { name: "Invite as Viewer" })).toBeVisible();
+  await emails.fill("a@x.com, b@x.com");
+  await dialog.getByRole("button", { name: "Invite 2 as Viewers" }).click();
   await expect.element(page.getByText("Invited 2 people to Portfolio 01")).toBeVisible();
   expect(console.invites.filter((invite) => !invite.dryRun)).toEqual([
     {
@@ -463,10 +548,10 @@ it("a Viewer sees the team with one banner line and no controls", async () => {
   using _environment = installFakeEnvironment([]);
   using _console = fakeConsole(portfolio(3), "acc_view");
   await using _app = await openApp("/settings/team?view=team");
-  await expectText(
-    page.getByTestId("viewer-banner"),
-    "You're viewing Viewed 1 as a Viewer. Only its owner can make changes.",
-  );
+  await expectText(page.getByTestId("team-heading"), "Viewed 1 · Your role: Viewer");
+  await expect
+    .poll(() => page.getByTestId("viewer-banner").query()?.textContent)
+    .toBe("You can see this team's usage. Only its owner can make changes.");
   await expectText(page.getByTestId("team-people"), "ann@example.com");
   for (const name of [/Invite people/, /Change the limit/, /^Remove$/, /^Revoke$/]) {
     expect(page.getByRole("button", { name }).query()).toBeNull();
@@ -482,7 +567,7 @@ it("an own account not on Team offers Upgrade to Team and New team, and nothing 
     { alone: true },
   );
   await using _app = await openApp("/settings/team");
-  await expectText(page.getByTestId("team-heading"), "inv@example.com · you're the Owner");
+  await expectText(page.getByTestId("team-heading"), "inv@example.com · Your role: Owner");
   const card = page.getByTestId("not-on-team");
   await expectText(card, "Your account is not on Team.");
   await expectText(

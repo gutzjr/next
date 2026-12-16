@@ -19,7 +19,7 @@ import { Button } from "../ui/button";
 import { ExternalLink } from "./LibraosCredits";
 import { libraosConsoleUrl } from "./libraosConsole";
 import { LibraosAccountNeeded } from "./LibraosSignIn";
-import { canOpenTeam, hasTeams, type TeamsSearch } from "./libraosTeams.logic";
+import { canOpenTeam, hasTeams, showsAllTeams, type TeamsSearch } from "./libraosTeams.logic";
 import { NewTeamDialog } from "./NewTeamDialog";
 import { TeamsAllTeams } from "./TeamsAllTeams";
 import { TeamsTeamView } from "./TeamsTeamView";
@@ -63,15 +63,17 @@ function TeamsPage({
   const navigate = useNavigate();
   const summary = useLibraosTeamsSummary(environmentId);
   const several = accounts.length >= 2 && hasTeams(accounts);
-  const view =
-    search.view ?? (several && search.invite !== true ? ("all" as const) : ("team" as const));
+  const allTeams = showsAllTeams(accounts);
+  const view = !allTeams
+    ? ("team" as const)
+    : (search.view ?? (several && search.invite !== true ? ("all" as const) : ("team" as const)));
   const go = (next: TeamsSearch) =>
     void navigate({ to: "/settings/team", search: next, replace: true });
   const seatsIncluded =
     summary.data?.rows.find((row) => row.seatsIncluded !== null)?.seatsIncluded ?? null;
   return (
     <SettingsPageContainer width="wide">
-      {several ? (
+      {allTeams ? (
         <div role="tablist" aria-label={gt`Teams`} className="flex items-center gap-1">
           <Button
             role="tab"
@@ -220,9 +222,7 @@ function MemberRow({ member }: { readonly member: LibraosTeamMemberUsage }) {
           ) : null}
         </span>
         <span className="shrink-0 tabular-nums text-foreground">
-          {limited
-            ? gt`${{ taken: share(member.limitUsedPercent ?? 0) }} of their limit`
-            : gt`${{ used: share(member.usedPercent) }} of the allowance`}
+          {gt`Used ${{ used: share(member.usedPercent) }} of the team allowance`}
         </span>
       </div>
       <div aria-hidden className="h-1.5 overflow-hidden rounded-full bg-muted">
@@ -240,8 +240,8 @@ function MemberRow({ member }: { readonly member: LibraosTeamMemberUsage }) {
         {!limited
           ? gt`No limit`
           : member.limitDefault
-            ? gt`Team default limit of ${{ limit: share(member.limitPercent ?? 0) }} · ${{ used: share(member.usedPercent) }} of the allowance`
-            : gt`Limit of ${{ limit: share(member.limitPercent ?? 0) }} · ${{ used: share(member.usedPercent) }} of the allowance`}
+            ? gt`Team default limit: ${{ limit: share(member.limitPercent ?? 0) }} of the allowance (${{ taken: share(member.limitUsedPercent ?? 0) }} of it used)`
+            : gt`Limit: ${{ limit: share(member.limitPercent ?? 0) }} of the allowance (${{ taken: share(member.limitUsedPercent ?? 0) }} of it used)`}
         {member.reservedPercent === null
           ? null
           : ` · ${gt`${{ reserved: share(member.reservedPercent) }} reserved by running jobs`}`}

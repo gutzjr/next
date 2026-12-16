@@ -15,6 +15,7 @@ import {
   useLibraosSignIn,
   useSetLibraosPlanOverage,
 } from "../../lib/libraosGatewayState";
+import { useLibraosTeamAccounts } from "../../lib/libraosTeamsState";
 import { cn } from "../../lib/utils";
 import { useSearchableSetting } from "../settings/settingsSearch";
 import { Button } from "../ui/button";
@@ -37,9 +38,9 @@ import { useMissingUsageScopeLine } from "./useMissingUsageScopeLine";
 
 /**
  * Settings → Providers' LibraOS card: whose key it is, balance and plan, Buy credits and Plans, an
- * owner's "Use credits after the plan limit" switch, and the plan's usage limit resets. A team
- * member sees the plan, their own limit and the team's resets; signed out, Sign in. Nothing it has
- * not read is stated: a read still out or failed says so.
+ * owner's overage switch and the plan's usage limit resets. A member sees the plan, their limit and
+ * the resets; a Viewer only the plan, as they use no models; signed out, Sign in. A read still out
+ * or failed says so.
  */
 export function LibraosAccountCard({
   environmentId,
@@ -55,6 +56,8 @@ export function LibraosAccountCard({
   const plans = useLibraosPlans(environmentId);
   const signIn = useLibraosSignIn(environmentId);
   const member = useLibraosMemberLines(credits.data);
+  const team = useLibraosTeamAccounts(environmentId).current;
+  const viewer = team?.role === "viewer";
   const missingScope = useMissingUsageScopeLine();
   const plansLinked = useLocation({ select: (location) => location.hash === "libraos-plans" });
   if (environmentId === null) return null;
@@ -102,7 +105,7 @@ export function LibraosAccountCard({
       break;
     case "rejected":
       // The refusal is the Gateway route's: the account stays signed in for workers and devices.
-      signedIn = libraosSignedInAs(gateway.data?.account ?? null, credits.data);
+      signedIn = libraosSignedInAs(gateway.data?.account ?? null, credits.data, team);
       line = gt`LibraOS Gateway models are unavailable: the Gateway rejected this key. Cloud workers and your devices do not use it.`;
       warn = true;
       actions = (
@@ -121,7 +124,15 @@ export function LibraosAccountCard({
       );
       break;
     case "connected": {
-      signedIn = libraosSignedInAs(gateway.data?.account ?? null, credits.data);
+      signedIn = libraosSignedInAs(gateway.data?.account ?? null, credits.data, team);
+      if (viewer) {
+        // As the account menu says: no limit, resets or credits of theirs to show.
+        line = [member?.plan ?? null, gt`This account doesn't use LibraOS models`]
+          .filter((part) => part !== null)
+          .join(" · ");
+        actions = null;
+        break;
+      }
       if (member !== null) {
         warn = member.reached;
         line = [
@@ -227,7 +238,7 @@ export function LibraosAccountCard({
       {overageOwner === null ? null : (
         <PlanOverageSwitch environmentId={environmentId} credits={overageOwner} />
       )}
-      {connection.kind === "connected" && !credits.missingScope ? (
+      {connection.kind === "connected" && !credits.missingScope && !viewer ? (
         <LibraosPlanResets
           environmentId={environmentId}
           hasPlan={credits.data !== null && credits.data.plan !== null}
@@ -261,6 +272,16 @@ function SignedInAs({ signedIn }: { readonly signedIn: LibraosSignedInAs }) {
             <Var>{signedIn.email}</Var>
           </span>{" "}
           · member of <Var>{signedIn.owner}</Var>’s team
+        </T>
+      );
+    case "viewer":
+      return (
+        <T>
+          Signed in as{" "}
+          <span className={emailClass}>
+            <Var>{signedIn.email}</Var>
+          </span>{" "}
+          · Viewer of <Var>{signedIn.team}</Var>
         </T>
       );
     case "owner":

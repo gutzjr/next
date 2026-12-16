@@ -9,12 +9,19 @@ import { Button } from "../ui/button";
 import { Input } from "../ui/input";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "../ui/table";
 import { formatCreditsUsd } from "./libraosCredits.logic";
-import { sortTeamRows, type TeamSort, weeklyUsageTone } from "./libraosTeams.logic";
+import {
+  showsTeamSpend,
+  sortTeamRows,
+  TEAM_SEARCH_FROM,
+  type TeamSort,
+  weeklyUsageTone,
+} from "./libraosTeams.logic";
 import { useLibraosTeamWords } from "./useLibraosTeamWords";
 
 /**
- * All teams: one row per account with the person's role, seats, people, this month's spend, the
- * weekly use and what needs attention, those first. A row opens that Team, switching to it.
+ * All teams: one row per account with the person's role, seats, people, what was charged to credits
+ * this month, the weekly use and what needs attention, those first. A row opens that Team,
+ * switching to it. Search and sort show from six rows on.
  */
 export function TeamsAllTeams({
   environmentId,
@@ -47,11 +54,14 @@ export function TeamsAllTeams({
       <p className="text-sm text-muted-foreground">{summary.error}</p>
     );
   }
-  const rows = sortTeamRows(data.rows, sort, query);
+  const controls = data.rows.length >= TEAM_SEARCH_FROM;
+  const rows = sortTeamRows(data.rows, controls ? sort : "attention", controls ? query : "");
+  const spend = data.rows.some(showsTeamSpend);
+  const teams = data.totals.teams;
   const sorts: ReadonlyArray<{ readonly value: TeamSort; readonly label: string }> = [
     { value: "attention", label: gt`Needs attention first` },
     { value: "name", label: gt({ context: "sort teams by" })`Name` },
-    { value: "spend", label: gt({ context: "sort teams by" })`Spend` },
+    ...(spend ? [{ value: "spend" as const, label: gt({ context: "sort teams by" })`Spend` }] : []),
   ];
   return (
     <section aria-labelledby="all-teams-heading" className="space-y-3" id="all-teams">
@@ -60,42 +70,50 @@ export function TeamsAllTeams({
           {gt`All teams`}
         </h2>
         <p className="text-sm text-muted-foreground tabular-nums" data-testid="all-teams-totals">
-          {gt`${plural({ teams: data.totals.teams }, { one: part`${{ teams: data.totals.teams }} team`, other: part`${{ teams: data.totals.teams }} teams` })} · ${{ spend: usd(data.totals.spendUsd) }} this month`}
+          {spend
+            ? gt`${plural({ teams }, { one: part`${{ teams }} team`, other: part`${{ teams }} teams` })} · ${{ spend: usd(data.totals.spendUsd) }} charged to credits this month`
+            : gt`${plural({ count: teams }, { one: part`${{ count: teams }} team`, other: part`${{ count: teams }} teams` })}`}
           {data.totals.needsAttention > 0
             ? ` · ${gt`${plural({ count: data.totals.needsAttention }, { one: part`${{ count: data.totals.needsAttention }} needs attention`, other: part`${{ count: data.totals.needsAttention }} need attention` })}`}`
             : null}
         </p>
       </div>
-      <div className="flex flex-wrap items-center gap-2">
-        <Input
-          aria-label={gt`Search teams`}
-          className="max-w-56"
-          placeholder={gt`Search teams`}
-          size="sm"
-          type="search"
-          value={query}
-          onChange={(event) => setQuery(event.currentTarget.value)}
-        />
-        <div role="group" aria-label={gt`Sort teams`} className="flex items-center gap-1">
-          {sorts.map((option) => (
-            <Button
-              key={option.value}
-              aria-pressed={sort === option.value}
-              size="xs"
-              variant={sort === option.value ? "secondary" : "ghost"}
-              onClick={() => setSort(option.value)}
-            >
-              {option.label}
+      {controls || canOpenTeam ? (
+        <div className="flex flex-wrap items-center gap-2">
+          {controls ? (
+            <>
+              <Input
+                aria-label={gt`Search teams`}
+                className="max-w-56"
+                placeholder={gt`Search teams`}
+                size="sm"
+                type="search"
+                value={query}
+                onChange={(event) => setQuery(event.currentTarget.value)}
+              />
+              <div role="group" aria-label={gt`Sort teams`} className="flex items-center gap-1">
+                {sorts.map((option) => (
+                  <Button
+                    key={option.value}
+                    aria-pressed={sort === option.value}
+                    size="xs"
+                    variant={sort === option.value ? "secondary" : "ghost"}
+                    onClick={() => setSort(option.value)}
+                  >
+                    {option.label}
+                  </Button>
+                ))}
+              </div>
+            </>
+          ) : null}
+          {canOpenTeam ? (
+            <Button className="ms-auto" size="sm" variant="outline" onClick={onNewTeam}>
+              <PlusIcon />
+              {gt`New team`}
             </Button>
-          ))}
+          ) : null}
         </div>
-        {canOpenTeam ? (
-          <Button className="ms-auto" size="sm" variant="outline" onClick={onNewTeam}>
-            <PlusIcon />
-            {gt`New team`}
-          </Button>
-        ) : null}
-      </div>
+      ) : null}
       <Table data-testid="all-teams-table">
         <TableHeader>
           <TableRow>
@@ -103,7 +121,7 @@ export function TeamsAllTeams({
             <TableHead>{gt`Your role`}</TableHead>
             <TableHead>{gt`Seats`}</TableHead>
             <TableHead>{gt`Members`}</TableHead>
-            <TableHead className="text-end">{gt`Spend this month`}</TableHead>
+            {spend ? <TableHead className="text-end">{gt`Charged to credits`}</TableHead> : null}
             <TableHead>{gt`This week`}</TableHead>
             <TableHead>{gt({ context: "column: what needs attention" })`Status`}</TableHead>
           </TableRow>
@@ -150,9 +168,13 @@ export function TeamsAllTeams({
                   </span>
                 ) : null}
               </TableCell>
-              <TableCell className="text-end">
-                <span className="tabular-nums">{usd(row.spendUsd)}</span>
-              </TableCell>
+              {spend ? (
+                <TableCell className="text-end">
+                  <span className="tabular-nums">
+                    {showsTeamSpend(row) ? usd(row.spendUsd) : null}
+                  </span>
+                </TableCell>
+              ) : null}
               <TableCell>
                 {row.weeklyUsedPercent === null ? null : (
                   <WeeklyBar percent={row.weeklyUsedPercent} />
@@ -175,7 +197,7 @@ export function TeamsAllTeams({
           ))}
         </TableBody>
       </Table>
-      {rows.length === 0 ? (
+      {controls && rows.length === 0 ? (
         <p className="text-sm text-muted-foreground">{gt`No team has that name`}</p>
       ) : null}
     </section>
