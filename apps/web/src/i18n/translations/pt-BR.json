@@ -10173,15 +10173,39 @@
   "f0b1e0b1a8bcb0e6": "O LibraOS Engine pede que você leia isto antes de permitir:",
   "f3f106894260ac32": "Suas próprias sessões de IA neste computador poderão consultá-lo, iniciar e acompanhar tarefas, executar comandos dentro dele que podem ler as chaves que você colocou lá, encaminhar as portas dele e salvá-lo ou reativá-lo; removê-lo, o limite de gastos e as credenciais continuam sendo só seus.",
   "8edfbcfa6415dec8": "Permitir",
-  "b284dd17f51b9bc0": [
-    "O workspace removido ",
+  "0d7affe57a8e1541": [
+    "Uma conexão anterior do workspace ",
     {
       "i": 1,
       "v": "v"
     },
-    " ainda pode ter acesso remoto. Remova “Workspace ",
+    " ainda pode ter acesso remoto."
+  ],
+  "bdc20cd64bfe6230": [
+    "Remova “Workspace ",
+    {
+      "i": 1,
+      "v": "v"
+    },
+    "” em My computers."
+  ],
+  "78b9cd57ec35256e": [
+    "Entre no LibraOS como ",
+    {
+      "i": 1,
+      "v": "v"
+    },
+    " e remova “Workspace ",
     {
       "i": 2,
+      "v": "v"
+    },
+    "” em My computers."
+  ],
+  "a6537bdc2656ce5a": [
+    "Entre no LibraOS com a conta que ela usava e remova “Workspace ",
+    {
+      "i": 1,
       "v": "v"
     },
     "” em My computers."

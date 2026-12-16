@@ -10230,15 +10230,39 @@
   "f0b1e0b1a8bcb0e6": "LibraOS Engine bittet dich, dies zu lesen, bevor du es erlaubst:",
   "f3f106894260ac32": "Deine eigenen KI-Sitzungen auf diesem Computer können ihn dann prüfen, Aufgaben starten und verfolgen, darin Befehle ausführen, die die dort hinterlegten Schlüssel lesen können, seine Ports weiterleiten und ihn speichern oder aufwecken; das Entfernen, sein Ausgabenlimit und seine Zugangsdaten bleiben dir vorbehalten.",
   "8edfbcfa6415dec8": "Erlauben",
-  "b284dd17f51b9bc0": [
-    "Der entfernte Workspace ",
+  "0d7affe57a8e1541": [
+    "Eine frühere Verbindung des Workspace ",
     {
       "i": 1,
       "v": "v"
     },
-    " hat möglicherweise noch Fernzugriff. Entferne „Workspace ",
+    " hat möglicherweise noch Fernzugriff."
+  ],
+  "bdc20cd64bfe6230": [
+    "Entferne „Workspace ",
+    {
+      "i": 1,
+      "v": "v"
+    },
+    "“ unter My computers."
+  ],
+  "78b9cd57ec35256e": [
+    "Melde dich bei LibraOS als ",
+    {
+      "i": 1,
+      "v": "v"
+    },
+    " an und entferne dann „Workspace ",
     {
       "i": 2,
+      "v": "v"
+    },
+    "“ unter My computers."
+  ],
+  "a6537bdc2656ce5a": [
+    "Melde dich bei LibraOS mit dem damals verwendeten Konto an und entferne dann „Workspace ",
+    {
+      "i": 1,
       "v": "v"
     },
     "“ unter My computers."

@@ -507,12 +507,13 @@ const recordToken = Effect.fn("WorkspaceRelay.recordToken")(function* (
     return "unreachable" as const;
   const read = readTokenAnswer(traded.status, traded.body);
   if (read._tag !== "Token") return "expired" as const;
-  // Each trade uses the refresh token up; keep the next one before anything else can fail.
+  // Keep the next refresh token before anything else can fail. An answer without one leaves the
+  // old one in use (RFC 6749, section 6).
   const next = {
     ...record,
     accessToken: read.token,
     accessExpiresAt: expiresAtOf(traded.body, now),
-    refreshToken: refreshOf(traded.body),
+    refreshToken: refreshOf(traded.body) || record.refreshToken,
   };
   yield* writeWorkspaceHost(name, next);
   return { token: read.token, record: next };

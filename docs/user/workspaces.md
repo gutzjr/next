@@ -147,6 +147,10 @@ asking, even after it restarts, and then removes the workspace from this app's m
 no longer ask, it says so: remove the workspace on My computers in LibraOS, then choose **Connect
 again** on its row if you want it back.
 
+If that earlier connection was made with another LibraOS account, **Connect again** connects the
+workspace to the account you use now. Machines keeps naming the earlier connection, and the account
+it used, until you remove it there.
+
 ## Allow AI sessions
 
 **Allow AI sessions**, in a workspace's details, decides whether your own AI sessions on this
@@ -169,7 +173,7 @@ setting itself.
   until you revoke them stay." A workspace connected as a machine is disconnected first. If
   LibraOS can't be reached at that moment, the workspace is still removed and the app keeps asking
   LibraOS to remove it from your machines, even after it restarts. If LibraOS can no longer be
-  asked, Machines names the removed workspace with a link to My computers: remove it there, and
+  asked, Machines names its earlier connection with a link to My computers: remove it there, and
   the line goes once your account no longer lists it, or when you choose **It’s removed**.
 
 ## Costs and limits

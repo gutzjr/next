@@ -16,9 +16,12 @@ type Leftovers = Extract<AgentdWorkspaceMachine, { kind: "cleanup" }>["workspace
 
 const READ_EVERY_MS = 60_000;
 
+/** An account id is `tenant:email`. */
+const emailOf = (accountId: string) => accountId.slice(accountId.lastIndexOf(":") + 1);
+
 /**
- * A removed workspace whose remote access only My computers can end, named until the person says
- * it is done or this device's account list no longer has it. The server keeps it across restarts.
+ * A workspace's earlier host that only My computers can end, named until the person says it is done
+ * or this device's account list no longer has it. The workspace may be removed, or connected again. The server keeps it across restarts.
  */
 export function AgentdWorkspaceCleanupNotice({
   environmentId,
@@ -118,9 +121,24 @@ export function AgentdWorkspaceCleanupNotice({
         >
           <span className="min-w-0 wrap-anywhere">
             <T>
-              Removed workspace <Var>{leftover.name}</Var> may still have remote access. Remove
-              “Workspace <Var>{leftover.name}</Var>” on My computers.
-            </T>
+              An earlier connection of workspace <Var>{leftover.name}</Var> may still have remote
+              access.
+            </T>{" "}
+            {onThisAccount(leftover) ? (
+              <T>
+                Remove “Workspace <Var>{leftover.name}</Var>” on My computers.
+              </T>
+            ) : leftover.account ? (
+              <T>
+                Sign in to LibraOS as <Var>{emailOf(leftover.account.id)}</Var>, then remove
+                “Workspace <Var>{leftover.name}</Var>” on My computers.
+              </T>
+            ) : (
+              <T>
+                Sign in to LibraOS with the account it used, then remove “Workspace{" "}
+                <Var>{leftover.name}</Var>” on My computers.
+              </T>
+            )}
           </span>
           <ExternalLink
             href={libraosConsoleUrl("/computers")}

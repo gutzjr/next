@@ -10085,15 +10085,39 @@
   "f0b1e0b1a8bcb0e6": "LibraOS Engine ber dig läsa det här innan du tillåter det:",
   "f3f106894260ac32": "Dina egna AI-sessioner på den här datorn kan då kontrollera den, starta och följa uppgifter, köra kommandon inuti den som kan läsa nycklarna du lagt där, vidarebefordra dess portar och spara eller väcka den; att ta bort den, dess utgiftsgräns och dess inloggningsuppgifter förblir dina.",
   "8edfbcfa6415dec8": "Tillåt",
-  "b284dd17f51b9bc0": [
-    "Den borttagna arbetsytan ",
+  "0d7affe57a8e1541": [
+    "En tidigare anslutning för arbetsytan ",
     {
       "i": 1,
       "v": "v"
     },
-    " kan fortfarande ha fjärråtkomst. Ta bort ”Workspace ",
+    " kan fortfarande ha fjärråtkomst."
+  ],
+  "bdc20cd64bfe6230": [
+    "Ta bort ”Workspace ",
+    {
+      "i": 1,
+      "v": "v"
+    },
+    "” i My computers."
+  ],
+  "78b9cd57ec35256e": [
+    "Logga in på LibraOS som ",
+    {
+      "i": 1,
+      "v": "v"
+    },
+    " och ta sedan bort ”Workspace ",
     {
       "i": 2,
+      "v": "v"
+    },
+    "” i My computers."
+  ],
+  "a6537bdc2656ce5a": [
+    "Logga in på LibraOS med kontot som anslutningen använde och ta sedan bort ”Workspace ",
+    {
+      "i": 1,
       "v": "v"
     },
     "” i My computers."

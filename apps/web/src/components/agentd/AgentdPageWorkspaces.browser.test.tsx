@@ -735,9 +735,9 @@ const cleanupCalls = () =>
     .map(([call]) => call.input)
     .filter((input: { action: string }) => input.action === "cleanup");
 
-it("names a removed workspace whose remote access needs My computers, until the person says it is removed", async () => {
+it("names a workspace whose earlier remote access needs My computers, until the person says it is removed", async () => {
   await using screen = await setup(READ, [], null, [LEFTOVER]);
-  const notice = screen.getByRole("alert").filter({ hasText: /Removed workspace docs/ });
+  const notice = screen.getByRole("alert").filter({ hasText: /connection of workspace docs/ });
   await expect.element(notice).toBeVisible();
   await expect.element(notice.getByRole("link", { name: "Open My computers" })).toBeVisible();
   fake.readComputers.mockClear();
@@ -746,6 +746,20 @@ it("names a removed workspace whose remote access needs My computers, until the 
   await notice.getByRole("button", { name: "It’s removed" }).click();
   await expect.element(notice).not.toBeInTheDocument();
   expect(cleanupCalls().at(-1)).toEqual({ action: "cleanup", done: [LEFTOVER.key] });
+});
+
+it("names the account to sign in to for an earlier connection of another account", async () => {
+  const { account: _account, ...unknown } = { ...LEFTOVER, key: "old.33", name: "old" };
+  await using screen = await setup(READ, [], null, [
+    { ...LEFTOVER, account: { ...LEFTOVER.account, id: "tenant-b:bo@example.com" } },
+    unknown,
+  ]);
+  await expect
+    .element(screen.getByText(/Sign in to LibraOS as bo@example.com, then remove “Workspace docs”/))
+    .toBeVisible();
+  await expect
+    .element(screen.getByText(/with the account it used, then remove “Workspace old”/))
+    .toBeVisible();
 });
 
 it("finds a late manual cleanup warning with Machines still open after Remove", async () => {
@@ -764,7 +778,7 @@ it("finds a late manual cleanup warning with Machines still open after Remove", 
   fake.machineRun.mockClear();
   fake.list([]);
   await expect.poll(cleanupCalls).toEqual([{ action: "cleanup" }]);
-  const notice = screen.getByText(/Removed workspace docs/);
+  const notice = screen.getByText(/connection of workspace docs/);
   await expect.element(notice).not.toBeInTheDocument();
   fake.leftovers = [LEFTOVER];
   await vi.advanceTimersByTimeAsync(60_000);
@@ -797,7 +811,7 @@ it("drops the notice on a fresh account list only for the missing host on that C
       account: { ...LEFTOVER.account, consoleUrl: "https://other.example.com" },
     },
   ]);
-  await expect.element(screen.getByText(/Removed workspace docs/)).toBeVisible();
+  await expect.element(screen.getByText(/connection of workspace docs/)).toBeVisible();
   expect(cleanupCalls()).not.toContainEqual({ action: "cleanup", done: [LEFTOVER.key] });
   fake.readComputers.mockResolvedValue({
     _tag: "Success",
@@ -810,10 +824,10 @@ it("drops the notice on a fresh account list only for the missing host on that C
     ],
   });
   await vi.advanceTimersByTimeAsync(60_000);
-  await expect.element(screen.getByText(/Removed workspace docs/)).not.toBeInTheDocument();
-  await expect.element(screen.getByText(/Removed workspace dev/)).toBeVisible();
-  await expect.element(screen.getByText(/Removed workspace other-tenant/)).toBeVisible();
-  await expect.element(screen.getByText(/Removed workspace other-console/)).toBeVisible();
+  await expect.element(screen.getByText(/connection of workspace docs/)).not.toBeInTheDocument();
+  await expect.element(screen.getByText(/connection of workspace dev/)).toBeVisible();
+  await expect.element(screen.getByText(/connection of workspace other-tenant/)).toBeVisible();
+  await expect.element(screen.getByText(/connection of workspace other-console/)).toBeVisible();
   expect(cleanupCalls()).toContainEqual({ action: "cleanup", done: [LEFTOVER.key] });
 });
 

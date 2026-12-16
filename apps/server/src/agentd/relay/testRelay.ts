@@ -138,6 +138,8 @@ export const startTestRelay = async () => {
   let initialRefreshToken = TEST_REFRESH_TOKEN;
   let signOuts = 0;
   let refreshTrades = 0;
+  // Off, a trade answers no new refresh token and the old one stays good (RFC 6749, section 6).
+  let refreshRotates = true;
   // A sign-out answered 204 that ends nothing, as when the Console's store fails; the refresh
   // token is revoked all the same, as the Console does.
   let signOutIgnored = false;
@@ -248,7 +250,7 @@ export const startTestRelay = async () => {
         refreshTokens.set(next, accessToken);
         return json(response, 200, {
           access_token: accessToken,
-          refresh_token: next,
+          ...(refreshRotates ? { refresh_token: next } : {}),
           expires_in: 3600,
           email: TEST_ACCOUNT_EMAIL,
         });
@@ -465,6 +467,7 @@ export const startTestRelay = async () => {
     /** Whether the workspace's host is revoked (or none was registered), and sign-outs done. */
     hostRevoked: () => workspaceHost()?.revoked !== false,
     signOuts: () => signOuts,
+    rotateRefreshTokens: (on: boolean) => void (refreshRotates = on),
     refreshTrades: () => refreshTrades,
     /** The account's active computers. */
     activeHosts: () =>

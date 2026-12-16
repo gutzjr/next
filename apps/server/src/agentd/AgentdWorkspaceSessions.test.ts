@@ -824,6 +824,84 @@ describe("AgentdWorkspaceSessions machine", () => {
     }).pipe(Effect.scoped),
   );
 
+  // A record no sign-in of this account can settle mustn't refuse Connect forever.
+  it.effect.each([
+    {
+      label: "another account",
+      change: { accountEmail: "before@example.test", tenantId: "tenant-before" },
+      account: { id: "tenant-before:before@example.test" },
+    },
+    {
+      label: "an older build, which kept no account",
+      change: { accountEmail: undefined, tenantId: undefined },
+      account: undefined,
+    },
+  ])("connects over a stuck host of $label, and keeps naming that host", ({ change, account }) =>
+    Effect.gen(function* () {
+      const { run, routes, consoleRelay, secrets, restart } = yield* machines({});
+      expect((yield* connectApproved(run)).kind).toBe("connected");
+      secrets.set(
+        "libraos-workspace-host-dev",
+        new TextEncoder().encode(
+          JSON.stringify({ ...record(secrets), ...change, revoke: "stuck" }),
+        ),
+      );
+      // This account's list doesn't have it.
+      consoleRelay.removeOnMyComputers();
+      expect(yield* connectApproved(run)).toMatchObject({ kind: "connected" });
+      expect(record(secrets)).toMatchObject({ revoke: "none" });
+      expect(yield* routes()).toMatchObject({ routes: [ROUTE] });
+
+      // The new connection and the old host's entry both outlast a restart.
+      const restarted = yield* restart();
+      expect(record(secrets)).toMatchObject({ revoke: "none" });
+      const left = yield* restarted.cleanup();
+      expect(left).toMatchObject({
+        kind: "cleanup",
+        workspaces: [{ name: "dev", environmentId: "env-ws", relayHostId: TEST_HOST_ID }],
+      });
+      expect(left.kind === "cleanup" && left.workspaces[0]?.account?.id).toBe(account?.id);
+    }).pipe(Effect.scoped),
+  );
+
+  it.effect("still refuses Connect while this account lists an older build's stuck host", () =>
+    Effect.gen(function* () {
+      const { run, secrets } = yield* machines({});
+      expect((yield* connectApproved(run)).kind).toBe("connected");
+      secrets.set(
+        "libraos-workspace-host-dev",
+        new TextEncoder().encode(
+          JSON.stringify({
+            ...record(secrets),
+            accountEmail: undefined,
+            tenantId: undefined,
+            revoke: "stuck",
+          }),
+        ),
+      );
+      const again = yield* connectApproved(run);
+      expect(again.kind === "error" && again.error.code).toBe("revoke_stuck");
+      expect(retiredKeys(secrets)).toEqual([]);
+    }).pipe(Effect.scoped),
+  );
+
+  it.effect("keeps the refresh token when a trade answers no new one", () =>
+    Effect.gen(function* () {
+      const { run, consoleRelay, secrets } = yield* machines({});
+      consoleRelay.rotateRefreshTokens(false);
+      expect((yield* connectApproved(run)).kind).toBe("connected");
+      const { refreshToken } = record(secrets)!;
+      secrets.set(
+        "libraos-workspace-host-dev",
+        new TextEncoder().encode(JSON.stringify({ ...record(secrets), accessExpiresAt: 0 })),
+      );
+      consoleRelay.failSignOuts(1);
+      expect((yield* run("disconnect")).kind).toBe("disconnecting");
+      expect(consoleRelay.refreshTrades()).toBe(1);
+      expect(record(secrets)).toMatchObject({ refreshToken, revoke: "pending" });
+    }).pipe(Effect.scoped),
+  );
+
   it.effect("refreshes access when Console leaves the sign-in active after a 503", () =>
     Effect.gen(function* () {
       const { run, consoleRelay, secrets } = yield* machines({});

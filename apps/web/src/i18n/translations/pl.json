@@ -11088,15 +11088,39 @@
   "f0b1e0b1a8bcb0e6": "LibraOS Engine prosi o przeczytanie tego przed zezwoleniem:",
   "f3f106894260ac32": "Twoje własne sesje AI na tym komputerze będą mogły sprawdzać jej stan, uruchamiać i śledzić zadania, wykonywać w niej polecenia, które mogą odczytać umieszczone tam klucze, przekierowywać jej porty oraz zapisywać ją lub wybudzać; usunięcie, limit wydatków i dane uwierzytelniające pozostają w twoich rękach.",
   "8edfbcfa6415dec8": "Zezwól",
-  "b284dd17f51b9bc0": [
-    "Usunięty obszar roboczy ",
+  "0d7affe57a8e1541": [
+    "Wcześniejsze połączenie obszaru roboczego ",
     {
       "i": 1,
       "v": "v"
     },
-    " może nadal mieć dostęp zdalny. Usuń „Workspace ",
+    " może nadal mieć dostęp zdalny."
+  ],
+  "bdc20cd64bfe6230": [
+    "Usuń „Workspace ",
+    {
+      "i": 1,
+      "v": "v"
+    },
+    "” w My computers."
+  ],
+  "78b9cd57ec35256e": [
+    "Zaloguj się do LibraOS jako ",
+    {
+      "i": 1,
+      "v": "v"
+    },
+    ", a następnie usuń „Workspace ",
     {
       "i": 2,
+      "v": "v"
+    },
+    "” w My computers."
+  ],
+  "a6537bdc2656ce5a": [
+    "Zaloguj się do LibraOS na konto, którego używało to połączenie, a następnie usuń „Workspace ",
+    {
+      "i": 1,
       "v": "v"
     },
     "” w My computers."
