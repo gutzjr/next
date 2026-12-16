@@ -10222,15 +10222,39 @@
   "f0b1e0b1a8bcb0e6": "LibraOS Engine vous demande de lire ceci avant de l’autoriser :",
   "f3f106894260ac32": "Vos propres sessions d’IA sur cet ordinateur pourront alors le consulter, lancer et suivre des tâches, y exécuter des commandes capables de lire les clés que vous y avez placées, rediriger ses ports, et l’enregistrer ou le réveiller ; sa suppression, sa limite de dépenses et ses identifiants restent les vôtres.",
   "8edfbcfa6415dec8": "Autoriser",
-  "b284dd17f51b9bc0": [
-    "L’espace de travail supprimé ",
+  "0d7affe57a8e1541": [
+    "Une connexion précédente de l’espace de travail ",
     {
       "i": 1,
       "v": "v"
     },
-    " a peut-être encore un accès à distance. Supprimez « Workspace ",
+    " a peut-être encore un accès à distance."
+  ],
+  "bdc20cd64bfe6230": [
+    "Supprimez « Workspace ",
+    {
+      "i": 1,
+      "v": "v"
+    },
+    " » dans My computers."
+  ],
+  "78b9cd57ec35256e": [
+    "Connectez-vous à LibraOS en tant que ",
+    {
+      "i": 1,
+      "v": "v"
+    },
+    ", puis supprimez « Workspace ",
     {
       "i": 2,
+      "v": "v"
+    },
+    " » dans My computers."
+  ],
+  "a6537bdc2656ce5a": [
+    "Connectez-vous à LibraOS avec le compte qu’elle utilisait, puis supprimez « Workspace ",
+    {
+      "i": 1,
       "v": "v"
     },
     " » dans My computers."

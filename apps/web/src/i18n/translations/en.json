@@ -9997,15 +9997,40 @@
   "f0b1e0b1a8bcb0e6": "LibraOS Engine asks you to read this before you allow it:",
   "f3f106894260ac32": "Your own AI sessions on this computer can then check on it, start and follow tasks, run commands inside it that can read the keys you put there, forward its ports, and save or wake it; removing it, its spending limit and its credentials stay yours.",
   "8edfbcfa6415dec8": "Allow",
-  "b284dd17f51b9bc0": [
-    "Removed workspace ",
+  "0d7affe57a8e1541": [
+    "An earlier connection of workspace ",
     {
       "i": 1,
       "v": "v"
     },
-    " may still have remote access. Remove “Workspace ",
+    " may still have remote access."
+  ],
+  "bdc20cd64bfe6230": [
+    "Remove “Workspace ",
+    {
+      "i": 1,
+      "v": "v"
+    },
+    "” on My computers."
+  ],
+  "78b9cd57ec35256e": [
+    "Sign in to LibraOS as ",
+    {
+      "i": 1,
+      "v": "v"
+    },
+    ", then remove “Workspace ",
     {
       "i": 2,
+      "v": "v"
+    },
+    "” on My computers."
+  ],
+  "a6537bdc2656ce5a": [
+    "Sign in to LibraOS with the account it used, then remove “Workspace",
+    " ",
+    {
+      "i": 1,
       "v": "v"
     },
     "” on My computers."
