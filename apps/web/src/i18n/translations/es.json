@@ -10862,6 +10862,7 @@
   "65a8417f9e91e3ab": "Una cuenta para workers en la nube que siguen trabajando mientras este ordenador está apagado, para todos tus ordenadores y tu teléfono, y para modelos sin ningún agente que instalar.",
   "03aab5d990a5f6e9": "Los modelos de LibraOS Gateway no están disponibles: el Gateway rechazó esta clave. Cloud Workers y tus dispositivos no la usan.",
   "9af077129d854e44": "Reconectar",
+  "be620e458bdbe1fb": "Esta cuenta no usa los modelos de LibraOS",
   "8986ec26c716fe1b": "El propietario de tu equipo puede aumentar tu límite.",
   "11e933db41d6cdc5": "Créditos agotados. Compra créditos para usar LibraOS Gateway.",
   "1c528b5b00db717f": [["available"], " disponibles"],
@@ -10900,6 +10901,23 @@
       }
     },
     " · miembro del equipo de ",
+    {
+      "i": 3,
+      "v": "v"
+    }
+  ],
+  "05b602abdcbb11ab": [
+    "Sesión iniciada como",
+    " ",
+    {
+      "t": "span",
+      "i": 1,
+      "c": {
+        "i": 2,
+        "v": "v"
+      }
+    },
+    " · Observador de ",
     {
       "i": 3,
       "v": "v"
@@ -11379,7 +11397,6 @@
   "7c6c8fba08df7b9a": "Running. The agent reads this command's output when it finishes.",
   "24f3a93ea2355f59": "Miembro",
   "4501644623791441": "Propietario",
-  "be620e458bdbe1fb": "Esta cuenta no usa los modelos de LibraOS",
   "1552f7393b4b62ec": ["Sesión iniciada en LibraOS como ", ["email"]],
   "94b8db48b59edc9e": "Clave de API de LibraOS",
   "97c5fb4fce420cda": "Sin sesión iniciada",
@@ -11712,25 +11729,22 @@
   "ba8341d11497781a": "Rol",
   "18e3154ca66feae1": "No queda ningún puesto y este equipo no puede añadir más. Invítalos como Observadores o quita primero a alguien.",
   "494c9c25cb23dabd": ["Invitar y pagar +", ["price"], "/mes"],
-  "82ac97fd8bfd9f6d": "Invitar como Observadores",
-  "e4af4ad4735887af": "Invitar como Miembros",
   "394a951013b2c44a": "Equipos",
   "bf1eaad21319e24e": "Equipo",
   "840a921c1dfe7650": "Uso por miembro",
   "a3fd17dd42a508b2": "Cambiar límites en Console",
   "db5a7962c082b478": ["El uso se restablece el ", ["date"], "."],
   "82e51b23022c7c0d": "Propietario",
-  "29bff05d4d3f39a5": [["taken"], " de su límite"],
-  "61a90156a89c6806": [["used"], " de la asignación"],
+  "63298d1acb2ff845": ["Usado: ", ["used"], " de la asignación del equipo"],
   "cc84de5aae856d4e": "Sin límite",
-  "07959019b61b4231": [
+  "465325e298bb07ab": [
     "Límite predeterminado del equipo: ",
     ["limit"],
-    " · ",
-    ["used"],
-    " de la asignación"
+    " de la asignación (",
+    ["taken"],
+    " usado)"
   ],
-  "2ac00be26670bca8": ["Límite: ", ["limit"], " · ", ["used"], " de la asignación"],
+  "447213151ef05025": ["Límite: ", ["limit"], " de la asignación (", ["taken"], " usado)"],
   "04d961935bbe099a": [["reserved"], " reservado por trabajos en curso"],
   "861d1beadcb26b25": "Tu equipo y el uso de cada persona se leen de tu cuenta de LibraOS.",
   "16dba3f9130ac924": [
@@ -11748,7 +11762,7 @@
   "c82df907479856a9": "Primero los que requieren atención",
   "1a9e2a909657b5d2": "Nombre",
   "1249a77a4b024e42": "Gasto",
-  "6767149122e664bd": [
+  "611d1f25d49f500a": [
     [
       "teams",
       "plural",
@@ -11759,7 +11773,7 @@
     ],
     " · ",
     ["spend"],
-    " este mes"
+    " cargados a créditos este mes"
   ],
   "6d57d44e56da252c": [
     [
@@ -11776,7 +11790,7 @@
   "64164d8c68b01d8a": "Tu rol",
   "35e926f7b7c1f2d3": "Puestos",
   "7cbb077c92b90863": "Miembros",
-  "4f66c8902630dc4b": "Gasto este mes",
+  "985c28f21504ff5c": "Cargado a créditos",
   "67a3ce4fde4e03a4": "Esta semana",
   "a7692c566897bab9": "Estado",
   "23934a3fe1c10824": [["used"], "/", ["included"]],
@@ -11791,7 +11805,8 @@
       }
     ]
   ],
-  "6d77133f2f8cba8a": [["team"], " · eres ", ["role"]],
+  "98266d9fd4f88c51": [["team"], " · Tu rol: ", ["role"]],
+  "79a5773774b28fd4": "Puedes ver el uso de este equipo. Solo su propietario puede hacer cambios.",
   "53ba1c122f10444e": "Tu cuenta no tiene el plan Team.",
   "18ce413b6be9adda": "Esta cuenta se convierte en el equipo: ocupas un puesto y usas los modelos de LibraOS con las personas que invites.",
   "dcf9f8a013e1c63c": "Pasar a Team",
@@ -11851,28 +11866,14 @@
   "6e89d8e3d83595b4": "Sus claves dejarán de funcionar aquí. Puedes volver a invitar a esta persona más adelante.",
   "795f6b613f378165": "Quitar",
   "01d1a74f02dd5210": "Escribe un número entero del 1 al 100, o déjalo vacío para no poner límite.",
-  "de7fc26f4e9c906e": [["spend"], " este mes"],
-  "a2bf61094fed4355": ["Límite predeterminado del equipo: ", ["limit"]],
-  "18441eed8af841a8": ["Límite: ", ["limit"]],
+  "354c6799afe87d70": [["spend"], " en Cloud Workers este mes"],
+  "b76391e2a545dc95": ["Límite predeterminado del equipo: ", ["limit"], " de la asignación"],
+  "c956517048e1d592": ["Límite: ", ["limit"], " de la asignación"],
   "43db15d5c63e69c0": ["Cambiar el límite de ", ["email"]],
   "0fe0808c62af5ee5": "Cambiar límite",
   "9445b2df2ffcd342": "Límite (% de la cuota)",
   "4445ce5db5aee1a7": ["Límite de ", ["email"], ", en porcentaje"],
   "5e2d27935fd7b5e9": "Ninguno",
-  "a16308ad9d02eead": [
-    "Estás viendo",
-    " ",
-    {
-      "t": "strong",
-      "i": 1,
-      "c": {
-        "i": 2,
-        "v": "v"
-      }
-    },
-    " ",
-    "como Observador. Solo su propietario puede hacer cambios."
-  ],
   "16bc5b7e3d63d39d": "Task handed to a worker",
   "c635dd9533e3316d": "Worker stopped",
   "11d1bcee559817f3": "La comprobación falló",
@@ -12279,6 +12280,26 @@
   "6a384b5e5f26662d": "Cloud Worker",
   "ec952eab19260d6e": "créditos",
   "2813f630e041e436": "cuota del plan",
+  "e80e6e52e91e9ae2": [
+    [
+      "count",
+      "plural",
+      {
+        "=1": "Invitar como Observador",
+        "other": ["Invitar a ", ["count"], " como Observadores"]
+      }
+    ]
+  ],
+  "8326a91884727ec4": [
+    [
+      "count",
+      "plural",
+      {
+        "=1": "Invitar como Miembro",
+        "other": ["Invitar a ", ["count"], " como Miembros"]
+      }
+    ]
+  ],
   "05eab1e31706fa5e": "Has alcanzado tu límite en el plan de tu equipo. Pide al propietario de tu equipo que lo aumente.",
   "715ff3c4bc17e7b2": [
     "Has alcanzado tu límite en el plan de tu equipo. Pide al propietario de tu equipo, ",

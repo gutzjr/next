@@ -2,10 +2,14 @@ import type {
   LibraosTeam,
   LibraosTeamAccount,
   LibraosTeamGroup,
+  LibraosTeamInviteRole,
   LibraosTeamSummaryRow,
 } from "@t3tools/contracts";
+import { msg, part, plural } from "gt-react";
 
-/** The switcher shows a search box from this many accounts on. */
+import { m, type MessageResolver } from "../../i18n/messages";
+
+/** The switcher and All teams show their search (All teams its sort too) from this many on. */
 export const TEAM_SEARCH_FROM = 6;
 
 const GROUP_ORDER: ReadonlyArray<LibraosTeamGroup> = ["own", "managed", "member", "viewer"];
@@ -43,6 +47,19 @@ const fold = (text: string) =>
 export const hasTeams = (accounts: ReadonlyArray<LibraosTeamAccount> | null): boolean =>
   accounts !== null &&
   (accounts.length >= 2 || accounts.some((account) => account.group !== "own"));
+
+/**
+ * All teams, in the menu and Settings → Teams: with two or more teams, or a team the person owns or
+ * views. A Member's only team has nothing in it for them to see.
+ */
+export function showsAllTeams(accounts: ReadonlyArray<LibraosTeamAccount> | null): boolean {
+  if (accounts === null || !hasTeams(accounts)) return false;
+  return accounts.length >= 2 || accounts.some((account) => account.role !== "member");
+}
+
+/** A Member sees no team's money: All teams shows no spend on the row of their seat. */
+export const showsTeamSpend = (row: Pick<LibraosTeamSummaryRow, "role">): boolean =>
+  row.role !== "member";
 
 /** Only the owner of an account of their own opens a Team (Console's `owner_only` otherwise). */
 export const canOpenTeam = (accounts: ReadonlyArray<LibraosTeamAccount> | null): boolean =>
@@ -109,6 +126,22 @@ export function parseInviteEmails(text: string): ReadonlyArray<string> {
 }
 
 export const looksLikeEmail = (email: string) => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email);
+
+/** Invite's send button for `addresses` typed: singular until there are two. */
+export function inviteButtonLabel(
+  role: LibraosTeamInviteRole,
+  addresses: number,
+  resolve: MessageResolver = m,
+): string {
+  const count = Math.max(addresses, 1);
+  return role === "viewer"
+    ? resolve(
+        msg`${plural({ count }, { "=1": "Invite as Viewer", other: part`Invite ${{ count }} as Viewers` })}`,
+      )
+    : resolve(
+        msg`${plural({ count }, { "=1": "Invite as Member", other: part`Invite ${{ count }} as Members` })}`,
+      );
+}
 
 /** Who to welcome to All teams on their first sign-in with 2+ Teams: once per email, per browser. */
 const ALL_TEAMS_SHOWN_KEY = "libraos.allTeamsShown";

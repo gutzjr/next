@@ -5,6 +5,7 @@ import type {
   LibraosGatewayOwnerCredits,
   LibraosGatewayPlans,
   LibraosPlanResets,
+  LibraosTeamAccount,
 } from "@t3tools/contracts";
 import { expect, it, vi } from "vite-plus/test";
 import { page, userEvent } from "vite-plus/test/browser";
@@ -63,6 +64,16 @@ const state = vi.hoisted(() => ({
     refresh: vi.fn(),
   },
   applyReset: vi.fn((_id: string) => Promise.resolve("used" as const)),
+  // Console's account in use; null from a Console without teams.
+  team: null as LibraosTeamAccount | null,
+}));
+
+vi.mock("../../lib/libraosTeamsState", () => ({
+  useLibraosTeamAccounts: () => ({
+    accounts: state.team === null ? null : [state.team],
+    current: state.team,
+    isPending: false,
+  }),
 }));
 
 vi.mock("../../lib/libraosGatewayState", async () => {
@@ -179,6 +190,7 @@ function setup(
   state.plans.refresh.mockClear();
   state.resets = { ...state.resets, connected, data: null, error: null };
   state.applyReset.mockClear();
+  state.team = null;
 }
 
 it("shows the balance and plan on one line, with Buy credits and Plans opening their lists", async () => {
@@ -542,4 +554,33 @@ it("shows no resets from a Console without them, or for an account with no plan 
   await using screen = await render(<LibraosAccountCard environmentId={environmentId} />);
   await expect.element(screen.getByText("$12.34 available · No plan")).toBeVisible();
   expect(screen.getByText("Usage limit resets").query()).toBeNull();
+});
+
+it("for a Viewer says whose team they view and that it uses no models: no limit, no resets", async () => {
+  setup(true, member(40), null, null, { email: "vi@example.com", workspace: "Viewed team" });
+  state.team = {
+    accountId: "acc_view",
+    name: "Viewed team",
+    role: "viewer",
+    group: "viewer",
+    billingOnly: false,
+    canUseModels: false,
+    plan: "Team",
+    status: "ok",
+    current: true,
+  };
+  state.resets = { ...state.resets, data: { canUse: false, available: grants, history: [] } };
+  await using screen = await render(<LibraosAccountCard environmentId={environmentId} />);
+  await expect
+    .element(
+      screen.getByText("Signed in as vi@example.com · Viewer of Viewed team", { exact: true }),
+    )
+    .toBeVisible();
+  await expect
+    .element(
+      screen.getByText("Plan: Team · This account doesn't use LibraOS models", { exact: true }),
+    )
+    .toBeVisible();
+  expect(screen.getByText(/member of|Your limit|Usage limit resets/).all()).toHaveLength(0);
+  expect(screen.getByRole("button").all()).toHaveLength(0);
 });

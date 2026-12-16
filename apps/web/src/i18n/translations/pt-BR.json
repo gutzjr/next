@@ -10887,6 +10887,7 @@
   "65a8417f9e91e3ab": "Uma conta para workers na nuvem que continuam trabalhando enquanto este computador está desligado, para todos os seus computadores e seu celular, e para modelos sem nenhum agente para instalar.",
   "03aab5d990a5f6e9": "Os modelos do LibraOS Gateway estão indisponíveis: o Gateway rejeitou esta chave. O Cloud Workers e seus dispositivos não a usam.",
   "9af077129d854e44": "Reconectar",
+  "be620e458bdbe1fb": "Esta conta não usa os modelos da LibraOS",
   "8986ec26c716fe1b": "O proprietário da sua equipe pode aumentar seu limite.",
   "11e933db41d6cdc5": "Créditos esgotados. Compre créditos para usar o LibraOS Gateway.",
   "1c528b5b00db717f": [["available"], " disponíveis"],
@@ -10925,6 +10926,23 @@
       }
     },
     " · membro da equipe de ",
+    {
+      "i": 3,
+      "v": "v"
+    }
+  ],
+  "05b602abdcbb11ab": [
+    "Conectado como",
+    " ",
+    {
+      "t": "span",
+      "i": 1,
+      "c": {
+        "i": 2,
+        "v": "v"
+      }
+    },
+    " · Observador de ",
     {
       "i": 3,
       "v": "v"
@@ -11408,7 +11426,6 @@
   "7c6c8fba08df7b9a": "Running. The agent reads this command's output when it finishes.",
   "24f3a93ea2355f59": "Membro",
   "4501644623791441": "Proprietário",
-  "be620e458bdbe1fb": "Esta conta não usa os modelos da LibraOS",
   "1552f7393b4b62ec": ["Conectado ao LibraOS como ", ["email"]],
   "94b8db48b59edc9e": "Chave de API do LibraOS",
   "97c5fb4fce420cda": "Não conectado",
@@ -11741,19 +11758,16 @@
   "ba8341d11497781a": "Função",
   "18e3154ca66feae1": "Não sobrou nenhuma vaga, e esta equipe não pode adicionar mais. Convide as pessoas como Observadores ou remova alguém primeiro.",
   "494c9c25cb23dabd": ["Convidar e pagar +", ["price"], "/mês"],
-  "82ac97fd8bfd9f6d": "Convidar como Observadores",
-  "e4af4ad4735887af": "Convidar como Membros",
   "394a951013b2c44a": "Equipes",
   "bf1eaad21319e24e": "Equipe",
   "840a921c1dfe7650": "Uso por membro",
   "a3fd17dd42a508b2": "Alterar limites no Console",
   "db5a7962c082b478": ["O uso é redefinido em ", ["date"], "."],
   "82e51b23022c7c0d": "Proprietário",
-  "29bff05d4d3f39a5": [["taken"], " do próprio limite"],
-  "61a90156a89c6806": [["used"], " da cota"],
+  "63298d1acb2ff845": ["Usou ", ["used"], " da cota da equipe"],
   "cc84de5aae856d4e": "Sem limite",
-  "07959019b61b4231": ["Limite padrão da equipe: ", ["limit"], " · ", ["used"], " da cota"],
-  "2ac00be26670bca8": ["Limite: ", ["limit"], " · ", ["used"], " da cota"],
+  "465325e298bb07ab": ["Limite padrão da equipe: ", ["limit"], " da cota (", ["taken"], " usado)"],
+  "447213151ef05025": ["Limite: ", ["limit"], " da cota (", ["taken"], " usado)"],
   "04d961935bbe099a": [["reserved"], " reservado por tarefas em execução"],
   "861d1beadcb26b25": "Sua equipe e o uso de cada pessoa são lidos da sua conta LibraOS.",
   "16dba3f9130ac924": [
@@ -11771,7 +11785,7 @@
   "c82df907479856a9": "Precisa de atenção primeiro",
   "1a9e2a909657b5d2": "Nome",
   "1249a77a4b024e42": "Gasto",
-  "6767149122e664bd": [
+  "611d1f25d49f500a": [
     [
       "teams",
       "plural",
@@ -11782,7 +11796,7 @@
     ],
     " · ",
     ["spend"],
-    " este mês"
+    " cobrados dos créditos este mês"
   ],
   "6d57d44e56da252c": [
     [
@@ -11799,7 +11813,7 @@
   "64164d8c68b01d8a": "Sua função",
   "35e926f7b7c1f2d3": "Vagas",
   "7cbb077c92b90863": "Membros",
-  "4f66c8902630dc4b": "Gasto este mês",
+  "985c28f21504ff5c": "Cobrado dos créditos",
   "67a3ce4fde4e03a4": "Esta semana",
   "a7692c566897bab9": "Status",
   "23934a3fe1c10824": [["used"], "/", ["included"]],
@@ -11814,7 +11828,8 @@
       }
     ]
   ],
-  "6d77133f2f8cba8a": [["team"], " · você é ", ["role"]],
+  "98266d9fd4f88c51": [["team"], " · Sua função: ", ["role"]],
+  "79a5773774b28fd4": "Você pode ver o uso desta equipe. Só o proprietário pode fazer alterações.",
   "53ba1c122f10444e": "Sua conta não está no plano Team.",
   "18ce413b6be9adda": "Esta conta passa a ser a equipe: você ocupa uma vaga e usa os modelos da LibraOS com as pessoas que convidar.",
   "dcf9f8a013e1c63c": "Fazer upgrade para Team",
@@ -11874,28 +11889,14 @@
   "6e89d8e3d83595b4": "As chaves dessa pessoa param de funcionar aqui. Você pode convidá-la de novo mais tarde.",
   "795f6b613f378165": "Remover",
   "01d1a74f02dd5210": "Digite um número inteiro de 1 a 100, ou deixe vazio para não ter limite.",
-  "de7fc26f4e9c906e": [["spend"], " este mês"],
-  "a2bf61094fed4355": ["Limite padrão da equipe: ", ["limit"]],
-  "18441eed8af841a8": ["Limite: ", ["limit"]],
+  "354c6799afe87d70": [["spend"], " em Cloud Workers este mês"],
+  "b76391e2a545dc95": ["Limite padrão da equipe: ", ["limit"], " da cota"],
+  "c956517048e1d592": ["Limite: ", ["limit"], " da cota"],
   "43db15d5c63e69c0": ["Alterar o limite de ", ["email"]],
   "0fe0808c62af5ee5": "Alterar limite",
   "9445b2df2ffcd342": "Limite (% da cota)",
   "4445ce5db5aee1a7": ["Limite de ", ["email"], ", em porcentagem"],
   "5e2d27935fd7b5e9": "Nenhum",
-  "a16308ad9d02eead": [
-    "Você está vendo",
-    " ",
-    {
-      "t": "strong",
-      "i": 1,
-      "c": {
-        "i": 2,
-        "v": "v"
-      }
-    },
-    " ",
-    "como Observador. Só o proprietário pode fazer alterações."
-  ],
   "16bc5b7e3d63d39d": "Task handed to a worker",
   "c635dd9533e3316d": "Worker stopped",
   "11d1bcee559817f3": "A verificação falhou",
@@ -12307,6 +12308,26 @@
   "6a384b5e5f26662d": "Cloud Worker",
   "ec952eab19260d6e": "créditos",
   "2813f630e041e436": "cota do plano",
+  "e80e6e52e91e9ae2": [
+    [
+      "count",
+      "plural",
+      {
+        "=1": "Convidar como Observador",
+        "other": ["Convidar ", ["count"], " como Observadores"]
+      }
+    ]
+  ],
+  "8326a91884727ec4": [
+    [
+      "count",
+      "plural",
+      {
+        "=1": "Convidar como Membro",
+        "other": ["Convidar ", ["count"], " como Membros"]
+      }
+    ]
+  ],
   "05eab1e31706fa5e": "Seu limite no plano da sua equipe foi atingido. Peça ao proprietário da sua equipe para aumentá-lo.",
   "715ff3c4bc17e7b2": [
     "Seu limite no plano da sua equipe foi atingido. Peça ao proprietário da sua equipe, ",

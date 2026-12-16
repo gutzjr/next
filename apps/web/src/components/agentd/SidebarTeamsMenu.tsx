@@ -19,13 +19,15 @@ import {
   groupTeamAccounts,
   hasTeams,
   managesTeam,
+  showsAllTeams,
   TEAM_SEARCH_FROM,
 } from "./libraosTeams.logic";
 import { useLibraosTeamWords } from "./useLibraosTeamWords";
 
 /**
  * The account menu's Teams: the person's accounts grouped as Console groups them, a click switching
- * to one, with a search box from six on; then All teams, Invite people and New team.
+ * to one, with a search box from six on; then All teams (not for a Member's only team), Invite
+ * people and New team.
  */
 export function SidebarTeamsMenu({
   accounts,
@@ -82,11 +84,15 @@ export function SidebarTeamsMenu({
               <p className="px-2 py-1.5 text-muted-foreground text-xs">{gt`No team has that name`}</p>
             ) : null}
           </div>
-          <MenuSeparator />
-          <MenuItem onClick={() => onNavigate("all")}>
-            <LayoutListIcon />
-            {gt`All teams`}
-          </MenuItem>
+          {showsAllTeams(accounts) ? (
+            <>
+              <MenuSeparator />
+              <MenuItem onClick={() => onNavigate("all")}>
+                <LayoutListIcon />
+                {gt`All teams`}
+              </MenuItem>
+            </>
+          ) : null}
         </>
       ) : null}
       {teams && managesTeam(current) && current?.group !== "member" ? (

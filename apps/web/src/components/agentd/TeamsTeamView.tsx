@@ -6,7 +6,7 @@ import type {
   LibraosTeamPerson,
 } from "@t3tools/contracts";
 import { Link } from "@tanstack/react-router";
-import { part, plural, T, useGT, useLocale, Var } from "gt-react";
+import { part, plural, T, useGT, useLocale } from "gt-react";
 import { EyeIcon, PlusIcon, UserPlusIcon } from "lucide-react";
 import { useState } from "react";
 
@@ -62,7 +62,7 @@ export function TeamsTeamView({
 
   const header = (
     <h2 className="font-semibold text-base text-foreground" data-testid="team-heading">
-      {gt`${{ team: account.name }} · you're the ${{ role }}`}
+      {gt`${{ team: account.name }} · Your role: ${{ role }}`}
     </h2>
   );
   if (account.role === "member") {
@@ -105,13 +105,7 @@ export function TeamsTeamView({
         <Alert variant="info" data-testid="viewer-banner">
           <EyeIcon />
           <AlertDescription>
-            <T>
-              You're viewing{" "}
-              <strong>
-                <Var>{account.name}</Var>
-              </strong>{" "}
-              as a Viewer. Only its owner can make changes.
-            </T>
+            {gt`You can see this team's usage. Only its owner can make changes.`}
           </AlertDescription>
         </Alert>
       ) : null}
@@ -453,10 +447,10 @@ function PersonRow({
         <span className="shrink-0 tabular-nums text-foreground">
           {person.spendUsd === null
             ? null
-            : gt`${{ spend: formatCreditsUsd(person.spendUsd, locale) }} this month`}
+            : gt`${{ spend: formatCreditsUsd(person.spendUsd, locale) }} Cloud Workers this month`}
           {usesModels && used !== null ? (
             <span className="ms-2 text-muted-foreground">
-              {gt`${{ used: share(used) }} of the allowance`}
+              {gt`Used ${{ used: share(used) }} of the team allowance`}
             </span>
           ) : null}
         </span>
@@ -482,11 +476,12 @@ function PersonRow({
                 {limit === null
                   ? gt`No limit`
                   : person.limitDefault
-                    ? gt`Team default limit of ${{ limit: share(limit) }}`
-                    : gt`Limit of ${{ limit: share(limit) }}`}
-                {limitUsed === null
-                  ? null
-                  : ` · ${gt`${{ taken: share(limitUsed) }} of their limit`}`}
+                    ? limitUsed === null
+                      ? gt`Team default limit: ${{ limit: share(limit) }} of the allowance`
+                      : gt`Team default limit: ${{ limit: share(limit) }} of the allowance (${{ taken: share(limitUsed) }} of it used)`
+                    : limitUsed === null
+                      ? gt`Limit: ${{ limit: share(limit) }} of the allowance`
+                      : gt`Limit: ${{ limit: share(limit) }} of the allowance (${{ taken: share(limitUsed) }} of it used)`}
                 {usage?.reservedPercent == null
                   ? null
                   : ` · ${gt`${{ reserved: share(usage.reservedPercent) }} reserved by running jobs`}`}

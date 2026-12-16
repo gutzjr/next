@@ -3,7 +3,7 @@ import type {
   LibraosTeamInviteEffect,
   LibraosTeamInviteRole,
 } from "@t3tools/contracts";
-import { plural, part, useGT, useLocale } from "gt-react";
+import { plural, part, useGT, useLocale, useMessages } from "gt-react";
 import { useEffect, useEffectEvent, useState } from "react";
 
 import { useLibraosTeamCommands } from "../../lib/libraosTeamsState";
@@ -21,7 +21,7 @@ import {
 import { Textarea } from "../ui/textarea";
 import { toastManager } from "../ui/toast";
 import { formatCreditsUsd } from "./libraosCredits.logic";
-import { looksLikeEmail, parseInviteEmails } from "./libraosTeams.logic";
+import { inviteButtonLabel, looksLikeEmail, parseInviteEmails } from "./libraosTeams.logic";
 
 /**
  * Invite: several addresses at once, as Members (use models, take a seat) or Viewers (see use and
@@ -40,6 +40,7 @@ export function TeamInviteDialog({
   readonly onOpenChange: (open: boolean) => void;
 }) {
   const gt = useGT();
+  const messages = useMessages();
   const locale = useLocale();
   const commands = useLibraosTeamCommands(environmentId);
   const [text, setText] = useState("");
@@ -217,9 +218,7 @@ export function TeamInviteDialog({
           >
             {needsConfirm
               ? gt`Invite and pay +${{ price: usd(price) }}/month`
-              : role === "viewer"
-                ? gt`Invite as Viewers`
-                : gt`Invite as Members`}
+              : inviteButtonLabel(role, emails.length, messages)}
           </Button>
         </DialogFooter>
       </DialogPopup>

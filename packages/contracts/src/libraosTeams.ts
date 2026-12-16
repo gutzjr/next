@@ -55,7 +55,7 @@ export const LibraosTeamSummaryRow = Schema.Struct({
   seatsIncluded: Schema.NullOr(Schema.Int),
   members: Schema.NullOr(Schema.Int),
   viewers: Schema.NullOr(Schema.Int),
-  /** This month's spend (UTC month), in US dollars. */
+  /** What was charged to credits this month (UTC month), in US dollars. */
   spendUsd: Schema.NullOr(Schema.Finite),
   /** The plan's weekly window used; null without a running plan. */
   weeklyUsedPercent: Schema.NullOr(Schema.Finite),
@@ -79,6 +79,7 @@ export const LibraosTeamPerson = Schema.Struct({
   email: Schema.String,
   role: LibraosTeamRole,
   billingOnly: Schema.Boolean,
+  /** Their Cloud Workers spend this month, in US dollars. */
   spendUsd: Schema.NullOr(Schema.Finite),
   /** Their share of the plan's monthly allowance used; null without a shared plan. */
   usedPercent: Schema.NullOr(Schema.Finite),

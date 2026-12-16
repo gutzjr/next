@@ -10718,6 +10718,7 @@
   "65a8417f9e91e3ab": "One account for cloud workers that keep going while this computer is off, all your computers and your phone, and models with no agent to install.",
   "03aab5d990a5f6e9": "LibraOS Gateway models are unavailable: the Gateway rejected this key. Cloud workers and your devices do not use it.",
   "9af077129d854e44": "Reconnect",
+  "be620e458bdbe1fb": "This account doesn't use LibraOS models",
   "8986ec26c716fe1b": "Your team’s owner can raise your limit.",
   "11e933db41d6cdc5": "Credits used up. Buy credits to use LibraOS Gateway.",
   "1c528b5b00db717f": [["available"], " available"],
@@ -10763,6 +10764,24 @@
       "v": "v"
     },
     "’s team"
+  ],
+  "05b602abdcbb11ab": [
+    "Signed in as",
+    " ",
+    {
+      "t": "span",
+      "i": 1,
+      "c": {
+        "i": 2,
+        "v": "v"
+      }
+    },
+    " ",
+    "· Viewer of ",
+    {
+      "i": 3,
+      "v": "v"
+    }
   ],
   "4451f38934b62125": [
     "Signed in as",
@@ -11229,7 +11248,6 @@
   "7c6c8fba08df7b9a": "Running. The agent reads this command's output when it finishes.",
   "24f3a93ea2355f59": "Member",
   "4501644623791441": "Owner",
-  "be620e458bdbe1fb": "This account doesn't use LibraOS models",
   "1552f7393b4b62ec": ["Signed in to LibraOS as ", ["email"]],
   "94b8db48b59edc9e": "LibraOS API key",
   "97c5fb4fce420cda": "Not signed in",
@@ -11555,19 +11573,22 @@
   "ba8341d11497781a": "Role",
   "18e3154ca66feae1": "No seat is left, and this team can't add one. Invite them as Viewers, or remove someone first.",
   "494c9c25cb23dabd": ["Invite and pay +", ["price"], "/month"],
-  "82ac97fd8bfd9f6d": "Invite as Viewers",
-  "e4af4ad4735887af": "Invite as Members",
   "394a951013b2c44a": "Teams",
   "bf1eaad21319e24e": "Team",
   "840a921c1dfe7650": "Use by member",
   "a3fd17dd42a508b2": "Change limits in Console",
   "db5a7962c082b478": ["Use resets ", ["date"], "."],
   "82e51b23022c7c0d": "Owner",
-  "29bff05d4d3f39a5": [["taken"], " of their limit"],
-  "61a90156a89c6806": [["used"], " of the allowance"],
+  "63298d1acb2ff845": ["Used ", ["used"], " of the team allowance"],
   "cc84de5aae856d4e": "No limit",
-  "07959019b61b4231": ["Team default limit of ", ["limit"], " · ", ["used"], " of the allowance"],
-  "2ac00be26670bca8": ["Limit of ", ["limit"], " · ", ["used"], " of the allowance"],
+  "465325e298bb07ab": [
+    "Team default limit: ",
+    ["limit"],
+    " of the allowance (",
+    ["taken"],
+    " of it used)"
+  ],
+  "447213151ef05025": ["Limit: ", ["limit"], " of the allowance (", ["taken"], " of it used)"],
   "04d961935bbe099a": [["reserved"], " reserved by running jobs"],
   "861d1beadcb26b25": "Your team and each person’s use are read from your LibraOS account.",
   "16dba3f9130ac924": [
@@ -11585,7 +11606,7 @@
   "c82df907479856a9": "Needs attention first",
   "1a9e2a909657b5d2": "Name",
   "1249a77a4b024e42": "Spend",
-  "6767149122e664bd": [
+  "611d1f25d49f500a": [
     [
       "teams",
       "plural",
@@ -11596,7 +11617,7 @@
     ],
     " · ",
     ["spend"],
-    " this month"
+    " charged to credits this month"
   ],
   "6d57d44e56da252c": [
     [
@@ -11613,7 +11634,7 @@
   "64164d8c68b01d8a": "Your role",
   "35e926f7b7c1f2d3": "Seats",
   "7cbb077c92b90863": "Members",
-  "4f66c8902630dc4b": "Spend this month",
+  "985c28f21504ff5c": "Charged to credits",
   "67a3ce4fde4e03a4": "This week",
   "a7692c566897bab9": "Status",
   "23934a3fe1c10824": [["used"], "/", ["included"]],
@@ -11628,7 +11649,8 @@
       }
     ]
   ],
-  "6d77133f2f8cba8a": [["team"], " · you're the ", ["role"]],
+  "98266d9fd4f88c51": [["team"], " · Your role: ", ["role"]],
+  "79a5773774b28fd4": "You can see this team's usage. Only its owner can make changes.",
   "53ba1c122f10444e": "Your account is not on Team.",
   "18ce413b6be9adda": "This account becomes the team: you take a seat and use LibraOS models with the people you invite.",
   "dcf9f8a013e1c63c": "Upgrade to Team",
@@ -11688,28 +11710,14 @@
   "6e89d8e3d83595b4": "Their keys stop working here. You can invite them again later.",
   "795f6b613f378165": "Remove",
   "01d1a74f02dd5210": "Enter a whole number from 1 to 100, or leave it empty for no limit.",
-  "de7fc26f4e9c906e": [["spend"], " this month"],
-  "a2bf61094fed4355": ["Team default limit of ", ["limit"]],
-  "18441eed8af841a8": ["Limit of ", ["limit"]],
+  "354c6799afe87d70": [["spend"], " Cloud Workers this month"],
+  "b76391e2a545dc95": ["Team default limit: ", ["limit"], " of the allowance"],
+  "c956517048e1d592": ["Limit: ", ["limit"], " of the allowance"],
   "43db15d5c63e69c0": ["Change the limit of ", ["email"]],
   "0fe0808c62af5ee5": "Change limit",
   "9445b2df2ffcd342": "Limit (% of the allowance)",
   "4445ce5db5aee1a7": ["Limit of ", ["email"], ", in percent"],
   "5e2d27935fd7b5e9": "None",
-  "a16308ad9d02eead": [
-    "You're viewing",
-    " ",
-    {
-      "t": "strong",
-      "i": 1,
-      "c": {
-        "i": 2,
-        "v": "v"
-      }
-    },
-    " ",
-    "as a Viewer. Only its owner can make changes."
-  ],
   "16bc5b7e3d63d39d": "Task handed to a worker",
   "c635dd9533e3316d": "Worker stopped",
   "11d1bcee559817f3": "Check failed",
@@ -12115,6 +12123,26 @@
   "6a384b5e5f26662d": "Cloud Worker",
   "ec952eab19260d6e": "credits",
   "2813f630e041e436": "plan allowance",
+  "e80e6e52e91e9ae2": [
+    [
+      "count",
+      "plural",
+      {
+        "=1": "Invite as Viewer",
+        "other": ["Invite ", ["count"], " as Viewers"]
+      }
+    ]
+  ],
+  "8326a91884727ec4": [
+    [
+      "count",
+      "plural",
+      {
+        "=1": "Invite as Member",
+        "other": ["Invite ", ["count"], " as Members"]
+      }
+    ]
+  ],
   "05eab1e31706fa5e": "Your limit on your team’s plan is reached. Ask your team’s owner to raise it.",
   "715ff3c4bc17e7b2": [
     "Your limit on your team’s plan is reached. Ask your team’s owner, ",

@@ -10943,6 +10943,7 @@
   "65a8417f9e91e3ab": "Un seul compte pour des workers cloud qui continuent pendant que cet ordinateur est éteint, pour tous vos ordinateurs et votre téléphone, et pour des modèles sans agent à installer.",
   "03aab5d990a5f6e9": "Les modèles LibraOS Gateway ne sont pas disponibles : le Gateway a refusé cette clé. Cloud Workers et vos appareils ne l’utilisent pas.",
   "9af077129d854e44": "Reconnecter",
+  "be620e458bdbe1fb": "Ce compte n’utilise pas les modèles LibraOS",
   "8986ec26c716fe1b": "Le propriétaire de votre équipe peut augmenter votre limite.",
   "11e933db41d6cdc5": "Crédits épuisés. Achetez des crédits pour utiliser LibraOS Gateway.",
   "1c528b5b00db717f": [["available"], " disponibles"],
@@ -10981,6 +10982,23 @@
       }
     },
     " · membre de l’équipe de ",
+    {
+      "i": 3,
+      "v": "v"
+    }
+  ],
+  "05b602abdcbb11ab": [
+    "Connecté en tant que",
+    " ",
+    {
+      "t": "span",
+      "i": 1,
+      "c": {
+        "i": 2,
+        "v": "v"
+      }
+    },
+    " · Observateur de ",
     {
       "i": 3,
       "v": "v"
@@ -11460,7 +11478,6 @@
   "7c6c8fba08df7b9a": "Running. The agent reads this command's output when it finishes.",
   "24f3a93ea2355f59": "Membre",
   "4501644623791441": "Propriétaire",
-  "be620e458bdbe1fb": "Ce compte n’utilise pas les modèles LibraOS",
   "1552f7393b4b62ec": ["Connecté à LibraOS en tant que ", ["email"]],
   "94b8db48b59edc9e": "Clé API LibraOS",
   "97c5fb4fce420cda": "Non connecté",
@@ -11793,25 +11810,22 @@
   "ba8341d11497781a": "Rôle",
   "18e3154ca66feae1": "Il ne reste aucun siège et cette équipe ne peut pas en ajouter. Invitez ces personnes comme Observateurs, ou retirez d’abord quelqu’un.",
   "494c9c25cb23dabd": ["Inviter et payer +", ["price"], "/mois"],
-  "82ac97fd8bfd9f6d": "Inviter comme Observateurs",
-  "e4af4ad4735887af": "Inviter comme Membres",
   "394a951013b2c44a": "Équipes",
   "bf1eaad21319e24e": "Équipe",
   "840a921c1dfe7650": "Utilisation par membre",
   "a3fd17dd42a508b2": "Modifier les limites dans Console",
   "db5a7962c082b478": ["L’utilisation est réinitialisée le ", ["date"], "."],
   "82e51b23022c7c0d": "Propriétaire",
-  "29bff05d4d3f39a5": [["taken"], " de sa limite"],
-  "61a90156a89c6806": [["used"], " de l’allocation"],
+  "63298d1acb2ff845": ["Utilisé : ", ["used"], " de l’allocation de l’équipe"],
   "cc84de5aae856d4e": "Aucune limite",
-  "07959019b61b4231": [
+  "465325e298bb07ab": [
     "Limite par défaut de l’équipe : ",
     ["limit"],
-    " · ",
-    ["used"],
-    " de l’allocation"
+    " de l’allocation (",
+    ["taken"],
+    " utilisée)"
   ],
-  "2ac00be26670bca8": ["Limite : ", ["limit"], " · ", ["used"], " de l’allocation"],
+  "447213151ef05025": ["Limite : ", ["limit"], " de l’allocation (", ["taken"], " utilisée)"],
   "04d961935bbe099a": [["reserved"], " réservé par des tâches en cours"],
   "861d1beadcb26b25": "Votre équipe et l’utilisation de chaque personne sont lues depuis votre compte LibraOS.",
   "16dba3f9130ac924": [
@@ -11829,7 +11843,7 @@
   "c82df907479856a9": "À traiter en premier",
   "1a9e2a909657b5d2": "Nom",
   "1249a77a4b024e42": "Dépenses",
-  "6767149122e664bd": [
+  "611d1f25d49f500a": [
     [
       "teams",
       "plural",
@@ -11840,7 +11854,7 @@
     ],
     " · ",
     ["spend"],
-    " ce mois-ci"
+    " débités des crédits ce mois-ci"
   ],
   "6d57d44e56da252c": [
     [
@@ -11857,7 +11871,7 @@
   "64164d8c68b01d8a": "Votre rôle",
   "35e926f7b7c1f2d3": "Sièges",
   "7cbb077c92b90863": "Membres",
-  "4f66c8902630dc4b": "Dépenses ce mois-ci",
+  "985c28f21504ff5c": "Débité des crédits",
   "67a3ce4fde4e03a4": "Cette semaine",
   "a7692c566897bab9": "Statut",
   "23934a3fe1c10824": [["used"], "/", ["included"]],
@@ -11872,7 +11886,8 @@
       }
     ]
   ],
-  "6d77133f2f8cba8a": [["team"], " · vous êtes ", ["role"]],
+  "98266d9fd4f88c51": [["team"], " · Votre rôle : ", ["role"]],
+  "79a5773774b28fd4": "Vous pouvez voir l’utilisation de cette équipe. Seul son propriétaire peut faire des modifications.",
   "53ba1c122f10444e": "Votre compte n’est pas sur le forfait Team.",
   "18ce413b6be9adda": "Ce compte devient l’équipe : vous occupez un siège et utilisez les modèles LibraOS avec les personnes que vous invitez.",
   "dcf9f8a013e1c63c": "Passer à Team",
@@ -11932,28 +11947,14 @@
   "6e89d8e3d83595b4": "Ses clés cessent de fonctionner ici. Vous pourrez l’inviter à nouveau plus tard.",
   "795f6b613f378165": "Retirer",
   "01d1a74f02dd5210": "Saisissez un nombre entier de 1 à 100, ou laissez vide pour ne fixer aucune limite.",
-  "de7fc26f4e9c906e": [["spend"], " ce mois-ci"],
-  "a2bf61094fed4355": ["Limite par défaut de l’équipe : ", ["limit"]],
-  "18441eed8af841a8": ["Limite : ", ["limit"]],
+  "354c6799afe87d70": [["spend"], " de Cloud Workers ce mois-ci"],
+  "b76391e2a545dc95": ["Limite par défaut de l’équipe : ", ["limit"], " de l’allocation"],
+  "c956517048e1d592": ["Limite : ", ["limit"], " de l’allocation"],
   "43db15d5c63e69c0": ["Modifier la limite de ", ["email"]],
   "0fe0808c62af5ee5": "Modifier la limite",
   "9445b2df2ffcd342": "Limite (% du quota)",
   "4445ce5db5aee1a7": ["Limite de ", ["email"], ", en pourcentage"],
   "5e2d27935fd7b5e9": "Aucune",
-  "a16308ad9d02eead": [
-    "Vous consultez",
-    " ",
-    {
-      "t": "strong",
-      "i": 1,
-      "c": {
-        "i": 2,
-        "v": "v"
-      }
-    },
-    " ",
-    "en tant qu’Observateur. Seul son propriétaire peut faire des modifications."
-  ],
   "16bc5b7e3d63d39d": "Task handed to a worker",
   "c635dd9533e3316d": "Worker stopped",
   "11d1bcee559817f3": "Échec de la vérification",
@@ -12364,6 +12365,26 @@
   "6a384b5e5f26662d": "Cloud Worker",
   "ec952eab19260d6e": "crédits",
   "2813f630e041e436": "quota du forfait",
+  "e80e6e52e91e9ae2": [
+    [
+      "count",
+      "plural",
+      {
+        "=1": "Inviter comme Observateur",
+        "other": ["Inviter ", ["count"], " personnes comme Observateurs"]
+      }
+    ]
+  ],
+  "8326a91884727ec4": [
+    [
+      "count",
+      "plural",
+      {
+        "=1": "Inviter comme Membre",
+        "other": ["Inviter ", ["count"], " personnes comme Membres"]
+      }
+    ]
+  ],
   "05eab1e31706fa5e": "Votre limite sur le plan de votre équipe est atteinte. Demandez au propriétaire de votre équipe de l’augmenter.",
   "715ff3c4bc17e7b2": [
     "Votre limite sur le plan de votre équipe est atteinte. Demandez au propriétaire de votre équipe, ",
