@@ -10,6 +10,7 @@
 - `apps/web/src/components/settings/settingsSearch.ts`, `apps/web/src/components/settings/SettingsSidebarNav.tsx`, `apps/web/src/routeTree.gen.ts`: the Settings → Automations page, its search entry and icon.
 - `apps/web/src/components/CommandPalette.tsx`: an "Open Automations" action.
 - `apps/{web,mobile}/src/i18n/translations/*.json`: the new copy.
+- `pnpm-workspace.yaml`: let `@astrojs/mdx` take `markdown-satteri` 0.4. A resolve without the lockfile, as check:changed runs for a changed `package.json`, picks mdx 8.2, which asks for 0.5. The lockfile still holds 8.1.6.
 
 Next keeps no copy of a schedule: Settings and the phone read `schedule list` each time. The only action is Disable, a person's click through the guarded `agentd.scheduleAction`; the contract and the server accept no other action, so no client turns an automation on through Next. A turned-off row shows the terminal command that turns it on (`libraos-engine schedule enable NAME`, with `--repo DIR` for a file schedule), where Engine shows the definition it would run. Enable, Run now, Delete and the chat draft card come in a later change.
 
