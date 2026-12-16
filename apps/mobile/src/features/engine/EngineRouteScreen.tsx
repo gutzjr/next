@@ -126,7 +126,10 @@ function EngineScreenView({ environmentId }: { readonly environmentId: Environme
               )}
             </ListSection>
             <EngineWorkspaces environmentId={environmentId} />
-            <EngineAutomations environmentId={environmentId} />
+            <EngineAutomations
+              environmentId={environmentId}
+              tasks={screen.sections.flatMap((section) => section.tasks)}
+            />
             <ListSection
               title={gt`Hosted knowledge base`}
               footer={gt`Turn it on or off in LibraOS Next on your computer.`}

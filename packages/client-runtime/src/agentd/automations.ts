@@ -328,7 +328,7 @@ export function automationEnableCommand(schedule: {
   readonly repo: string | null;
 }): string {
   const repo = schedule.source === "file" && schedule.repo !== null ? schedule.repo : null;
-  return `libraos-engine schedule enable ${schedule.name}${repo === null ? "" : ` --repo ${shellWord(repo)}`}`;
+  return `libraos-engine schedule enable ${shellWord(schedule.name)}${repo === null ? "" : ` --repo ${shellWord(repo)}`}`;
 }
 
 function shellWord(value: string): string {

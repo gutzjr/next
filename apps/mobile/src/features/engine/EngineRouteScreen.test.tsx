@@ -12,24 +12,27 @@ import { beforeEach, describe, expect, it, vi } from "vite-plus/test";
 
 type Query = { data: unknown; failure: unknown; refresh: () => void };
 
-const { Children, Section, queries, allowed, readDenied, presses, sent } = vi.hoisted(() => {
-  const Children = ({ children }: { children?: ReactNode }) => <>{children}</>;
-  const Section = ({ title, children }: { title: string; children?: ReactNode }) => (
-    <section>
-      <h2>{title}</h2>
-      {children}
-    </section>
-  );
-  return {
-    Children,
-    Section,
-    queries: new Map<string, Query>(),
-    allowed: new Set<string>(),
-    readDenied: { current: false },
-    presses: new Map<string, Array<() => void>>(),
-    sent: [] as Array<unknown>,
-  };
-});
+const { Children, Section, queries, allowed, readDenied, presses, sent, dialogAlert } = vi.hoisted(
+  () => {
+    const Children = ({ children }: { children?: ReactNode }) => <>{children}</>;
+    const Section = ({ title, children }: { title: string; children?: ReactNode }) => (
+      <section>
+        <h2>{title}</h2>
+        {children}
+      </section>
+    );
+    return {
+      Children,
+      Section,
+      queries: new Map<string, Query>(),
+      allowed: new Set<string>(),
+      readDenied: { current: false },
+      presses: new Map<string, Array<() => void>>(),
+      sent: [] as Array<unknown>,
+      dialogAlert: vi.fn(),
+    };
+  },
+);
 
 vi.mock("react-native", () => ({ View: Children }));
 vi.mock("react-native-safe-area-context", () => ({ useSafeAreaInsets: () => ({ bottom: 0 }) }));
@@ -69,7 +72,7 @@ vi.mock("../../components/ui/AppActivityIndicator", () => ({
 vi.mock("../../components/ui/AppText", () => ({
   AppText: ({ children }: { children?: ReactNode }) => <span>{children}</span>,
 }));
-vi.mock("../../components/ui/Dialog", () => ({ confirm: vi.fn() }));
+vi.mock("../../components/ui/Dialog", () => ({ confirm: vi.fn(), alert: dialogAlert }));
 vi.mock("../../components/ui/ListActionRow", () => ({
   ListActionRow: ({ label, onPress }: { label: string; onPress?: () => void }) => {
     if (onPress !== undefined) presses.set(label, [...(presses.get(label) ?? []), onPress]);
@@ -116,6 +119,7 @@ describe("EngineRouteScreen", () => {
     allowed.clear();
     presses.clear();
     sent.length = 0;
+    dialogAlert.mockClear();
     readDenied.current = false;
     queries.set("workspaces", answered({ state: "listed", workspaces: [] }));
     queries.set("schedules", answered({ state: "listed", schedules: [] }));
@@ -268,7 +272,7 @@ describe("EngineRouteScreen", () => {
       expect(html).toContain("Runs while this computer is off");
       expect(html).toContain("Next: ");
       expect(html).toContain("Last run: done");
-      expect(html).toContain("hof-c357b80b83");
+      expect(html).toContain("<button>Open its task</button>");
       expect(html).toContain("From .agentd/tasks.toml");
       expect(html).toContain("libraos-engine schedule enable digest --repo /work/app");
       expect(html).not.toContain("libraos-engine schedule enable reviews");
@@ -291,6 +295,45 @@ describe("EngineRouteScreen", () => {
         { environmentId, input: { name: "reviews", action: "disable", source: "engine" } },
       ]);
       expect(listed.refresh).toHaveBeenCalledTimes(1);
+    });
+
+    it("opens the last run's task when its link is tapped", () => {
+      queries.set(
+        "tasks",
+        answered([
+          {
+            id: "hof-c357b80b83",
+            title: "Review the open pull requests",
+            state: "done",
+            workerState: null,
+            workerRunning: false,
+            workerTool: "claude",
+            runsOn: "local",
+            project: "next",
+            issue: null,
+            started: null,
+            branch: null,
+            updated: null,
+          },
+        ]),
+      );
+      queries.set(
+        "schedules",
+        answered({
+          state: "listed",
+          schedules: [
+            {
+              ...schedule("reviews", true, "local"),
+              lastRun: { handoff: "hof-c357b80b83", state: "done", at: "2026-12-15T09:00:00Z" },
+            },
+          ],
+        }),
+      );
+      render();
+      presses.get("Open its task")?.[0]?.();
+      expect(dialogAlert).toHaveBeenCalledTimes(1);
+      expect(dialogAlert.mock.calls[0]?.[0]).toBe("Review the open pull requests");
+      expect(dialogAlert.mock.calls[0]?.[1]).toContain("hof-c357b80b83");
     });
 
     it("offers no Disable to a connection that may not change automations", () => {

@@ -18,6 +18,7 @@ import { useState } from "react";
 import { View } from "react-native";
 
 import { AppActivityIndicator } from "../../components/ui/AppActivityIndicator";
+import * as Dialog from "../../components/ui/Dialog";
 import { AppText as Text } from "../../components/ui/AppText";
 import { ListActionRow } from "../../components/ui/ListActionRow";
 import { ListRowLayout } from "../../components/ui/ListRowLayout";
@@ -27,9 +28,17 @@ import { agentdEnvironment } from "../../state/agentd";
 import { useEnvironmentQuery } from "../../state/query";
 import { useEnvironmentScopeDenied } from "../../state/session";
 import { useAtomCommand } from "../../state/use-atom-command";
+import type { EngineTaskItem } from "./engineScreen";
 
 /** Automations on the LibraOS Engine screen: Engine's schedules, turned off from the phone. */
-export function EngineAutomations({ environmentId }: { readonly environmentId: EnvironmentId }) {
+export function EngineAutomations({
+  environmentId,
+  tasks,
+}: {
+  readonly environmentId: EnvironmentId;
+  /** The screen's task list, which a last run's link opens its task from. */
+  readonly tasks: ReadonlyArray<EngineTaskItem>;
+}) {
   const gt = useGT();
   const readDenied = useEnvironmentScopeDenied(environmentId, AuthOrchestrationReadScope);
   const list = useEnvironmentQuery(
@@ -104,6 +113,10 @@ export function EngineAutomations({ environmentId }: { readonly environmentId: E
             disabled={busy !== null}
             error={error?.key === rowKey(schedule) ? error.text : null}
             onDisable={() => void disable(schedule)}
+            onOpenTask={(id) => {
+              const task = tasks.find((candidate) => candidate.id === id);
+              Dialog.alert(task?.title ?? id, task ? `${task.detail}\n${id}` : id);
+            }}
           />
         ))
       )}
@@ -122,6 +135,7 @@ function AutomationRow(props: {
   readonly disabled: boolean;
   readonly error: string | null;
   readonly onDisable: () => void;
+  readonly onOpenTask: (id: string) => void;
 }) {
   const { schedule } = props;
   const lastRun = schedule.lastRun;
@@ -139,7 +153,6 @@ function AutomationRow(props: {
     lastRun === null
       ? null
       : gt`Last run: ${{ state: lastRun.state ?? "" }} · ${{ time: lastRun.at === null ? "" : dueTimeInWords(lastRun.at, locale, resolve) }}`,
-    lastRun?.handoff ? gt`Its task: ${{ task: lastRun.handoff }}` : null,
     schedule.source === "file" ? gt`From .agentd/tasks.toml: change it in that file.` : null,
   ].filter((line) => line !== null && line !== "");
   return (
@@ -175,6 +188,14 @@ function AutomationRow(props: {
           </Text>
         )}
       </View>
+      {lastRun?.handoff ? (
+        <ListActionRow
+          icon="arrow.up.right"
+          label={gt`Open its task`}
+          testID={`engine-automation-task-${schedule.name}`}
+          onPress={() => props.onOpenTask(lastRun.handoff ?? "")}
+        />
+      ) : null}
       {props.canAct && schedule.enabled ? (
         <ListActionRow
           icon="pause.fill"

@@ -2791,7 +2791,7 @@
   "86d9a1a2f5d2a841": ["Chaque semaine : ", ["days"], " à ", ["time"]],
   "a902cb225bf9509a": ["Le ", ["day"], " de chaque mois à ", ["time"]],
   "9c2b4531b541e1d6": "Inconnue",
-  "b33170f529f000d0": "This computer",
+  "b33170f529f000d0": "Cet ordinateur",
   "4a0d961c6042952b": "S’exécute uniquement quand cet ordinateur est allumé",
   "fb613b2de704aefe": "Cloud",
   "70efb03945625a66": "Démarre quand cet ordinateur est allumé",

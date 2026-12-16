@@ -187,6 +187,10 @@ describe("automationEnableCommand", () => {
     expect(automationEnableCommand({ name: "deps", source: "file", repo: "/work/ana's app" })).toBe(
       "libraos-engine schedule enable deps --repo '/work/ana'\\''s app'",
     );
+    // Engine's names can't hold these, but a pasted command must stay one literal argument anyway.
+    expect(automationEnableCommand({ name: "a b;rm x", source: "engine", repo: null })).toBe(
+      "libraos-engine schedule enable 'a b;rm x'",
+    );
   });
 });
 

@@ -3,7 +3,7 @@ import { expect, it } from "vite-plus/test";
 
 import type { DraftId } from "../../composerDraftStore";
 
-import { groupWorkerActivity, modalReturnThreadRef } from "./AgentdPage.logic";
+import { groupWorkerActivity, modalReturnThreadRef, shownAgentdTask } from "./AgentdPage.logic";
 
 const task = (id: string, values: Partial<AgentdTaskRow> = {}): AgentdTaskRow => ({
   id,
@@ -70,4 +70,15 @@ it("finds the project of an unsent chat the page opened over, as of a sent threa
   expect(modalReturnThreadRef(unsent, { environmentId: there, threadId }, here)).toBeNull();
   expect(modalReturnThreadRef(sent, null, there)).toBeNull();
   expect(modalReturnThreadRef(null, null, here)).toBeNull();
+});
+
+it("opens the task a new hash names over one picked before, while the page stays mounted", () => {
+  const environmentId = EnvironmentId.make("agentd-page-env");
+  const picked = { id: "hof-aaaaaaaaaa", environmentId };
+  expect(shownAgentdTask("hof-bbbbbbbbbb", picked, environmentId)).toEqual({
+    id: "hof-bbbbbbbbbb",
+    environmentId,
+  });
+  expect(shownAgentdTask(null, picked, environmentId)).toBe(picked);
+  expect(shownAgentdTask("hof-bbbbbbbbbb", null, null)).toBeNull();
 });
