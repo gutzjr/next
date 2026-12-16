@@ -74,6 +74,7 @@ vi.mock("../../lib/libraosTeamsState", () => ({
     accounts: teams.accounts,
     current: teams.accounts?.find((account) => account.current) ?? null,
   }),
+  useLibraosTeamsSummary: () => ({ data: null }),
   useSwitchLibraosTeam: () => ({ canSwitch: false, switching: null, switchTo: async () => false }),
 }));
 
@@ -446,7 +447,8 @@ it("names the Team and the role in Chinese, and that a billing-only account uses
   await expect.element(menu.getByText("你查看的团队")).toBeVisible();
   await expect.element(menu.getByText("这个账户不使用 LibraOS 模型")).toBeVisible();
   await expect.element(item("全部团队")).toBeVisible();
-  await expect.element(item("新建团队")).toBeVisible();
+  // Viewing Beta: a new team is opened from the person's own account.
+  expect(item("新建团队").all()).toHaveLength(0);
   expect(item("邀请成员").all()).toHaveLength(0);
   teams.accounts = null;
 });

@@ -3,7 +3,7 @@ import { useGT } from "gt-react";
 import { CheckIcon, LayoutListIcon, PlusIcon, UserPlusIcon } from "lucide-react";
 import { useState } from "react";
 
-import { useSwitchLibraosTeam } from "../../lib/libraosTeamsState";
+import { useLibraosTeamsSummary, useSwitchLibraosTeam } from "../../lib/libraosTeamsState";
 import { cn } from "../../lib/utils";
 import {
   MenuGroup,
@@ -27,7 +27,7 @@ import { useLibraosTeamWords } from "./useLibraosTeamWords";
 /**
  * The account menu's Teams: the person's accounts grouped as Console groups them, a click switching
  * to one, with a search box from six on; then All teams (not for a Member's only team), Invite
- * people and New team.
+ * people and New team (for whom Console lets open one).
  */
 export function SidebarTeamsMenu({
   accounts,
@@ -39,6 +39,8 @@ export function SidebarTeamsMenu({
   const gt = useGT();
   const words = useLibraosTeamWords();
   const { canSwitch, switching, switchTo } = useSwitchLibraosTeam();
+  // Read while the menu is open: Console says there whether the person may open a team.
+  const summary = useLibraosTeamsSummary();
   const [query, setQuery] = useState("");
   const teams = hasTeams(accounts);
   const current = accounts.find((account) => account.current) ?? null;
@@ -101,7 +103,7 @@ export function SidebarTeamsMenu({
           {gt`Invite people`}
         </MenuItem>
       ) : null}
-      {canOpenTeam(accounts) ? (
+      {canOpenTeam(current, summary.data) ? (
         <>
           {teams ? null : <MenuSeparator />}
           <MenuItem onClick={() => onNavigate("new")}>

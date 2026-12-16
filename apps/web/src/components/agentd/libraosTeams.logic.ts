@@ -4,6 +4,7 @@ import type {
   LibraosTeamGroup,
   LibraosTeamInviteRole,
   LibraosTeamSummaryRow,
+  LibraosTeamsSummary,
 } from "@t3tools/contracts";
 import { msg, part, plural } from "gt-react";
 
@@ -61,9 +62,23 @@ export function showsAllTeams(accounts: ReadonlyArray<LibraosTeamAccount> | null
 export const showsTeamSpend = (row: Pick<LibraosTeamSummaryRow, "role">): boolean =>
   row.role !== "member";
 
-/** Only the owner of an account of their own opens a Team (Console's `owner_only` otherwise). */
-export const canOpenTeam = (accounts: ReadonlyArray<LibraosTeamAccount> | null): boolean =>
-  accounts?.some((account) => account.group === "own" && account.role === "owner") ?? false;
+/**
+ * Whether the person may open a new team: Console's `can_open_team` on All teams (libraos/cloud#877),
+ * else its rule read from the account in use: their own, as its owner, on Team and paid up.
+ */
+export function canOpenTeam(
+  current: Pick<LibraosTeamAccount, "group" | "role" | "plan" | "status"> | null,
+  summary: Pick<LibraosTeamsSummary, "canOpenTeam"> | null | undefined,
+): boolean {
+  if (summary?.canOpenTeam !== undefined) return summary.canOpenTeam;
+  return (
+    current !== null &&
+    current.group === "own" &&
+    current.role === "owner" &&
+    /\bteams?\b/i.test(current.plan) &&
+    current.status !== "payment_failed"
+  );
+}
 
 /** Owners and managers change a Team; Members and Viewers don't. */
 export const managesTeam = (account: Pick<LibraosTeamAccount, "role"> | null): boolean =>

@@ -2,6 +2,7 @@ import type { LibraosTeam, LibraosTeamAccount, LibraosTeamPerson } from "@t3tool
 import { describe, expect, it } from "vite-plus/test";
 
 import {
+  canOpenTeam,
   inviteButtonLabel,
   isPersonalAccount,
   showsAllTeams,
@@ -97,6 +98,32 @@ describe("showsAllTeams", () => {
     expect(showsAllTeams([account("owner", "own")])).toBe(false);
     expect(showsAllTeams([])).toBe(false);
     expect(showsAllTeams(null)).toBe(false);
+  });
+});
+
+describe("canOpenTeam", () => {
+  const ownTeam = { ...account("owner", "own"), current: true };
+
+  it("is Console's word when All teams carries it", () => {
+    expect(canOpenTeam(ownTeam, { canOpenTeam: true })).toBe(true);
+    expect(canOpenTeam(ownTeam, { canOpenTeam: false })).toBe(false);
+    expect(canOpenTeam({ ...ownTeam, plan: "Plus" }, { canOpenTeam: true })).toBe(true);
+    expect(canOpenTeam(null, { canOpenTeam: true })).toBe(true);
+  });
+
+  it("without it, is the person's own account in use, on Team and paid up", () => {
+    for (const summary of [{}, null, undefined]) {
+      expect(canOpenTeam(ownTeam, summary)).toBe(true);
+      expect(canOpenTeam({ ...ownTeam, plan: "team (annual)" }, summary)).toBe(true);
+      expect(canOpenTeam({ ...ownTeam, plan: "Plus" }, summary)).toBe(false);
+      expect(canOpenTeam({ ...ownTeam, plan: "Enterprise" }, summary)).toBe(false);
+      expect(canOpenTeam({ ...ownTeam, plan: "" }, summary)).toBe(false);
+      expect(canOpenTeam({ ...ownTeam, status: "payment_failed" }, summary)).toBe(false);
+      expect(canOpenTeam(account("owner", "managed"), summary)).toBe(false);
+      expect(canOpenTeam(account("member", "member"), summary)).toBe(false);
+      expect(canOpenTeam(account("viewer", "viewer"), summary)).toBe(false);
+      expect(canOpenTeam(null, summary)).toBe(false);
+    }
   });
 });
 

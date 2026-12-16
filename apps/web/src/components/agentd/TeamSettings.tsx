@@ -64,9 +64,12 @@ function TeamsPage({
   const summary = useLibraosTeamsSummary(environmentId);
   const several = accounts.length >= 2 && hasTeams(accounts);
   const allTeams = showsAllTeams(accounts);
-  const view = !allTeams
-    ? ("team" as const)
-    : (search.view ?? (several && search.invite !== true ? ("all" as const) : ("team" as const)));
+  const canOpen = canOpenTeam(current, summary.data);
+  // New team asked for by someone who may not open one opens nothing: the team view instead.
+  const view =
+    !allTeams || (search.new === true && !canOpen)
+      ? ("team" as const)
+      : (search.view ?? (several && search.invite !== true ? ("all" as const) : ("team" as const)));
   const go = (next: TeamsSearch) =>
     void navigate({ to: "/settings/team", search: next, replace: true });
   const seatsIncluded =
@@ -98,7 +101,7 @@ function TeamsPage({
       {view === "all" ? (
         <TeamsAllTeams
           environmentId={environmentId}
-          canOpenTeam={canOpenTeam(accounts)}
+          canOpenTeam={canOpen}
           onOpenTeam={() => go({ view: "team" })}
           onNewTeam={() => go({ view: "all", new: true })}
         />
@@ -110,10 +113,9 @@ function TeamsPage({
           onInviteOpenChange={(open) =>
             go(open ? { view: "team", invite: true } : { view: "team" })
           }
-          onNewTeam={() => go({ view: "team", new: true })}
         />
       )}
-      {canOpenTeam(accounts) ? (
+      {canOpen ? (
         <NewTeamDialog
           environmentId={environmentId}
           open={search.new === true}
