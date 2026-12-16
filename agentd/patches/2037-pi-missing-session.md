@@ -1,0 +1,8 @@
+# 2037: a Pi thread whose saved session file is gone no longer continues with an empty context
+
+libraos/core#2037: when a Pi thread's saved session file was missing or empty, Next still passed its path to Pi as `--session` or in `switch_session`. Pi opens a missing or empty path as a new, empty session under the same name and writes it there on the next message. The turn then ran with no history while the thread still showed every earlier message, and nothing said so. Before a resume Pi now checks that the file exists and holds something. If it does not, the resume fails with `PiSessionFileMissingError` and nothing opens the old path. That failure is neither "thread in use" nor "outcome unknown", so the orchestrator's existing `resume_failed` recovery runs: the turn moves to a fresh Pi session with Next's full-thread history handoff and shows "Recovered context". Why the file disappeared (core#1847) is out of scope.
+
+Upstream files changed:
+
+- `packages/provider-pi/src/server/adapter.ts`: `PiSessionFileMissingError`. The spawn-time `--session` is passed only for a file that is present and not empty. `sessionFileInCwd`, used by every resume and rollback `switch_session`, refuses a missing or empty file. A session that `forkThread` has just forked is switched to without the check, because Pi writes a forked file only once it holds a message.
+- `packages/provider-pi/src/server/adapter.test.ts`: a regression case for a missing and an empty saved file: no `--session`, no `switch_session`, the resume fails with the typed error, and the replacement session is new. Tests that resumed the fake's paths, which are not on disk, now resume a real saved file.
