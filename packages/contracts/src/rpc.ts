@@ -574,6 +574,11 @@ import {
   AgentdHostedKnowledgeStatus,
 } from "./agentdHostedKnowledge.ts";
 import {
+  AgentdScheduleActionInput,
+  AgentdScheduleActionResult,
+  AgentdSchedules,
+} from "./agentdSchedules.ts";
+import {
   LibraosGatewayCheckout,
   LibraosGatewayCheckoutInput,
   LibraosCloudRouteInput,
@@ -1020,6 +1025,8 @@ export const WS_METHODS = {
   agentdWorkspacePorts: "agentd.workspacePorts",
   agentdWorkspaceMachine: "agentd.workspaceMachine",
   agentdWorkspaceCredential: "agentd.workspaceCredential",
+  agentdSchedules: "agentd.schedules",
+  agentdScheduleAction: "agentd.scheduleAction",
   agentdCloudReview: "agentd.cloudReview",
   agentdCloudConfigure: "agentd.cloudConfigure",
   agentdCloudKeyFile: "agentd.cloudKeyFile",
@@ -3254,6 +3261,19 @@ const WsAgentdWorkspaceCredentialRpc = Rpc.make(WS_METHODS.agentdWorkspaceCreden
   error: AgentdRpcError,
 });
 
+// Engine's schedules, file and Engine-kept, as `schedule list` gives them each time.
+const WsAgentdSchedulesRpc = Rpc.make(WS_METHODS.agentdSchedules, {
+  payload: Schema.Struct({}),
+  success: AgentdSchedules,
+  error: AgentdRpcError,
+});
+
+const WsAgentdScheduleActionRpc = Rpc.make(WS_METHODS.agentdScheduleAction, {
+  payload: AgentdScheduleActionInput,
+  success: AgentdScheduleActionResult,
+  error: AgentdRpcError,
+});
+
 const WsAgentdCloudConfigureRpc = Rpc.make(WS_METHODS.agentdCloudConfigure, {
   payload: AgentdCloudConfigureInput,
   success: AgentdCloudConfigured,
@@ -4158,6 +4178,8 @@ export const WsRpcGroup = RpcGroup.make(
   WsAgentdWorkspacePortsRpc,
   WsAgentdWorkspaceMachineRpc,
   WsAgentdWorkspaceCredentialRpc,
+  WsAgentdSchedulesRpc,
+  WsAgentdScheduleActionRpc,
   WsAgentdCloudReviewRpc,
   WsAgentdCloudConfigureRpc,
   WsAgentdCloudKeyFileRpc,

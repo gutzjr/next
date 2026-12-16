@@ -55,3 +55,16 @@ export function modalReturnThreadRef(
         : null;
   return threadRef?.environmentId === environmentId ? threadRef : null;
 }
+
+/**
+ * The task the page shows. A `#agentd-task-<id>` link wins over a row picked earlier, so following
+ * a second link while the page stays mounted opens that task, not the one picked before.
+ */
+export function shownAgentdTask<Id extends string>(
+  linkedId: Id | null,
+  selected: { readonly id: Id; readonly environmentId: EnvironmentId } | null,
+  environmentId: EnvironmentId | null,
+): { readonly id: Id; readonly environmentId: EnvironmentId } | null {
+  if (linkedId !== null && environmentId !== null) return { id: linkedId, environmentId };
+  return selected;
+}

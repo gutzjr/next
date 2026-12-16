@@ -32,6 +32,7 @@ export type SettingsPath =
   | "/settings/snap-shot"
   | "/settings/providers"
   | "/settings/workers"
+  | "/settings/automations"
   | "/settings/workspaces"
   | "/settings/tools"
   | "/settings/threads"
@@ -117,6 +118,7 @@ export const SETTINGS_SECTION_LABELS: Readonly<Record<SettingsPath, string>> = {
   "/settings/snap-shot": msg("SnapShots"),
   "/settings/providers": msg("Providers"),
   "/settings/workers": msg("Workers"),
+  "/settings/automations": msg("Automations"),
   "/settings/workspaces": msg("Workspaces"),
   "/settings/threads": msg("Threads"),
   "/settings/browser": msg("Browser"),
@@ -178,6 +180,7 @@ const ALL_SETTINGS_NAV_GROUPS: ReadonlyArray<SettingsNavGroup> = [
     paths: [
       "/settings/providers",
       "/settings/workers",
+      "/settings/automations",
       "/settings/workspaces",
       "/settings/tools",
       "/settings/threads",
@@ -1285,6 +1288,14 @@ const SETTINGS_SEARCH_ITEMS = [
     ],
   },
   {
+    id: "automations",
+    title: msg("Automations"),
+    to: "/settings/automations",
+    searchTerms: [
+      msg("automations schedules recurring cron every day run now enable disable libraos engine"),
+    ],
+  },
+  {
     id: "workspaces",
     title: msg("Workspaces"),
     to: "/settings/workspaces",
@@ -1749,6 +1760,7 @@ const SETTINGS_CATEGORY_SCOPES: Readonly<Record<SettingsPath, SettingsSearchScop
   "/settings/keybindings": null,
   "/settings/providers": null,
   "/settings/workers": null,
+  "/settings/automations": null,
   "/settings/workspaces": null,
   "/settings/threads": null,
   "/settings/browser": null,

@@ -1,0 +1,193 @@
+import {
+  AgentdHandoffId,
+  AgentdScheduleName,
+  type AgentdError,
+  type AgentdSchedule,
+  type AgentdScheduleActionInput,
+  type AgentdScheduleActionResult,
+  type AgentdScheduleRun,
+  type AgentdSchedules,
+} from "@t3tools/contracts";
+import type * as Duration from "effect/Duration";
+import * as Effect from "effect/Effect";
+import * as Schema from "effect/Schema";
+
+import type { ProcessRunner } from "../processRunner.ts";
+import { agentdArgs, AgentdArgumentError } from "./agentdCommands.ts";
+import { record, text, UNSUPPORTED, type Output } from "./agentdWorkspaces.ts";
+
+// Automations are Engine's schedules: read with `schedule list` each time. The only action here is
+// `schedule disable`; turning one on is done at a terminal. Nothing about them is kept here.
+
+const isName = Schema.is(AgentdScheduleName);
+const isHandoff = Schema.is(AgentdHandoffId);
+const isArgumentError = Schema.is(AgentdArgumentError);
+
+const REJECTS_SOURCE = /\bflag provided but not defined:\s*-{1,2}source\b/i;
+
+/** The whole of stdout as one JSON value, or else its last line that is JSON. */
+function answerOf(stdout: string): unknown {
+  try {
+    return JSON.parse(stdout);
+  } catch {
+    for (const line of stdout.split("\n").toReversed()) {
+      if (!/^\s*[[{]/.test(line)) continue;
+      try {
+        return JSON.parse(line);
+      } catch {
+        continue;
+      }
+    }
+    return null;
+  }
+}
+
+const stamp = (value: unknown): string | null => {
+  const at = text(value);
+  return at !== null && !Number.isNaN(Date.parse(at)) ? at : null;
+};
+
+function lastRunOf(raw: Record<string, unknown>): AgentdScheduleRun | null {
+  // Today's list gives the latest runs, newest first; the new one gives `last_run`.
+  const last =
+    record(raw.last_run) ?? (Array.isArray(raw.runs) ? record(raw.runs[0]) : null) ?? null;
+  if (last === null) return null;
+  const handoff = typeof last.handoff === "string" && isHandoff(last.handoff) ? last.handoff : null;
+  return {
+    handoff,
+    state: text(last.state) ?? text(last.handoff_state) ?? text(last.status),
+    at: stamp(last.at) ?? stamp(last.scheduled_for) ?? stamp(last.created),
+  };
+}
+
+export function scheduleOf(value: unknown): AgentdSchedule | null {
+  const raw = record(value);
+  if (raw === null) return null;
+  const definition = record(raw.definition) ?? {};
+  const name = raw.name ?? definition.name;
+  if (typeof name !== "string" || !isName(name)) return null;
+  const source = raw.source === "engine" ? "engine" : "file";
+  const where = (raw.where ?? definition.where) === "cloud" ? "cloud" : "local";
+  const enabled = typeof raw.enabled === "boolean" ? raw.enabled : raw.state === "enabled";
+  const repo = text(raw.repo) ?? text(raw.dir);
+  return {
+    name,
+    source,
+    where,
+    state: text(raw.state) ?? (enabled ? "enabled" : "disabled"),
+    enabled,
+    cron: text(raw.cron) ?? text(definition.cron),
+    timezone: text(raw.timezone) ?? text(definition.timezone),
+    nextDue: stamp(raw.next_due) ?? stamp(raw.next_run),
+    lastRun: lastRunOf(raw),
+    clock: raw.clock === "cloud" ? "cloud" : "local",
+    owner: text(raw.owner) ?? text(raw.enabled_by),
+    goal: text(raw.goal) ?? text(definition.goal),
+    repo: source === "file" ? repo : null,
+    problem: text(raw.problem),
+  };
+}
+
+const LIST_FAILED = "LibraOS Engine couldn’t list your automations.";
+
+export function schedulesOf(list: Output): AgentdSchedules {
+  if (list.code !== 0 && UNSUPPORTED.test(list.stderr)) return { state: "engine-too-old" };
+  const answer = answerOf(list.stdout);
+  const rows = Array.isArray(answer) ? answer : record(answer)?.schedules;
+  if (list.code !== 0 || !Array.isArray(rows)) {
+    const said = text(record(record(answer)?.error)?.message) ?? lastLine(list.stderr);
+    return { state: "failed", message: said ?? LIST_FAILED };
+  }
+  return {
+    state: "listed",
+    schedules: rows.map(scheduleOf).filter((schedule) => schedule !== null),
+  };
+}
+
+function lastLine(output: string): string | null {
+  const line = output
+    .split("\n")
+    .map((part) => part.replace(/^error:\s*/i, "").trim())
+    .filter((part) => part !== "" && !part.startsWith("usage:"))
+    .at(0);
+  return line === undefined ? null : line.slice(0, 500);
+}
+
+const ACTION_FAILED = "LibraOS Engine didn’t finish the command.";
+
+export function scheduleActionOf(output: Output): AgentdScheduleActionResult {
+  const answer = record(answerOf(output.stdout));
+  if (output.code !== 0) {
+    if (UNSUPPORTED.test(output.stderr) || UNSUPPORTED.test(output.stdout))
+      return {
+        kind: "error",
+        message: "This LibraOS Engine can’t turn off an automation. Update LibraOS Engine.",
+      };
+    return {
+      kind: "error",
+      message:
+        text(record(answer?.error)?.message) ??
+        lastLine(output.stderr) ??
+        lastLine(output.stdout) ??
+        ACTION_FAILED,
+    };
+  }
+  return { kind: "done", nextDue: stamp(answer?.next_due) ?? stamp(answer?.next_run) };
+}
+
+export const makeSchedules = ({
+  binary,
+  runProcess,
+}: {
+  readonly binary: Effect.Effect<string, AgentdError>;
+  readonly runProcess: ProcessRunner["Service"]["run"];
+}) => {
+  const engine = Effect.fn("AgentdSchedules.engine")(function* (
+    args: ReadonlyArray<string>,
+    timeout: Duration.Input,
+  ) {
+    const command = yield* binary;
+    return yield* runProcess({ command, args, timeout, maxOutputBytes: 1024 * 1024 }).pipe(
+      Effect.orElseSucceed((): Output => ({ stdout: "", stderr: "", code: null })),
+    );
+  });
+  return {
+    list: Effect.fn("AgentdSchedules.list")(function* () {
+      const listed = yield* engine(agentdArgs.schedules(), "30 seconds");
+      // An Engine before `schedule list --json` prints the same JSON without the flag.
+      const list =
+        listed.code !== 0 && UNSUPPORTED.test(listed.stderr)
+          ? yield* engine(agentdArgs.schedulesBare(), "30 seconds")
+          : listed;
+      return schedulesOf(list);
+    }),
+    /** A person's click only, and only Disable: no client can turn an automation on through it. */
+    act: Effect.fn("AgentdSchedules.act")(function* (input: AgentdScheduleActionInput) {
+      // The contract allows only disable; this holds even for a caller that skips decoding.
+      if ((input.action as string) !== "disable")
+        return {
+          kind: "error",
+          message: "Only Disable is done from LibraOS Next. Use libraos-engine in a terminal.",
+        } satisfies AgentdScheduleActionResult;
+      const argvOf = (which: Parameters<typeof agentdArgs.scheduleDisable>[1]) => {
+        try {
+          return agentdArgs.scheduleDisable(input.name, which);
+        } catch (error) {
+          if (isArgumentError(error)) return error;
+          throw error;
+        }
+      };
+      const argv = argvOf(input);
+      if (isArgumentError(argv))
+        return { kind: "error", message: argv.message } satisfies AgentdScheduleActionResult;
+      const output = yield* engine(argv, "1 minute");
+      // An Engine without Engine-kept schedules has only file ones and knows no --source. Only a
+      // file schedule is retried unscoped: an Engine one could hit a same-named file one.
+      const older =
+        output.code !== 0 && REJECTS_SOURCE.test(output.stderr) && input.source === "file";
+      const plain = older ? argvOf({ repo: input.repo }) : null;
+      if (plain === null || isArgumentError(plain)) return scheduleActionOf(output);
+      return scheduleActionOf(yield* engine(plain, "1 minute"));
+    }),
+  };
+};

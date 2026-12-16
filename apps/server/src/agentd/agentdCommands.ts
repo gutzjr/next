@@ -67,6 +67,14 @@ function text(name: string, value: string): string {
   return value;
 }
 
+const SCHEDULE_NAME = /^[a-z0-9][a-z0-9_-]{0,39}$/;
+
+function scheduleName(value: string): string {
+  if (!SCHEDULE_NAME.test(value))
+    throw new AgentdArgumentError({ message: "not a LibraOS Engine automation name" });
+  return value;
+}
+
 const APP_SESSION = "agentd-new";
 
 const AGE_RECIPIENT = /^age1[02-9ac-hj-np-z]{58}$/;
@@ -527,6 +535,19 @@ export const agentdArgs = {
     ]),
     ...(input.check === null ? ["--no-check"] : ["--check", text("check", input.check)]),
     "--json",
+  ],
+  schedules: () => ["schedule", "list", "--json"],
+  schedulesBare: () => ["schedule", "list"],
+  // No --force or session: Engine holds a person's click to its rules, as at a terminal.
+  scheduleDisable: (
+    name: string,
+    which: { readonly repo?: string | undefined; readonly source?: "file" | "engine" | undefined },
+  ) => [
+    "schedule",
+    "disable",
+    scheduleName(name),
+    ...(which.repo === undefined ? [] : ["--repo", absolute(which.repo)]),
+    ...(which.source === undefined ? [] : ["--source", which.source]),
   ],
   enrolWorker: (server: string) => [
     "worker",

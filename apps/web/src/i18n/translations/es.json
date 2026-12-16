@@ -2724,6 +2724,67 @@
   "cf640d931f079bd3": "Inicia sesión en LibraOS para acceder a tus ordenadores.",
   "24dfca6468943dba": "No se pudo conectar con LibraOS. Comprueba tu conexión e inténtalo de nuevo.",
   "f80d16ee5937d0cd": "LibraOS no pudo iniciar el inicio de sesión. Inténtalo de nuevo en un momento.",
+  "4985b4457f392613": [
+    [
+      "count",
+      "plural",
+      {
+        "one": "Cada minuto",
+        "other": ["Cada ", ["count"], " minutos"]
+      }
+    ]
+  ],
+  "c76706455dc25d78": [
+    [
+      "count",
+      "plural",
+      {
+        "one": ["Cada hora en el minuto ", ["minute"]],
+        "other": ["Cada ", ["count"], " horas en el minuto ", ["minute"]]
+      }
+    ]
+  ],
+  "183402731118d359": [
+    [
+      "count",
+      "plural",
+      {
+        "one": ["Cada minuto en ", ["months"]],
+        "other": ["Cada ", ["count"], " minutos en ", ["months"]]
+      }
+    ]
+  ],
+  "394fc5c3738ac30d": [
+    [
+      "count",
+      "plural",
+      {
+        "one": ["Cada hora en el minuto ", ["minute"], " en ", ["months"]],
+        "other": ["Cada ", ["count"], " horas en el minuto ", ["minute"], " en ", ["months"]]
+      }
+    ]
+  ],
+  "49c1ce369aafedd3": ["Según la programación ", ["cron"]],
+  "ecf4b14b120e526d": ["Cada día en ", ["months"], " a las ", ["time"]],
+  "9cdb84133fe30f83": ["De lunes a viernes en ", ["months"], " a las ", ["time"]],
+  "c3cc84b177f54d48": ["Cada ", ["days"], " en ", ["months"], " a las ", ["time"]],
+  "d2d6520c5ad182c0": ["El día ", ["day"], " de ", ["months"], " a las ", ["time"]],
+  "eb08ecdb00b8a2eb": ["Cada día a las ", ["time"]],
+  "43930b29acfca6f4": ["De lunes a viernes a las ", ["time"]],
+  "86d9a1a2f5d2a841": ["Cada ", ["days"], " a las ", ["time"]],
+  "a902cb225bf9509a": ["El día ", ["day"], " de cada mes a las ", ["time"]],
+  "9c2b4531b541e1d6": "Desconocida",
+  "b33170f529f000d0": "Este ordenador",
+  "4a0d961c6042952b": "Solo se ejecuta mientras este ordenador está encendido",
+  "fb613b2de704aefe": "Nube",
+  "70efb03945625a66": "Se inicia cuando este ordenador está encendido",
+  "b4d8a71b4cf5c5e4": "Se ejecuta incluso cuando este ordenador está apagado",
+  "11fb7979a1dd7046": "Activada",
+  "81ff05863c824ea5": "Desactivada",
+  "53426ea02fd3edbd": "En ejecución",
+  "d9a52cb58892d43e": "En pausa: se alcanzó su límite de gasto",
+  "8cd90ec5aa2727a5": "En pausa: hay que volver a activarla",
+  "ae29f5ce57135414": "En pausa: no se puede conectar con Cloud Workers",
   "b153ba11b13829e6": [
     "Aprueba este dispositivo en ",
     ["host"],
@@ -6852,6 +6913,7 @@
   "377e304a1d7b8c31": "Ver planes de LibraOS",
   "c39fc3e230b0f6bf": "Abrir Máquinas",
   "b34c44fcef6dabf2": "Open LibraOS Engine",
+  "1a8fa207fb23d4a4": "Abrir Automatizaciones",
   "4a3fd0c30b593bb5": "Abrir plugins",
   "43bf8f748f083289": "Enfocar la siguiente área de trabajo",
   "b67bb846c01caafa": "Enfocar el área de trabajo anterior",
@@ -9544,7 +9606,6 @@
   "71a82bc25c6b1e9f": "not linked (optional): Cloud Workers and reporting need it",
   "13cb2097d7df7360": ["linked, Cloud Workers credit ", ["credit"]],
   "71a079977f263319": "linked",
-  "b33170f529f000d0": "This computer",
   "5d91deb6e6c5cb88": "Listo",
   "71ac34832dab1c5e": "Falló la configuración",
   "dffd08e29de91e54": "Requiere configuración",
@@ -10328,6 +10389,77 @@
   "b88f69793bb36a15": "No se cerró la sesión del conector.",
   "78a1a02732fc74e8": "Cerrar sesión",
   "90f46dbf8782cfde": "Conectar",
+  "c8db2d6780f2d851": "LibraOS Engine no terminó eso.",
+  "85e95b3c2484d9ba": "Siguiente:",
+  "78807d2cfb173b59": "Automatizaciones",
+  "149340cad6356255": [
+    "LibraOS Engine no está configurado aquí. Configúralo en ",
+    {
+      "t": "Link",
+      "i": 1,
+      "c": "Ajustes → Workers"
+    },
+    "."
+  ],
+  "bcee1e8118d8699d": "Este servidor de LibraOS Next aún no puede listar automatizaciones. Actualízalo.",
+  "82aa8c373d833050": "Las automatizaciones necesitan un LibraOS Engine más reciente. Actualiza LibraOS Engine.",
+  "30b329be6cf2a8e7": [
+    "Aún no hay automatizaciones. Añade una con ",
+    {
+      "t": "code",
+      "i": 1,
+      "c": "libraos-engine schedule"
+    },
+    " en un terminal, o como tabla ",
+    {
+      "t": "code",
+      "i": 2,
+      "c": "[schedules.NAME]"
+    },
+    " en el ",
+    {
+      "t": "code",
+      "i": 3,
+      "c": ".agentd/tasks.toml"
+    },
+    " de un repositorio."
+  ],
+  "61007c6dc154f71e": "Tareas que LibraOS Engine inicia según un horario. Aquí puedes desactivar una; para activarla se usa un terminal.",
+  "d25cf51f3d92eeb6": "Solo quien puede ejecutar tareas aquí puede desactivar automatizaciones.",
+  "43c5fbd02c6f330a": "Mostrar menos",
+  "7b56780d0f1aba76": "Mostrar el objetivo completo",
+  "4c8b302794a21450": "Última ejecución:",
+  "00e78e9bfdca0955": "Abrir su tarea",
+  "5ec9123a56c8be78": [
+    "Desde ",
+    {
+      "t": "span",
+      "i": 1,
+      "c": ".agentd/tasks.toml"
+    },
+    " en ",
+    {
+      "t": "span",
+      "i": 2,
+      "c": {
+        "i": 3,
+        "v": "v"
+      }
+    },
+    ": cámbiala o elimínala en ese archivo."
+  ],
+  "cc20b1ffcf83c360": [
+    "Desde ",
+    {
+      "t": "span",
+      "i": 1,
+      "c": ".agentd/tasks.toml"
+    },
+    ": cámbiala o elimínala en ese archivo."
+  ],
+  "89b0ae11d790b024": "Actívala en un terminal:",
+  "aa482c7725ea10a9": "Desactivando…",
+  "ab5a2a5731282a75": "Desactivar",
   "4b19bb5fa21c743e": [
     "Running ",
     {
@@ -11370,16 +11502,41 @@
   "d511fe43a99fd62a": "Los Cloud Workers de esta máquina usan otra cuenta de LibraOS, configurada en Esta máquina, así que las tareas que entregas con Hand to a worker se ejecutan aquí.",
   "7af00a32ca27332c": "Where Hand to a worker starts a task. You can change it for each task.",
   "d9913a13e0133224": "Los Cloud Workers necesitan LibraOS Engine configurado y tu cuenta de LibraOS vinculada en Cloud Workers, más abajo.",
-  "5d41bcb98996afa7": [
-    "Las ejecuciones programadas y activadas pueden llegar mientras este ordenador está apagado o en reposo. Solo empiezan mientras está encendido; el trabajo que entregas a",
-    " ",
+  "8ccb3cb7da73a12c": [
+    "Las ejecuciones programadas y activadas pueden llegar mientras este ordenador está apagado o en reposo. Las que inicia este ordenador esperan a que esté encendido; el trabajo que pasas a ",
     {
       "t": "Link",
       "i": 1,
       "c": "Cloud Workers"
     },
-    " ",
-    "se ejecuta en tu cuenta de LibraOS, así que sigue mientras el ordenador está apagado."
+    " se ejecuta en tu cuenta de LibraOS, así que continúa con el ordenador apagado."
+  ],
+  "496f58997d087ac5": [
+    "Las ",
+    {
+      "t": "Link",
+      "i": 1,
+      "c": "automatizaciones"
+    },
+    " en la nube con reloj en la nube se ejecutan con este ordenador apagado; las demás empiezan cuando está encendido y luego se ejecutan en la nube."
+  ],
+  "fd66c4020645576e": [
+    "Las ",
+    {
+      "t": "Link",
+      "i": 1,
+      "c": "automatizaciones"
+    },
+    " en la nube se ejecutan incluso cuando este ordenador está apagado."
+  ],
+  "a5ba4bde708c6a4b": [
+    "Las ",
+    {
+      "t": "Link",
+      "i": 1,
+      "c": "automatizaciones"
+    },
+    " en la nube se inician cuando este ordenador está encendido y luego se ejecutan en la nube."
   ],
   "a3a757da09429992": "Trabajo en segundo plano",
   "8e47a67e3d028872": "Waiting for a LibraOS Engine worker",
@@ -13697,7 +13854,6 @@
   "8dc01c69f37e07bb": "Restaurar rama",
   "b2ca78e944d7f42b": "No se pudo actualizar la automatización",
   "31e1de387cb2bfdf": "No se pudo ejecutar la automatización",
-  "78807d2cfb173b59": "Automatizaciones",
   "3077560fdab78024": "Gestionar tareas programadas",
   "381a989d1c911bf6": ["Editar ", ["title"]],
   "c45431083208136c": ["Ejecutar ", ["title"], " ahora"],
@@ -13768,7 +13924,6 @@
   "0e88ab9f5175886c": [["item"], " se soltó en ", ["target"], "."],
   "01c4c228140e4c4d": ["Mover ", ["name"]],
   "3ed9c97f8d57c3ee": "Detalles del hilo",
-  "43c5fbd02c6f330a": "Mostrar menos",
   "28d123ab4d64cf98": [
     "Mostrar ",
     {
@@ -19075,7 +19230,6 @@
   "670bbbd596a4be8f": ["JSON de encabezados de solo escritura, p. ej., ", ["example"]],
   "357990deea2bcf58": "Proveedores de agentes",
   "615119bd425385a3": "Configura el enrutamiento no secreto. Los encabezados son de solo escritura.",
-  "ab5a2a5731282a75": "Desactivar",
   "6a2ffa44596f88ca": "Personal",
   "ec1861cb511607a6": "Añadir cuenta de ChatGPT",
   "2586a4f199e1b2ab": "Cada cuenta tiene su propia instancia de Codex y su propio inicio de sesión. Elige la otra cuenta en la página de inicio de sesión.",
@@ -24740,6 +24894,7 @@
   "17705d2a5c2f4986": "actualizar disponibilidad versiones estado de autenticación modelos sondeos en segundo plano segundos desactivado",
   "f1304a8413576c37": "teléfono móvil escanear código qr conectar relay acceso remoto dispositivos aprobar revocar emparejado cifrado extremo a extremo cualquier red",
   "fd3d6b4efdaf2992": "libraos engine libraos core agentd suggest workers run tasks on cloud workers default budget",
+  "e95d9f27f59751fa": "automatizaciones programaciones recurrente cron cada día ejecutar ahora activar desactivar libraos engine automations schedules recurring every day run now enable disable",
   "ad8b026267b92455": "cloud workspace machine remote where workspaces run libraos cloud own gateway computing gateway key address",
   "d0a704131bf21945": "herramientas tools mcp servidor añadir editar quitar iniciar sesión cerrar sesión oauth gateway conector token revocar",
   "152ac21fae301582": "importar mcp servidores claude codex grok cursor kiro antigravity configuración",

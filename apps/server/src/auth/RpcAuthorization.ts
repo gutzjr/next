@@ -280,6 +280,7 @@ export const RPC_REQUIRED_SCOPES = {
   [WS_METHODS.agentdWorkspaceTasks]: AuthOrchestrationReadScope,
   [WS_METHODS.agentdWorkspaceTask]: AuthOrchestrationReadScope,
   [WS_METHODS.agentdWorkspaceDefaults]: AuthOrchestrationReadScope,
+  [WS_METHODS.agentdSchedules]: AuthOrchestrationReadScope,
   [WS_METHODS.agentdCloudEstimate]: AuthOrchestrationReadScope,
   // Opens a path the caller names on this host, as browsing the filesystem does.
   [WS_METHODS.agentdCloudKeyFile]: AuthFilesystemReadScope,
