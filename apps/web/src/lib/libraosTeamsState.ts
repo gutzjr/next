@@ -184,6 +184,8 @@ export function useLibraosTeamCommands(environmentId: EnvironmentId | null) {
   };
 }
 
+const NEW_TEAM_REFUSALS = new Set(["team_plan_required", "owner_only"]);
+
 /**
  * Opens a Team the person manages: Console opens it waiting for payment and answers Stripe's
  * checkout, which opens in the browser. A browser blocks a tab opened after an await, so the web
@@ -191,6 +193,7 @@ export function useLibraosTeamCommands(environmentId: EnvironmentId | null) {
  */
 export function useNewLibraosTeam(environmentId: EnvironmentId | null) {
   const refusal = useTeamRefusalText();
+  const m = useMessages();
   const canOpen = useAtomValue(libraosTeamCommands.newTeam.permissionAtom(environmentId ?? null));
   const command = useAtomCommand(libraosTeamCommands.newTeam, { reportFailure: false });
   const open = async (
@@ -205,7 +208,11 @@ export function useNewLibraosTeam(environmentId: EnvironmentId | null) {
     const result = await command({ environmentId, input: { name } });
     if (result._tag === "Failure") {
       tab?.close();
-      return { error: refusal(result) };
+      // Who may open a team is Console's rule (libraos/cloud#877): its refusal says why and what to do.
+      const said = NEW_TEAM_REFUSALS.has(refusalCode(result) ?? "")
+        ? thrownErrorMessage(squashAtomCommandFailure(result), m)
+        : null;
+      return { error: said || refusal(result) };
     }
     const url = result.value.checkoutUrl;
     if (tab !== null) tab.location.href = url;

@@ -140,6 +140,7 @@ function readSummaryAnswer(status: number, body: unknown): LibraosTeamsSummary |
       needsAttention:
         count(totals.needs_attention) ?? rows.filter((row) => row.needsAttention).length,
     },
+    ...(typeof body.can_open_team === "boolean" ? { canOpenTeam: body.can_open_team } : {}),
   };
 }
 
@@ -289,7 +290,17 @@ const httpsUrl = (value: unknown): string | null => {
 };
 
 function readNewTeamAnswer(status: number, body: unknown): LibraosNewTeam | LibraosGatewayError {
-  if (!ok(status)) return teamFailure(status, body, "open a team");
+  if (!ok(status)) {
+    // A New team refused for who may open one (libraos/cloud#877) says what to do in `action`.
+    const refused = teamFailure(status, body, "open a team");
+    const action = isRecord(body) ? (text(body.action).split("\n")[0]?.slice(0, 300) ?? "") : "";
+    return action === ""
+      ? refused
+      : new LibraosGatewayError({
+          message: `${refused.message} ${action}`,
+          ...(refused.code === undefined ? {} : { code: refused.code }),
+        });
+  }
   const answer = isRecord(body) ? body : {};
   const accountId = text(answer.account_id);
   const checkoutUrl = httpsUrl(answer.checkout_url);

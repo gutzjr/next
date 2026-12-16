@@ -70,6 +70,11 @@ export const LibraosTeamsSummary = Schema.Struct({
     spendUsd: Schema.Finite,
     needsAttention: Schema.Int,
   }),
+  /**
+   * Console's word on whether the person may open a new team (libraos/cloud#877); absent from a
+   * Console that does not say.
+   */
+  canOpenTeam: Schema.optionalKey(Schema.Boolean),
 });
 export type LibraosTeamsSummary = typeof LibraosTeamsSummary.Type;
 

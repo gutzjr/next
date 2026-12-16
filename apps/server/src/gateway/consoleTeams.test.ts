@@ -6,7 +6,9 @@ import { type ConsoleSend, consoleTeamsClient } from "./consoleTeams.ts";
 
 // A fake Console with the team API of libraos/cloud#864, as its handlers answer: an investor who
 // manages Acme (billing only), has a seat nowhere and views Beta, with Acme's people and invites.
-function fakeConsole(options: { readonly flatSeats?: boolean } = {}) {
+function fakeConsole(
+  options: { readonly flatSeats?: boolean; readonly canOpenTeam?: boolean } = {},
+) {
   const calls: Array<{ method: string; path: string; body: unknown }> = [];
   const limits = new Map<string, number>([["m_ann", 20]]);
   let billingOnly = true;
@@ -61,6 +63,7 @@ function fakeConsole(options: { readonly flatSeats?: boolean } = {}) {
               },
             ],
             totals: { teams: 2, spend_usd: "42.50", needs_attention: 1 },
+            ...(options.canOpenTeam === undefined ? {} : { can_open_team: options.canOpenTeam }),
           },
         };
       }
@@ -171,6 +174,16 @@ function fakeConsole(options: { readonly flatSeats?: boolean } = {}) {
       if (method === "POST" && path === "/v1/teams") {
         const name = (body as { name: string }).name;
         if (name === "Acme") return refuse(409, "team_name_taken", "You already manage Acme.");
+        if (options.canOpenTeam === false) {
+          return {
+            status: 403,
+            body: {
+              code: "team_plan_required",
+              message: "New teams are part of Team.",
+              action: "Upgrade your account to Team, then open the team.",
+            },
+          };
+        }
         return {
           status: 201,
           body: {
@@ -349,6 +362,10 @@ it.effect("reads All teams' rows and totals, with dollar amounts as numbers", ()
     assert.strictEqual(beta?.spendUsd, 40.5);
     assert.strictEqual(beta?.weeklyUsedPercent, 85);
     assert.isNull(summary?.rows[1]?.weeklyUsedPercent);
+    // A Console from before libraos/cloud#877 does not say who may open a team.
+    assert.notProperty(summary, "canOpenTeam");
+    assert.isTrue((yield* fakeConsole({ canOpenTeam: true }).client.summary)?.canOpenTeam);
+    assert.isFalse((yield* fakeConsole({ canOpenTeam: false }).client.summary)?.canOpenTeam);
   }),
 );
 
@@ -455,6 +472,13 @@ it.effect("opens a new team at Stripe's checkout, or says why not", () =>
     });
     const taken = yield* Effect.flip(client.newTeam("Acme"));
     assert.strictEqual(taken.code, "team_name_taken");
+    assert.strictEqual(taken.message, "You already manage Acme.");
+    const notOnTeam = yield* Effect.flip(fakeConsole({ canOpenTeam: false }).client.newTeam("G"));
+    assert.strictEqual(notOnTeam.code, "team_plan_required");
+    assert.strictEqual(
+      notOnTeam.message,
+      "New teams are part of Team. Upgrade your account to Team, then open the team.",
+    );
   }),
 );
 

@@ -1,6 +1,7 @@
 import { createMemoryHistory } from "@tanstack/react-router";
 import {
   WS_METHODS,
+  LibraosGatewayError,
   type LibraosGatewayCredits,
   type LibraosGatewayPlans,
   type LibraosTeam,
@@ -97,8 +98,18 @@ const account = (
 function fakeConsole(
   list: ReadonlyArray<LibraosTeamAccount>,
   currentId: string,
-  /** The account in use has only its owner in it. */
-  { alone = false }: { readonly alone?: boolean } = {},
+  {
+    alone = false,
+    canOpenTeam,
+    refuseNewTeam = false,
+  }: {
+    /** The account in use has only its owner in it. */
+    readonly alone?: boolean;
+    /** All teams' `can_open_team`; left out as an older Console does. */
+    readonly canOpenTeam?: boolean;
+    /** Console refuses New team (libraos/cloud#877) whatever All teams said. */
+    readonly refuseNewTeam?: boolean;
+  } = {},
 ) {
   const state = {
     accounts: list.map((a) => ({ ...a, current: a.accountId === currentId })),
@@ -130,6 +141,7 @@ function fakeConsole(
         spendUsd: rows.reduce((sum, row) => sum + (row.spendUsd ?? 0), 0),
         needsAttention: rows.filter((row) => row.needsAttention).length,
       },
+      ...(canOpenTeam === undefined ? {} : { canOpenTeam }),
     };
   };
   const team = (): LibraosTeam | null => {
@@ -264,13 +276,21 @@ function fakeConsole(
       }),
     ),
     answerRpc(WS_METHODS.libraosGatewayNewTeam, (input: { readonly name: string }) =>
-      Effect.sync(() => {
+      Effect.suspend(() => {
         state.newTeams.push(input.name);
-        return {
-          accountId: "acc_new",
-          name: input.name,
-          checkoutUrl: "https://checkout.stripe.com/c/pay/cs_test_1",
-        };
+        return refuseNewTeam
+          ? Effect.fail(
+              new LibraosGatewayError({
+                message:
+                  "New teams are part of Team. Upgrade your account to Team, then open the team.",
+                code: "team_plan_required",
+              }),
+            )
+          : Effect.succeed({
+              accountId: "acc_new",
+              name: input.name,
+              checkoutUrl: "https://checkout.stripe.com/c/pay/cs_test_1",
+            });
       }),
     ),
   ];
@@ -457,6 +477,7 @@ it("All teams with fewer than six teams has no search or sort, and no spend on a
   using _console = fakeConsole(
     [...portfolio(3), account("acc_seat", "Seat team", "member", "member")],
     "acc_own",
+    { canOpenTeam: true },
   );
   await using _app = await openApp("/settings/team");
   await expectText(
@@ -559,14 +580,21 @@ it("a Viewer sees the team with one banner line and no controls", async () => {
   expect(page.getByTestId("your-seat").query()).toBeNull();
 });
 
-it("an own account not on Team offers Upgrade to Team and New team, and nothing to manage", async () => {
+it("an own account not on Team offers only Upgrade to Team: no New team, and nothing to manage", async () => {
   using _environment = installFakeEnvironment([]);
+  // An older Console: who may open a team is read from the plan.
   using _console = fakeConsole(
     [account("acc_own", "inv@example.com", "owner", "own", { plan: "Plus" })],
     "acc_own",
     { alone: true },
   );
-  await using _app = await openApp("/settings/team");
+  await using app = await openApp("/");
+  await button().click();
+  await expect.element(menuItem("Settings")).toBeVisible();
+  expect(menuItem("New team").query()).toBeNull();
+  await userEvent.keyboard("{Escape}");
+  // A link to New team opens nothing.
+  await app.router.navigate({ to: "/settings/team", search: { new: true } });
   await expectText(page.getByTestId("team-heading"), "inv@example.com · Your role: Owner");
   const card = page.getByTestId("not-on-team");
   await expectText(card, "Your account is not on Team.");
@@ -574,22 +602,54 @@ it("an own account not on Team offers Upgrade to Team and New team, and nothing 
     card,
     "This account becomes the team: you take a seat and use LibraOS models with the people you invite.",
   );
-  await expectText(
-    card,
-    "Open a separate team that you manage and pay for. You don't take a seat or use LibraOS models in it.",
-  );
+  expect(card.element().textContent).not.toContain("separate team");
   await expect
     .element(card.getByRole("link", { name: "Upgrade to Team" }))
     .toHaveAttribute("href", libraosConsoleUrl("/team"));
+  expect(card.getByRole("button").all()).toHaveLength(0);
+  expect(page.getByRole("dialog", { name: "New team" }).query()).toBeNull();
   for (const testId of ["team-seats", "your-seat", "team-people"]) {
     expect(page.getByTestId(testId).query()).toBeNull();
   }
   for (const name of [/Invite people/, /Change the limit/, /Give my seat/]) {
     expect(page.getByRole("button", { name }).query()).toBeNull();
   }
+});
 
-  await card.getByRole("button", { name: "New team" }).click();
-  await expect.element(page.getByRole("dialog", { name: "New team" })).toBeVisible();
+it("Console's can_open_team false hides New team in the menu and All teams, and its link opens nothing", async () => {
+  using _environment = installFakeEnvironment([]);
+  using _console = fakeConsole(portfolio(3), "acc_own", { canOpenTeam: false });
+  await using app = await openApp("/");
+  await button().click();
+  await expect.element(menuItem("All teams")).toBeVisible();
+  // The plan reads Team: New team shows until Console's word is read.
+  await expect.poll(() => menuItem("New team").query()).toBeNull();
+  await userEvent.keyboard("{Escape}");
+  await app.router.navigate({ to: "/settings/team", search: { view: "all" } });
+  await expect.element(page.getByTestId("all-teams-table")).toBeVisible();
+  expect(page.getByRole("button", { name: "New team" }).query()).toBeNull();
+  // A link to New team opens nothing: the team view instead.
+  await app.router.navigate({ to: "/settings/team", search: { view: "all", new: true } });
+  await expectText(page.getByTestId("team-heading"), "Lab · Your role: Owner");
+  expect(page.getByRole("dialog", { name: "New team" }).query()).toBeNull();
+});
+
+it("a New team Console refuses anyway shows Console's words", async () => {
+  using _environment = installFakeEnvironment([]);
+  using console = fakeConsole(portfolio(2), "acc_own", { refuseNewTeam: true });
+  const tab = { opener: {} as unknown, location: { href: "" }, close: vi.fn() };
+  const open = vi.spyOn(window, "open").mockReturnValue(tab as unknown as Window);
+  await using _app = await openApp("/settings/team?new=1");
+  const dialog = page.getByRole("dialog", { name: "New team" });
+  await dialog.getByRole("textbox", { name: "Team name" }).fill("Gamma");
+  await dialog.getByRole("button", { name: "Continue to checkout" }).click();
+  await expectText(
+    dialog.getByRole("alert"),
+    "New teams are part of Team. Upgrade your account to Team, then open the team.",
+  );
+  expect(console.newTeams).toEqual(["Gamma"]);
+  expect(tab.close).toHaveBeenCalledOnce();
+  open.mockRestore();
 });
 
 it("an own account on Team with only its owner is managed as before, its one seat singular", async () => {
@@ -609,6 +669,7 @@ it("an own account on Team with only its owner is managed as before, its one sea
 
 it("New team opens Stripe's checkout, then switches to the paid team and opens Invite", async () => {
   using _environment = installFakeEnvironment([]);
+  // An older Console: New team follows the account in use, which turns to the new team once paid.
   using console = fakeConsole(portfolio(2), "acc_own");
   const tab = { opener: {} as unknown, location: { href: "" }, close: vi.fn() };
   const open = vi.spyOn(window, "open").mockReturnValue(tab as unknown as Window);

@@ -7,7 +7,7 @@ import type {
 } from "@t3tools/contracts";
 import { Link } from "@tanstack/react-router";
 import { part, plural, T, useGT, useLocale } from "gt-react";
-import { EyeIcon, PlusIcon, UserPlusIcon } from "lucide-react";
+import { EyeIcon, UserPlusIcon } from "lucide-react";
 import { useState } from "react";
 
 import { useLibraosTeamUsage } from "../../lib/libraosGatewayState";
@@ -37,20 +37,18 @@ import { useLibraosTeamWords } from "./useLibraosTeamWords";
 /**
  * One Team as its owner, manager or Viewer sees it: seats, people with their use and limits,
  * invites, and the owner's own seat. A Viewer sees it all and no control: one line says why. The
- * person's own account not on Team has none of it: Upgrade to Team or New team instead.
+ * person's own account not on Team has none of it: Upgrade to Team instead.
  */
 export function TeamsTeamView({
   environmentId,
   account,
   inviteOpen,
   onInviteOpenChange,
-  onNewTeam,
 }: {
   readonly environmentId: EnvironmentId | null;
   readonly account: LibraosTeamAccount;
   readonly inviteOpen: boolean;
   readonly onInviteOpenChange: (open: boolean) => void;
-  readonly onNewTeam: () => void;
 }) {
   const gt = useGT();
   const words = useLibraosTeamWords();
@@ -94,7 +92,7 @@ export function TeamsTeamView({
     return (
       <section className="space-y-4">
         {header}
-        <NotOnTeamCard onNewTeam={onNewTeam} />
+        <NotOnTeamCard />
       </section>
     );
   }
@@ -129,7 +127,7 @@ export function TeamsTeamView({
   );
 }
 
-function NotOnTeamCard({ onNewTeam }: { readonly onNewTeam: () => void }) {
+function NotOnTeamCard() {
   const gt = useGT();
   return (
     <div className="space-y-2 rounded-lg border px-3 py-2.5 text-sm" data-testid="not-on-team">
@@ -141,15 +139,6 @@ function NotOnTeamCard({ onNewTeam }: { readonly onNewTeam: () => void }) {
         <ExternalLinkButton
           href={libraosConsoleUrl("/team")}
         >{gt`Upgrade to Team`}</ExternalLinkButton>
-      </div>
-      <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
-        <p className="min-w-0 flex-1 text-muted-foreground">
-          {gt`Open a separate team that you manage and pay for. You don't take a seat or use LibraOS models in it.`}
-        </p>
-        <Button size="xs" variant="outline" onClick={onNewTeam}>
-          <PlusIcon />
-          {gt`New team`}
-        </Button>
       </div>
     </div>
   );
