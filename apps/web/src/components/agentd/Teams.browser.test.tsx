@@ -30,6 +30,7 @@ import {
   type FakeDriver,
 } from "../../../test/fakeEnvironment";
 import { render } from "../../../test/render";
+import { libraosConsoleUrl } from "./libraosConsole";
 
 // The socket is the only fake layer: the server's answers stand for Console's team API.
 vi.mock(
@@ -93,7 +94,12 @@ const account = (
 });
 
 /** A fake Console with the team API: the person's accounts, All teams, one Team and its changes. */
-function fakeConsole(list: ReadonlyArray<LibraosTeamAccount>, currentId: string) {
+function fakeConsole(
+  list: ReadonlyArray<LibraosTeamAccount>,
+  currentId: string,
+  /** The account in use has only its owner in it. */
+  { alone = false }: { readonly alone?: boolean } = {},
+) {
   const state = {
     accounts: list.map((a) => ({ ...a, current: a.accountId === currentId })),
     limits: new Map<string, number | null>([["m_ann", 20]]),
@@ -132,8 +138,8 @@ function fakeConsole(list: ReadonlyArray<LibraosTeamAccount>, currentId: string)
     return {
       account: now,
       seats: {
-        used: 3,
-        included: 3,
+        used: alone ? 1 : 3,
+        included: alone ? null : 3,
         extra: 0,
         extraSeatUsd: 99,
         capped: false,
@@ -150,26 +156,30 @@ function fakeConsole(list: ReadonlyArray<LibraosTeamAccount>, currentId: string)
           limitPercent: null,
           limitDefault: false,
         },
-        {
-          id: "m_ann",
-          email: "ann@example.com",
-          role: "member",
-          billingOnly: false,
-          spendUsd: 12.5,
-          usedPercent: 10,
-          limitPercent: state.limits.get("m_ann") ?? null,
-          limitDefault: false,
-        },
-        {
-          id: "v_bob",
-          email: "bob@example.com",
-          role: "viewer",
-          billingOnly: false,
-          spendUsd: null,
-          usedPercent: null,
-          limitPercent: null,
-          limitDefault: false,
-        },
+        ...(alone
+          ? []
+          : [
+              {
+                id: "m_ann",
+                email: "ann@example.com",
+                role: "member" as const,
+                billingOnly: false,
+                spendUsd: 12.5,
+                usedPercent: 10,
+                limitPercent: state.limits.get("m_ann") ?? null,
+                limitDefault: false,
+              },
+              {
+                id: "v_bob",
+                email: "bob@example.com",
+                role: "viewer" as const,
+                billingOnly: false,
+                spendUsd: null,
+                usedPercent: null,
+                limitPercent: null,
+                limitDefault: false,
+              },
+            ]),
       ],
       invites: [],
     };
@@ -462,6 +472,54 @@ it("a Viewer sees the team with one banner line and no controls", async () => {
     expect(page.getByRole("button", { name }).query()).toBeNull();
   }
   expect(page.getByTestId("your-seat").query()).toBeNull();
+});
+
+it("an own account not on Team offers Upgrade to Team and New team, and nothing to manage", async () => {
+  using _environment = installFakeEnvironment([]);
+  using _console = fakeConsole(
+    [account("acc_own", "inv@example.com", "owner", "own", { plan: "Plus" })],
+    "acc_own",
+    { alone: true },
+  );
+  await using _app = await openApp("/settings/team");
+  await expectText(page.getByTestId("team-heading"), "inv@example.com · you're the Owner");
+  const card = page.getByTestId("not-on-team");
+  await expectText(card, "Your account is not on Team.");
+  await expectText(
+    card,
+    "This account becomes the team: you take a seat and use LibraOS models with the people you invite.",
+  );
+  await expectText(
+    card,
+    "Open a separate team that you manage and pay for. You don't take a seat or use LibraOS models in it.",
+  );
+  await expect
+    .element(card.getByRole("link", { name: "Upgrade to Team" }))
+    .toHaveAttribute("href", libraosConsoleUrl("/team"));
+  for (const testId of ["team-seats", "your-seat", "team-people"]) {
+    expect(page.getByTestId(testId).query()).toBeNull();
+  }
+  for (const name of [/Invite people/, /Change the limit/, /Give my seat/]) {
+    expect(page.getByRole("button", { name }).query()).toBeNull();
+  }
+
+  await card.getByRole("button", { name: "New team" }).click();
+  await expect.element(page.getByRole("dialog", { name: "New team" })).toBeVisible();
+});
+
+it("an own account on Team with only its owner is managed as before, its one seat singular", async () => {
+  using _environment = installFakeEnvironment([]);
+  using _console = fakeConsole(
+    [account("acc_own", "inv@example.com", "owner", "own", { plan: "Team" })],
+    "acc_own",
+    { alone: true },
+  );
+  await using _app = await openApp("/settings/team");
+  await expectText(page.getByTestId("team-seats"), "1 seat used");
+  await expect.element(page.getByRole("button", { name: "Invite people" })).toBeVisible();
+  await expectText(page.getByTestId("your-seat"), "You use 1 seat.");
+  await expectText(page.getByTestId("team-people"), "inv@example.com");
+  expect(page.getByTestId("not-on-team").query()).toBeNull();
 });
 
 it("New team opens Stripe's checkout, then switches to the paid team and opens Invite", async () => {

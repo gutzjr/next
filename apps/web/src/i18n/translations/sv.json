@@ -11721,7 +11721,20 @@
     ]
   ],
   "6d77133f2f8cba8a": [["team"], " · du är ", ["role"]],
-  "d50726dc61f030e5": [["used"], " platser används"],
+  "53ba1c122f10444e": "Ditt konto har inte Team-planen.",
+  "18ce413b6be9adda": "Det här kontot blir teamet: du tar en plats och använder LibraOS-modeller med de personer du bjuder in.",
+  "dcf9f8a013e1c63c": "Uppgradera till Team",
+  "47f3edb3d9edf83b": "Öppna ett separat team som du hanterar och betalar för. Du tar ingen plats och använder inte LibraOS-modeller i det.",
+  "b0daa4b8af8cdc38": [
+    [
+      "used",
+      "plural",
+      {
+        "one": [["used"], " plats används"],
+        "other": [["used"], " platser används"]
+      }
+    ]
+  ],
   "daba0609348f4209": [["used"], " av ", ["included"], " platser används"],
   "b273db56c27b9840": [["extra"], " extra för ", ["price"], "/mån styck"],
   "c4ca759d324de709": ["Du gav din plats till ", ["team"]],

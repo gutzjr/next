@@ -11873,7 +11873,20 @@
     ]
   ],
   "6d77133f2f8cba8a": [["team"], " · vous êtes ", ["role"]],
-  "d50726dc61f030e5": [["used"], " sièges utilisés"],
+  "53ba1c122f10444e": "Votre compte n’est pas sur le forfait Team.",
+  "18ce413b6be9adda": "Ce compte devient l’équipe : vous occupez un siège et utilisez les modèles LibraOS avec les personnes que vous invitez.",
+  "dcf9f8a013e1c63c": "Passer à Team",
+  "47f3edb3d9edf83b": "Ouvrez une équipe distincte que vous gérez et payez. Vous n’y occupez pas de siège et n’y utilisez pas les modèles LibraOS.",
+  "b0daa4b8af8cdc38": [
+    [
+      "used",
+      "plural",
+      {
+        "one": [["used"], " siège utilisé"],
+        "other": [["used"], " sièges utilisés"]
+      }
+    ]
+  ],
   "daba0609348f4209": [["used"], " sièges utilisés sur ", ["included"]],
   "b273db56c27b9840": [["extra"], " en plus à ", ["price"], "/mois chacun"],
   "c4ca759d324de709": ["Vous avez cédé votre siège à ", ["team"]],

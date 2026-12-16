@@ -11815,7 +11815,20 @@
     ]
   ],
   "6d77133f2f8cba8a": [["team"], " · você é ", ["role"]],
-  "d50726dc61f030e5": [["used"], " vagas em uso"],
+  "53ba1c122f10444e": "Sua conta não está no plano Team.",
+  "18ce413b6be9adda": "Esta conta passa a ser a equipe: você ocupa uma vaga e usa os modelos da LibraOS com as pessoas que convidar.",
+  "dcf9f8a013e1c63c": "Fazer upgrade para Team",
+  "47f3edb3d9edf83b": "Abra uma equipe separada que você gerencia e paga. Nela você não ocupa vaga nem usa os modelos da LibraOS.",
+  "b0daa4b8af8cdc38": [
+    [
+      "used",
+      "plural",
+      {
+        "one": [["used"], " vaga em uso"],
+        "other": [["used"], " vagas em uso"]
+      }
+    ]
+  ],
   "daba0609348f4209": [["used"], " de ", ["included"], " vagas em uso"],
   "b273db56c27b9840": [["extra"], " extras a ", ["price"], "/mês cada"],
   "c4ca759d324de709": ["Você cedeu sua vaga para ", ["team"]],

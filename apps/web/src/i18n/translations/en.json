@@ -11629,7 +11629,20 @@
     ]
   ],
   "6d77133f2f8cba8a": [["team"], " · you're the ", ["role"]],
-  "d50726dc61f030e5": [["used"], " seats used"],
+  "53ba1c122f10444e": "Your account is not on Team.",
+  "18ce413b6be9adda": "This account becomes the team: you take a seat and use LibraOS models with the people you invite.",
+  "dcf9f8a013e1c63c": "Upgrade to Team",
+  "47f3edb3d9edf83b": "Open a separate team that you manage and pay for. You don't take a seat or use LibraOS models in it.",
+  "b0daa4b8af8cdc38": [
+    [
+      "used",
+      "plural",
+      {
+        "one": [["used"], " seat used"],
+        "other": [["used"], " seats used"]
+      }
+    ]
+  ],
   "daba0609348f4209": [["used"], " of ", ["included"], " seats used"],
   "b273db56c27b9840": [["extra"], " extra at ", ["price"], "/month each"],
   "c4ca759d324de709": ["You gave your seat to ", ["team"]],

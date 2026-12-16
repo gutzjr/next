@@ -108,6 +108,7 @@ function TeamsPage({
           onInviteOpenChange={(open) =>
             go(open ? { view: "team", invite: true } : { view: "team" })
           }
+          onNewTeam={() => go({ view: "team", new: true })}
         />
       )}
       {canOpenTeam(accounts) ? (
