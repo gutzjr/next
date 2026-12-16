@@ -776,7 +776,7 @@ const make = Effect.fn("AgentdWorkspaceSessions.make")(function* (given?: Remote
       yield* signedOutNow(consoleUrl, token.accessToken);
       return relayFailure(read.failure);
     }
-    const before = read.success;
+    let before = read.success;
     if (before !== null && before.revoke !== "stuck") {
       const revoked = yield* startRevoke(name, before);
       if (revoked !== "revoked") {
@@ -786,6 +786,7 @@ const make = Effect.fn("AgentdWorkspaceSessions.make")(function* (given?: Remote
           message: `LibraOS hasn’t confirmed removal of the previous connection for workspace ${name}. Finish Disconnect, then connect again.`,
         });
       }
+      before = null;
     }
     // The Console replaces a computer registered with the same environment id: a workspace whose
     // home was copied from this computer (or another) gets its own id and keys first.
@@ -798,30 +799,37 @@ const make = Effect.fn("AgentdWorkspaceSessions.make")(function* (given?: Remote
           "Couldn’t read your computers from LibraOS, so nothing was registered. Connect again.",
       });
     }
-    // Disconnect couldn't finish an earlier registration that is still listed: it comes first.
-    if (
-      before?.revoke === "stuck" &&
-      (before.consoleUrl !== consoleUrl ||
-        before.accountEmail !== token.email.toLowerCase() ||
-        before.tenantId !== token.tenantId ||
-        listed.has(before.environmentId))
-    ) {
-      yield* signedOutNow(consoleUrl, token.accessToken);
-      return machineError({
-        code: "revoke_stuck",
-        message: `Workspace ${name} is still on your LibraOS account from before. Remove “Workspace ${name}” on My computers, then connect again.`,
-      });
-    }
-    // The person removed the stuck host on My computers: its saved route goes as a confirmed one.
-    if (before?.revoke === "stuck" && before.hostId !== "" && before.environmentId !== "") {
-      const confirmed = yield* withRelay(
-        updateConfirmedRoutes({
-          add: [{ environmentId: before.environmentId, relayHostId: before.hostId }],
-        }),
-      ).pipe(Effect.result);
-      if (confirmed._tag === "Failure") {
+    if (before !== null) {
+      // Only its own account's list can show that a stuck host is gone.
+      const ownAccount =
+        before.consoleUrl === consoleUrl &&
+        before.accountEmail === token.email.toLowerCase() &&
+        before.tenantId === token.tenantId;
+      // An older build kept no account, so a listed host may be this account's.
+      const maybeOwn = ownAccount || !before.accountEmail || !before.tenantId;
+      if (maybeOwn && listed.has(before.environmentId)) {
         yield* signedOutNow(consoleUrl, token.accessToken);
-        return relayFailure(confirmed.failure);
+        return machineError({
+          code: "revoke_stuck",
+          message: `Workspace ${name} is still on your LibraOS account from before. Remove “Workspace ${name}” on My computers, then connect again.`,
+        });
+      }
+      // Its saved route goes either way: the workspace is about to serve a new host. A host that may
+      // still be listed elsewhere keeps its record under a retired key, so Machines names it.
+      const settled = yield* withRelay(
+        Effect.gen(function* () {
+          if (before.hostId !== "" && before.environmentId !== "")
+            yield* updateConfirmedRoutes({
+              add: [{ environmentId: before.environmentId, relayHostId: before.hostId }],
+            });
+          if (ownAccount) return;
+          yield* writeWorkspaceHost(retiredKey(name, NodeCrypto.randomUUID()), before);
+          yield* removeWorkspaceHost(name);
+        }),
+      ).pipe(Effect.uninterruptible, Effect.result);
+      if (settled._tag === "Failure") {
+        yield* signedOutNow(consoleUrl, token.accessToken);
+        return relayFailure(settled.failure);
       }
     }
     let identity = yield* uniqueIdentity(name, prepared, listed);

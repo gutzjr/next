@@ -1,7 +1,12 @@
 import type { LibraosTeam, LibraosTeamAccount, LibraosTeamPerson } from "@t3tools/contracts";
 import { describe, expect, it } from "vite-plus/test";
 
-import { isPersonalAccount } from "./libraosTeams.logic";
+import {
+  inviteButtonLabel,
+  isPersonalAccount,
+  showsAllTeams,
+  showsTeamSpend,
+} from "./libraosTeams.logic";
 
 const own = (plan: string, extra: Partial<LibraosTeamAccount> = {}) => ({
   group: "own" as const,
@@ -58,5 +63,57 @@ describe("isPersonalAccount", () => {
     expect(isPersonalAccount(own("Plus", { group: "managed" }), nobody)).toBe(false);
     expect(isPersonalAccount(own("Plus", { group: "viewer", role: "viewer" }), nobody)).toBe(false);
     expect(isPersonalAccount(own("Plus", { group: "member", role: "member" }), nobody)).toBe(false);
+  });
+});
+
+const account = (
+  role: LibraosTeamAccount["role"],
+  group: LibraosTeamAccount["group"],
+): LibraosTeamAccount => ({
+  accountId: `acc_${group}_${role}`,
+  name: `${group} ${role}`,
+  role,
+  group,
+  billingOnly: group === "managed",
+  canUseModels: role !== "viewer" && group !== "managed",
+  plan: "Team",
+  status: "ok",
+  current: false,
+});
+
+describe("showsAllTeams", () => {
+  it("is for two or more teams", () => {
+    expect(showsAllTeams([account("owner", "own"), account("member", "member")])).toBe(true);
+    expect(showsAllTeams([account("member", "member"), account("viewer", "viewer")])).toBe(true);
+  });
+
+  it("is for one team the person owns or views", () => {
+    expect(showsAllTeams([account("owner", "managed")])).toBe(true);
+    expect(showsAllTeams([account("viewer", "viewer")])).toBe(true);
+  });
+
+  it("is not for a Member's only team, the person's own account alone, or no teams read", () => {
+    expect(showsAllTeams([account("member", "member")])).toBe(false);
+    expect(showsAllTeams([account("owner", "own")])).toBe(false);
+    expect(showsAllTeams([])).toBe(false);
+    expect(showsAllTeams(null)).toBe(false);
+  });
+});
+
+describe("showsTeamSpend", () => {
+  it("shows an owner and a Viewer the team's spend, never a Member", () => {
+    expect(showsTeamSpend({ role: "owner" })).toBe(true);
+    expect(showsTeamSpend({ role: "viewer" })).toBe(true);
+    expect(showsTeamSpend({ role: "member" })).toBe(false);
+  });
+});
+
+describe("inviteButtonLabel", () => {
+  it("is singular for one address, or none typed yet, and counts two or more", () => {
+    expect(inviteButtonLabel("viewer", 0)).toBe("Invite as Viewer");
+    expect(inviteButtonLabel("viewer", 1)).toBe("Invite as Viewer");
+    expect(inviteButtonLabel("viewer", 3)).toBe("Invite 3 as Viewers");
+    expect(inviteButtonLabel("member", 1)).toBe("Invite as Member");
+    expect(inviteButtonLabel("member", 2)).toBe("Invite 2 as Members");
   });
 });
