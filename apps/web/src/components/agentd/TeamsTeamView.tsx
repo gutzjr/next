@@ -6,8 +6,8 @@ import type {
   LibraosTeamPerson,
 } from "@t3tools/contracts";
 import { Link } from "@tanstack/react-router";
-import { T, useGT, useLocale, Var } from "gt-react";
-import { EyeIcon, UserPlusIcon } from "lucide-react";
+import { part, plural, T, useGT, useLocale, Var } from "gt-react";
+import { EyeIcon, PlusIcon, UserPlusIcon } from "lucide-react";
 import { useState } from "react";
 
 import { useLibraosTeamUsage } from "../../lib/libraosGatewayState";
@@ -27,25 +27,30 @@ import {
 import { Button } from "../ui/button";
 import { Input } from "../ui/input";
 import { toastManager } from "../ui/toast";
+import { ExternalLinkButton } from "./GitHubAppInstall";
+import { libraosConsoleUrl } from "./libraosConsole";
 import { formatCreditsUsd } from "./libraosCredits.logic";
-import { managesTeam } from "./libraosTeams.logic";
+import { isPersonalAccount, managesTeam } from "./libraosTeams.logic";
 import { TeamInviteDialog } from "./TeamInviteDialog";
 import { useLibraosTeamWords } from "./useLibraosTeamWords";
 
 /**
  * One Team as its owner, manager or Viewer sees it: seats, people with their use and limits,
- * invites, and the owner's own seat. A Viewer sees it all and no control: one line says why.
+ * invites, and the owner's own seat. A Viewer sees it all and no control: one line says why. The
+ * person's own account not on Team has none of it: Upgrade to Team or New team instead.
  */
 export function TeamsTeamView({
   environmentId,
   account,
   inviteOpen,
   onInviteOpenChange,
+  onNewTeam,
 }: {
   readonly environmentId: EnvironmentId | null;
   readonly account: LibraosTeamAccount;
   readonly inviteOpen: boolean;
   readonly onInviteOpenChange: (open: boolean) => void;
+  readonly onNewTeam: () => void;
 }) {
   const gt = useGT();
   const words = useLibraosTeamWords();
@@ -82,6 +87,14 @@ export function TeamsTeamView({
       <section className="space-y-3">
         {header}
         {team.error === null ? null : <p className="text-sm text-muted-foreground">{team.error}</p>}
+      </section>
+    );
+  }
+  if (isPersonalAccount(account, data)) {
+    return (
+      <section className="space-y-4">
+        {header}
+        <NotOnTeamCard onNewTeam={onNewTeam} />
       </section>
     );
   }
@@ -122,6 +135,32 @@ export function TeamsTeamView({
   );
 }
 
+function NotOnTeamCard({ onNewTeam }: { readonly onNewTeam: () => void }) {
+  const gt = useGT();
+  return (
+    <div className="space-y-2 rounded-lg border px-3 py-2.5 text-sm" data-testid="not-on-team">
+      <p className="font-medium text-foreground">{gt`Your account is not on Team.`}</p>
+      <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
+        <p className="min-w-0 flex-1 text-muted-foreground">
+          {gt`This account becomes the team: you take a seat and use LibraOS models with the people you invite.`}
+        </p>
+        <ExternalLinkButton
+          href={libraosConsoleUrl("/team")}
+        >{gt`Upgrade to Team`}</ExternalLinkButton>
+      </div>
+      <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
+        <p className="min-w-0 flex-1 text-muted-foreground">
+          {gt`Open a separate team that you manage and pay for. You don't take a seat or use LibraOS models in it.`}
+        </p>
+        <Button size="xs" variant="outline" onClick={onNewTeam}>
+          <PlusIcon />
+          {gt`New team`}
+        </Button>
+      </div>
+    </div>
+  );
+}
+
 function SeatsCard({
   team,
   owner,
@@ -141,7 +180,7 @@ function SeatsCard({
     >
       <span className="font-medium text-foreground tabular-nums">
         {included === null
-          ? gt`${{ used }} seats used`
+          ? gt`${plural({ used }, { one: part`${{ used }} seat used`, other: part`${{ used }} seats used` })}`
           : gt`${{ used }} of ${{ included }} seats used`}
       </span>
       {extra > 0 && extraSeatUsd !== null ? (

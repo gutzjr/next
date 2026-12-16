@@ -12749,7 +12749,22 @@
     ]
   ],
   "6d77133f2f8cba8a": [["team"], " · twoja rola: ", ["role"]],
-  "d50726dc61f030e5": ["Zajęte miejsca: ", ["used"]],
+  "53ba1c122f10444e": "Twoje konto nie ma planu Team.",
+  "18ce413b6be9adda": "To konto staje się zespołem: zajmujesz miejsce i korzystasz z modeli LibraOS razem z zaproszonymi osobami.",
+  "dcf9f8a013e1c63c": "Przejdź na Team",
+  "47f3edb3d9edf83b": "Załóż osobny zespół, którym zarządzasz i za który płacisz. Nie zajmujesz w nim miejsca ani nie korzystasz w nim z modeli LibraOS.",
+  "b0daa4b8af8cdc38": [
+    [
+      "used",
+      "plural",
+      {
+        "one": [["used"], " zajęte miejsce"],
+        "few": [["used"], " zajęte miejsca"],
+        "many": [["used"], " zajętych miejsc"],
+        "other": [["used"], " zajętego miejsca"]
+      }
+    ]
+  ],
   "daba0609348f4209": ["Zajęte miejsca: ", ["used"], " z ", ["included"]],
   "b273db56c27b9840": ["Dodatkowe: ", ["extra"], " po ", ["price"], "/mies."],
   "c4ca759d324de709": ["Oddano Twoje miejsce w zespole ", ["team"]],

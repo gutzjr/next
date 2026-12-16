@@ -1,4 +1,5 @@
 import type {
+  LibraosTeam,
   LibraosTeamAccount,
   LibraosTeamGroup,
   LibraosTeamSummaryRow,
@@ -50,6 +51,20 @@ export const canOpenTeam = (accounts: ReadonlyArray<LibraosTeamAccount> | null):
 /** Owners and managers change a Team; Members and Viewers don't. */
 export const managesTeam = (account: Pick<LibraosTeamAccount, "role"> | null): boolean =>
   account?.role === "owner";
+
+/**
+ * The person's own account and not on Team: Console's rule (a Team or Enterprise plan, or anyone
+ * in it, makes a Team) read from the account and GET /v1/team.
+ */
+export const isPersonalAccount = (
+  account: Pick<LibraosTeamAccount, "group" | "role" | "plan">,
+  team: Pick<LibraosTeam, "people" | "invites">,
+): boolean =>
+  account.group === "own" &&
+  account.role === "owner" &&
+  !/\b(teams?|enterprise)\b/i.test(account.plan) &&
+  team.people.every((person) => person.role === "owner") &&
+  team.invites.length === 0;
 
 export type TeamSort = "attention" | "name" | "spend";
 

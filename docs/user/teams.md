@@ -20,4 +20,5 @@ Switching replaces the key this computer uses: chats and local LibraOS Engine ta
 
 - **All teams** lists every Team with your role, seats, members, this month's spend, the week's use and anything that needs attention (a failed payment, a used-up limit). It opens first when you have two or more Teams. Click a row to open that Team.
 - **The Team view** shows its seats, each person's use and limit, and pending invites. Owners change a limit in place, remove people and invite new ones; the invite dialog shows what it adds to the bill before you send it. Viewers see the same page without any controls.
+- **Your own account not on Team** (another plan, and nobody else in it) has nothing to manage. Settings → Teams offers **Upgrade to Team** in LibraOS Console, which makes this account the team with a seat for you, or **New team**, a separate team you manage and pay for without a seat.
 - **New team** asks for a name, shows the price, and opens the checkout in your browser. Once it is paid, LibraOS Next switches to the new Team and opens Invite.
