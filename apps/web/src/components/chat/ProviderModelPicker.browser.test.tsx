@@ -429,10 +429,60 @@ it("titles a gateway's model families by maker and picks the model by its raw id
     .toBeVisible();
 
   await page.getByRole("option", { name: /^Google/ }).click();
-  const gemini = page.getByRole("option", { name: /gemini-2\.5-pro/ });
+  const gemini = page.getByRole("option", { name: /Gemini 2\.5 Pro/ });
   await expect.element(gemini.getByText("Google", { exact: true })).toBeVisible();
   await gemini.click();
   expect(onInstanceModelChange).toHaveBeenLastCalledWith(gateway, "gemini/gemini-2.5-pro");
+});
+
+it("names a gateway's raw Claude ids so their variants read apart at 420 px (#566)", async () => {
+  await page.viewport(420, 800);
+  const gateway = ProviderInstanceId.make("gw-abc-claude");
+  const ids = [
+    "anthropic/claude-opus-4.8",
+    "anthropic/claude-opus-4.8-fast",
+    "anthropic/claude-sonnet-4-5",
+  ];
+  const models = ids.map((slug) => ({
+    slug,
+    name: slug,
+    subProvider: "anthropic",
+    isCustom: true,
+    capabilities: {},
+  }));
+  const entries = deriveProviderInstanceEntries([
+    provider(gateway, "claudeAgent", { displayName: "Claude Code · Work GW", models }),
+  ]);
+  const onInstanceModelChange = vi.fn();
+  await using screen = await render(
+    <ProviderModelPicker
+      environmentId={null}
+      activeInstanceId={gateway}
+      model="anthropic/claude-opus-4.8"
+      lockedProvider={null}
+      instanceEntries={entries}
+      modelOptionsByInstance={new Map([[gateway, models]])}
+      triggerAriaLabel="Choose model"
+      onInstanceModelChange={onInstanceModelChange}
+    />,
+  );
+  await screen.getByRole("button", { name: "Choose model" }).click();
+  const names = ["Claude Opus 4.8", "Claude Opus 4.8 Fast", "Claude Sonnet 4.5"];
+  for (const [index, name] of names.entries()) {
+    // Not followed by another word, so "Claude Opus 4.8" is not "Claude Opus 4.8 Fast".
+    const row = page.getByRole("option", {
+      name: new RegExp(`^${name.replace(".", "\\.")}(?!\\s*[\\w.])`),
+    });
+    await expect.element(row).toBeVisible();
+    const nameText = row.element().querySelector<HTMLElement>(".truncate");
+    expect(nameText?.firstChild?.textContent).toBe(name);
+    expect(nameText!.scrollWidth, name).toBeLessThanOrEqual(nameText!.clientWidth);
+    // The full id is still there on hover.
+    await userEvent.hover(nameText!);
+    expect(nameText!.title).toBe(ids[index]);
+  }
+  await page.getByRole("option", { name: /^Claude Opus 4\.8 Fast/ }).click();
+  expect(onInstanceModelChange).toHaveBeenLastCalledWith(gateway, "anthropic/claude-opus-4.8-fast");
 });
 
 it("names the LibraOS Gateway on its Claude families and the built-in agent's sign-in (#463)", async () => {
