@@ -59,6 +59,7 @@ import {
 import { BranchToolbarEnvironmentSelector } from "./BranchToolbarEnvironmentSelector";
 import { openAddProjectToMachine } from "./AddProjectToMachineDialog";
 import { type AddProjectTarget, useAddProjectTargets } from "../hooks/useAddProjectTargets";
+import { type RunOnEntry, useRunOnEntries } from "./agentd/runOnEntries";
 import { BranchToolbarEnvModeSelector } from "./BranchToolbarEnvModeSelector";
 import { PreviousWorktreeItemContent } from "./PreviousWorktreeItemContent";
 import { WorktreeRepositoriesControl } from "./WorktreeRepositoriesControl";
@@ -190,6 +191,7 @@ interface RunContextSelectorProps {
   onUsePreviousWorktree: () => void;
   addTargets: readonly AddProjectTarget[];
   onAddToMachine: (environmentId: EnvironmentId) => void;
+  entries: readonly RunOnEntry[];
 }
 
 const RunContextSelector = memo(function RunContextSelector({
@@ -214,6 +216,7 @@ const RunContextSelector = memo(function RunContextSelector({
   onUsePreviousWorktree,
   addTargets,
   onAddToMachine,
+  entries,
 }: RunContextSelectorProps) {
   const gt = useGT();
   const m = useMessages();
@@ -247,7 +250,9 @@ const RunContextSelector = memo(function RunContextSelector({
         : resolveCurrentWorkspaceLabel(activeWorktreePath, m);
   const isPanel = displayMode === "panel";
   const workspaceModesLocked = envModeLocked || !offersWorkspaceModes;
-  const isLocked = envLocked || (workspaceModesLocked && (!isPanel || !showEnvironmentPicker));
+  const isLocked =
+    envLocked ||
+    (workspaceModesLocked && (!isPanel || (!showEnvironmentPicker && entries.length === 0)));
   const workspacePath =
     forceNewWorktree || (effectiveEnvMode === "worktree" && !activeWorktreePath)
       ? null
@@ -354,7 +359,7 @@ const RunContextSelector = memo(function RunContextSelector({
         }
         data-composer-context-control
         data-composer-shortcut={[
-          showEnvironmentPicker && !envLocked ? "composer.host" : "",
+          (showEnvironmentPicker || entries.length > 0) && !envLocked ? "composer.host" : "",
           !workspaceModesLocked ? "composer.workspace" : "",
         ].join(" ")}
       >
@@ -382,7 +387,9 @@ const RunContextSelector = memo(function RunContextSelector({
         {...(!isPanel ? composerFloatingLayerProps : {})}
       >
         {availableEnvironments &&
-        ((showEnvironmentPicker && onEnvironmentChange) || addTargets.length > 0) ? (
+        ((showEnvironmentPicker && onEnvironmentChange) ||
+          addTargets.length > 0 ||
+          entries.length > 0) ? (
           <>
             <MenuGroup>
               <MenuGroupLabel>
@@ -470,6 +477,15 @@ const RunContextSelector = memo(function RunContextSelector({
                   </MenuSubPopup>
                 </MenuSub>
               ) : null}
+              {entries.length > 0 ? <MenuSeparator /> : null}
+              {entries.map((entry) => (
+                <MenuItem key={entry.id} onClick={entry.open}>
+                  <span className="flex min-w-0 items-center gap-1.5">
+                    <entry.icon className="size-3" aria-hidden="true" />
+                    <span className="min-w-0 truncate">{entry.label}</span>
+                  </span>
+                </MenuItem>
+              ))}
             </MenuGroup>
             {offersWorkspaceModes ? <MenuSeparator /> : null}
           </>
@@ -777,6 +793,8 @@ export const BranchToolbar = memo(function BranchToolbar({
     activeEnvironment: activeEnvironmentOption,
     canPickEnvironment: hasMultipleEnvironments,
   });
+  const entries = useRunOnEntries(draftId !== undefined && !isServerThread && !envLocked);
+  const showRunOn = showEnvironmentIndicator || entries.length > 0;
   const [attachStrip, labelsOverflow] = useLabelsOverflow();
   const plainProjectBaseBranch = useWorktreeBaseBranch(activeProject ?? null);
 
@@ -816,6 +834,7 @@ export const BranchToolbar = memo(function BranchToolbar({
             onUsePreviousWorktree={onUsePreviousWorktree}
             addTargets={addTargets}
             onAddToMachine={onAddToMachine}
+            entries={entries}
           />
         ) : null}
         {panelSection !== "workspace" ? (
@@ -868,10 +887,11 @@ export const BranchToolbar = memo(function BranchToolbar({
             onUsePreviousWorktree={onUsePreviousWorktree}
             addTargets={addTargets}
             onAddToMachine={onAddToMachine}
+            entries={entries}
           />
         </div>
       ) : null}
-      {showGitControls || showEnvironmentIndicator ? (
+      {showGitControls || showRunOn ? (
         <div
           className={cn(
             "min-h-7 min-w-10 items-center gap-1 sm:min-h-6",
@@ -879,7 +899,7 @@ export const BranchToolbar = memo(function BranchToolbar({
             "flex-1",
           )}
         >
-          {showEnvironmentIndicator && availableEnvironments && (
+          {showRunOn && availableEnvironments && (
             <>
               <BranchToolbarEnvironmentSelector
                 autoEnvironmentLabel={autoEnvironmentLabel}
@@ -889,6 +909,7 @@ export const BranchToolbar = memo(function BranchToolbar({
                 availableEnvironments={availableEnvironments}
                 {...(showEnvironmentPicker ? { onEnvironmentChange } : {})}
                 {...(addTargets.length > 0 ? { onAddToMachine: () => onAddToMachine(null) } : {})}
+                entries={entries}
               />
               {showGitControls ? (
                 <Separator

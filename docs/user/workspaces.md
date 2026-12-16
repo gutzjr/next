@@ -101,6 +101,14 @@ sessions**.
   its own from the gateway. To use another, choose **Use my own key**, or run `claude` or
   `codex login` in **Terminal** to sign in to a subscription inside.
 
+## Find workspaces from a new thread
+
+**Run on**, under a new thread's message box, always ends with **Cloud workspaces…**. It opens
+**Machines**, where you open, wake or connect a workspace. The menu itself lists only machines that
+have the thread's project: after **Connect as machine**, use **Add to another machine** in the same
+menu to put the project in the workspace, then pick it there. That needs a project with a remote
+repository.
+
 ## Start a task in a workspace
 
 Once this computer has opened a workspace, **Run on** in

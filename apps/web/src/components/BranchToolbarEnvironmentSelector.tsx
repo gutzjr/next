@@ -17,6 +17,7 @@ import { useOrderWhileOpen } from "../hooks/useOrderWhileOpen";
 import { ADD_TO_MACHINE_LABEL_CLASS, type EnvironmentOption } from "./BranchToolbar.logic";
 import { EnvironmentMachineIcon } from "./EnvironmentMachineIcon";
 import { ProjectPinButton } from "./ProjectPinButton";
+import type { RunOnEntry } from "./agentd/runOnEntries";
 import { useComposerMenuProps } from "./chat/composerEventScope";
 import {
   Select,
@@ -37,11 +38,14 @@ interface BranchToolbarEnvironmentSelectorProps {
   availableEnvironments: readonly EnvironmentOption[];
   onEnvironmentChange?: (environmentId: EnvironmentId) => void;
   onAddToMachine?: (() => void) | undefined;
+  entries?: readonly RunOnEntry[];
 }
 
 // Action values cannot collide with server-minted environment IDs.
 const AUTO_VALUE = "action:auto";
 const ADD_MACHINE_VALUE = "action:add-machine";
+const NO_ENTRIES: readonly RunOnEntry[] = [];
+const entryValue = (entry: RunOnEntry) => `action:${entry.id}`;
 const environmentValue = (id: EnvironmentId) => `env:${id}`;
 
 export const BranchToolbarEnvironmentSelector = memo(function BranchToolbarEnvironmentSelector({
@@ -52,6 +56,7 @@ export const BranchToolbarEnvironmentSelector = memo(function BranchToolbarEnvir
   availableEnvironments,
   onEnvironmentChange,
   onAddToMachine,
+  entries = NO_ENTRIES,
 }: BranchToolbarEnvironmentSelectorProps) {
   const gt = useGT();
   const [open, setOpen] = useState(false);
@@ -77,11 +82,15 @@ export const BranchToolbarEnvironmentSelector = memo(function BranchToolbarEnvir
       label: env.label,
     })),
     ...(onAddToMachine ? [{ value: ADD_MACHINE_VALUE, label: gt`Add to another machine` }] : []),
+    ...entries.map((entry) => ({ value: entryValue(entry), label: entry.label })),
   ];
 
   // Match the xs control's height and padding: the composer strip has no min-height,
   // and its glass seam assumes that height even when this label is the only control.
-  if (envLocked || (onEnvironmentChange === undefined && onAddToMachine === undefined)) {
+  if (
+    envLocked ||
+    (onEnvironmentChange === undefined && onAddToMachine === undefined && entries.length === 0)
+  ) {
     const lockedRow = (
       <span
         className="inline-flex h-7 min-w-0 max-w-full items-center gap-1.5 border border-transparent px-1.75 font-normal text-muted-foreground/70 text-sm sm:h-6 sm:text-xs"
@@ -112,6 +121,8 @@ export const BranchToolbarEnvironmentSelector = memo(function BranchToolbarEnvir
           onAutoEnvironment?.();
         } else if (value?.startsWith("env:")) {
           onEnvironmentChange?.(value.slice(4) as EnvironmentId);
+        } else {
+          entries.find((entry) => entryValue(entry) === value)?.open();
         }
       }}
       items={environmentItems}
@@ -213,6 +224,15 @@ export const BranchToolbarEnvironmentSelector = memo(function BranchToolbarEnvir
               </span>
             </SelectItem>
           ) : null}
+          {entries.length > 0 ? <SelectSeparator /> : null}
+          {entries.map((entry) => (
+            <SelectItem key={entry.id} value={entryValue(entry)}>
+              <span className="flex min-w-0 items-center gap-1.5">
+                <entry.icon aria-hidden="true" className="size-3" />
+                {entry.label}
+              </span>
+            </SelectItem>
+          ))}
         </SelectGroup>
       </SelectPopup>
     </Select>
