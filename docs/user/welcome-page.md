@@ -82,6 +82,12 @@ install wins). This Pi keeps its own settings, so your `~/.pi` stays as it is.
 If no default model is chosen yet and neither Claude Code, Codex nor opencode
 is installed, it becomes the default.
 
+The desktop app also ships Codex, so **Codex · LibraOS** needs no install. The
+first time you connect a gateway, LibraOS Next sets it up, which takes up to a
+minute and no download; your own `codex` is used instead when one is on your
+`PATH`. When it is ready, Codex becomes the default in place of Pi, unless you
+have picked a model yourself.
+
 Your own Claude Code stays apart from **Claude Code · LibraOS**, and the model
 picker names what it signs in with: a subscription in the model's badge, such
 as **Claude Pro**, anything else beside the agent's name. A LibraOS Gateway

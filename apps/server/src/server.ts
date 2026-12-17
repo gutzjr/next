@@ -252,6 +252,7 @@ import * as PlaceholderCleanup from "./agentd/placeholderCleanup.ts";
 import * as LibraosGateway from "./gateway/LibraosGateway.ts";
 import { applyDevLibraosOrigins } from "./gateway/consoleOrigin.ts";
 import * as GatewayKeyRestart from "./gateway/gatewayKeyRestart.ts";
+import * as GatewayCodexDefault from "./gateway/gatewayCodexDefault.ts";
 import * as CustomGateway from "./gateway/CustomGateway.ts";
 import * as ProcessDiagnostics from "./diagnostics/ProcessDiagnostics.ts";
 import * as HostResources from "./resourceTelemetry/HostResources.ts";
@@ -900,6 +901,7 @@ const layerRuntimeCoreDependenciesBase = Layer.mergeAll(
   ProviderUsageLimitsIngestion.layer,
   layerProviderInstallationRefresh,
   GatewayKeyRestart.layer,
+  GatewayCodexDefault.layer,
   ProviderInstallation.layer,
   ReplayMarkers.layer,
   Layer.effectDiscard(ProjectSettingsOverrideSweep.sweep),

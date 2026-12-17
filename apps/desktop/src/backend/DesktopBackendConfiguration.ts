@@ -28,6 +28,7 @@ import serverPackageJson from "../../../server/package.json" with { type: "json"
 
 import * as AgentdBinary from "./agentdBinary.ts";
 import * as AgentdInstall from "./agentdInstall.ts";
+import { codexArchiveEnv } from "./codexArchive.ts";
 import * as DesktopBackendManager from "./DesktopBackendManager.ts";
 import * as DesktopCliShim from "../app/DesktopCliShim.ts";
 import * as DesktopEnvironment from "../app/DesktopEnvironment.ts";
@@ -541,6 +542,7 @@ const resolvePrimaryStartConfig = Effect.fn("desktop.backendConfiguration.resolv
       readonly resourceMonitorPath: Option.Option<string>;
       readonly cliPath: Option.Option<string>;
       readonly agentdBin: Option.Option<string>;
+      readonly codexArchive: Readonly<Record<string, string>>;
       readonly shellEnvironmentPrepared: boolean;
       readonly desktopAppUpdate: boolean;
     },
@@ -601,6 +603,7 @@ const resolvePrimaryStartConfig = Effect.fn("desktop.backendConfiguration.resolv
             [AgentdBinary.AGENTD_BUNDLED_ENV]: "1",
           }),
         }),
+        ...input.codexArchive,
         [AgentdInstall.AGENTD_INSTALL_RECORD_ENV]: AgentdInstall.installRecordPath(environment),
       },
       extendEnv: true,
@@ -915,6 +918,10 @@ export const make = Effect.gen(function* () {
       resourceMonitorPath,
       cliPath,
       agentdBin,
+      codexArchive: yield* codexArchiveEnv().pipe(
+        Effect.provideService(FileSystem.FileSystem, fileSystem),
+        Effect.provideService(DesktopEnvironment.DesktopEnvironment, environment),
+      ),
       shellEnvironmentPrepared,
       desktopAppUpdate: yield* Ref.get(desktopState.canInstallUpdates),
     }).pipe(

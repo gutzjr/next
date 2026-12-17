@@ -247,9 +247,12 @@ const LIBRAOS_SHAPE: GatewayShape = {
 
 function codexLaunchArgs(shape: GatewayShape): string {
   const prefix = `model_providers.${shape.providerId}`;
+  // By this exact name Codex takes a provider for OpenAI's own and asks it for
+  // /v1/responses/compact, which gateways lack.
+  const name = shape.name === "OpenAI" ? `OpenAI (${new URL(shape.base).host})` : shape.name;
   return [
     codexConfigArg("model_provider", shape.providerId),
-    codexConfigArg(`${prefix}.name`, shape.name),
+    codexConfigArg(`${prefix}.name`, name),
     codexConfigArg(`${prefix}.base_url`, shape.base),
     ...(shape.keyEnv === null ? [] : [codexConfigArg(`${prefix}.env_key`, shape.keyEnv)]),
     codexConfigArg(`${prefix}.wire_api`, "responses"),
@@ -443,7 +446,7 @@ export const gatewayProviderInstances = (
   piAgentDir: string,
 ): GatewayInstances => shapeInstances(LIBRAOS_SHAPE, key, models, piAgentDir);
 
-const CUSTOM_KEY_ENV = "CUSTOM_GATEWAY_API_KEY";
+export const CUSTOM_GATEWAY_KEY_ENV = "CUSTOM_GATEWAY_API_KEY";
 const CUSTOM_ID_ALPHABET = "abcdefghijklmnopqrstuvwxyz0123456789";
 
 /** 8 characters of [a-z0-9]: a valid instance slug as `gw-<id>-…` and a bare TOML key as `gw_<id>`. */
@@ -483,7 +486,7 @@ function customShape(gateway: Omit<CustomGatewayInput, "key">, hasKey: boolean):
     agentSuffix: gateway.name,
     origin,
     base: `${origin}/v1`,
-    keyEnv: hasKey ? CUSTOM_KEY_ENV : null,
+    keyEnv: hasKey ? CUSTOM_GATEWAY_KEY_ENV : null,
     opencodeNpm: gateway.format === "anthropic" ? "@ai-sdk/anthropic" : "@ai-sdk/openai-compatible",
     agents: customGatewayAgentsOf(gateway.format).filter(
       (agent) => agent === "claude" || agent === "codex",
@@ -568,9 +571,10 @@ export function extendCustomGatewayInstances(
         ...existing,
         environment: [
           ...environment.filter(
-            (variable) => variable.name !== OPENCODE_CONFIG_ENV && variable.name !== CUSTOM_KEY_ENV,
+            (variable) =>
+              variable.name !== OPENCODE_CONFIG_ENV && variable.name !== CUSTOM_GATEWAY_KEY_ENV,
           ),
-          ...(gateway.key !== null ? [secret(CUSTOM_KEY_ENV, gateway.key)] : []),
+          ...(gateway.key !== null ? [secret(CUSTOM_GATEWAY_KEY_ENV, gateway.key)] : []),
           plain(OPENCODE_CONFIG_ENV, config),
         ],
       };
@@ -578,8 +582,8 @@ export function extendCustomGatewayInstances(
       next[instanceId] = {
         ...existing,
         environment: [
-          ...environment.filter((variable) => variable.name !== CUSTOM_KEY_ENV),
-          secret(CUSTOM_KEY_ENV, gateway.key),
+          ...environment.filter((variable) => variable.name !== CUSTOM_GATEWAY_KEY_ENV),
+          secret(CUSTOM_GATEWAY_KEY_ENV, gateway.key),
         ],
         ...(instanceId === shape.ids.codex
           ? {
@@ -767,7 +771,7 @@ export function withCustomGateway(
   const ids = customGatewayInstanceIds(gateway.id);
   const codex = current[ids.codex];
   const hasKey = [ids.codex, ids.opencode, ids.pi].some((id) =>
-    current[id]?.environment?.some((variable) => variable.name === CUSTOM_KEY_ENV),
+    current[id]?.environment?.some((variable) => variable.name === CUSTOM_GATEWAY_KEY_ENV),
   );
   const shape = customShape(gateway, hasKey);
   const named: Record<string, ProviderInstanceConfig> = { ...current };
