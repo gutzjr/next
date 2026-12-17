@@ -22,6 +22,9 @@ import { page, userEvent } from "vite-plus/test/browser";
 
 import "../../index.css";
 import { AppRoot } from "~/AppRoot";
+// The _chat layout loads ChatView lazily; importing it here keeps its first transform out of the
+// first test's timeout.
+import "~/components/ChatView";
 import { __setClientSettingsForTests } from "~/hooks/useSettings";
 import { libraosTeamQueries } from "~/lib/libraosGatewayState";
 import { getRouter } from "~/router";
