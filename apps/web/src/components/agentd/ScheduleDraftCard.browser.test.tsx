@@ -170,12 +170,19 @@ it("changes nothing on a stale digest: reloads and says the draft changed", asyn
     .element(screen.getByText(/changed since you read it, so nothing was done/))
     .toBeVisible();
   expect(state.refreshed).toBe(1);
+  expect(state.sent).toEqual([
+    {
+      environmentId: threadRef.environmentId,
+      input: { name: "pr-review", action: "enable", source: "engine", digest: "3f2a9c0d1e4b" },
+    },
+  ]);
   state.answer = { kind: "done", nextDue: null };
 });
 
 it("shows a cloud draft but offers no Enable: automations run on this computer for now", async () => {
   state.list = listed(false, true, "3f2a9c0d1e4b", "local", { where: "cloud" });
   state.sent = [];
+  // Engine refuses cloud schedules for now, so an Enable or Sign in here could only fail.
   await using screen = await show(draft({ where: "cloud" }));
   await expect.element(screen.getByText(/Cloud automations aren’t available yet/)).toBeVisible();
   await expect.element(screen.getByRole("button", { name: "Enable" })).not.toBeInTheDocument();

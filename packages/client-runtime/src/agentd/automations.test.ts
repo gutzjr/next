@@ -247,6 +247,7 @@ describe("scheduleActionInput", () => {
     source: "engine",
     repo: null,
     digest: "3298b4d4aa70",
+    definition: [{ key: "budget", value: "30m" }],
   } as const;
 
   it("sends the digest shown with Enable and Delete, and none with Disable or Run now", () => {
@@ -272,6 +273,12 @@ describe("scheduleActionInput", () => {
     expect(scheduleActionInput("disable", unpinned)).not.toBeNull();
   });
 
+  it("sends no Enable for a schedule whose definition wasn't read whole", () => {
+    const unread = { ...engine, definition: null };
+    expect(scheduleActionInput("enable", unread)).toBeNull();
+    expect(scheduleActionInput("remove", unread)).not.toBeNull();
+  });
+
   it("names a file schedule's checkout", () => {
     expect(
       scheduleActionInput("enable", {
@@ -279,6 +286,7 @@ describe("scheduleActionInput", () => {
         source: "file",
         repo: "/srv/app",
         digest: null,
+        definition: [],
       }),
     ).toEqual({ name: "nightly", action: "enable", source: "file", repo: "/srv/app" });
   });
