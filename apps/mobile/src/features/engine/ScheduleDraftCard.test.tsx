@@ -1,6 +1,7 @@
 import { EnvironmentId, ThreadId } from "@t3tools/contracts";
 import { readAgentdScheduleDraft } from "@t3tools/shared/agentdScheduleDraft";
 import { ENGINE_SCHEDULE_DRAFT } from "@t3tools/shared/testing/agentdSchedules";
+import { AsyncResult } from "effect/reactivity";
 import type { ReactNode } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { beforeEach, describe, expect, it, vi } from "vite-plus/test";
@@ -22,6 +23,9 @@ vi.mock("../../state/agentd", () => ({
   agentdEnvironment: { schedules: () => "schedules", scheduleAction: { permissionAtom: () => 1 } },
 }));
 vi.mock("../../state/query", () => ({ useEnvironmentQuery: () => list.current }));
+vi.mock("../../state/atom-registry", () => ({
+  appAtomRegistry: { get: () => AsyncResult.success(list.current.data) },
+}));
 vi.mock("../../state/use-atom-command", () => ({
   useAtomCommand: () => async (value: unknown) => {
     sent.push(value);
@@ -133,9 +137,11 @@ describe("ScheduleDraftCard on the phone", () => {
     expect(drafts.get(key)).toBe("Also check the lockfile\nChange the automation weekday-deps: ");
   });
 
-  it("Edit in chat adds the request to text that only quotes it, once", () => {
+  it.each([
+    "Why does it say “Change the automation weekday-deps: ”?",
+    "Change the automation weekday-deps: is what it said",
+  ])("Edit in chat adds the request once to text that only has it: %s", (quoted) => {
     const key = `${environmentId}:${threadId}`;
-    const quoted = "Why does it say “Change the automation weekday-deps:”?";
     drafts.set(key, quoted);
     render();
     presses.get("Edit in chat")?.();
@@ -161,6 +167,15 @@ describe("ScheduleDraftCard on the phone", () => {
       environmentId,
       input: { name: "weekday-deps", action: "remove", source: "engine", digest: "3298b4d4aa70" },
     });
+  });
+
+  it("deletes nothing when the automation was turned on while the question was open", async () => {
+    render();
+    presses.get("Discard")?.();
+    list.current = listed({ enabled: true });
+    dialogConfirm.mock.calls[0]?.[0].onConfirm();
+    await Promise.resolve();
+    expect(sent).toEqual([]);
   });
 
   it("reloads on a stale digest", async () => {

@@ -113,7 +113,12 @@ export function scheduleOf(value: unknown): AgentdSchedule | null {
     [raw.where, definition.where].every((place) =>
       [undefined, null, "", "local", "cloud"].includes(place as string | null | undefined),
     );
-  const shown = read === null || read.problem !== undefined || !whole ? null : read.fields;
+  const problem = text(raw.problem);
+  // Off, a file schedule with a problem is listed as it was last enabled; Enable would take the
+  // file as it is now, which the list does not give.
+  const outdated = source === "file" && !enabled && problem !== null;
+  const shown =
+    read === null || read.problem !== undefined || !whole || outdated ? null : read.fields;
   const cron = text(raw.cron) ?? text(definition.cron);
   const timezone = text(raw.timezone) ?? text(definition.timezone);
   return {
@@ -130,7 +135,7 @@ export function scheduleOf(value: unknown): AgentdSchedule | null {
     owner: text(raw.owner) ?? text(raw.enabled_by),
     goal: goal === "" ? null : goal.slice(0, MAX_GOAL),
     repo: source === "file" ? repo : null,
-    problem: text(raw.problem),
+    problem,
     digest:
       source === "file"
         ? shown === null
@@ -198,6 +203,19 @@ export function scheduleActionOf(output: Output): AgentdScheduleActionResult {
   return { kind: "done", nextDue: stamp(answer?.next_due) ?? stamp(answer?.next_run) };
 }
 
+/** The listed schedule an action names. */
+const listedFor = (
+  listed: Extract<AgentdSchedules, { state: "listed" }>,
+  input: AgentdScheduleActionInput,
+): AgentdSchedule | undefined =>
+  listed.schedules.find(
+    (candidate) =>
+      candidate.name === input.name &&
+      (input.source === "file" || input.repo !== undefined
+        ? candidate.source === "file" && (input.repo === undefined || candidate.repo === input.repo)
+        : candidate.source === "engine"),
+  );
+
 /**
  * Why a schedule may not be enabled at this digest: it changed since the person read it, or its
  * definition has a field the shared reader can't show. Engine checks an Engine schedule's again.
@@ -206,6 +224,11 @@ function enableRefusal(
   listed: AgentdSchedules,
   input: AgentdScheduleActionInput,
 ): AgentdScheduleActionResult | null {
+  const name = input.name;
+  const stale = {
+    kind: "stale",
+    message: `Automation ${name} changed since you read it.`,
+  } as const;
   if (listed.state !== "listed")
     return {
       kind: "error",
@@ -214,18 +237,10 @@ function enableRefusal(
           ? `Nothing was enabled: ${listed.message}`
           : "Nothing was enabled: this LibraOS Engine can’t list its automations. Update LibraOS Engine.",
     };
-  const name = input.name;
-  const fromFile = input.source === "file" || input.repo !== undefined;
-  const schedule = listed.schedules.find(
-    (candidate) =>
-      candidate.name === name &&
-      (fromFile
-        ? candidate.source === "file" && (input.repo === undefined || candidate.repo === input.repo)
-        : candidate.source === "engine"),
-  );
-  if (schedule === undefined || schedule.digest !== (input.digest ?? null))
-    return { kind: "stale", message: `Automation ${name} changed since you read it.` };
-  if (schedule.enabled) return null;
+  const schedule = listedFor(listed, input);
+  if (schedule === undefined || schedule.digest !== (input.digest ?? null)) return stale;
+  // Enabling a file schedule again would take its file as it is now, so one already on is left.
+  if (schedule.enabled) return schedule.source === "file" ? stale : null;
   if (!canEnableAgentdSchedule(schedule))
     return {
       kind: "error",
@@ -265,6 +280,32 @@ export const makeSchedules = ({
         : listed;
     return schedulesOf(read, help);
   });
+  const send = Effect.fn("AgentdSchedules.send")(function* (
+    input: AgentdScheduleActionInput,
+    action: AgentdScheduleActionInput["action"],
+  ) {
+    const argvOf = (which: Parameters<typeof agentdArgs.scheduleAction>[2]) => {
+      try {
+        return agentdArgs.scheduleAction(action, input.name, which);
+      } catch (error) {
+        if (isArgumentError(error)) return error;
+        throw error;
+      }
+    };
+    const fromFile = input.source === "file" || input.repo !== undefined;
+    // A file schedule's digest is this server's own: Engine knows none for it.
+    const argv = argvOf(fromFile ? { repo: input.repo, source: input.source } : input);
+    if (isArgumentError(argv))
+      return { kind: "error", message: argv.message } satisfies AgentdScheduleActionResult;
+    const output = yield* engine(argv, "1 minute");
+    // An Engine without Engine-kept schedules has only file ones and knows no --source. Only a
+    // file schedule is retried unscoped: an Engine one could hit a same-named file.
+    const older =
+      output.code !== 0 && REJECTS_SOURCE.test(output.stderr) && input.source === "file";
+    const plain = older ? argvOf({ repo: input.repo }) : null;
+    if (plain === null || isArgumentError(plain)) return scheduleActionOf(output);
+    return scheduleActionOf(yield* engine(plain, "1 minute"));
+  });
   return {
     list,
     /** A person's click only: no agent or MCP tool reaches this. */
@@ -286,26 +327,23 @@ export const makeSchedules = ({
         const refusal = enableRefusal(yield* list(), input);
         if (refusal !== null) return refusal;
       }
-      const argvOf = (which: Parameters<typeof agentdArgs.scheduleAction>[2]) => {
-        try {
-          return agentdArgs.scheduleAction(input.action, input.name, which);
-        } catch (error) {
-          if (isArgumentError(error)) return error;
-          throw error;
-        }
-      };
-      // A file schedule's digest is this server's own: Engine knows none for it.
-      const argv = argvOf(fromFile ? { repo: input.repo, source: input.source } : input);
-      if (isArgumentError(argv))
-        return { kind: "error", message: argv.message } satisfies AgentdScheduleActionResult;
-      const output = yield* engine(argv, "1 minute");
-      // An Engine without Engine-kept schedules has only file ones and knows no --source. Only a
-      // file schedule is retried unscoped: an Engine one could hit a same-named file.
-      const older =
-        output.code !== 0 && REJECTS_SOURCE.test(output.stderr) && input.source === "file";
-      const plain = older ? argvOf({ repo: input.repo }) : null;
-      if (plain === null || isArgumentError(plain)) return scheduleActionOf(output);
-      return scheduleActionOf(yield* engine(plain, "1 minute"));
+      const result = yield* send(input, input.action);
+      if (input.action !== "enable" || !fromFile || result.kind !== "done") return result;
+      // Engine read the file after the check above. Its list now gives what it enabled: anything
+      // else than the person read is turned off again.
+      const after = yield* list();
+      if (after.state === "listed" && listedFor(after, input)?.digest === input.digest)
+        return result;
+      const off = yield* send(input, "disable");
+      return off.kind === "done"
+        ? ({
+            kind: "stale",
+            message: `Automation ${input.name} changed since you read it.`,
+          } satisfies AgentdScheduleActionResult)
+        : ({
+            kind: "error",
+            message: `Automation ${input.name} changed as it was enabled, and turning it off again failed. Disable it: ${off.message}`,
+          } satisfies AgentdScheduleActionResult);
     }),
   };
 };

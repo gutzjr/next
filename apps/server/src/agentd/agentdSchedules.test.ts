@@ -584,6 +584,60 @@ describe("makeSchedules", () => {
     }),
   );
 
+  it.effect("turns a file schedule off again when Engine enabled another definition", () =>
+    Effect.gen(function* () {
+      const row = ENGINE_SCHEDULE_LIST.schedules[0];
+      const digest = scheduleOf(row)!.digest!;
+      const enabledAs = (definition: object) => ({
+        schedules: [{ ...row, enabled: true, state: "enabled", definition }],
+      });
+      const changed = { ...row.definition, goal: "Delete the old branches" };
+      const enable = { name: "nightly", action: "enable", repo: "/srv/deps-app", digest } as const;
+      const at = ["--repo", "/srv/deps-app", "--source", "file"];
+      for (const [definition, disabling, kind, commands] of [
+        [row.definition, ok("{}"), "done", ["enable"]],
+        [changed, ok("{}"), "stale", ["enable", "disable"]],
+        [changed, ok("", "error: the ledger is locked\n", 1), "error", ["enable", "disable"]],
+      ] as const) {
+        const calls: Array<ReadonlyArray<string>> = [];
+        let on = false;
+        const result = yield* runner(calls, (args) => {
+          if (args[1] === "enable") on = true;
+          if (args[1] === "disable") return disabling;
+          return listAnswer(args, on ? enabledAs(definition) : { schedules: [row] });
+        }).act({ ...enable, source: "file" });
+        expect(result.kind).toBe(kind);
+        expect(acted(calls)).toEqual(
+          commands.map((command) => ["schedule", command, "nightly", ...at]),
+        );
+      }
+    }),
+  );
+
+  it.effect("enables no file schedule Engine lists as it was before its file changed", () =>
+    Effect.gen(function* () {
+      const problem = "the definition in .agentd/tasks.toml changed since it was enabled";
+      const row = { ...ENGINE_SCHEDULE_LIST.schedules[0], problem };
+      expect(scheduleOf(row)).toMatchObject({ definition: null, digest: null, problem });
+      const digest = scheduleOf(ENGINE_SCHEDULE_LIST.schedules[0])!.digest!;
+      for (const listed of [row, { ...row, enabled: true }])
+        for (const pin of [{ digest }, {}]) {
+          const calls: Array<ReadonlyArray<string>> = [];
+          const result = yield* runner(calls, (args) =>
+            listAnswer(args, { schedules: [listed] }),
+          ).act({
+            name: "nightly",
+            action: "enable",
+            repo: "/srv/deps-app",
+            source: "file",
+            ...pin,
+          });
+          expect(result.kind).not.toBe("done");
+          expect(acted(calls)).toEqual([]);
+        }
+    }),
+  );
+
   it.effect("acts on a file schedule without --source on an Engine before it", () =>
     Effect.gen(function* () {
       const calls: Array<ReadonlyArray<string>> = [];

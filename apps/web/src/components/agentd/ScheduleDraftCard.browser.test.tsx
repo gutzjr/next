@@ -273,10 +273,12 @@ it("Edit in chat keeps what the person typed and adds the request once", async (
   store.setPrompt(threadRef, "");
 });
 
-it("Edit in chat adds the request to text that only quotes it, once", async () => {
+it.each([
+  "Why does it say “Change the automation pr-review: ”?",
+  "Change the automation pr-review: is what it said",
+])("Edit in chat adds the request once to text that only has it: %s", async (quoted) => {
   state.list = listed(false);
   const store = useComposerDraftStore.getState();
-  const quoted = "Why does it say “Change the automation pr-review:”?";
   store.setPrompt(threadRef, quoted);
   await using screen = await show(draft());
   await screen.getByRole("button", { name: "Edit in chat" }).click();

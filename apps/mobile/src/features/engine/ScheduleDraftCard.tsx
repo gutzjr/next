@@ -10,6 +10,7 @@ import {
   agentdScheduleDraftMatches,
   type AgentdScheduleDraft,
 } from "@t3tools/shared/agentdScheduleDraft";
+import { AsyncResult } from "effect/reactivity";
 import { useGT, useMessages } from "gt-react-native";
 import { useState } from "react";
 import { View } from "react-native";
@@ -20,6 +21,7 @@ import * as Dialog from "../../components/ui/Dialog";
 import { useFormattingLocale } from "../../i18n/formattingLocale";
 import { scopedThreadKey } from "../../lib/scopedEntities";
 import { agentdEnvironment } from "../../state/agentd";
+import { appAtomRegistry } from "../../state/atom-registry";
 import { useEnvironmentQuery } from "../../state/query";
 import { getComposerDraftSnapshot, setComposerDraftText } from "../../state/use-composer-drafts";
 import { useScheduleAction } from "./useScheduleAction";
@@ -37,7 +39,8 @@ export function ScheduleDraftCard(props: {
   const gt = useGT();
   const resolve = useMessages();
   const locale = useFormattingLocale();
-  const list = useEnvironmentQuery(agentdEnvironment.schedules({ environmentId, input: {} }));
+  const schedules = agentdEnvironment.schedules({ environmentId, input: {} });
+  const list = useEnvironmentQuery(schedules);
   const action = useScheduleAction(environmentId, list.refresh);
   const [discarded, setDiscarded] = useState(false);
   const listed = list.data?.state === "listed" ? list.data : null;
@@ -111,10 +114,19 @@ export function ScheduleDraftCard(props: {
       message: gt`LibraOS Engine deletes this draft. To have it again, ask the agent.`,
       confirmText: gt({ context: "button: delete an automation draft" })`Discard`,
       destructive: true,
-      onConfirm: () =>
+      onConfirm: () => {
+        // Turned on while this question was open, it is no draft any more: the card says so.
+        const now = AsyncResult.getOrElse(appAtomRegistry.get(schedules), () => null);
+        const on =
+          now?.state === "listed" &&
+          now.schedules.some(
+            (row) => row.source === "engine" && row.name === draft.name && row.enabled,
+          );
+        if (on) return;
         void action.run("remove", target).then((result) => {
           if (result?.kind === "done") setDiscarded(true);
-        }),
+        });
+      },
     });
 
   const what = [
@@ -204,8 +216,8 @@ export function ScheduleDraftCard(props: {
               const key = scopedThreadKey(environmentId, props.threadId);
               const ask = gt`Change the automation ${{ name: draft.name }}: `;
               const typed = getComposerDraftSnapshot(key).text;
-              // A line that starts with the request is an earlier press; one quoting it is not.
-              const asked = typed.split("\n").some((line) => line.startsWith(ask.trimEnd()));
+              // The request as a line of its own is an earlier press; a line that only has it is not.
+              const asked = typed.split("\n").some((line) => line.trimEnd() === ask.trimEnd());
               if (asked) return;
               setComposerDraftText(key, typed ? `${typed}\n${ask}` : ask);
             }}
