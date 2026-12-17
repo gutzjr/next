@@ -306,6 +306,41 @@ export const makeSchedules = ({
     if (plain === null || isArgumentError(plain)) return scheduleActionOf(output);
     return scheduleActionOf(yield* engine(plain, "1 minute"));
   });
+  /**
+   * Engine reads the file itself, after it was checked here, so its list is read back: it gives what
+   * was enabled, and anything else than the person read is turned off again. A lost answer or a
+   * client that left does not skip that.
+   */
+  const enableFile = Effect.fn("AgentdSchedules.enableFile")(function* (
+    input: AgentdScheduleActionInput,
+  ) {
+    const result = yield* send(input, "enable");
+    const first = yield* list();
+    const after = first.state === "listed" ? first : yield* list();
+    if (after.state === "listed") {
+      const row = listedFor(after, input);
+      if (result.kind !== "done" && !row?.enabled) return result;
+      if (row !== undefined && row.digest === input.digest)
+        return result.kind === "done"
+          ? result
+          : ({ kind: "done", nextDue: row.nextDue } satisfies AgentdScheduleActionResult);
+    }
+    const off = yield* send(input, "disable");
+    if (off.kind !== "done")
+      return {
+        kind: "error",
+        message: `Automation ${input.name} may be on with a definition you haven’t read. Disable it: turning it off again failed: ${off.message}`,
+      } satisfies AgentdScheduleActionResult;
+    if (after.state !== "listed")
+      return {
+        kind: "error",
+        message: `LibraOS Engine didn’t say what it enabled, so automation ${input.name} was turned off again. Try again.`,
+      } satisfies AgentdScheduleActionResult;
+    return {
+      kind: "stale",
+      message: `Automation ${input.name} changed since you read it.`,
+    } satisfies AgentdScheduleActionResult;
+  }, Effect.uninterruptible);
   return {
     list,
     /** A person's click only: no agent or MCP tool reaches this. */
@@ -327,23 +362,8 @@ export const makeSchedules = ({
         const refusal = enableRefusal(yield* list(), input);
         if (refusal !== null) return refusal;
       }
-      const result = yield* send(input, input.action);
-      if (input.action !== "enable" || !fromFile || result.kind !== "done") return result;
-      // Engine read the file after the check above. Its list now gives what it enabled: anything
-      // else than the person read is turned off again.
-      const after = yield* list();
-      if (after.state === "listed" && listedFor(after, input)?.digest === input.digest)
-        return result;
-      const off = yield* send(input, "disable");
-      return off.kind === "done"
-        ? ({
-            kind: "stale",
-            message: `Automation ${input.name} changed since you read it.`,
-          } satisfies AgentdScheduleActionResult)
-        : ({
-            kind: "error",
-            message: `Automation ${input.name} changed as it was enabled, and turning it off again failed. Disable it: ${off.message}`,
-          } satisfies AgentdScheduleActionResult);
+      if (input.action === "enable" && fromFile) return yield* enableFile(input);
+      return yield* send(input, input.action);
     }),
   };
 };

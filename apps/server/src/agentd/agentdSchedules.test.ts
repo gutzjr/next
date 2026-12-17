@@ -11,7 +11,9 @@ import {
   ENGINE_SCHEDULE_DRAFT,
   ENGINE_SCHEDULE_LIST,
 } from "@t3tools/shared/testing/agentdSchedules";
+import * as Deferred from "effect/Deferred";
 import * as Effect from "effect/Effect";
+import * as Fiber from "effect/Fiber";
 
 import {
   makeSchedules,
@@ -611,6 +613,91 @@ describe("makeSchedules", () => {
           commands.map((command) => ["schedule", command, "nightly", ...at]),
         );
       }
+    }),
+  );
+
+  it.effect("reads a file Enable back when its answer is lost, and says when it can't", () =>
+    Effect.gen(function* () {
+      const row = ENGINE_SCHEDULE_LIST.schedules[0];
+      const digest = scheduleOf(row)!.digest!;
+      const on = { ...row, enabled: true, state: "enabled" };
+      const changed = { ...on, definition: { ...row.definition, goal: "Delete the old branches" } };
+      const lost = { stdout: "", stderr: "", code: null };
+      const refused = ok("", "error: only an owner may enable a schedule\n", 1);
+      const unread = ok("", "error: the ledger is locked\n", 1);
+      for (const { enabling, after, kind, commands } of [
+        { enabling: lost, after: [changed], kind: "stale", commands: ["enable", "disable"] },
+        { enabling: lost, after: [on], kind: "done", commands: ["enable"] },
+        { enabling: refused, after: [row], kind: "error", commands: ["enable"] },
+        { enabling: ok("{}"), after: [unread, on], kind: "done", commands: ["enable"] },
+        {
+          enabling: ok("{}"),
+          after: [unread, unread],
+          kind: "error",
+          commands: ["enable", "disable"],
+        },
+      ]) {
+        const calls: Array<ReadonlyArray<string>> = [];
+        let sent = false;
+        const rest = [...after];
+        const result = yield* runner(calls, (args) => {
+          if (args[1] === "enable") {
+            sent = true;
+            return enabling;
+          }
+          if (args[1] !== "list") return listAnswer(args);
+          const next = sent ? rest.shift()! : row;
+          return "code" in next ? next : listAnswer(args, { schedules: [next] });
+        }).act({
+          name: "nightly",
+          action: "enable",
+          repo: "/srv/deps-app",
+          source: "file",
+          digest,
+        });
+        expect(result.kind).toBe(kind);
+        expect(acted(calls).map((args) => args[1])).toEqual(commands);
+      }
+    }),
+  );
+
+  it.effect("still reads a file Enable back when the client leaves midway", () =>
+    Effect.gen(function* () {
+      const row = ENGINE_SCHEDULE_LIST.schedules[0];
+      const definition = { ...row.definition, goal: "Delete the old branches" };
+      const calls: Array<ReadonlyArray<string>> = [];
+      const enabling = yield* Deferred.make<void>();
+      const answered = yield* Deferred.make<void>();
+      const schedules = makeSchedules({
+        binary: Effect.succeed("/opt/engine"),
+        runProcess: ({ args }) =>
+          Effect.gen(function* () {
+            calls.push(args);
+            if (args[1] === "enable") {
+              yield* Deferred.succeed(enabling, undefined);
+              yield* Deferred.await(answered);
+            }
+            const on = calls.some((call) => call[1] === "enable");
+            return listAnswer(args, {
+              schedules: [on ? { ...row, enabled: true, definition } : row],
+            }) as never;
+          }),
+      });
+      const act = yield* schedules
+        .act({
+          name: "nightly",
+          action: "enable",
+          repo: "/srv/deps-app",
+          source: "file",
+          digest: scheduleOf(row)!.digest!,
+        })
+        .pipe(Effect.forkChild);
+      yield* Deferred.await(enabling);
+      const left = yield* Fiber.interrupt(act).pipe(Effect.forkChild);
+      yield* Effect.yieldNow;
+      yield* Deferred.succeed(answered, undefined);
+      yield* Fiber.join(left);
+      expect(acted(calls).map((args) => args[1])).toEqual(["enable", "disable"]);
     }),
   );
 
