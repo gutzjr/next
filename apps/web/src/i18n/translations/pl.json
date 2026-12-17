@@ -4290,20 +4290,20 @@
   "bc5b3e98befaf0e5": ["Środowisko ", ["environmentId"], " jest offline."],
   "a73d2c3ed489108b": ["Środowisko ", ["environmentId"], " jest zablokowane."],
   "c1600e511e771dce": ["Środowisko ", ["environmentId"], " nie jest połączone."],
-  "90164b8a5bf68c9f": [
-    "Nie udało się potwierdzić, że serwer wznowił działanie na t3@",
+  "fe4e9f42fe2b589a": [
+    "Nie udało się potwierdzić, że serwer wznowił działanie na LibraOS Next ",
     ["version"],
     ". Połącz się ponownie, aby sprawdzić wynik aktualizacji."
   ],
-  "0c081aa150cccda2": [
-    "Aktualizacja t3@",
+  "5b4529e93367a817": [
+    "Aktualizacja LibraOS Next ",
     ["version"],
     " zakończyła się, zanim serwer przyjął restart."
   ],
   "a21dc78925a16ea3": "Aplikacja desktopowa wznowiła działanie bez instalowania przygotowanej aktualizacji.",
-  "a39fc2719a7760d6": ["Aktualizacja t3@", ["version"], " została zcommitowana."],
-  "94a4108f41bb9fa7": ["Aktualizacja t3@", ["version"], " została wycofana."],
-  "b0e78051d0f50f7d": ["Aktualizacja t3@", ["version"], " nie powiodła się."],
+  "5dcb7d15751ad236": ["Aktualizacja LibraOS Next ", ["version"], " została zcommitowana."],
+  "1b0155a2cc7e039a": ["Aktualizacja LibraOS Next ", ["version"], " została wycofana."],
+  "5214e4349dda1442": ["Aktualizacja LibraOS Next ", ["version"], " nie powiodła się."],
   "271334d88b8554f9": "Aktualizacja serwera nie powiodła się.",
   "65a0c52354e19a48": [
     "To wydanie (",
@@ -8810,7 +8810,7 @@
   "ec8df24926ead85a": ["Aktualizacja ", ["serverLabel"], " nie powiodła się"],
   "29a18fcd5f9d57b0": [["serverLabel"], " zaktualizowany"],
   "4b827101f8a6eebf": ["Aplikacja desktopowa ponownie uruchomiona na ", ["version"], "."],
-  "a3bb3a0a88263cca": ["Połączono ponownie z t3@", ["version"], "."],
+  "2059cdd50370a9ee": ["Połączono ponownie z LibraOS Next ", ["version"], "."],
   "90d7f42565532a9d": "Clipboard API jest niedostępne podczas kopiowania polecenia aktualizacji.",
   "a44c52a5872e5f6a": "Nie udało się skopiować polecenia aktualizacji do schowka.",
   "d301890d58e8e79d": "Clipboard API jest niedostępne podczas kopiowania polecenia ponownego uruchomienia.",
@@ -11997,6 +11997,7 @@
   "65a8417f9e91e3ab": "Jedno konto dla workerów w chmurze, które pracują dalej, gdy ten komputer jest wyłączony, dla wszystkich Twoich komputerów i telefonu oraz dla modeli bez agenta do instalowania.",
   "03aab5d990a5f6e9": "Modele LibraOS Gateway są niedostępne: Gateway odrzucił ten klucz. Cloud Workers i Twoje urządzenia z niego nie korzystają.",
   "9af077129d854e44": "Połącz ponownie",
+  "be620e458bdbe1fb": "To konto nie korzysta z modeli LibraOS",
   "8986ec26c716fe1b": "Właściciel twojego zespołu może podnieść twój limit.",
   "11e933db41d6cdc5": "Credits used up. Buy credits to use LibraOS Gateway.",
   "1c528b5b00db717f": ["Dostępne: ", ["available"]],
@@ -12035,6 +12036,23 @@
       }
     },
     " · członek zespołu ",
+    {
+      "i": 3,
+      "v": "v"
+    }
+  ],
+  "05b602abdcbb11ab": [
+    "Zalogowano jako",
+    " ",
+    {
+      "t": "span",
+      "i": 1,
+      "c": {
+        "i": 2,
+        "v": "v"
+      }
+    },
+    " · Obserwator zespołu ",
     {
       "i": 3,
       "v": "v"
@@ -12533,7 +12551,6 @@
   "7c6c8fba08df7b9a": "Running. The agent reads this command's output when it finishes.",
   "24f3a93ea2355f59": "Członek",
   "4501644623791441": "Właściciel",
-  "be620e458bdbe1fb": "To konto nie korzysta z modeli LibraOS",
   "1552f7393b4b62ec": ["Zalogowano do LibraOS jako ", ["email"]],
   "94b8db48b59edc9e": "Klucz API LibraOS",
   "97c5fb4fce420cda": "Niezalogowano",
@@ -12882,7 +12899,16 @@
   "a3fd17dd42a508b2": "Zmień limity w Console",
   "db5a7962c082b478": ["Wykorzystanie zeruje się ", ["date"], "."],
   "82e51b23022c7c0d": "Właściciel",
+  "63298d1acb2ff845": ["Wykorzystano ", ["used"], " przydziału zespołu"],
   "cc84de5aae856d4e": "Bez limitu",
+  "465325e298bb07ab": [
+    "Domyślny limit zespołu: ",
+    ["limit"],
+    " przydziału (wykorzystano ",
+    ["taken"],
+    ")"
+  ],
+  "447213151ef05025": ["Limit: ", ["limit"], " przydziału (wykorzystano ", ["taken"], ")"],
   "04d961935bbe099a": [["reserved"], " zarezerwowane przez trwające zadania"],
   "861d1beadcb26b25": "Twój zespół i wykorzystanie każdej osoby są odczytywane z Twojego konta LibraOS.",
   "16dba3f9130ac924": [
@@ -12900,6 +12926,21 @@
   "c82df907479856a9": "Najpierw wymagające uwagi",
   "1a9e2a909657b5d2": "Nazwa",
   "1249a77a4b024e42": "Wydatki",
+  "611d1f25d49f500a": [
+    [
+      "teams",
+      "plural",
+      {
+        "one": [["teams"], " zespół"],
+        "few": [["teams"], " zespoły"],
+        "many": [["teams"], " zespołów"],
+        "other": [["teams"], " zespołu"]
+      }
+    ],
+    " · ",
+    ["spend"],
+    " pobrane z kredytów w tym miesiącu"
+  ],
   "6d57d44e56da252c": [
     [
       "count",
@@ -12917,6 +12958,7 @@
   "64164d8c68b01d8a": "Twoja rola",
   "35e926f7b7c1f2d3": "Miejsca",
   "7cbb077c92b90863": "Członkowie",
+  "985c28f21504ff5c": "Pobrane z kredytów",
   "67a3ce4fde4e03a4": "W tym tygodniu",
   "a7692c566897bab9": "Status",
   "23934a3fe1c10824": [["used"], "/", ["included"]],
@@ -12933,6 +12975,8 @@
       }
     ]
   ],
+  "98266d9fd4f88c51": [["team"], " · Twoja rola: ", ["role"]],
+  "79a5773774b28fd4": "Widzisz wykorzystanie tego zespołu. Zmiany może wprowadzać tylko właściciel.",
   "53ba1c122f10444e": "Twoje konto nie ma planu Team.",
   "18ce413b6be9adda": "To konto staje się zespołem: zajmujesz miejsce i korzystasz z modeli LibraOS razem z zaproszonymi osobami.",
   "dcf9f8a013e1c63c": "Przejdź na Team",
@@ -12993,6 +13037,9 @@
   "6e89d8e3d83595b4": "Klucze tej osoby przestaną tu działać. Możesz ją później zaprosić ponownie.",
   "795f6b613f378165": "Usuń",
   "01d1a74f02dd5210": "Wpisz liczbę całkowitą od 1 do 100 albo zostaw pole puste, aby nie ustawiać limitu.",
+  "354c6799afe87d70": [["spend"], " na Cloud Workers w tym miesiącu"],
+  "b76391e2a545dc95": ["Domyślny limit zespołu: ", ["limit"], " przydziału"],
+  "c956517048e1d592": ["Limit: ", ["limit"], " przydziału"],
   "43db15d5c63e69c0": ["Zmień limit dla ", ["email"]],
   "0fe0808c62af5ee5": "Zmień limit",
   "9445b2df2ffcd342": "Limit (% przydziału)",
@@ -13404,6 +13451,26 @@
   "6a384b5e5f26662d": "Cloud Worker",
   "ec952eab19260d6e": "credits",
   "2813f630e041e436": "plan allowance",
+  "e80e6e52e91e9ae2": [
+    [
+      "count",
+      "plural",
+      {
+        "=1": "Zaproś jako Obserwatora",
+        "other": ["Zaproś jako Obserwatorów (", ["count"], ")"]
+      }
+    ]
+  ],
+  "8326a91884727ec4": [
+    [
+      "count",
+      "plural",
+      {
+        "=1": "Zaproś jako Członka",
+        "other": ["Zaproś jako Członków (", ["count"], ")"]
+      }
+    ]
+  ],
   "6b1d568c4146fa7c": "Obszary robocze w chmurze…",
   "25e35141eeef1108": "Dodaj połączenie SSH…",
   "05eab1e31706fa5e": "Osiągnięto twój limit w planie zespołu. Poproś właściciela zespołu o jego podniesienie.",
@@ -28339,72 +28406,5 @@
   "8a7fde7c3ead39fc": "Przewodnik przeglądu gotowy",
   "6d7f7e9d1c304fbf": "Przewodnik przeglądu nie powiódł się",
   "3c0251c48f1b09b1": "Otwórz przewodnik",
-  "f105ebba00bd4f07": "Nie udało się rozpocząć przewodnika przeglądu",
-  "05b602abdcbb11ab": [
-    "Zalogowano jako",
-    " ",
-    {
-      "t": "span",
-      "i": 1,
-      "c": {
-        "i": 2,
-        "v": "v"
-      }
-    },
-    " · Obserwator zespołu ",
-    {
-      "i": 3,
-      "v": "v"
-    }
-  ],
-  "63298d1acb2ff845": ["Wykorzystano ", ["used"], " przydziału zespołu"],
-  "465325e298bb07ab": [
-    "Domyślny limit zespołu: ",
-    ["limit"],
-    " przydziału (wykorzystano ",
-    ["taken"],
-    ")"
-  ],
-  "447213151ef05025": ["Limit: ", ["limit"], " przydziału (wykorzystano ", ["taken"], ")"],
-  "611d1f25d49f500a": [
-    [
-      "teams",
-      "plural",
-      {
-        "one": [["teams"], " zespół"],
-        "few": [["teams"], " zespoły"],
-        "many": [["teams"], " zespołów"],
-        "other": [["teams"], " zespołu"]
-      }
-    ],
-    " · ",
-    ["spend"],
-    " pobrane z kredytów w tym miesiącu"
-  ],
-  "985c28f21504ff5c": "Pobrane z kredytów",
-  "98266d9fd4f88c51": [["team"], " · Twoja rola: ", ["role"]],
-  "79a5773774b28fd4": "Widzisz wykorzystanie tego zespołu. Zmiany może wprowadzać tylko właściciel.",
-  "354c6799afe87d70": [["spend"], " na Cloud Workers w tym miesiącu"],
-  "b76391e2a545dc95": ["Domyślny limit zespołu: ", ["limit"], " przydziału"],
-  "c956517048e1d592": ["Limit: ", ["limit"], " przydziału"],
-  "e80e6e52e91e9ae2": [
-    [
-      "count",
-      "plural",
-      {
-        "=1": "Zaproś jako Obserwatora",
-        "other": ["Zaproś jako Obserwatorów (", ["count"], ")"]
-      }
-    ]
-  ],
-  "8326a91884727ec4": [
-    [
-      "count",
-      "plural",
-      {
-        "=1": "Zaproś jako Członka",
-        "other": ["Zaproś jako Członków (", ["count"], ")"]
-      }
-    ]
-  ]
+  "f105ebba00bd4f07": "Nie udało się rozpocząć przewodnika przeglądu"
 }

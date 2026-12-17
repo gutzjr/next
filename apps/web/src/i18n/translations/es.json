@@ -3612,20 +3612,20 @@
   "bc5b3e98befaf0e5": ["El entorno ", ["environmentId"], " está sin conexión."],
   "a73d2c3ed489108b": ["El entorno ", ["environmentId"], " está bloqueado."],
   "c1600e511e771dce": ["El entorno ", ["environmentId"], " no está conectado."],
-  "90164b8a5bf68c9f": [
-    "No se pudo confirmar que el servidor se reanudara en t3@",
+  "fe4e9f42fe2b589a": [
+    "No se pudo confirmar que el servidor se reanudara en LibraOS Next ",
     ["version"],
     ". Vuelve a conectar para comprobar el resultado de la actualización."
   ],
-  "0c081aa150cccda2": [
-    "La actualización a t3@",
+  "5b4529e93367a817": [
+    "La actualización a LibraOS Next ",
     ["version"],
     " terminó antes de que el servidor aceptara el reinicio."
   ],
   "a21dc78925a16ea3": "La app de escritorio se reanudó sin instalar la actualización preparada.",
-  "a39fc2719a7760d6": ["La actualización a t3@", ["version"], " se aplicó."],
-  "94a4108f41bb9fa7": ["La actualización a t3@", ["version"], " se revirtió."],
-  "b0e78051d0f50f7d": ["La actualización a t3@", ["version"], " falló."],
+  "5dcb7d15751ad236": ["La actualización a LibraOS Next ", ["version"], " se aplicó."],
+  "1b0155a2cc7e039a": ["La actualización a LibraOS Next ", ["version"], " se revirtió."],
+  "5214e4349dda1442": ["La actualización a LibraOS Next ", ["version"], " falló."],
   "271334d88b8554f9": "Falló la actualización del servidor.",
   "65a0c52354e19a48": [
     "Esta compilación ",
@@ -8031,7 +8031,7 @@
   "ec8df24926ead85a": ["Falló la actualización de ", ["serverLabel"]],
   "29a18fcd5f9d57b0": [["serverLabel"], " actualizado"],
   "4b827101f8a6eebf": ["La app de escritorio se reinició con la versión ", ["version"], "."],
-  "a3bb3a0a88263cca": ["Reconectado con t3@", ["version"], "."],
+  "2059cdd50370a9ee": ["Reconectado con LibraOS Next ", ["version"], "."],
   "90d7f42565532a9d": "La API del portapapeles no está disponible al copiar el comando de actualización.",
   "a44c52a5872e5f6a": "No se pudo copiar el comando de actualización al portapapeles.",
   "d301890d58e8e79d": "La API del portapapeles no está disponible al copiar el comando de reinicio.",
@@ -11018,6 +11018,7 @@
   "65a8417f9e91e3ab": "Una cuenta para workers en la nube que siguen trabajando mientras este ordenador está apagado, para todos tus ordenadores y tu teléfono, y para modelos sin ningún agente que instalar.",
   "03aab5d990a5f6e9": "Los modelos de LibraOS Gateway no están disponibles: el Gateway rechazó esta clave. Cloud Workers y tus dispositivos no la usan.",
   "9af077129d854e44": "Reconectar",
+  "be620e458bdbe1fb": "Esta cuenta no usa los modelos de LibraOS",
   "8986ec26c716fe1b": "El propietario de tu equipo puede aumentar tu límite.",
   "11e933db41d6cdc5": "Créditos agotados. Compra créditos para usar LibraOS Gateway.",
   "1c528b5b00db717f": [["available"], " disponibles"],
@@ -11056,6 +11057,23 @@
       }
     },
     " · miembro del equipo de ",
+    {
+      "i": 3,
+      "v": "v"
+    }
+  ],
+  "05b602abdcbb11ab": [
+    "Sesión iniciada como",
+    " ",
+    {
+      "t": "span",
+      "i": 1,
+      "c": {
+        "i": 2,
+        "v": "v"
+      }
+    },
+    " · Observador de ",
     {
       "i": 3,
       "v": "v"
@@ -11560,7 +11578,6 @@
   "7c6c8fba08df7b9a": "Running. The agent reads this command's output when it finishes.",
   "24f3a93ea2355f59": "Miembro",
   "4501644623791441": "Propietario",
-  "be620e458bdbe1fb": "Esta cuenta no usa los modelos de LibraOS",
   "1552f7393b4b62ec": ["Sesión iniciada en LibraOS como ", ["email"]],
   "94b8db48b59edc9e": "Clave de API de LibraOS",
   "97c5fb4fce420cda": "Sin sesión iniciada",
@@ -11899,7 +11916,16 @@
   "a3fd17dd42a508b2": "Cambiar límites en Console",
   "db5a7962c082b478": ["El uso se restablece el ", ["date"], "."],
   "82e51b23022c7c0d": "Propietario",
+  "63298d1acb2ff845": ["Usado: ", ["used"], " de la asignación del equipo"],
   "cc84de5aae856d4e": "Sin límite",
+  "465325e298bb07ab": [
+    "Límite predeterminado del equipo: ",
+    ["limit"],
+    " de la asignación (",
+    ["taken"],
+    " usado)"
+  ],
+  "447213151ef05025": ["Límite: ", ["limit"], " de la asignación (", ["taken"], " usado)"],
   "04d961935bbe099a": [["reserved"], " reservado por trabajos en curso"],
   "861d1beadcb26b25": "Tu equipo y el uso de cada persona se leen de tu cuenta de LibraOS.",
   "16dba3f9130ac924": [
@@ -11917,6 +11943,19 @@
   "c82df907479856a9": "Primero los que requieren atención",
   "1a9e2a909657b5d2": "Nombre",
   "1249a77a4b024e42": "Gasto",
+  "611d1f25d49f500a": [
+    [
+      "teams",
+      "plural",
+      {
+        "one": [["teams"], " equipo"],
+        "other": [["teams"], " equipos"]
+      }
+    ],
+    " · ",
+    ["spend"],
+    " cargados a créditos este mes"
+  ],
   "6d57d44e56da252c": [
     [
       "count",
@@ -11932,6 +11971,7 @@
   "64164d8c68b01d8a": "Tu rol",
   "35e926f7b7c1f2d3": "Puestos",
   "7cbb077c92b90863": "Miembros",
+  "985c28f21504ff5c": "Cargado a créditos",
   "67a3ce4fde4e03a4": "Esta semana",
   "a7692c566897bab9": "Estado",
   "23934a3fe1c10824": [["used"], "/", ["included"]],
@@ -11946,6 +11986,8 @@
       }
     ]
   ],
+  "98266d9fd4f88c51": [["team"], " · Tu rol: ", ["role"]],
+  "79a5773774b28fd4": "Puedes ver el uso de este equipo. Solo su propietario puede hacer cambios.",
   "53ba1c122f10444e": "Tu cuenta no tiene el plan Team.",
   "18ce413b6be9adda": "Esta cuenta se convierte en el equipo: ocupas un puesto y usas los modelos de LibraOS con las personas que invites.",
   "dcf9f8a013e1c63c": "Pasar a Team",
@@ -12004,6 +12046,9 @@
   "6e89d8e3d83595b4": "Sus claves dejarán de funcionar aquí. Puedes volver a invitar a esta persona más adelante.",
   "795f6b613f378165": "Quitar",
   "01d1a74f02dd5210": "Escribe un número entero del 1 al 100, o déjalo vacío para no poner límite.",
+  "354c6799afe87d70": [["spend"], " en Cloud Workers este mes"],
+  "b76391e2a545dc95": ["Límite predeterminado del equipo: ", ["limit"], " de la asignación"],
+  "c956517048e1d592": ["Límite: ", ["limit"], " de la asignación"],
   "43db15d5c63e69c0": ["Cambiar el límite de ", ["email"]],
   "0fe0808c62af5ee5": "Cambiar límite",
   "9445b2df2ffcd342": "Límite (% de la cuota)",
@@ -12415,6 +12460,26 @@
   "6a384b5e5f26662d": "Cloud Worker",
   "ec952eab19260d6e": "créditos",
   "2813f630e041e436": "cuota del plan",
+  "e80e6e52e91e9ae2": [
+    [
+      "count",
+      "plural",
+      {
+        "=1": "Invitar como Observador",
+        "other": ["Invitar a ", ["count"], " como Observadores"]
+      }
+    ]
+  ],
+  "8326a91884727ec4": [
+    [
+      "count",
+      "plural",
+      {
+        "=1": "Invitar como Miembro",
+        "other": ["Invitar a ", ["count"], " como Miembros"]
+      }
+    ]
+  ],
   "6b1d568c4146fa7c": "Espacios de trabajo en la nube…",
   "25e35141eeef1108": "Añadir conexión SSH…",
   "05eab1e31706fa5e": "Has alcanzado tu límite en el plan de tu equipo. Pide al propietario de tu equipo que lo aumente.",
@@ -26669,70 +26734,5 @@
   "8a7fde7c3ead39fc": "Guía de revisión lista",
   "6d7f7e9d1c304fbf": "Falló la guía de revisión",
   "3c0251c48f1b09b1": "Abrir guía",
-  "f105ebba00bd4f07": "No se pudo iniciar una guía de revisión",
-  "05b602abdcbb11ab": [
-    "Sesión iniciada como",
-    " ",
-    {
-      "t": "span",
-      "i": 1,
-      "c": {
-        "i": 2,
-        "v": "v"
-      }
-    },
-    " · Observador de ",
-    {
-      "i": 3,
-      "v": "v"
-    }
-  ],
-  "63298d1acb2ff845": ["Usado: ", ["used"], " de la asignación del equipo"],
-  "465325e298bb07ab": [
-    "Límite predeterminado del equipo: ",
-    ["limit"],
-    " de la asignación (",
-    ["taken"],
-    " usado)"
-  ],
-  "447213151ef05025": ["Límite: ", ["limit"], " de la asignación (", ["taken"], " usado)"],
-  "611d1f25d49f500a": [
-    [
-      "teams",
-      "plural",
-      {
-        "one": [["teams"], " equipo"],
-        "other": [["teams"], " equipos"]
-      }
-    ],
-    " · ",
-    ["spend"],
-    " cargados a créditos este mes"
-  ],
-  "985c28f21504ff5c": "Cargado a créditos",
-  "98266d9fd4f88c51": [["team"], " · Tu rol: ", ["role"]],
-  "79a5773774b28fd4": "Puedes ver el uso de este equipo. Solo su propietario puede hacer cambios.",
-  "354c6799afe87d70": [["spend"], " en Cloud Workers este mes"],
-  "b76391e2a545dc95": ["Límite predeterminado del equipo: ", ["limit"], " de la asignación"],
-  "c956517048e1d592": ["Límite: ", ["limit"], " de la asignación"],
-  "e80e6e52e91e9ae2": [
-    [
-      "count",
-      "plural",
-      {
-        "=1": "Invitar como Observador",
-        "other": ["Invitar a ", ["count"], " como Observadores"]
-      }
-    ]
-  ],
-  "8326a91884727ec4": [
-    [
-      "count",
-      "plural",
-      {
-        "=1": "Invitar como Miembro",
-        "other": ["Invitar a ", ["count"], " como Miembros"]
-      }
-    ]
-  ]
+  "f105ebba00bd4f07": "No se pudo iniciar una guía de revisión"
 }

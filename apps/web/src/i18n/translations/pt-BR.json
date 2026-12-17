@@ -3610,20 +3610,20 @@
   "bc5b3e98befaf0e5": ["O ambiente ", ["environmentId"], " está offline."],
   "a73d2c3ed489108b": ["O ambiente ", ["environmentId"], " está bloqueado."],
   "c1600e511e771dce": ["O ambiente ", ["environmentId"], " não está conectado."],
-  "90164b8a5bf68c9f": [
-    "Não foi possível confirmar que o servidor voltou em t3@",
+  "fe4e9f42fe2b589a": [
+    "Não foi possível confirmar que o servidor voltou em LibraOS Next ",
     ["version"],
     ". Reconecte para verificar o resultado da atualização."
   ],
-  "0c081aa150cccda2": [
-    "A atualização t3@",
+  "5b4529e93367a817": [
+    "A atualização LibraOS Next ",
     ["version"],
     " terminou antes de o servidor aceitar a reinicialização."
   ],
   "a21dc78925a16ea3": "O app para desktop voltou sem instalar a atualização preparada.",
-  "a39fc2719a7760d6": ["A atualização t3@", ["version"], " foi aplicada."],
-  "94a4108f41bb9fa7": ["A atualização t3@", ["version"], " foi revertida."],
-  "b0e78051d0f50f7d": ["A atualização t3@", ["version"], " falhou."],
+  "5dcb7d15751ad236": ["A atualização LibraOS Next ", ["version"], " foi aplicada."],
+  "1b0155a2cc7e039a": ["A atualização LibraOS Next ", ["version"], " foi revertida."],
+  "5214e4349dda1442": ["A atualização LibraOS Next ", ["version"], " falhou."],
   "271334d88b8554f9": "Falha ao atualizar o servidor.",
   "65a0c52354e19a48": [
     "Esta build ",
@@ -8017,7 +8017,7 @@
   "ec8df24926ead85a": ["Falha ao atualizar ", ["serverLabel"]],
   "29a18fcd5f9d57b0": [["serverLabel"], " atualizado"],
   "4b827101f8a6eebf": ["App para desktop reaberto na versão ", ["version"], "."],
-  "a3bb3a0a88263cca": ["Reconectado em t3@", ["version"], "."],
+  "2059cdd50370a9ee": ["Reconectado em LibraOS Next ", ["version"], "."],
   "90d7f42565532a9d": "A API da área de transferência não está disponível ao copiar o comando de atualização.",
   "a44c52a5872e5f6a": "Falha ao copiar o comando de atualização para a área de transferência.",
   "d301890d58e8e79d": "A API da área de transferência não está disponível ao copiar o comando de reinicialização.",
@@ -11045,6 +11045,7 @@
   "65a8417f9e91e3ab": "Uma conta para workers na nuvem que continuam trabalhando enquanto este computador está desligado, para todos os seus computadores e seu celular, e para modelos sem nenhum agente para instalar.",
   "03aab5d990a5f6e9": "Os modelos do LibraOS Gateway estão indisponíveis: o Gateway rejeitou esta chave. O Cloud Workers e seus dispositivos não a usam.",
   "9af077129d854e44": "Reconectar",
+  "be620e458bdbe1fb": "Esta conta não usa os modelos da LibraOS",
   "8986ec26c716fe1b": "O proprietário da sua equipe pode aumentar seu limite.",
   "11e933db41d6cdc5": "Créditos esgotados. Compre créditos para usar o LibraOS Gateway.",
   "1c528b5b00db717f": [["available"], " disponíveis"],
@@ -11083,6 +11084,23 @@
       }
     },
     " · membro da equipe de ",
+    {
+      "i": 3,
+      "v": "v"
+    }
+  ],
+  "05b602abdcbb11ab": [
+    "Conectado como",
+    " ",
+    {
+      "t": "span",
+      "i": 1,
+      "c": {
+        "i": 2,
+        "v": "v"
+      }
+    },
+    " · Observador de ",
     {
       "i": 3,
       "v": "v"
@@ -11591,7 +11609,6 @@
   "7c6c8fba08df7b9a": "Running. The agent reads this command's output when it finishes.",
   "24f3a93ea2355f59": "Membro",
   "4501644623791441": "Proprietário",
-  "be620e458bdbe1fb": "Esta conta não usa os modelos da LibraOS",
   "1552f7393b4b62ec": ["Conectado ao LibraOS como ", ["email"]],
   "94b8db48b59edc9e": "Chave de API do LibraOS",
   "97c5fb4fce420cda": "Não conectado",
@@ -11930,7 +11947,10 @@
   "a3fd17dd42a508b2": "Alterar limites no Console",
   "db5a7962c082b478": ["O uso é redefinido em ", ["date"], "."],
   "82e51b23022c7c0d": "Proprietário",
+  "63298d1acb2ff845": ["Usou ", ["used"], " da cota da equipe"],
   "cc84de5aae856d4e": "Sem limite",
+  "465325e298bb07ab": ["Limite padrão da equipe: ", ["limit"], " da cota (", ["taken"], " usado)"],
+  "447213151ef05025": ["Limite: ", ["limit"], " da cota (", ["taken"], " usado)"],
   "04d961935bbe099a": [["reserved"], " reservado por tarefas em execução"],
   "861d1beadcb26b25": "Sua equipe e o uso de cada pessoa são lidos da sua conta LibraOS.",
   "16dba3f9130ac924": [
@@ -11948,6 +11968,19 @@
   "c82df907479856a9": "Precisa de atenção primeiro",
   "1a9e2a909657b5d2": "Nome",
   "1249a77a4b024e42": "Gasto",
+  "611d1f25d49f500a": [
+    [
+      "teams",
+      "plural",
+      {
+        "one": [["teams"], " equipe"],
+        "other": [["teams"], " equipes"]
+      }
+    ],
+    " · ",
+    ["spend"],
+    " cobrados dos créditos este mês"
+  ],
   "6d57d44e56da252c": [
     [
       "count",
@@ -11963,6 +11996,7 @@
   "64164d8c68b01d8a": "Sua função",
   "35e926f7b7c1f2d3": "Vagas",
   "7cbb077c92b90863": "Membros",
+  "985c28f21504ff5c": "Cobrado dos créditos",
   "67a3ce4fde4e03a4": "Esta semana",
   "a7692c566897bab9": "Status",
   "23934a3fe1c10824": [["used"], "/", ["included"]],
@@ -11977,6 +12011,8 @@
       }
     ]
   ],
+  "98266d9fd4f88c51": [["team"], " · Sua função: ", ["role"]],
+  "79a5773774b28fd4": "Você pode ver o uso desta equipe. Só o proprietário pode fazer alterações.",
   "53ba1c122f10444e": "Sua conta não está no plano Team.",
   "18ce413b6be9adda": "Esta conta passa a ser a equipe: você ocupa uma vaga e usa os modelos da LibraOS com as pessoas que convidar.",
   "dcf9f8a013e1c63c": "Fazer upgrade para Team",
@@ -12035,6 +12071,9 @@
   "6e89d8e3d83595b4": "As chaves dessa pessoa param de funcionar aqui. Você pode convidá-la de novo mais tarde.",
   "795f6b613f378165": "Remover",
   "01d1a74f02dd5210": "Digite um número inteiro de 1 a 100, ou deixe vazio para não ter limite.",
+  "354c6799afe87d70": [["spend"], " em Cloud Workers este mês"],
+  "b76391e2a545dc95": ["Limite padrão da equipe: ", ["limit"], " da cota"],
+  "c956517048e1d592": ["Limite: ", ["limit"], " da cota"],
   "43db15d5c63e69c0": ["Alterar o limite de ", ["email"]],
   "0fe0808c62af5ee5": "Alterar limite",
   "9445b2df2ffcd342": "Limite (% da cota)",
@@ -12451,6 +12490,26 @@
   "6a384b5e5f26662d": "Cloud Worker",
   "ec952eab19260d6e": "créditos",
   "2813f630e041e436": "cota do plano",
+  "e80e6e52e91e9ae2": [
+    [
+      "count",
+      "plural",
+      {
+        "=1": "Convidar como Observador",
+        "other": ["Convidar ", ["count"], " como Observadores"]
+      }
+    ]
+  ],
+  "8326a91884727ec4": [
+    [
+      "count",
+      "plural",
+      {
+        "=1": "Convidar como Membro",
+        "other": ["Convidar ", ["count"], " como Membros"]
+      }
+    ]
+  ],
   "6b1d568c4146fa7c": "Workspaces na nuvem…",
   "25e35141eeef1108": "Adicionar conexão SSH…",
   "05eab1e31706fa5e": "Seu limite no plano da sua equipe foi atingido. Peça ao proprietário da sua equipe para aumentá-lo.",
@@ -26677,64 +26736,5 @@
   "8a7fde7c3ead39fc": "Guia de revisão pronto",
   "6d7f7e9d1c304fbf": "O guia de revisão falhou",
   "3c0251c48f1b09b1": "Abrir guia",
-  "f105ebba00bd4f07": "Não foi possível iniciar um guia de revisão",
-  "05b602abdcbb11ab": [
-    "Conectado como",
-    " ",
-    {
-      "t": "span",
-      "i": 1,
-      "c": {
-        "i": 2,
-        "v": "v"
-      }
-    },
-    " · Observador de ",
-    {
-      "i": 3,
-      "v": "v"
-    }
-  ],
-  "63298d1acb2ff845": ["Usou ", ["used"], " da cota da equipe"],
-  "465325e298bb07ab": ["Limite padrão da equipe: ", ["limit"], " da cota (", ["taken"], " usado)"],
-  "447213151ef05025": ["Limite: ", ["limit"], " da cota (", ["taken"], " usado)"],
-  "611d1f25d49f500a": [
-    [
-      "teams",
-      "plural",
-      {
-        "one": [["teams"], " equipe"],
-        "other": [["teams"], " equipes"]
-      }
-    ],
-    " · ",
-    ["spend"],
-    " cobrados dos créditos este mês"
-  ],
-  "985c28f21504ff5c": "Cobrado dos créditos",
-  "98266d9fd4f88c51": [["team"], " · Sua função: ", ["role"]],
-  "79a5773774b28fd4": "Você pode ver o uso desta equipe. Só o proprietário pode fazer alterações.",
-  "354c6799afe87d70": [["spend"], " em Cloud Workers este mês"],
-  "b76391e2a545dc95": ["Limite padrão da equipe: ", ["limit"], " da cota"],
-  "c956517048e1d592": ["Limite: ", ["limit"], " da cota"],
-  "e80e6e52e91e9ae2": [
-    [
-      "count",
-      "plural",
-      {
-        "=1": "Convidar como Observador",
-        "other": ["Convidar ", ["count"], " como Observadores"]
-      }
-    ]
-  ],
-  "8326a91884727ec4": [
-    [
-      "count",
-      "plural",
-      {
-        "=1": "Convidar como Membro",
-        "other": ["Convidar ", ["count"], " como Membros"]
-      }
-    ]
-  ]
+  "f105ebba00bd4f07": "Não foi possível iniciar um guia de revisão"
 }
