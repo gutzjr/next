@@ -3,6 +3,7 @@ import type {
   LibraosTeamAccount,
   LibraosTeamGroup,
   LibraosTeamInviteRole,
+  LibraosTeamSentInvite,
   LibraosTeamSummaryRow,
   LibraosTeamsSummary,
 } from "@t3tools/contracts";
@@ -156,6 +157,17 @@ export function inviteButtonLabel(
     : resolve(
         msg`${plural({ count }, { "=1": "Invite as Member", other: part`Invite ${{ count }} as Members` })}`,
       );
+}
+
+/** Copy all in the links view: one "email<TAB>link" line for each invite that has its link. */
+export function inviteLinksText(
+  invites: ReadonlyArray<Pick<LibraosTeamSentInvite, "email" | "inviteUrl">>,
+): string {
+  return invites
+    .flatMap((invite) =>
+      invite.inviteUrl === null ? [] : [`${invite.email}\t${invite.inviteUrl}`],
+    )
+    .join("\n");
 }
 
 /** Who to welcome to All teams on their first sign-in with 2+ Teams: once per email, per browser. */

@@ -21,6 +21,7 @@ import {
   type LibraosTeam,
   type LibraosTeamAccounts,
   type LibraosTeamBillingOnlyResult,
+  type LibraosTeamInviteByLinkResult,
   type LibraosTeamInviteInput,
   type LibraosTeamInviteResult,
   type LibraosTeamMemberLimitResult,
@@ -203,6 +204,10 @@ export class LibraosGateway extends Context.Service<
       billingOnly: boolean,
       confirmExtraSeat: boolean,
     ) => Effect.Effect<LibraosTeamBillingOnlyResult, LibraosGatewayError>;
+    /** "I'll send invite links myself" for the key's Team (PATCH /v1/account/settings); owner only. */
+    readonly teamSetInviteByLink: (
+      inviteByLink: boolean,
+    ) => Effect.Effect<LibraosTeamInviteByLinkResult, LibraosGatewayError>;
     /**
      * Asks Console for a key of another of the person's accounts (POST /v1/me/switch) and connects
      * it in place of this one, which Console revokes.
@@ -1376,7 +1381,7 @@ export const make = Effect.fn("LibraosGateway.make")(function* () {
       return answer;
     },
   );
-  const teams = consoleTeamsClient(teamSend);
+  const teams = consoleTeamsClient(teamSend, consoleOrigin);
   const needsKey = Effect.fn("LibraosGateway.teamWrite")(function* <A>(
     effect: Effect.Effect<A, LibraosGatewayError>,
     what: string,
@@ -1409,6 +1414,11 @@ export const make = Effect.fn("LibraosGateway.make")(function* () {
     "LibraosGateway.teamSetBillingOnly",
   )(function* (billingOnly, confirmExtraSeat) {
     return yield* needsKey(teams.setBillingOnly(billingOnly, confirmExtraSeat), "change your seat");
+  });
+  const teamSetInviteByLink: LibraosGateway["Service"]["teamSetInviteByLink"] = Effect.fn(
+    "LibraosGateway.teamSetInviteByLink",
+  )(function* (inviteByLink) {
+    return yield* needsKey(teams.setInviteByLink(inviteByLink), "change how invites are sent");
   });
   const newTeam: LibraosGateway["Service"]["newTeam"] = Effect.fn("LibraosGateway.newTeam")(
     function* (name) {
@@ -1458,6 +1468,7 @@ export const make = Effect.fn("LibraosGateway.make")(function* () {
     teamRemoveMember,
     teamSetMemberLimit,
     teamSetBillingOnly,
+    teamSetInviteByLink,
     switchTeam,
     newTeam,
     subscribeKeyChanges: PubSub.subscribe(keyChanges),

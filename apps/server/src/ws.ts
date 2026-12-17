@@ -5054,6 +5054,8 @@ export const layerWsRpc = (
           libraosGateway.teamSetMemberLimit(input.id, input.limitPercent),
         [WS_METHODS.libraosGatewayTeamSetBillingOnly]: (input) =>
           libraosGateway.teamSetBillingOnly(input.billingOnly, input.confirmExtraSeat),
+        [WS_METHODS.libraosGatewayTeamSetInviteByLink]: (input) =>
+          libraosGateway.teamSetInviteByLink(input.inviteByLink),
         [WS_METHODS.libraosGatewaySwitchTeam]: (input) =>
           libraosGateway.switchTeam(input.accountId),
         [WS_METHODS.libraosGatewayNewTeam]: (input) => libraosGateway.newTeam(input.name),

@@ -4,6 +4,7 @@ import { describe, expect, it } from "vite-plus/test";
 import {
   canOpenTeam,
   inviteButtonLabel,
+  inviteLinksText,
   isPersonalAccount,
   showsAllTeams,
   showsTeamSpend,
@@ -54,7 +55,13 @@ describe("isPersonalAccount", () => {
       isPersonalAccount(own("Plus"), {
         ...nobody,
         invites: [
-          { id: "i1", email: "a@x.com", role: "viewer", expiresAt: "2027-01-01T00:00:00Z" },
+          {
+            id: "i1",
+            email: "a@x.com",
+            role: "viewer",
+            expiresAt: "2027-01-01T00:00:00Z",
+            byLink: false,
+          },
         ],
       }),
     ).toBe(false);
@@ -142,5 +149,20 @@ describe("inviteButtonLabel", () => {
     expect(inviteButtonLabel("viewer", 3)).toBe("Invite 3 as Viewers");
     expect(inviteButtonLabel("member", 1)).toBe("Invite as Member");
     expect(inviteButtonLabel("member", 2)).toBe("Invite 2 as Members");
+  });
+});
+
+describe("inviteLinksText", () => {
+  it("is one email<TAB>link line for each invite that has its link", () => {
+    expect(
+      inviteLinksText([
+        { email: "a@x.com", inviteUrl: "https://console.libraos.com/team/join?token=a" },
+        { email: "lost@x.com", inviteUrl: null },
+        { email: "b@x.com", inviteUrl: "https://console.libraos.com/team/join?token=b" },
+      ]),
+    ).toBe(
+      "a@x.com\thttps://console.libraos.com/team/join?token=a\nb@x.com\thttps://console.libraos.com/team/join?token=b",
+    );
+    expect(inviteLinksText([])).toBe("");
   });
 });
