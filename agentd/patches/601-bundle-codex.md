@@ -8,6 +8,7 @@ A gateway's Codex works with nothing else installed. The desktop app carries Ope
 - First run: Pi becomes the default at once, because it needs no setup. Codex takes over when it is ready with an OpenAI model. A default the person chose is never changed.
 - A custom gateway without `/v1/responses` is named as such on its Codex, with Pi and opencode as the way out. An unclear answer changes nothing.
 - Codex takes a provider named exactly "OpenAI" for OpenAI's own and asks it for `/v1/responses/compact`, which gateways lack. A gateway with that name is passed to Codex with its host added; the app still shows the name the person gave.
+- Installer sizes, 0.7.5 before and after: Windows x64 248 to 445 MB, Linux AppImage 283 to 482 MB. Mac not built yet.
 - Not covered: the WSL backend and remote servers get no archive, so Codex there comes from `PATH` as before. Claude Code and opencode are not shipped; Pi already is.
 
 Ours: `apps/server/src/gateway/{gatewayCodex,gatewayCodexDefault,firstRunChoice}.ts`, `apps/desktop/src/backend/codexArchive.ts`, `agentd/third-party/codex/LICENSE` (Codex's NOTICE and LICENSE), `agentd/scripts/build-desktop.sh` (`CODEX_DIST_DIR`, downloaded when unset).
