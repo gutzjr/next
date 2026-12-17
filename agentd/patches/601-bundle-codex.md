@@ -11,7 +11,7 @@ A gateway's Codex works with nothing else installed. The desktop app carries Ope
 - Installer sizes, 0.7.5 before and after: Windows x64 248 to 445 MB, Linux AppImage 283 to 482 MB. Mac not built yet.
 - Not covered: the WSL backend and remote servers get no archive, so Codex there comes from `PATH` as before. Claude Code and opencode are not shipped; Pi already is.
 
-Ours: `apps/server/src/gateway/{gatewayCodex,gatewayCodexDefault,firstRunChoice}.ts`, `apps/desktop/src/backend/codexArchive.ts`, `agentd/third-party/codex/LICENSE` (Codex's NOTICE and LICENSE), `agentd/scripts/build-desktop.sh` (`CODEX_DIST_DIR`, downloaded when unset).
+Ours: `apps/server/src/gateway/{gatewayCodex,gatewayCodexDefault,firstRunChoice}.ts`, `apps/desktop/src/backend/bundledArchives.ts`, `agentd/third-party/codex/LICENSE` (Codex's NOTICE and LICENSE), `agentd/scripts/build-desktop.sh` (`CODEX_DIST_DIR`, downloaded when unset).
 
 ## Upstream files changed
 

@@ -697,17 +697,19 @@ describe("DesktopBackendConfiguration", () => {
       }).pipe(Effect.scoped, Effect.provide(Layer.mergeAll(NodeServices.layer, NodeCrypto.layer))),
   );
 
-  it.effect("points the backend at the Codex archive only when the app carries one", () =>
+  it.effect("points the backend at the Codex and Git archives only when the app carries them", () =>
     Effect.gen(function* () {
       const fileSystem = yield* FileSystem.FileSystem;
       const path = yield* Path.Path;
       const baseDir = yield* fileSystem.makeTempDirectoryScoped({
         prefix: "t3-desktop-backend-config-test-",
       });
-      const archive = path.join(baseDir, "codex", "codex-package.tar.gz");
+      const codex = path.join(baseDir, "codex", "codex-package.tar.gz");
+      const git = path.join(baseDir, "git", "portable-git.7z");
       const resolved = Effect.gen(function* () {
         const configuration = yield* DesktopBackendConfiguration.DesktopBackendConfiguration;
-        return (yield* configuration.resolvePrimary).env.LIBRAOS_NEXT_CODEX_ARCHIVE;
+        const { env } = yield* configuration.resolvePrimary;
+        return [env.LIBRAOS_NEXT_CODEX_ARCHIVE, env.LIBRAOS_NEXT_GIT_ARCHIVE];
       }).pipe(
         Effect.provide(
           layerBackendConfiguration().pipe(
@@ -721,10 +723,12 @@ describe("DesktopBackendConfiguration", () => {
           ),
         ),
       );
-      assert.isUndefined(yield* resolved);
-      yield* fileSystem.makeDirectory(path.dirname(archive), { recursive: true });
-      yield* fileSystem.writeFileString(archive, "codex");
-      assert.equal(yield* resolved, archive);
+      assert.deepEqual(yield* resolved, [undefined, undefined]);
+      for (const archive of [codex, git]) {
+        yield* fileSystem.makeDirectory(path.dirname(archive), { recursive: true });
+        yield* fileSystem.writeFileString(archive, "packed");
+      }
+      assert.deepEqual(yield* resolved, [codex, git]);
     }).pipe(Effect.scoped, Effect.provide(Layer.mergeAll(NodeServices.layer, NodeCrypto.layer))),
   );
 
