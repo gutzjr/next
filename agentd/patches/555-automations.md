@@ -9,7 +9,10 @@
 - `packages/client-runtime/package.json`: export `agentd/automations`.
 - `packages/shared/package.json`: export `agentdScheduleDraft` and the `testing/agentdSchedules` fixture.
 - `packages/shared/src/toolOutput.ts`: read a `schedule_draft` answer into the compact tool output, and `agentdScheduleDraftFromToolItem`.
+- `packages/client-runtime/src/work-log/threadFeed.ts`, `threadFeed.test.ts`: a `schedule_draft` item stands alone in the mobile feed, as the draft's card.
 - `apps/web/src/session-logic.ts`, `apps/web/src/components/chat/MessagesTimeline.logic.ts`, `apps/web/src/components/chat/MessagesTimeline.tsx`: the draft card's timeline row on web.
+- `apps/mobile/src/features/threads/ThreadFeed.tsx`: the draft card in the phone's thread.
+- `apps/mobile/src/Stack.tsx`: the phone's task screen, which an automation's last run opens.
 - `apps/web/src/components/settings/settingsSearch.ts`, `apps/web/src/components/settings/SettingsSidebarNav.tsx`, `apps/web/src/routeTree.gen.ts`: the Settings → Automations page, its search entry and icon.
 - `apps/web/src/components/CommandPalette.tsx`: an "Open Automations" action, found by "run now" too.
 - `apps/{web,mobile}/src/i18n/translations/*.json`: the new copy.
