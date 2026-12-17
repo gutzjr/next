@@ -94,6 +94,13 @@ import {
   readExpandedModelPickerSections,
   writeModelPickerSectionExpanded,
 } from "../agentd/modelPickerExpansion";
+import {
+  type ModelPickerAgent,
+  ModelPickerAgentRail,
+  modelPickerAgentKey,
+  modelPickerAgents,
+} from "../agentd/ModelPickerAgentRail";
+import { ModelPickerUpdateNotice } from "../agentd/ModelPickerUpdateNotice";
 
 type ModelPickerItem = {
   slug: string;
@@ -177,11 +184,12 @@ function shouldOfferModelPickerSetup(
 }
 
 const EMPTY_MODEL_JUMP_LABELS = new Map<string, string>();
-const MODEL_LIST_ESTIMATED_ITEM_SIZE = 32;
-// Rendered heights in `--spacing` units. Chrome is the search box and list padding, plus a 1px border.
-const ROW_UNITS = 8;
+const MODEL_LIST_ESTIMATED_ITEM_SIZE = 36;
+// Rendered heights in `--spacing` units. Chrome is the search bar and list padding, plus 1px borders.
+const ROW_UNITS = 9;
 const ROW_SEPARATOR_UNITS = 0.5;
-const LIST_CHROME_UNITS = 15.5;
+const LIST_CHROME_UNITS = 13;
+const LIST_MAX_UNITS = 86.5;
 // A source with more models than this shows its first few and folds the rest.
 const SOURCE_FOLD_ABOVE = 10;
 const SOURCE_FOLDED_ROWS = 8;
@@ -402,10 +410,8 @@ export const ModelPickerContent = memo(function ModelPickerContent(props: {
   onInstanceModelChange: (instanceId: ProviderInstanceId, model: string) => void;
   /** The owning popup moves focus here when it opens (its `initialFocus`). */
   searchInputRef: RefObject<HTMLInputElement | null>;
-  /** Sits beside an effort column: fills the shared row, and stacks above it on narrow screens. */
+  /** Sits above the popup's effort footer, at one fixed height whichever agent is open. */
   docked?: boolean;
-  /** Right at the end of the search text moves into the popup's effort column. */
-  onFocusEffort?: () => void;
   /** Closes the list column, inside the popup's fixed height. */
   listFooter?: ReactNode;
   onAddProvider?: () => void;
@@ -494,8 +500,11 @@ export const ModelPickerContent = memo(function ModelPickerContent(props: {
     gitCwd: props.workspaceCwd ?? null,
     instanceId: props.activeInstanceId,
   });
-  // The one model whose other sources and agents are listed under it.
+  // The one model whose other sources are listed under it.
   const [expandedVariantsKey, setExpandedVariantsKey] = useState<string | null>(null);
+  // The agent the user pressed in the rail; until then, the one running the selected model.
+  const [chosenAgentKey, setChosenAgentKey] = useState<string | null>(null);
+  const railRef = useRef<HTMLDivElement>(null);
   const favoritesSet = new Set(favorites.map((fav) => providerModelKey(fav.provider, fav.model)));
   // Sections the user opened stay open on the next open of the picker.
   const [storedExpandedSections] = useState(() =>
@@ -610,6 +619,11 @@ export const ModelPickerContent = memo(function ModelPickerContent(props: {
   const canOpenProviderSetup = onOpenProviderSetup !== undefined;
 
   const entryByInstanceId = new Map(instanceEntries.map((entry) => [entry.instanceId, entry]));
+  const agentKeyByInstanceId = new Map(
+    instanceEntries.map((entry) => [entry.instanceId, modelPickerAgentKey(entry)]),
+  );
+  const agentKeyOf = (instanceId: ProviderInstanceId) =>
+    agentKeyByInstanceId.get(instanceId) ?? instanceId;
   const matchesLockedProvider = (
     entry: Pick<ProviderInstanceEntry, "driverKind" | "continuationGroupKey">,
   ): boolean => {
@@ -735,15 +749,15 @@ export const ModelPickerContent = memo(function ModelPickerContent(props: {
     );
   })();
 
-  // One row per model: the same model from another source, or run by another agent,
-  // is a variant of that row. Backends of one provider (fx) stay rows of their own.
+  // One row per model and agent: the same model from another of the agent's sources (its own
+  // sign-in, a gateway) is a variant of that row. Backends of one provider (fx) stay rows of their own.
   const rows = (() => {
     const byKey = new Map<string, ModelPickerItem[]>();
     for (const model of flatModels) {
       if (!matchesLockedProvider(model)) continue;
       const key = subProvidersByInstance.has(model.instanceId)
         ? modelPickerModelKey(model.instanceId, model.slug)
-        : model.slug.toLowerCase();
+        : `${agentKeyOf(model.instanceId)}\u0000${model.slug.toLowerCase()}`;
       const variants = byKey.get(key);
       if (variants) variants.push(model);
       else byKey.set(key, [model]);
@@ -777,6 +791,55 @@ export const ModelPickerContent = memo(function ModelPickerContent(props: {
   const keyOfRow = (row: ModelRow) => modelPickerModelKey(row.model.instanceId, row.model.slug);
   const isFavoriteRow = (row: ModelRow) =>
     favoritesSet.has(providerModelKey(row.model.instanceId, row.model.slug));
+
+  const setupCandidates = canOpenProviderSetup
+    ? instanceEntries.filter(
+        (entry) =>
+          matchesLockedProvider(entry) &&
+          !missingAgentByInstanceId.has(entry.instanceId) &&
+          offersSetup(entry),
+      )
+    : [];
+  const missingAgentCandidates = instanceEntries.flatMap((entry) => {
+    const missing = missingAgentByInstanceId.get(entry.instanceId);
+    return missing && matchesLockedProvider(entry)
+      ? [{ instanceId: entry.instanceId, ...missing }]
+      : [];
+  });
+  const updateRequiredEntries = instanceEntries.filter(
+    (entry) =>
+      matchesLockedProvider(entry) && (entry.snapshot.updateRequiredModels?.length ?? 0) > 0,
+  );
+  // An agent is listed for its models, or for what it needs before it has any.
+  const railInstanceIds = new Set<ProviderInstanceId>([
+    ...rows.flatMap((row) => row.variants.map((variant) => variant.instanceId)),
+    ...setupCandidates.map((entry) => entry.instanceId),
+    ...missingAgentCandidates.map((missing) => missing.instanceId),
+    ...updateRequiredEntries.map((entry) => entry.instanceId),
+  ]);
+  const agents = modelPickerAgents(
+    instanceEntries.filter((entry) => railInstanceIds.has(entry.instanceId)),
+  );
+  const runnableAgentKeys = new Set(rows.map((row) => agentKeyOf(row.model.instanceId)));
+  const idleAgentKeys = new Set(
+    agents.flatMap((agent) => (runnableAgentKeys.has(agent.key) ? [] : [agent.key])),
+  );
+  const activeAgentKey = activeEntry ? modelPickerAgentKey(activeEntry) : null;
+  const tabKey =
+    [chosenAgentKey, activeAgentKey].find(
+      (key) => key !== null && agents.some((agent) => agent.key === key),
+    ) ??
+    agents.find((agent) => !idleAgentKeys.has(agent.key))?.key ??
+    agents[0]?.key ??
+    null;
+  const isInTab = (instanceId: ProviderInstanceId) =>
+    isSearching || agentKeyOf(instanceId) === tabKey;
+  // Sources per agent: with one, its rows need not say where they run.
+  const sourceCountByAgent = new Map<string, number>();
+  for (const instanceId of new Set(flatModels.map((model) => model.instanceId))) {
+    const key = agentKeyOf(instanceId);
+    sourceCountByAgent.set(key, (sourceCountByAgent.get(key) ?? 0) + 1);
+  }
 
   const layout = (() => {
     const keys: string[] = [];
@@ -819,8 +882,9 @@ export const ModelPickerContent = memo(function ModelPickerContent(props: {
       );
       return { keys, mainRows, rowByKey, foldByKey, subProviderSectionByKey };
     }
-    addRows(rows.filter(isFavoriteRow));
-    const unfavorited = rows.filter((row) => !isFavoriteRow(row));
+    const tabRows = rows.filter((row) => agentKeyOf(row.model.instanceId) === tabKey);
+    addRows(tabRows.filter(isFavoriteRow));
+    const unfavorited = tabRows.filter((row) => !isFavoriteRow(row));
     const foldOtherSources =
       new Set(unfavorited.map((row) => row.model.instanceId)).size > SOURCES_ALL_OPEN;
     for (const instanceId of instanceOrder) {
@@ -882,25 +946,17 @@ export const ModelPickerContent = memo(function ModelPickerContent(props: {
   })();
   const subProviderSectionByKey = layout.subProviderSectionByKey;
 
-  const providerSetupEntries =
-    !isSearching && canOpenProviderSetup
-      ? instanceEntries.filter(
-          (entry) =>
-            matchesLockedProvider(entry) &&
-            !missingAgentByInstanceId.has(entry.instanceId) &&
-            offersSetup(entry),
-        )
-      : [];
+  const providerSetupEntries = isSearching
+    ? []
+    : setupCandidates.filter((entry) => isInTab(entry.instanceId));
   const missingAgentSources = isSearching
     ? []
-    : instanceEntries.flatMap((entry) => {
-        const missing = missingAgentByInstanceId.get(entry.instanceId);
-        return missing && matchesLockedProvider(entry)
-          ? [{ instanceId: entry.instanceId, ...missing }]
-          : [];
-      });
-
-  const updateRequiredNotices = instanceEntries.flatMap((entry) => {
+    : missingAgentCandidates.filter((missing) => isInTab(missing.instanceId));
+  // The open agent's list starts with what an update would add; search says it in one line.
+  const tabUpdateRequiredEntries = isSearching
+    ? []
+    : updateRequiredEntries.filter((entry) => isInTab(entry.instanceId));
+  const updateRequiredNotices = (isSearching ? instanceEntries : []).flatMap((entry) => {
     const notice = matchesLockedProvider(entry)
       ? formatProviderUpdateRequiredNotice(entry.snapshot, searchQuery, messages, locale)
       : null;
@@ -988,15 +1044,40 @@ export const ModelPickerContent = memo(function ModelPickerContent(props: {
     announce(gt`Model: ${{ name: name ?? selectedSlug }}`, "model-picker");
   };
 
+  // One height for every agent, so pressing another in the rail never moves the popup's edge.
+  const tallestListLength = Math.max(
+    filteredItemKeys.length,
+    ...agents.map(
+      (agent) =>
+        rows.filter((row) => agentKeyOf(row.model.instanceId) === agent.key).length +
+        updateRequiredEntries
+          .filter((entry) => agentKeyOf(entry.instanceId) === agent.key)
+          .reduce((count, entry) => count + 1 + (entry.snapshot.updateRequiredModels?.length ?? 0), 0),
+    ),
+  );
+  const selectAgent = (key: string, via: "pointer" | "keyboard") => {
+    if (key !== tabKey) {
+      setChosenAgentKey(key);
+      void modelListRef.current?.scrollToOffset?.({ offset: 0, animated: false });
+    }
+    // A pointer goes back to typing; arrows keep moving through the rail.
+    if (via === "pointer") searchInputRef.current?.focus({ preventScroll: true });
+  };
+  const describeAgent = (agent: ModelPickerAgent) =>
+    idleAgentKeys.has(agent.key) ? gt`${{ agent: agent.name }}: not ready yet` : agent.name;
+  const tabHasLibraosSource = instanceEntries.some(
+    (entry) => isLibraosGatewayInstanceId(entry.instanceId) && isInTab(entry.instanceId),
+  );
+
   return (
-    // One provider, so moving between provider icons does not repeat the hover delay.
+    // One provider, so moving between agent icons does not repeat the hover delay.
     <TooltipProvider>
       <WindowKeyDownListener onKeyDown={onWindowKeyDown} />
       <div
         ref={pickerContentRef}
         className={cn(
-          "relative flex w-screen max-w-90 flex-row overflow-hidden",
-          props.docked ? "max-sm:h-56 max-sm:w-full max-sm:max-w-none" : "max-h-86.5",
+          "relative flex w-screen max-w-110 flex-col overflow-hidden",
+          props.docked ? "h-80 min-h-0 shrink" : "max-h-86.5",
         )}
         // Docked, the popup sets the height; a minimum here would overflow short windows.
         style={
@@ -1005,7 +1086,7 @@ export const ModelPickerContent = memo(function ModelPickerContent(props: {
             : isSearching
               ? { height: searchHeight }
               : {
-                  minHeight: `min(calc(var(--spacing) * ${filteredItemKeys.length * (ROW_UNITS + ROW_SEPARATOR_UNITS) + LIST_CHROME_UNITS} + 1px), calc(var(--spacing) * 86.5))`,
+                  minHeight: `min(calc(var(--spacing) * ${tallestListLength * (ROW_UNITS + ROW_SEPARATOR_UNITS) + LIST_CHROME_UNITS} + 2px), calc(var(--spacing) * ${LIST_MAX_UNITS}))`,
                 }
         }
         data-model-picker-content="true"
@@ -1056,10 +1137,11 @@ export const ModelPickerContent = memo(function ModelPickerContent(props: {
             }
           }}
         >
-          <div className="flex min-h-0 flex-1 flex-col overflow-hidden bg-muted/40">
+          <div className="flex min-h-0 flex-1 flex-col overflow-hidden">
             <ComboboxSearchInput
               ref={searchInputRef}
-              placeholder={gt`Search models...`}
+              variant="bar"
+              placeholder={gt`Search all models and agents...`}
               value={searchQuery}
               onChange={(e) => {
                 if (!isSearching) setSearchHeight(pickerContentRef.current?.offsetHeight ?? 0);
@@ -1078,26 +1160,23 @@ export const ModelPickerContent = memo(function ModelPickerContent(props: {
                   return;
                 }
                 if (
-                  props.onFocusEffort &&
-                  e.key === "ArrowRight" &&
+                  e.key === "ArrowLeft" &&
                   !e.altKey &&
                   !e.ctrlKey &&
                   !e.metaKey &&
                   !e.shiftKey &&
-                  e.currentTarget.selectionStart === searchQuery.length
+                  e.currentTarget.selectionStart === 0 &&
+                  e.currentTarget.selectionEnd === 0 &&
+                  agents.length > 0
                 ) {
                   e.preventDefault();
                   e.stopPropagation();
-                  // The column shows the selected model's effort, so a highlighted model is picked
-                  // first; the owning popup then moves focus to that model's levels.
-                  const highlighted = highlightedModelKeyRef.current
-                    ? parseModelPickerModelKey(highlightedModelKeyRef.current)
-                    : null;
-                  const pickedNew =
-                    highlighted !== null &&
-                    highlightedModelKeyRef.current !== activeModelKey &&
-                    handleModelSelect(highlighted.slug, highlighted.instanceId) !== null;
-                  if (!pickedNew) props.onFocusEffort();
+                  // Left from the start of the search moves into the rail, onto the open agent.
+                  const rail = railRef.current;
+                  (
+                    rail?.querySelector<HTMLElement>('[aria-pressed="true"]') ??
+                    rail?.querySelector<HTMLElement>("button")
+                  )?.focus();
                   return;
                 }
                 if (e.key === "Enter" && highlightedModelKeyRef.current) {
@@ -1127,6 +1206,30 @@ export const ModelPickerContent = memo(function ModelPickerContent(props: {
               onTouchStart={(e) => e.stopPropagation()}
             />
 
+            <div className="flex min-h-0 flex-1">
+            {agents.length > 0 ? (
+              <ModelPickerAgentRail
+                railRef={railRef}
+                agents={agents}
+                selectedKey={isSearching ? null : tabKey}
+                idleKeys={idleAgentKeys}
+                describe={describeAgent}
+                onSelect={(key, via) => {
+                  if (isSearching) setSearchQuery("");
+                  selectAgent(key, via);
+                }}
+                onLeave={() => searchInputRef.current?.focus({ preventScroll: true })}
+              />
+            ) : null}
+            <div className="flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden">
+            {tabUpdateRequiredEntries.map((entry) => (
+              <ModelPickerUpdateNotice
+                key={entry.instanceId}
+                environmentId={props.environmentId}
+                source={entry.snapshot}
+                onRequestClose={onRequestClose}
+              />
+            ))}
             <ModelPickerList
               listRef={modelListRef}
               itemKeys={filteredItemKeys}
@@ -1291,8 +1394,7 @@ export const ModelPickerContent = memo(function ModelPickerContent(props: {
               onRequestClose={onRequestClose}
               onOpenProviderSetup={onOpenProviderSetup}
             />
-            {libraosNoModels !== null &&
-            instanceEntries.some((entry) => isLibraosGatewayInstanceId(entry.instanceId)) ? (
+            {libraosNoModels !== null && tabHasLibraosSource ? (
               <LibraosNoModelsNotice
                 kind={libraosNoModels.kind}
                 team={libraosNoModels.team}
@@ -1300,6 +1402,8 @@ export const ModelPickerContent = memo(function ModelPickerContent(props: {
               />
             ) : null}
             {props.listFooter}
+            </div>
+            </div>
           </div>
         </Combobox>
       </div>
