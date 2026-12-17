@@ -287,6 +287,12 @@ const libraosGatewayEnvironment = {
     scheduler,
     onSettled: refreshStatus,
   }),
+  teamSetInviteByLink: createEnvironmentRpcCommand(connectionAtomRuntime, {
+    label: "environment-data:libraos-gateway:team-set-invite-by-link",
+    tag: WS_METHODS.libraosGatewayTeamSetInviteByLink,
+    scheduler,
+    onSettled: refreshTeam,
+  }),
   newTeam: createEnvironmentRpcCommand(connectionAtomRuntime, {
     label: "environment-data:libraos-gateway:new-team",
     tag: WS_METHODS.libraosGatewayNewTeam,
@@ -301,6 +307,7 @@ export const libraosTeamCommands = {
   teamRemoveMember: libraosGatewayEnvironment.teamRemoveMember,
   teamSetMemberLimit: libraosGatewayEnvironment.teamSetMemberLimit,
   teamSetBillingOnly: libraosGatewayEnvironment.teamSetBillingOnly,
+  teamSetInviteByLink: libraosGatewayEnvironment.teamSetInviteByLink,
   newTeam: libraosGatewayEnvironment.newTeam,
 };
 

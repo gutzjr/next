@@ -10962,6 +10962,7 @@
   "65a8417f9e91e3ab": "Ett konto för molnworkers som fortsätter medan den här datorn är avstängd, för alla dina datorer och din telefon, och för modeller utan någon agent att installera.",
   "03aab5d990a5f6e9": "LibraOS Gateway-modeller är inte tillgängliga: Gateway avvisade den här nyckeln. Cloud Workers och dina enheter använder den inte.",
   "9af077129d854e44": "Anslut igen",
+  "be620e458bdbe1fb": "Det här kontot använder inte LibraOS-modeller",
   "8986ec26c716fe1b": "Teamets ägare kan höja din gräns.",
   "11e933db41d6cdc5": "Krediterna är slut. Köp krediter för att använda LibraOS Gateway.",
   "1c528b5b00db717f": [["available"], " tillgängligt"],
@@ -11005,6 +11006,23 @@
       "v": "v"
     },
     "s team"
+  ],
+  "05b602abdcbb11ab": [
+    "Inloggad som",
+    " ",
+    {
+      "t": "span",
+      "i": 1,
+      "c": {
+        "i": 2,
+        "v": "v"
+      }
+    },
+    " · Läsare i ",
+    {
+      "i": 3,
+      "v": "v"
+    }
   ],
   "4451f38934b62125": [
     "Inloggad som",
@@ -11495,7 +11513,6 @@
   "7c6c8fba08df7b9a": "Running. The agent reads this command's output when it finishes.",
   "24f3a93ea2355f59": "Medlem",
   "4501644623791441": "Ägare",
-  "be620e458bdbe1fb": "Det här kontot använder inte LibraOS-modeller",
   "1552f7393b4b62ec": ["Inloggad på LibraOS som ", ["email"]],
   "94b8db48b59edc9e": "LibraOS API-nyckel",
   "97c5fb4fce420cda": "Inte inloggad",
@@ -11820,7 +11837,11 @@
     ]
   ],
   "a0d102aaea527449": "Läsare",
+  "d0b1fad7763a3326": "Klar",
+  "4204f940bba67ecc": ["Inbjudningslänkar för ", ["team"]],
+  "59fb144719504357": "LibraOS skickade inga mejl. Kopiera varje länk och skicka den själv till rätt person.",
   "03ffc0ed034787d3": ["Bjud in personer till ", ["team"]],
+  "7261887118a45489": "LibraOS skickar inga mejl: du får en länk för varje adress och skickar den själv.",
   "35fe138ef795b4b4": "Varje adress får ett mejl med en inbjudan.",
   "3e9ac22d45bf0c15": "E-postadresser",
   "47e5fe22287f87d7": "ann@example.com, bob@example.com",
@@ -11828,13 +11849,23 @@
   "ba8341d11497781a": "Roll",
   "18e3154ca66feae1": "Det finns inga platser kvar, och det här teamet kan inte lägga till fler. Bjud in dem som Läsare, eller ta bort någon först.",
   "494c9c25cb23dabd": ["Bjud in och betala +", ["price"], "/mån"],
+  "94bdeb2017932e24": "Varje länk visas bara en gång. Den som har en länk kan gå med som den personen, så skicka varje länk bara till den den är avsedd för.",
+  "557905f75629d3ed": "Jag skickar inbjudningslänkar själv",
+  "67a18044a15ccd34": "LibraOS mejlar inte personerna du bjuder in. Du får en länk för var och en och skickar den själv.",
+  "ca0144a127682446": "Kopiera alla",
+  "326206464d91db5a": ["Kopiera länken för ", ["email"]],
+  "dc14ed35808b1153": "Kopiera",
+  "b0060e1cfbf2b769": "Ingen länk kom tillbaka för den här adressen. Bjud in den igen för att få en.",
   "394a951013b2c44a": "Team",
   "bf1eaad21319e24e": "Team",
   "840a921c1dfe7650": "Användning per medlem",
   "a3fd17dd42a508b2": "Ändra gränser i Console",
   "db5a7962c082b478": ["Användningen nollställs ", ["date"], "."],
   "82e51b23022c7c0d": "Ägare",
+  "63298d1acb2ff845": ["Använt ", ["used"], " av teamets kvot"],
   "cc84de5aae856d4e": "Ingen gräns",
+  "465325e298bb07ab": ["Teamets standardgräns: ", ["limit"], " av kvoten (", ["taken"], " använt)"],
+  "447213151ef05025": ["Gräns: ", ["limit"], " av kvoten (", ["taken"], " använt)"],
   "04d961935bbe099a": [["reserved"], " reserverat av pågående jobb"],
   "861d1beadcb26b25": "Ditt team och varje persons användning läses från ditt LibraOS-konto.",
   "16dba3f9130ac924": [
@@ -11852,6 +11883,19 @@
   "c82df907479856a9": "Kräver åtgärd först",
   "1a9e2a909657b5d2": "Namn",
   "1249a77a4b024e42": "Utgifter",
+  "611d1f25d49f500a": [
+    [
+      "teams",
+      "plural",
+      {
+        "one": [["teams"], " team"],
+        "other": [["teams"], " team"]
+      }
+    ],
+    " · ",
+    ["spend"],
+    " draget från krediter den här månaden"
+  ],
   "6d57d44e56da252c": [
     [
       "count",
@@ -11867,6 +11911,7 @@
   "64164d8c68b01d8a": "Din roll",
   "35e926f7b7c1f2d3": "Platser",
   "7cbb077c92b90863": "Medlemmar",
+  "985c28f21504ff5c": "Draget från krediter",
   "67a3ce4fde4e03a4": "Den här veckan",
   "a7692c566897bab9": "Status",
   "23934a3fe1c10824": [["used"], "/", ["included"]],
@@ -11881,6 +11926,8 @@
       }
     ]
   ],
+  "98266d9fd4f88c51": [["team"], " · Din roll: ", ["role"]],
+  "79a5773774b28fd4": "Du kan se teamets användning. Bara ägaren kan göra ändringar.",
   "53ba1c122f10444e": "Ditt konto har inte Team-planen.",
   "18ce413b6be9adda": "Det här kontot blir teamet: du tar en plats och använder LibraOS-modeller med de personer du bjuder in.",
   "dcf9f8a013e1c63c": "Uppgradera till Team",
@@ -11935,10 +11982,15 @@
   "c3f6d952631d6204": "Ta en plats och lägg till den",
   "9322350663ff1535": "Personer",
   "b7b1b0268a31a133": ["Inbjuden som ", ["role"]],
+  "08dcffc5d9165649": "Skickad som länk, inte via mejl. Bjud in adressen igen om länken har kommit bort: den gamla länken slutar då att fungera.",
+  "0012a3a43cbe09b7": "Länk",
   "9e33b34ac6ebf0aa": ["Ta bort ", ["email"], " från teamet?"],
   "6e89d8e3d83595b4": "Personens nycklar slutar fungera här. Du kan bjuda in personen igen senare.",
   "795f6b613f378165": "Ta bort",
   "01d1a74f02dd5210": "Ange ett heltal från 1 till 100, eller lämna tomt för ingen gräns.",
+  "354c6799afe87d70": [["spend"], " på Cloud Workers den här månaden"],
+  "b76391e2a545dc95": ["Teamets standardgräns: ", ["limit"], " av kvoten"],
+  "c956517048e1d592": ["Gräns: ", ["limit"], " av kvoten"],
   "43db15d5c63e69c0": ["Ändra gränsen för ", ["email"]],
   "0fe0808c62af5ee5": "Ändra gräns",
   "9445b2df2ffcd342": "Gräns (% av kvoten)",
@@ -12346,6 +12398,26 @@
   "6a384b5e5f26662d": "Cloud Worker",
   "ec952eab19260d6e": "krediter",
   "2813f630e041e436": "planens kvot",
+  "e80e6e52e91e9ae2": [
+    [
+      "count",
+      "plural",
+      {
+        "=1": "Bjud in som Läsare",
+        "other": ["Bjud in ", ["count"], " som Läsare"]
+      }
+    ]
+  ],
+  "8326a91884727ec4": [
+    [
+      "count",
+      "plural",
+      {
+        "=1": "Bjud in som Medlem",
+        "other": ["Bjud in ", ["count"], " som Medlemmar"]
+      }
+    ]
+  ],
   "6b1d568c4146fa7c": "Molnarbetsytor…",
   "25e35141eeef1108": "Lägg till SSH-anslutning…",
   "05eab1e31706fa5e": "Din gräns på teamets plan är nådd. Be teamets ägare att höja den.",
@@ -26500,64 +26572,5 @@
   "8a7fde7c3ead39fc": "Granskningsguiden är klar",
   "6d7f7e9d1c304fbf": "Granskningsguiden misslyckades",
   "3c0251c48f1b09b1": "Öppna guiden",
-  "f105ebba00bd4f07": "Kunde inte starta en granskningsguide",
-  "05b602abdcbb11ab": [
-    "Inloggad som",
-    " ",
-    {
-      "t": "span",
-      "i": 1,
-      "c": {
-        "i": 2,
-        "v": "v"
-      }
-    },
-    " · Läsare i ",
-    {
-      "i": 3,
-      "v": "v"
-    }
-  ],
-  "63298d1acb2ff845": ["Använt ", ["used"], " av teamets kvot"],
-  "465325e298bb07ab": ["Teamets standardgräns: ", ["limit"], " av kvoten (", ["taken"], " använt)"],
-  "447213151ef05025": ["Gräns: ", ["limit"], " av kvoten (", ["taken"], " använt)"],
-  "611d1f25d49f500a": [
-    [
-      "teams",
-      "plural",
-      {
-        "one": [["teams"], " team"],
-        "other": [["teams"], " team"]
-      }
-    ],
-    " · ",
-    ["spend"],
-    " draget från krediter den här månaden"
-  ],
-  "985c28f21504ff5c": "Draget från krediter",
-  "98266d9fd4f88c51": [["team"], " · Din roll: ", ["role"]],
-  "79a5773774b28fd4": "Du kan se teamets användning. Bara ägaren kan göra ändringar.",
-  "354c6799afe87d70": [["spend"], " på Cloud Workers den här månaden"],
-  "b76391e2a545dc95": ["Teamets standardgräns: ", ["limit"], " av kvoten"],
-  "c956517048e1d592": ["Gräns: ", ["limit"], " av kvoten"],
-  "e80e6e52e91e9ae2": [
-    [
-      "count",
-      "plural",
-      {
-        "=1": "Bjud in som Läsare",
-        "other": ["Bjud in ", ["count"], " som Läsare"]
-      }
-    ]
-  ],
-  "8326a91884727ec4": [
-    [
-      "count",
-      "plural",
-      {
-        "=1": "Bjud in som Medlem",
-        "other": ["Bjud in ", ["count"], " som Medlemmar"]
-      }
-    ]
-  ]
+  "f105ebba00bd4f07": "Kunde inte starta en granskningsguide"
 }

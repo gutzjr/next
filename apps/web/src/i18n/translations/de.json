@@ -11108,6 +11108,7 @@
   "65a8417f9e91e3ab": "Ein Konto für Cloud Workers, die weiterarbeiten, während dieser Computer aus ist, für alle deine Computer und dein Smartphone, und für Modelle ohne Agent zum Installieren.",
   "03aab5d990a5f6e9": "LibraOS-Gateway-Modelle sind nicht verfügbar: Das Gateway hat diesen Schlüssel abgelehnt. Cloud Workers und deine Geräte nutzen ihn nicht.",
   "9af077129d854e44": "Neu verbinden",
+  "be620e458bdbe1fb": "Dieses Konto nutzt keine LibraOS-Modelle",
   "8986ec26c716fe1b": "Der Inhaber deines Teams kann dein Limit erhöhen.",
   "11e933db41d6cdc5": "Guthaben aufgebraucht. Kaufe Guthaben, um LibraOS Gateway zu nutzen.",
   "1c528b5b00db717f": [["available"], " verfügbar"],
@@ -11146,6 +11147,23 @@
       }
     },
     " · Mitglied im Team von ",
+    {
+      "i": 3,
+      "v": "v"
+    }
+  ],
+  "05b602abdcbb11ab": [
+    "Angemeldet als",
+    " ",
+    {
+      "t": "span",
+      "i": 1,
+      "c": {
+        "i": 2,
+        "v": "v"
+      }
+    },
+    " · Betrachter von ",
     {
       "i": 3,
       "v": "v"
@@ -11648,7 +11666,6 @@
   "7c6c8fba08df7b9a": "Running. The agent reads this command's output when it finishes.",
   "24f3a93ea2355f59": "Mitglied",
   "4501644623791441": "Inhaber",
-  "be620e458bdbe1fb": "Dieses Konto nutzt keine LibraOS-Modelle",
   "1552f7393b4b62ec": ["Bei LibraOS angemeldet als ", ["email"]],
   "94b8db48b59edc9e": "LibraOS-API-Schlüssel",
   "97c5fb4fce420cda": "Nicht angemeldet",
@@ -11973,7 +11990,11 @@
     ]
   ],
   "a0d102aaea527449": "Betrachter",
+  "d0b1fad7763a3326": "Fertig",
+  "4204f940bba67ecc": ["Einladungslinks für ", ["team"]],
+  "59fb144719504357": "LibraOS hat niemandem eine E-Mail geschickt. Kopiere jeden Link und schicke ihn selbst an die Person, für die er bestimmt ist.",
   "03ffc0ed034787d3": ["Personen zu ", ["team"], " einladen"],
+  "7261887118a45489": "LibraOS schickt keine E-Mails: Du bekommst für jede Adresse einen Link, den du selbst verschickst.",
   "35fe138ef795b4b4": "Jede Adresse erhält eine E-Mail zum Beitreten.",
   "3e9ac22d45bf0c15": "E-Mail-Adressen",
   "47e5fe22287f87d7": "ann@example.com, bob@example.com",
@@ -11981,13 +12002,29 @@
   "ba8341d11497781a": "Rolle",
   "18e3154ca66feae1": "Es ist kein Platz mehr frei, und dieses Team kann keinen hinzufügen. Lade die Personen als Betrachter ein oder entferne zuerst jemanden.",
   "494c9c25cb23dabd": ["Einladen und +", ["price"], "/Monat zahlen"],
+  "94bdeb2017932e24": "Jeder Link wird nur einmal angezeigt. Wer einen Link hat, kann damit als diese Person beitreten. Schicke jeden Link deshalb nur an die Person, für die er bestimmt ist.",
+  "557905f75629d3ed": "Ich verschicke Einladungslinks selbst",
+  "67a18044a15ccd34": "LibraOS schickt den eingeladenen Personen keine E-Mail. Du bekommst für jede einen Link, den du selbst verschickst.",
+  "ca0144a127682446": "Alle kopieren",
+  "326206464d91db5a": ["Link für ", ["email"], " kopieren"],
+  "dc14ed35808b1153": "Kopieren",
+  "b0060e1cfbf2b769": "Für diese Adresse kam kein Link zurück. Lade sie noch einmal ein, um einen zu bekommen.",
   "394a951013b2c44a": "Teams",
   "bf1eaad21319e24e": "Team",
   "840a921c1dfe7650": "Nutzung nach Mitglied",
   "a3fd17dd42a508b2": "Limits in Console ändern",
   "db5a7962c082b478": ["Die Nutzung wird am ", ["date"], " zurückgesetzt."],
   "82e51b23022c7c0d": "Inhaber",
+  "63298d1acb2ff845": ["Genutzt: ", ["used"], " des Team-Kontingents"],
   "cc84de5aae856d4e": "Kein Limit",
+  "465325e298bb07ab": [
+    "Team-Standardlimit: ",
+    ["limit"],
+    " des Kontingents (",
+    ["taken"],
+    " davon genutzt)"
+  ],
+  "447213151ef05025": ["Limit: ", ["limit"], " des Kontingents (", ["taken"], " davon genutzt)"],
   "04d961935bbe099a": [["reserved"], " von laufenden Jobs reserviert"],
   "861d1beadcb26b25": "Dein Team und die Nutzung jeder Person werden aus deinem LibraOS-Konto gelesen.",
   "16dba3f9130ac924": [
@@ -12005,6 +12042,19 @@
   "c82df907479856a9": "Handlungsbedarf zuerst",
   "1a9e2a909657b5d2": "Name",
   "1249a77a4b024e42": "Ausgaben",
+  "611d1f25d49f500a": [
+    [
+      "teams",
+      "plural",
+      {
+        "one": [["teams"], " Team"],
+        "other": [["teams"], " Teams"]
+      }
+    ],
+    " · ",
+    ["spend"],
+    " diesen Monat vom Guthaben abgebucht"
+  ],
   "6d57d44e56da252c": [
     [
       "count",
@@ -12020,6 +12070,7 @@
   "64164d8c68b01d8a": "Deine Rolle",
   "35e926f7b7c1f2d3": "Plätze",
   "7cbb077c92b90863": "Mitglieder",
+  "985c28f21504ff5c": "Vom Guthaben abgebucht",
   "67a3ce4fde4e03a4": "Diese Woche",
   "a7692c566897bab9": "Status",
   "23934a3fe1c10824": [["used"], "/", ["included"]],
@@ -12034,6 +12085,8 @@
       }
     ]
   ],
+  "98266d9fd4f88c51": [["team"], " · Deine Rolle: ", ["role"]],
+  "79a5773774b28fd4": "Du kannst die Nutzung dieses Teams sehen. Nur der Inhaber kann Änderungen vornehmen.",
   "53ba1c122f10444e": "Dein Konto nutzt nicht den Team-Plan.",
   "18ce413b6be9adda": "Dieses Konto wird zum Team: Du belegst einen Platz und nutzt LibraOS-Modelle mit den Personen, die du einlädst.",
   "dcf9f8a013e1c63c": "Auf Team upgraden",
@@ -12088,10 +12141,15 @@
   "c3f6d952631d6204": "Platz belegen und hinzufügen",
   "9322350663ff1535": "Personen",
   "b7b1b0268a31a133": ["Eingeladen als ", ["role"]],
+  "08dcffc5d9165649": "Als Link verschickt, nicht per E-Mail. Ist ein Link verloren gegangen, lade diese Adresse noch einmal ein: Der alte Link funktioniert dann nicht mehr.",
+  "0012a3a43cbe09b7": "Link",
   "9e33b34ac6ebf0aa": [["email"], " aus dem Team entfernen?"],
   "6e89d8e3d83595b4": "Die Schlüssel der Person funktionieren hier nicht mehr. Du kannst sie später erneut einladen.",
   "795f6b613f378165": "Entfernen",
   "01d1a74f02dd5210": "Gib eine ganze Zahl von 1 bis 100 ein oder lass das Feld leer, wenn es kein Limit geben soll.",
+  "354c6799afe87d70": [["spend"], " Cloud Workers diesen Monat"],
+  "b76391e2a545dc95": ["Team-Standardlimit: ", ["limit"], " des Kontingents"],
+  "c956517048e1d592": ["Limit: ", ["limit"], " des Kontingents"],
   "43db15d5c63e69c0": ["Limit von ", ["email"], " ändern"],
   "0fe0808c62af5ee5": "Limit ändern",
   "9445b2df2ffcd342": "Limit (% des Kontingents)",
@@ -12506,6 +12564,26 @@
   "6a384b5e5f26662d": "Cloud Worker",
   "ec952eab19260d6e": "Guthaben",
   "2813f630e041e436": "Kontingent des Plans",
+  "e80e6e52e91e9ae2": [
+    [
+      "count",
+      "plural",
+      {
+        "=1": "Als Betrachter einladen",
+        "other": [["count"], " als Betrachter einladen"]
+      }
+    ]
+  ],
+  "8326a91884727ec4": [
+    [
+      "count",
+      "plural",
+      {
+        "=1": "Als Mitglied einladen",
+        "other": [["count"], " als Mitglieder einladen"]
+      }
+    ]
+  ],
   "6b1d568c4146fa7c": "Cloud-Workspaces…",
   "25e35141eeef1108": "SSH-Verbindung hinzufügen…",
   "05eab1e31706fa5e": "Dein Limit im Plan deines Teams ist erreicht. Bitte den Inhaber deines Teams, es zu erhöhen.",
@@ -26747,70 +26825,5 @@
   "8a7fde7c3ead39fc": "Review-Leitfaden bereit",
   "6d7f7e9d1c304fbf": "Review-Leitfaden fehlgeschlagen",
   "3c0251c48f1b09b1": "Leitfaden öffnen",
-  "f105ebba00bd4f07": "Review-Leitfaden konnte nicht gestartet werden",
-  "05b602abdcbb11ab": [
-    "Angemeldet als",
-    " ",
-    {
-      "t": "span",
-      "i": 1,
-      "c": {
-        "i": 2,
-        "v": "v"
-      }
-    },
-    " · Betrachter von ",
-    {
-      "i": 3,
-      "v": "v"
-    }
-  ],
-  "63298d1acb2ff845": ["Genutzt: ", ["used"], " des Team-Kontingents"],
-  "465325e298bb07ab": [
-    "Team-Standardlimit: ",
-    ["limit"],
-    " des Kontingents (",
-    ["taken"],
-    " davon genutzt)"
-  ],
-  "447213151ef05025": ["Limit: ", ["limit"], " des Kontingents (", ["taken"], " davon genutzt)"],
-  "611d1f25d49f500a": [
-    [
-      "teams",
-      "plural",
-      {
-        "one": [["teams"], " Team"],
-        "other": [["teams"], " Teams"]
-      }
-    ],
-    " · ",
-    ["spend"],
-    " diesen Monat vom Guthaben abgebucht"
-  ],
-  "985c28f21504ff5c": "Vom Guthaben abgebucht",
-  "98266d9fd4f88c51": [["team"], " · Deine Rolle: ", ["role"]],
-  "79a5773774b28fd4": "Du kannst die Nutzung dieses Teams sehen. Nur der Inhaber kann Änderungen vornehmen.",
-  "354c6799afe87d70": [["spend"], " Cloud Workers diesen Monat"],
-  "b76391e2a545dc95": ["Team-Standardlimit: ", ["limit"], " des Kontingents"],
-  "c956517048e1d592": ["Limit: ", ["limit"], " des Kontingents"],
-  "e80e6e52e91e9ae2": [
-    [
-      "count",
-      "plural",
-      {
-        "=1": "Als Betrachter einladen",
-        "other": [["count"], " als Betrachter einladen"]
-      }
-    ]
-  ],
-  "8326a91884727ec4": [
-    [
-      "count",
-      "plural",
-      {
-        "=1": "Als Mitglied einladen",
-        "other": [["count"], " als Mitglieder einladen"]
-      }
-    ]
-  ]
+  "f105ebba00bd4f07": "Review-Leitfaden konnte nicht gestartet werden"
 }

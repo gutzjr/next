@@ -11099,6 +11099,7 @@
   "65a8417f9e91e3ab": "Un seul compte pour des workers cloud qui continuent pendant que cet ordinateur est éteint, pour tous vos ordinateurs et votre téléphone, et pour des modèles sans agent à installer.",
   "03aab5d990a5f6e9": "Les modèles LibraOS Gateway ne sont pas disponibles : le Gateway a refusé cette clé. Cloud Workers et vos appareils ne l’utilisent pas.",
   "9af077129d854e44": "Reconnecter",
+  "be620e458bdbe1fb": "Ce compte n’utilise pas les modèles LibraOS",
   "8986ec26c716fe1b": "Le propriétaire de votre équipe peut augmenter votre limite.",
   "11e933db41d6cdc5": "Crédits épuisés. Achetez des crédits pour utiliser LibraOS Gateway.",
   "1c528b5b00db717f": [["available"], " disponibles"],
@@ -11137,6 +11138,23 @@
       }
     },
     " · membre de l’équipe de ",
+    {
+      "i": 3,
+      "v": "v"
+    }
+  ],
+  "05b602abdcbb11ab": [
+    "Connecté en tant que",
+    " ",
+    {
+      "t": "span",
+      "i": 1,
+      "c": {
+        "i": 2,
+        "v": "v"
+      }
+    },
+    " · Observateur de ",
     {
       "i": 3,
       "v": "v"
@@ -11641,7 +11659,6 @@
   "7c6c8fba08df7b9a": "Running. The agent reads this command's output when it finishes.",
   "24f3a93ea2355f59": "Membre",
   "4501644623791441": "Propriétaire",
-  "be620e458bdbe1fb": "Ce compte n’utilise pas les modèles LibraOS",
   "1552f7393b4b62ec": ["Connecté à LibraOS en tant que ", ["email"]],
   "94b8db48b59edc9e": "Clé API LibraOS",
   "97c5fb4fce420cda": "Non connecté",
@@ -11966,7 +11983,11 @@
     ]
   ],
   "a0d102aaea527449": "Observateur",
+  "d0b1fad7763a3326": "Terminé",
+  "4204f940bba67ecc": ["Liens d’invitation pour ", ["team"]],
+  "59fb144719504357": "LibraOS n’a envoyé aucun e-mail. Copiez chaque lien et envoyez-le vous-même à la personne concernée.",
   "03ffc0ed034787d3": ["Inviter des personnes dans ", ["team"]],
+  "7261887118a45489": "LibraOS n’envoie aucun e-mail : vous obtenez un lien pour chaque adresse, à envoyer vous-même.",
   "35fe138ef795b4b4": "Chaque adresse reçoit un e-mail pour rejoindre l’équipe.",
   "3e9ac22d45bf0c15": "Adresses e-mail",
   "47e5fe22287f87d7": "ann@example.com, bob@example.com",
@@ -11974,13 +11995,29 @@
   "ba8341d11497781a": "Rôle",
   "18e3154ca66feae1": "Il ne reste aucun siège et cette équipe ne peut pas en ajouter. Invitez ces personnes comme Observateurs, ou retirez d’abord quelqu’un.",
   "494c9c25cb23dabd": ["Inviter et payer +", ["price"], "/mois"],
+  "94bdeb2017932e24": "Chaque lien n’est affiché qu’une seule fois. Toute personne qui possède un lien peut rejoindre l’équipe en tant que cette personne : envoyez chaque lien uniquement à son destinataire.",
+  "557905f75629d3ed": "J’enverrai moi-même les liens d’invitation",
+  "67a18044a15ccd34": "LibraOS n’envoie aucun e-mail aux personnes que vous invitez. Vous obtenez pour chacune un lien à lui envoyer vous-même.",
+  "ca0144a127682446": "Tout copier",
+  "326206464d91db5a": ["Copier le lien de ", ["email"]],
+  "dc14ed35808b1153": "Copier",
+  "b0060e1cfbf2b769": "Aucun lien n’a été renvoyé pour cette adresse. Invitez-la à nouveau pour en obtenir un.",
   "394a951013b2c44a": "Équipes",
   "bf1eaad21319e24e": "Équipe",
   "840a921c1dfe7650": "Utilisation par membre",
   "a3fd17dd42a508b2": "Modifier les limites dans Console",
   "db5a7962c082b478": ["L’utilisation est réinitialisée le ", ["date"], "."],
   "82e51b23022c7c0d": "Propriétaire",
+  "63298d1acb2ff845": ["Utilisé : ", ["used"], " de l’allocation de l’équipe"],
   "cc84de5aae856d4e": "Aucune limite",
+  "465325e298bb07ab": [
+    "Limite par défaut de l’équipe : ",
+    ["limit"],
+    " de l’allocation (",
+    ["taken"],
+    " utilisée)"
+  ],
+  "447213151ef05025": ["Limite : ", ["limit"], " de l’allocation (", ["taken"], " utilisée)"],
   "04d961935bbe099a": [["reserved"], " réservé par des tâches en cours"],
   "861d1beadcb26b25": "Votre équipe et l’utilisation de chaque personne sont lues depuis votre compte LibraOS.",
   "16dba3f9130ac924": [
@@ -11998,6 +12035,19 @@
   "c82df907479856a9": "À traiter en premier",
   "1a9e2a909657b5d2": "Nom",
   "1249a77a4b024e42": "Dépenses",
+  "611d1f25d49f500a": [
+    [
+      "teams",
+      "plural",
+      {
+        "one": [["teams"], " équipe"],
+        "other": [["teams"], " équipes"]
+      }
+    ],
+    " · ",
+    ["spend"],
+    " débités des crédits ce mois-ci"
+  ],
   "6d57d44e56da252c": [
     [
       "count",
@@ -12013,6 +12063,7 @@
   "64164d8c68b01d8a": "Votre rôle",
   "35e926f7b7c1f2d3": "Sièges",
   "7cbb077c92b90863": "Membres",
+  "985c28f21504ff5c": "Débité des crédits",
   "67a3ce4fde4e03a4": "Cette semaine",
   "a7692c566897bab9": "Statut",
   "23934a3fe1c10824": [["used"], "/", ["included"]],
@@ -12027,6 +12078,8 @@
       }
     ]
   ],
+  "98266d9fd4f88c51": [["team"], " · Votre rôle : ", ["role"]],
+  "79a5773774b28fd4": "Vous pouvez voir l’utilisation de cette équipe. Seul son propriétaire peut faire des modifications.",
   "53ba1c122f10444e": "Votre compte n’est pas sur le forfait Team.",
   "18ce413b6be9adda": "Ce compte devient l’équipe : vous occupez un siège et utilisez les modèles LibraOS avec les personnes que vous invitez.",
   "dcf9f8a013e1c63c": "Passer à Team",
@@ -12081,10 +12134,15 @@
   "c3f6d952631d6204": "Reprendre et ajouter un siège",
   "9322350663ff1535": "Personnes",
   "b7b1b0268a31a133": ["Invité en tant que ", ["role"]],
+  "08dcffc5d9165649": "Envoyée sous forme de lien, pas par e-mail. Pour remplacer un lien perdu, invitez à nouveau cette adresse : l’ancien lien cesse de fonctionner.",
+  "0012a3a43cbe09b7": "Lien",
   "9e33b34ac6ebf0aa": ["Retirer ", ["email"], " de l’équipe ?"],
   "6e89d8e3d83595b4": "Ses clés cessent de fonctionner ici. Vous pourrez l’inviter à nouveau plus tard.",
   "795f6b613f378165": "Retirer",
   "01d1a74f02dd5210": "Saisissez un nombre entier de 1 à 100, ou laissez vide pour ne fixer aucune limite.",
+  "354c6799afe87d70": [["spend"], " de Cloud Workers ce mois-ci"],
+  "b76391e2a545dc95": ["Limite par défaut de l’équipe : ", ["limit"], " de l’allocation"],
+  "c956517048e1d592": ["Limite : ", ["limit"], " de l’allocation"],
   "43db15d5c63e69c0": ["Modifier la limite de ", ["email"]],
   "0fe0808c62af5ee5": "Modifier la limite",
   "9445b2df2ffcd342": "Limite (% du quota)",
@@ -12500,6 +12558,26 @@
   "6a384b5e5f26662d": "Cloud Worker",
   "ec952eab19260d6e": "crédits",
   "2813f630e041e436": "quota du forfait",
+  "e80e6e52e91e9ae2": [
+    [
+      "count",
+      "plural",
+      {
+        "=1": "Inviter comme Observateur",
+        "other": ["Inviter ", ["count"], " personnes comme Observateurs"]
+      }
+    ]
+  ],
+  "8326a91884727ec4": [
+    [
+      "count",
+      "plural",
+      {
+        "=1": "Inviter comme Membre",
+        "other": ["Inviter ", ["count"], " personnes comme Membres"]
+      }
+    ]
+  ],
   "6b1d568c4146fa7c": "Espaces de travail cloud…",
   "25e35141eeef1108": "Ajouter une connexion SSH…",
   "05eab1e31706fa5e": "Votre limite sur le plan de votre équipe est atteinte. Demandez au propriétaire de votre équipe de l’augmenter.",
@@ -26805,70 +26883,5 @@
   "8a7fde7c3ead39fc": "Guide de revue prêt",
   "6d7f7e9d1c304fbf": "Échec du guide de revue",
   "3c0251c48f1b09b1": "Ouvrir le guide",
-  "f105ebba00bd4f07": "Impossible de démarrer un guide de revue",
-  "05b602abdcbb11ab": [
-    "Connecté en tant que",
-    " ",
-    {
-      "t": "span",
-      "i": 1,
-      "c": {
-        "i": 2,
-        "v": "v"
-      }
-    },
-    " · Observateur de ",
-    {
-      "i": 3,
-      "v": "v"
-    }
-  ],
-  "63298d1acb2ff845": ["Utilisé : ", ["used"], " de l’allocation de l’équipe"],
-  "465325e298bb07ab": [
-    "Limite par défaut de l’équipe : ",
-    ["limit"],
-    " de l’allocation (",
-    ["taken"],
-    " utilisée)"
-  ],
-  "447213151ef05025": ["Limite : ", ["limit"], " de l’allocation (", ["taken"], " utilisée)"],
-  "611d1f25d49f500a": [
-    [
-      "teams",
-      "plural",
-      {
-        "one": [["teams"], " équipe"],
-        "other": [["teams"], " équipes"]
-      }
-    ],
-    " · ",
-    ["spend"],
-    " débités des crédits ce mois-ci"
-  ],
-  "985c28f21504ff5c": "Débité des crédits",
-  "98266d9fd4f88c51": [["team"], " · Votre rôle : ", ["role"]],
-  "79a5773774b28fd4": "Vous pouvez voir l’utilisation de cette équipe. Seul son propriétaire peut faire des modifications.",
-  "354c6799afe87d70": [["spend"], " de Cloud Workers ce mois-ci"],
-  "b76391e2a545dc95": ["Limite par défaut de l’équipe : ", ["limit"], " de l’allocation"],
-  "c956517048e1d592": ["Limite : ", ["limit"], " de l’allocation"],
-  "e80e6e52e91e9ae2": [
-    [
-      "count",
-      "plural",
-      {
-        "=1": "Inviter comme Observateur",
-        "other": ["Inviter ", ["count"], " personnes comme Observateurs"]
-      }
-    ]
-  ],
-  "8326a91884727ec4": [
-    [
-      "count",
-      "plural",
-      {
-        "=1": "Inviter comme Membre",
-        "other": ["Inviter ", ["count"], " personnes comme Membres"]
-      }
-    ]
-  ]
+  "f105ebba00bd4f07": "Impossible de démarrer un guide de revue"
 }

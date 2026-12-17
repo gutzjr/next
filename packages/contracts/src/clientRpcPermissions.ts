@@ -203,6 +203,7 @@ export const CLIENT_GUARDED_RPC_SCOPES = {
   [WS_METHODS.libraosGatewayTeamRemoveMember]: AuthEnvironmentMaintainScope,
   [WS_METHODS.libraosGatewayTeamSetMemberLimit]: AuthEnvironmentMaintainScope,
   [WS_METHODS.libraosGatewayTeamSetBillingOnly]: AuthEnvironmentMaintainScope,
+  [WS_METHODS.libraosGatewayTeamSetInviteByLink]: AuthEnvironmentMaintainScope,
   // Replaces the key this host's chats and workers use.
   [WS_METHODS.libraosGatewaySwitchTeam]: AuthEnvironmentMaintainScope,
   [WS_METHODS.libraosGatewayNewTeam]: AuthEnvironmentMaintainScope,
