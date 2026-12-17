@@ -2767,6 +2767,7 @@
   "43930b29acfca6f4": ["De segunda a sexta às ", ["time"]],
   "86d9a1a2f5d2a841": ["Toda semana: ", ["days"], ", às ", ["time"]],
   "a902cb225bf9509a": ["No dia ", ["day"], " de todo mês às ", ["time"]],
+  "2fd85db867bb9ef3": ["Meses sem o dia ", ["day"], " são pulados."],
   "9c2b4531b541e1d6": "Desconhecido",
   "b33170f529f000d0": "Este computador",
   "4a0d961c6042952b": "Só executa com este computador ligado",
@@ -10415,8 +10416,15 @@
   "b88f69793bb36a15": "O conector não foi desconectado.",
   "78a1a02732fc74e8": "Sair",
   "90f46dbf8782cfde": "Conectar",
+  "dc6ec0aa3573761c": "O LibraOS Engine não informou qual versão desta automação ele guarda.",
   "c8db2d6780f2d851": "O LibraOS Engine não concluiu isso.",
+  "2058c9070cf85d5b": "Esta automação mudou desde que você a leu, então nada foi feito. Ela está assim agora.",
   "85e95b3c2484d9ba": "Próxima:",
+  "43c5fbd02c6f330a": "Mostrar menos",
+  "7b56780d0f1aba76": "Mostrar o objetivo completo",
+  "89b0ae11d790b024": "Ative em um terminal:",
+  "b6a0bc34287b7355": "Parte desta automação não pode ser mostrada aqui, então ela não pode ser ativada aqui. Atualize o LibraOS Next e o LibraOS Engine.",
+  "ad55501e4ca61918": "Configurar uma automação no chat exige um LibraOS Engine mais recente. Atualize o LibraOS Engine e peça de novo.",
   "78807d2cfb173b59": "Automações",
   "149340cad6356255": [
     "O LibraOS Engine não está configurado aqui. Configure em",
@@ -10430,31 +10438,9 @@
   ],
   "bcee1e8118d8699d": "Este servidor do LibraOS Next ainda não consegue listar automações. Atualize-o.",
   "82aa8c373d833050": "As automações precisam de um LibraOS Engine mais recente. Atualize o LibraOS Engine.",
-  "30b329be6cf2a8e7": [
-    "Ainda não há automações. Adicione uma com ",
-    {
-      "t": "code",
-      "i": 1,
-      "c": "libraos-engine schedule"
-    },
-    " em um terminal, ou como uma tabela ",
-    {
-      "t": "code",
-      "i": 2,
-      "c": "[schedules.NAME]"
-    },
-    " no ",
-    {
-      "t": "code",
-      "i": 3,
-      "c": ".agentd/tasks.toml"
-    },
-    " de um repositório."
-  ],
-  "61007c6dc154f71e": "Tarefas que o LibraOS Engine inicia em uma programação. Aqui você pode desativar uma; ativar é feito em um terminal.",
-  "d25cf51f3d92eeb6": "Só quem pode executar tarefas aqui pode desativar automações.",
-  "43c5fbd02c6f330a": "Mostrar menos",
-  "7b56780d0f1aba76": "Mostrar o objetivo completo",
+  "6a307950b443d786": "Ainda não há automações. Peça a um agente no chat para configurar uma, como “de segunda a sexta às 9, revise os pull requests abertos”.",
+  "729b7b895ec94313": "Tarefas que o LibraOS Engine inicia em um horário programado. Um agente cria o rascunho no chat; só você a ativa.",
+  "e559de8bfac45634": "Só quem pode executar tarefas aqui pode ativar ou desativar automações.",
   "4c8b302794a21450": "Última execução:",
   "00e78e9bfdca0955": "Abrir a tarefa",
   "5ec9123a56c8be78": [
@@ -10485,9 +10471,16 @@
     },
     ": altere ou remova nesse arquivo."
   ],
-  "89b0ae11d790b024": "Ative em um terminal:",
   "aa482c7725ea10a9": "Desativando…",
   "ab5a2a5731282a75": "Desativar",
+  "d82173b642e9bcbe": "Ativando…",
+  "df0b13d74a5eae90": "Ativar",
+  "c247d9b9f596d99a": "Parte desta automação não pode ser mostrada aqui, então ative-a em um terminal.",
+  "3fe420ed9b5bdb75": "Executar agora",
+  "6960d15c0a52016d": "Excluir esta automação?",
+  "8d01ed931a4c5812": "Excluindo…",
+  "aba29e77e52bca46": "Excluir",
+  "8b62073e0fd551a9": "Iniciada. A execução aparece aqui em instantes.",
   "4b19bb5fa21c743e": [
     "Running ",
     {
@@ -11551,6 +11544,62 @@
   "d511fe43a99fd62a": "Os Cloud Workers desta máquina usam outra conta LibraOS, definida como Esta máquina, então as tarefas que você entrega com Hand to a worker rodam aqui.",
   "7af00a32ca27332c": "Where Hand to a worker starts a task. You can change it for each task.",
   "d9913a13e0133224": "Os Cloud Workers precisam do LibraOS Engine configurado e da sua conta LibraOS vinculada em Cloud Workers, abaixo.",
+  "81593443aa16858e": ["Alterar a automação ", ["name"], ": "],
+  "354a9c921dbc833b": ["Descartar ", ["name"], "?"],
+  "14d21bff5addf5b7": "Rascunho de automação",
+  "8dd91c2d17198e18": ["verificação: ", ["check"]],
+  "bc67f00fee4e1d27": "sem verificação",
+  "6dd352add5f748bc": ["Cada execução: até ", ["budget"]],
+  "2fb0b3569a27c200": ["Limite de gastos: ", ["cap"]],
+  "767abfb2fb162594": "Descartada. Ela não vai executar.",
+  "c9061f25eb8e6178": [
+    "Não foi possível ler o LibraOS Engine, então este rascunho não pode ser ativado nem descartado aqui:",
+    " ",
+    {
+      "i": 1,
+      "v": "v"
+    }
+  ],
+  "42a1b6ba51763fdc": "Este servidor do LibraOS Next ainda não consegue ativar automações. Atualize-o.",
+  "4d4a96e568c27fc8": "Este rascunho não está mais no LibraOS Engine.",
+  "c1d7c21d57556df4": [
+    "Este rascunho mudou desde então, e o mais novo está ativado. Encontre-o em ",
+    {
+      "t": "Link",
+      "i": 1,
+      "c": "Configurações → Automações"
+    },
+    "."
+  ],
+  "e80810daa30af812": [
+    "Este rascunho mudou desde então. Ative o mais novo neste chat ou em ",
+    {
+      "t": "Link",
+      "i": 1,
+      "c": "Configurações → Automações"
+    },
+    "."
+  ],
+  "2872fcc2d2abb8ae": "Este cartão não corresponde à automação que o LibraOS Engine guarda, então ela não pode ser ativada nem descartada aqui. Leia-a em Automações.",
+  "e443b8f61709de26": [
+    "Ativada. Ela executa no horário programado; encontre-a em",
+    " ",
+    {
+      "t": "Link",
+      "i": 1,
+      "c": "Configurações → Automações"
+    },
+    "."
+  ],
+  "585daee784b251da": "Automações na nuvem ainda não estão disponíveis. Peça ao agente para executar esta neste computador.",
+  "3487ba236dc29fdb": "Parte deste rascunho é longa demais para mostrar aqui, então ele não pode ser ativado por este cartão. Peça ao agente um mais curto.",
+  "b8136a8f322ecd6c": "O LibraOS Engine não informou qual versão deste rascunho ele guarda, então ele não pode ser ativado por este cartão. Atualize o LibraOS Engine.",
+  "df4647a07cd613da": "Editar no chat",
+  "7fd417b1e69528f2": "Descartando…",
+  "97585565390197f6": "Descartar",
+  "60e09e9e4b38a57e": "O LibraOS Engine apaga este rascunho. Para tê-lo de novo, peça ao agente.",
+  "f19438c3b169020f": "Só quem pode executar tarefas nesta conversa pode ativar a automação.",
+  "2d4595e24e4002a1": "Rascunho de automação",
   "8ccb3cb7da73a12c": [
     "Execuções agendadas e acionadas podem chegar enquanto este computador está desligado ou em repouso. As que este computador inicia esperam até ele estar ligado; o trabalho passado aos ",
     {
@@ -12568,8 +12617,6 @@
   "9dc7d4462be0ac0b": "your Claude plan",
   "2d9c6820fc3f5728": ["seu gateway ", ["name"]],
   "0c77d16224a4eecc": "your API key",
-  "8dd91c2d17198e18": ["check: ", ["check"]],
-  "bc67f00fee4e1d27": "no check",
   "c3d8479879fa77ef": "No dollar limit: the budget names only minutes.",
   "c9b62d965aad3c9b": [
     "Budget up to ",
@@ -12846,7 +12893,6 @@
     " caracteres."
   ],
   "3c8a9de1773bb67a": "Descartar seu comentário?",
-  "97585565390197f6": "Descartar",
   "abac141768d80661": "Continuar editando",
   "4ba4497d44b69930": "Não foi possível abrir a resposta citada",
   "9589508432b3f913": "Clique na citação para tentar novamente.",
@@ -13965,7 +14011,6 @@
   "768f1e16f55ea307": "pausada",
   "ac242b57dbfa5259": "Gerenciar tarefas agendadas",
   "d93c0db04f4c8e46": "Editar automação",
-  "3fe420ed9b5bdb75": "Executar agora",
   "8fb82cd39825c13e": [
     "Não foi possível carregar as automações: ",
     {

@@ -7399,6 +7399,7 @@
   "43930b29acfca6f4": ["Måndag till fredag kl. ", ["time"]],
   "86d9a1a2f5d2a841": ["Var ", ["days"], " kl. ", ["time"]],
   "a902cb225bf9509a": ["Den ", ["day"], " varje månad kl. ", ["time"]],
+  "2fd85db867bb9ef3": ["Månader utan dag ", ["day"], " hoppas över."],
   "9c2b4531b541e1d6": "Okänd",
   "b33170f529f000d0": "Den här datorn",
   "4a0d961c6042952b": "Körs bara medan den här datorn är på",

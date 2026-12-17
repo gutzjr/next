@@ -7426,6 +7426,7 @@
   "43930b29acfca6f4": ["De segunda a sexta às ", ["time"]],
   "86d9a1a2f5d2a841": ["Toda semana: ", ["days"], ", às ", ["time"]],
   "a902cb225bf9509a": ["No dia ", ["day"], " de todo mês às ", ["time"]],
+  "2fd85db867bb9ef3": ["Meses sem o dia ", ["day"], " são pulados."],
   "9c2b4531b541e1d6": "Desconhecido",
   "b33170f529f000d0": "Este computador",
   "4a0d961c6042952b": "Só executa com este computador ligado",

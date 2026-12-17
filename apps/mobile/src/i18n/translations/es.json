@@ -7442,6 +7442,7 @@
   "43930b29acfca6f4": ["De lunes a viernes a las ", ["time"]],
   "86d9a1a2f5d2a841": ["Cada ", ["days"], " a las ", ["time"]],
   "a902cb225bf9509a": ["El día ", ["day"], " de cada mes a las ", ["time"]],
+  "2fd85db867bb9ef3": ["Se omiten los meses sin día ", ["day"], "."],
   "9c2b4531b541e1d6": "Desconocida",
   "b33170f529f000d0": "Este ordenador",
   "4a0d961c6042952b": "Solo se ejecuta mientras este ordenador está encendido",

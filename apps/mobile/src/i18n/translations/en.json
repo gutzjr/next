@@ -7342,6 +7342,7 @@
   "43930b29acfca6f4": ["Every weekday at ", ["time"]],
   "86d9a1a2f5d2a841": ["Every ", ["days"], " at ", ["time"]],
   "a902cb225bf9509a": ["On day ", ["day"], " of every month at ", ["time"]],
+  "2fd85db867bb9ef3": ["Months without day ", ["day"], " are skipped."],
   "9c2b4531b541e1d6": "Unknown",
   "b33170f529f000d0": "This computer",
   "4a0d961c6042952b": "Runs only while this computer is on",
