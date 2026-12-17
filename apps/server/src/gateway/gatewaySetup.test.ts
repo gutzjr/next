@@ -449,6 +449,15 @@ describe("gatewaySetup", () => {
     expect(echoed("x".repeat(500))).toHaveLength(200);
   });
 
+  it("a gateway named OpenAI is not Codex's own OpenAI provider", () => {
+    const [codex] = customGatewayInstances({ ...customGateway, name: "OpenAI" });
+    expect(codex?.instance.displayName).toBe("Codex · OpenAI");
+    const config = codex?.instance.config as { launchArgs: string };
+    expect(tokenizeCliArgs(config.launchArgs)).toContain(
+      'model_providers.gw_a1.name="OpenAI (gw.example.com)"',
+    );
+  });
+
   it("openai format builds codex and opencode with one /v1", () => {
     const entries = customGatewayInstances(customGateway);
     expect(entries.map(({ instanceId }) => instanceId)).toEqual([

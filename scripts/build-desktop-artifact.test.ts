@@ -30,13 +30,13 @@ import {
   resolveMacPasskeySigningConfiguration,
   resolveMergedStageDependencies,
   stageWslRuntimeArchive,
+  CodexStageError,
   stageAgentdCli,
+  PortableGitStageError,
+  stageCodex,
+  stagePortableGit,
   AgentdCliMissingError,
   AgentdCliStageError,
-  PORTABLE_GIT_RESOURCE,
-  PortableGitStageError,
-  portableGitAsset,
-  stagePortableGit,
   validateLinuxPackagedPayload,
   validateMacPackagedPayload,
   validateWindowsPackagedPayload,
@@ -767,72 +767,75 @@ it.layer(NodeServices.layer)("build-desktop-artifact", (it) => {
     }),
   );
 
-  it.effect("bundles PortableGit into a Windows build only when it matches its pinned sha256", () =>
+  it.effect("bundles the target's pinned Codex only when its sha256 matches", () =>
     Effect.gen(function* () {
       const fs = yield* FileSystem.FileSystem;
       const path = yield* Path.Path;
-      const tempDir = yield* fs.makeTempDirectoryScoped({ prefix: "t3-portable-git-stage-test-" });
+      const tempDir = yield* fs.makeTempDirectoryScoped({ prefix: "t3-codex-stage-test-" });
       const distDir = path.join(tempDir, "dist");
       const stageResourcesDir = path.join(tempDir, "resources");
+      const staged = path.join(stageResourcesDir, "codex/codex-package.tar.gz");
       yield* fs.makeDirectory(distDir, { recursive: true });
-      const sha = (text: string) => NodeCrypto.createHash("sha256").update(text).digest("hex");
-      const asset = { name: "PortableGit-test-64-bit.7z.exe", sha256: sha("portable git") };
-      const staged = path.join(stageResourcesDir, PORTABLE_GIT_RESOURCE);
-      const stage = (env: Record<string, string>, platform: "win" | "linux" = "win") =>
-        stagePortableGit({ stageResourcesDir, platform, arch: "x64", asset }).pipe(
-          Effect.provide(ConfigProvider.layer(ConfigProvider.fromEnv({ env }))),
-        );
+      yield* fs.writeFileString(path.join(distDir, "codex-package-win.tar.gz"), "win");
+      yield* fs.writeFileString(path.join(distDir, "codex-package-linux.tar.gz"), "altered");
+      const asset = (target: string, text: string) => ({
+        target,
+        sha256: NodeCrypto.createHash("sha256").update(text).digest("hex"),
+        archiveBytes: text.length,
+      });
+      const stage = (
+        env: Record<string, string>,
+        platform: "win" | "linux" | "mac",
+        arch: "x64" | "universal" = "x64",
+      ) =>
+        stageCodex({
+          stageResourcesDir,
+          platform,
+          arch,
+          assets: { "win32-x64": asset("win", "win"), "linux-x64": asset("linux", "linux") },
+        }).pipe(Effect.provide(ConfigProvider.layer(ConfigProvider.fromEnv({ env }))));
 
-      assert.isFalse(yield* stage({ AGENTD_PORTABLE_GIT_DIR: distDir }, "linux"));
-      const unset = yield* stage({}).pipe(Effect.flip);
-      assert.instanceOf(unset, PortableGitStageError);
-      assert.isFalse(yield* stage({ AGENTD_ALLOW_NO_BUNDLE: "1" }));
-
-      const missing = yield* stage({ AGENTD_PORTABLE_GIT_DIR: distDir }).pipe(Effect.flip);
-      assert.instanceOf(missing, PortableGitStageError);
-      assert.equal(missing.reason, "not found");
-
-      yield* fs.writeFileString(path.join(distDir, asset.name), "altered git");
-      const altered = yield* stage({ AGENTD_PORTABLE_GIT_DIR: distDir }).pipe(Effect.flip);
-      assert.instanceOf(altered, PortableGitStageError);
+      assert.instanceOf(yield* stage({}, "win").pipe(Effect.flip), CodexStageError);
+      yield* stage({ AGENTD_ALLOW_NO_BUNDLE: "1" }, "win");
       assert.isFalse(yield* fs.exists(staged));
 
-      yield* fs.writeFileString(path.join(distDir, asset.name), "portable git");
-      assert.isTrue(yield* stage({ AGENTD_PORTABLE_GIT_DIR: distDir }));
-      assert.equal(yield* fs.readFileString(staged), "portable git");
-      // electron-builder signs each .exe it copies, which would change the pinned bytes.
-      assert.isFalse(staged.endsWith(".exe"));
-      assert.match(portableGitAsset("x64").sha256, /^[0-9a-f]{64}$/);
-      assert.match(portableGitAsset("arm64").name, /arm64/);
+      const env = { CODEX_DIST_DIR: distDir };
+      yield* stage(env, "win");
+      assert.equal(yield* fs.readFileString(staged), "win");
+      assert.instanceOf(yield* stage(env, "linux").pipe(Effect.flip), CodexStageError);
+      assert.isFalse(yield* fs.exists(staged));
+      assert.instanceOf(yield* stage(env, "mac", "universal").pipe(Effect.flip), CodexStageError);
     }),
   );
 
-  it.effect("refuses a Windows package whose PortableGit is missing or altered", () =>
-    Effect.scoped(
-      Effect.gen(function* () {
-        const fs = yield* FileSystem.FileSystem;
-        const path = yield* Path.Path;
-        const fixture = yield* makeWindowsPayloadFixture({ copyUnpackedNatives: true });
-        const validate = validateWindowsPackagedPayload({
-          stageDistDir: fixture.stageDistDir,
-          appExecutableName: fixture.appExecutableName,
-          targetArch: "x64",
-          appVersion: WINDOWS_PAYLOAD_FIXTURE_VERSION,
-          expectPortableGit: true,
-        }).pipe(Effect.flip);
+  it.effect("bundles the pinned PortableGit in the Windows app only", () =>
+    Effect.gen(function* () {
+      const fs = yield* FileSystem.FileSystem;
+      const path = yield* Path.Path;
+      const tempDir = yield* fs.makeTempDirectoryScoped({ prefix: "t3-git-stage-test-" });
+      const stageResourcesDir = path.join(tempDir, "resources");
+      const staged = path.join(stageResourcesDir, "git/portable-git.7z");
+      yield* fs.writeFileString(path.join(tempDir, "git.7z.exe"), "git");
+      const stage = (env: Record<string, string>, platform: "win" | "linux", text = "git") =>
+        stagePortableGit({
+          stageResourcesDir,
+          platform,
+          arch: "x64",
+          release: {
+            asset: "git.7z.exe",
+            sha256: NodeCrypto.createHash("sha256").update(text).digest("hex"),
+          },
+        }).pipe(Effect.provide(ConfigProvider.layer(ConfigProvider.fromEnv({ env }))));
+      const env = { PORTABLE_GIT_DIST_DIR: tempDir };
 
-        const missing = yield* validate;
-        assert.instanceOf(missing, WindowsPackagedPayloadValidationError);
-        assert.equal(missing.reason, "portable-git-missing");
-
-        const packaged = path.join(fixture.packagedAppDir, "resources", PORTABLE_GIT_RESOURCE);
-        yield* fs.makeDirectory(path.dirname(packaged), { recursive: true });
-        yield* fs.writeFileString(packaged, "altered git");
-        const altered = yield* validate;
-        assert.instanceOf(altered, WindowsPackagedPayloadValidationError);
-        assert.equal(altered.reason, "portable-git-invalid");
-      }),
-    ),
+      yield* stage({}, "linux");
+      assert.isFalse(yield* fs.exists(staged));
+      assert.instanceOf(yield* stage({}, "win").pipe(Effect.flip), PortableGitStageError);
+      yield* stage(env, "win");
+      assert.equal(yield* fs.readFileString(staged), "git");
+      assert.instanceOf(yield* stage(env, "win", "other").pipe(Effect.flip), PortableGitStageError);
+      assert.isFalse(yield* fs.exists(staged));
+    }),
   );
 
   it.effect("unpacks target Windows natives while excluding the other architecture", () =>

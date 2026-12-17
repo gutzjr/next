@@ -47,6 +47,7 @@ import {
   rejectRequestsUntilServing,
 } from "./httpResponseErrorGuard.ts";
 import { pointServicePathAtRuntime, resolveLauncherPath } from "./cloud/pinnedRuntime.ts";
+import { BundledGit, prepareBundledGit } from "./agentd/BundledGit.ts";
 import { fixPath } from "./os-jank.ts";
 import * as Ws from "./ws.ts";
 import * as AgentScopeLive from "./process/agentScope.ts";
@@ -252,6 +253,7 @@ import * as PlaceholderCleanup from "./agentd/placeholderCleanup.ts";
 import * as LibraosGateway from "./gateway/LibraosGateway.ts";
 import { applyDevLibraosOrigins } from "./gateway/consoleOrigin.ts";
 import * as GatewayKeyRestart from "./gateway/gatewayKeyRestart.ts";
+import * as GatewayCodexDefault from "./gateway/gatewayCodexDefault.ts";
 import * as CustomGateway from "./gateway/CustomGateway.ts";
 import * as ProcessDiagnostics from "./diagnostics/ProcessDiagnostics.ts";
 import * as HostResources from "./resourceTelemetry/HostResources.ts";
@@ -900,6 +902,7 @@ const layerRuntimeCoreDependenciesBase = Layer.mergeAll(
   ProviderUsageLimitsIngestion.layer,
   layerProviderInstallationRefresh,
   GatewayKeyRestart.layer,
+  GatewayCodexDefault.layer,
   ProviderInstallation.layer,
   ReplayMarkers.layer,
   Layer.effectDiscard(ProjectSettingsOverrideSweep.sweep),
@@ -1168,6 +1171,7 @@ const layerMakeServer = Layer.unwrap(
     // Before fixPath: its login shell probe inherits PATH.
     yield* pointServicePathAtRuntime(config.baseDir, packageJson.version);
     yield* fixPath({ shellEnvironmentPrepared: config.shellEnvironmentPrepared });
+    const bundledGit = yield* prepareBundledGit({ baseDir: config.baseDir });
 
     const layerHttpListening = Layer.effectDiscard(
       Effect.gen(function* () {
@@ -1519,6 +1523,7 @@ const layerMakeServer = Layer.unwrap(
       Layer.provideMerge(layerPlatformServices),
       Layer.provideMerge(FeatureFlags.layer),
       Layer.provide(Layer.succeed(HostProcess.InvokedAs, invokedAs)),
+      Layer.provide(Layer.succeed(BundledGit, bundledGit)),
     );
   }),
 ).pipe(Layer.provide(ProcessRunner.layer));
