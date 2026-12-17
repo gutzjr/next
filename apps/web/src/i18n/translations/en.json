@@ -9728,6 +9728,7 @@
   "76e1e3b9349e773e": "Save",
   "4d82b54adad6e8b5": "Waking…",
   "765971c9e3d64be8": "Wake",
+  "1f77d00d79f9e9b1": "Checking out…",
   "235f25266f14adb6": "Removing…",
   "9af647509bb61e63": "Remove",
   "165b1e80e7911320": "Opening…",
@@ -9818,7 +9819,32 @@
     },
     " from this computer, but the gateway didn’t confirm. It may still be running and billed: check your LibraOS account."
   ],
-  "eae3265424e3edb6": [
+  "53bebceb0f55e804": [
+    "Checking ",
+    {
+      "i": 1,
+      "v": "v"
+    },
+    " out in ",
+    {
+      "i": 2,
+      "v": "v"
+    },
+    "…"
+  ],
+  "2ab9c8ba978b5875": [
+    {
+      "i": 1,
+      "v": "v"
+    },
+    " is checked out in ",
+    {
+      "i": 2,
+      "v": "v"
+    },
+    "."
+  ],
+  "985b6148683a2e32": [
     {
       "i": 1,
       "v": "v"
@@ -9828,22 +9854,23 @@
       "i": 2,
       "v": "v"
     },
-    " yet: GitHub was brought in after LibraOS Engine opened it, too late to clone it. A task there can’t start until it is."
+    " yet: GitHub isn’t signed in inside it. Set GitHub under Credentials and it’s checked out right after. If you sign in with gh auth login in Terminal, choose Check out."
   ],
-  "ecff00acea2d078c": [
+  "221f3e47244b9200": "Check out",
+  "d949ed6cb56b5a0f": [
+    "Couldn’t check ",
     {
       "i": 1,
       "v": "v"
     },
-    " isn’t checked out in ",
+    " out in ",
     {
       "i": 2,
       "v": "v"
     },
-    " yet: GitHub isn’t signed in inside it, so LibraOS Engine couldn’t clone it. A task there can’t start until it is."
+    "."
   ],
-  "dd6ec662d45578d0": "Run this in Terminal: it clones the repository if it isn’t there yet and sets it up so a worker can start in it. It’s safe to run again.",
-  "87824d4e3aab3b39": "Set GitHub under Credentials, or run gh auth login in Terminal. Then run this in Terminal: it clones the repository if it isn’t there yet and sets it up so a worker can start in it. It’s safe to run again.",
+  "bf7f42266fcd808b": "Or run this in the workspace’s Terminal:",
   "9709e617524e1931": ["Environment: ", ["names"]],
   "48bd180a89e8984d": ["Not given to agents until these are set: ", ["names"]],
   "e90a538c9d3133c3": "Saved; type to replace",

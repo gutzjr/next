@@ -1526,8 +1526,11 @@ export const make = Effect.fn("AgentdBridge.make")(function* () {
     workspaceAction: Effect.fn("AgentdBridge.workspaceAction")(function* (
       input: AgentdWorkspaceActionInput,
     ) {
-      const result = yield* workspaces.act(input);
-      if (input.action !== "open") return result;
+      const { action } = input;
+      if (action === "checkout")
+        return yield* workspaceCredentials.checkout(input.name, input.repo ?? "");
+      const result = yield* workspaces.act({ ...input, action });
+      if (action !== "open") return result;
       return yield* workspaceCredentials.fillAfterOpen(result, input.copyGithub === true);
     }),
     workspaceAgentAccess: workspaces.agentAccess,

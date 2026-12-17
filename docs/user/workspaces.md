@@ -62,18 +62,13 @@ Right after it opens, the workspace lists anything **Still to set inside**, with
 run on this computer or in the workspace's **Terminal**. These notes show only until you leave the
 page, reload it, or act on a workspace again, and aren't shown later.
 
-A repository is checked out while the workspace opens only if GitHub is already signed in inside
-it. Otherwise, including when the sign-in came from the tick, the workspace says the repository
-"isn’t checked out" yet and that "A task there can’t start until it is." Set GitHub under
-**Credentials** if it is still missing, then run this in the workspace's **Terminal**, with your
-repository in place of `OWNER/REPO` and its name in place of `REPO`:
+The repository is checked out for you, and the workspace says when it "is checked out". That needs
+a GitHub sign-in inside: the tick brings one in. Without it, set GitHub under **Credentials** and
+the repository is checked out right after. If you sign in with `gh auth login` in **Terminal**
+instead, choose **Check out**.
 
-```sh
-test -d src/REPO || gh repo clone OWNER/REPO src/REPO && libraos-engine workspace setup --repo src/REPO
-```
-
-It clones the repository if needed and sets it up so a worker can start in it, and it is safe to
-run again.
+If the checkout fails, the workspace shows why. Choose **Try again**, or run the command it shows in
+**Terminal**. Both are safe to repeat.
 
 ## Use a workspace
 

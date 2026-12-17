@@ -9952,6 +9952,7 @@
   "76e1e3b9349e773e": "Enregistrer",
   "4d82b54adad6e8b5": "Réveil…",
   "765971c9e3d64be8": "Réveiller",
+  "1f77d00d79f9e9b1": "Extraction…",
   "235f25266f14adb6": "Suppression…",
   "9af647509bb61e63": "Supprimer",
   "165b1e80e7911320": "Ouverture…",
@@ -10040,7 +10041,32 @@
     },
     " a été supprimé de cet ordinateur, mais la passerelle ne l’a pas confirmé. Il tourne peut-être encore et est facturé : vérifie ton compte LibraOS."
   ],
-  "eae3265424e3edb6": [
+  "53bebceb0f55e804": [
+    "Extraction de ",
+    {
+      "i": 1,
+      "v": "v"
+    },
+    " dans ",
+    {
+      "i": 2,
+      "v": "v"
+    },
+    "…"
+  ],
+  "2ab9c8ba978b5875": [
+    {
+      "i": 1,
+      "v": "v"
+    },
+    " est extrait dans ",
+    {
+      "i": 2,
+      "v": "v"
+    },
+    "."
+  ],
+  "985b6148683a2e32": [
     {
       "i": 1,
       "v": "v"
@@ -10050,22 +10076,23 @@
       "i": 2,
       "v": "v"
     },
-    " : GitHub y a été ajouté après l’ouverture par LibraOS Engine, trop tard pour le cloner. Une tâche ne peut pas y démarrer tant qu’il ne l’est pas."
+    " : GitHub n’y est pas connecté. Configurez GitHub dans Identifiants et il sera extrait juste après. Si vous vous connectez avec gh auth login dans le Terminal, choisissez Extraire."
   ],
-  "ecff00acea2d078c": [
+  "221f3e47244b9200": "Extraire",
+  "d949ed6cb56b5a0f": [
+    "Impossible d’extraire ",
     {
       "i": 1,
       "v": "v"
     },
-    " n’est pas encore extrait dans ",
+    " dans ",
     {
       "i": 2,
       "v": "v"
     },
-    " : GitHub n’y est pas connecté, donc LibraOS Engine n’a pas pu le cloner. Une tâche ne peut pas y démarrer tant qu’il ne l’est pas."
+    "."
   ],
-  "dd6ec662d45578d0": "Lancez ceci dans le Terminal : la commande clone le dépôt s’il n’y est pas encore et le prépare pour qu’un worker puisse y démarrer. Vous pouvez la relancer sans risque.",
-  "87824d4e3aab3b39": "Configurez GitHub dans Identifiants, ou lancez gh auth login dans le Terminal. Puis lancez ceci dans le Terminal : la commande clone le dépôt s’il n’y est pas encore et le prépare pour qu’un worker puisse y démarrer. Vous pouvez la relancer sans risque.",
+  "bf7f42266fcd808b": "Ou lancez ceci dans le Terminal de l’espace de travail :",
   "9709e617524e1931": ["Environnement : ", ["names"]],
   "48bd180a89e8984d": [
     "Non fourni aux agents tant que ces réglages ne sont pas définis : ",
