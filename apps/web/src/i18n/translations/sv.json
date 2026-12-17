@@ -11889,7 +11889,7 @@
   "4204f940bba67ecc": ["Inbjudningslänkar för ", ["team"]],
   "59fb144719504357": "LibraOS skickade inga mejl. Kopiera varje länk och skicka den själv till rätt person.",
   "03ffc0ed034787d3": ["Bjud in personer till ", ["team"]],
-  "7261887118a45489": "LibraOS skickar inga mejl: du får en länk för varje adress och skickar den själv.",
+  "ec1527fff91d08fe": "Du får en länk för varje person. En länk fungerar en gång, i 7 dagar.",
   "35fe138ef795b4b4": "Varje adress får ett mejl med en inbjudan.",
   "3e9ac22d45bf0c15": "E-postadresser",
   "47e5fe22287f87d7": "ann@example.com, bob@example.com",
@@ -11897,9 +11897,9 @@
   "ba8341d11497781a": "Roll",
   "18e3154ca66feae1": "Det finns inga platser kvar, och det här teamet kan inte lägga till fler. Bjud in dem som Läsare, eller ta bort någon först.",
   "494c9c25cb23dabd": ["Bjud in och betala +", ["price"], "/mån"],
-  "94bdeb2017932e24": "Varje länk visas bara en gång. Den som har en länk kan gå med som den personen, så skicka varje länk bara till den den är avsedd för.",
-  "557905f75629d3ed": "Jag skickar inbjudningslänkar själv",
-  "67a18044a15ccd34": "LibraOS mejlar inte personerna du bjuder in. Du får en länk för var och en och skickar den själv.",
+  "6f183c0e9a2ed5c7": "Varje länk visas en gång, och den som har den kan gå med som den personen. Dela den bara med just den personen.",
+  "d0d0809c8e5e7590": "Skapa inbjudningslänkar",
+  "0b789ed74619ca76": "Inbjudningar ger dig en länk att dela i stället för ett mejl.",
   "ca0144a127682446": "Kopiera alla",
   "326206464d91db5a": ["Kopiera länken för ", ["email"]],
   "dc14ed35808b1153": "Kopiera",
@@ -12446,6 +12446,13 @@
   "6a384b5e5f26662d": "Cloud Worker",
   "ec952eab19260d6e": "krediter",
   "2813f630e041e436": "planens kvot",
+  "cbec718baa50ee24": [
+    [
+      "count",
+      "plural",
+      { "=1": "Skapa inbjudningslänk", "other": ["Skapa ", ["count"], " inbjudningslänkar"] }
+    ]
+  ],
   "e80e6e52e91e9ae2": [
     [
       "count",

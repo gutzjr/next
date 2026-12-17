@@ -117,7 +117,7 @@ function fakeConsole(
     readonly canOpenTeam?: boolean;
     /** Console refuses New team (libraos/cloud#877) whatever All teams said. */
     readonly refuseNewTeam?: boolean;
-    /** The Team's "I'll send invite links myself" (libraos/cloud#886); left out as an older Console does. */
+    /** The Team's "Generate invite links" (libraos/cloud#886); left out as an older Console does. */
     readonly inviteByLink?: boolean;
   } = {},
 ) {
@@ -594,7 +594,7 @@ it("Invite prices the seats before sending, and a Viewer is free", async () => {
   ]);
 });
 
-it("the owner sets I'll send invite links myself; a Viewer, a Member and an older Console see no setting", async () => {
+it("the owner sets Generate invite links; a Viewer, a Member and an older Console see no setting", async () => {
   using _environment = installFakeEnvironment([]);
   {
     // A Console from before the setting.
@@ -623,11 +623,11 @@ it("the owner sets I'll send invite links myself; a Viewer, a Member and an olde
   }
   using console = fakeConsole(portfolio(2), "acc_0", { inviteByLink: false });
   await using _app = await openApp("/settings/team?view=team");
-  const setting = page.getByRole("checkbox", { name: "I'll send invite links myself" });
+  const setting = page.getByRole("checkbox", { name: "Generate invite links" });
   await expect.element(setting).not.toBeChecked();
   await expectText(
     page.getByTestId("invite-by-link"),
-    "LibraOS emails nothing to the people you invite. You get a link for each of them to send yourself.",
+    "Invites give you a link to share instead of an email.",
   );
   expect(page.getByTestId("invite-links-warning").query()).toBeNull();
   await setting.click();
@@ -635,7 +635,7 @@ it("the owner sets I'll send invite links myself; a Viewer, a Member and an olde
   await expect
     .poll(() => page.getByTestId("invite-links-warning").query()?.textContent)
     .toBe(
-      "Each link is shown only once. Anyone who has a link can join as that person, so send each link only to the person it's for.",
+      "Each link is shown once, and anyone who has it can join as that person. Share it only with them.",
     );
   expect(console.inviteByLinkChanges).toEqual([{ inviteByLink: true }]);
   await setting.click();
@@ -650,19 +650,16 @@ it("inviting with links on shows each link once, with Copy and Copy all, and kee
   using write = vi.spyOn(navigator.clipboard, "writeText").mockResolvedValue(undefined);
   await using _app = await openApp("/settings/team?view=team&invite=1");
   const form = page.getByRole("dialog", { name: "Invite people to Portfolio 01" });
-  await expectText(
-    form,
-    "LibraOS emails no one: you get a link for each address to send yourself.",
-  );
+  await expectText(form, "You get a link for each person. A link works once, for 7 days.");
   await form.getByTestId("invite-role-viewer").click();
   await form.getByRole("textbox", { name: "Email addresses" }).fill("a@x.com, b@x.com");
-  await form.getByRole("button", { name: "Invite 2 as Viewers" }).click();
+  await form.getByRole("button", { name: "Generate 2 invite links" }).click();
 
   const dialog = page.getByRole("dialog", { name: "Invite links for Portfolio 01" });
   await expect.element(dialog).toBeVisible();
   await expectText(
     dialog.getByTestId("invite-links-warning"),
-    "Each link is shown only once. Anyone who has a link can join as that person, so send each link only to the person it's for.",
+    "Each link is shown once, and anyone who has it can join as that person. Share it only with them.",
   );
   const rows = dialog.getByTestId("invite-link");
   await expect

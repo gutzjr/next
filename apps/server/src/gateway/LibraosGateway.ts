@@ -204,7 +204,7 @@ export class LibraosGateway extends Context.Service<
       billingOnly: boolean,
       confirmExtraSeat: boolean,
     ) => Effect.Effect<LibraosTeamBillingOnlyResult, LibraosGatewayError>;
-    /** "I'll send invite links myself" for the key's Team (PATCH /v1/account/settings); owner only. */
+    /** "Generate invite links" for the key's Team (PATCH /v1/account/settings); owner only. */
     readonly teamSetInviteByLink: (
       inviteByLink: boolean,
     ) => Effect.Effect<LibraosTeamInviteByLinkResult, LibraosGatewayError>;

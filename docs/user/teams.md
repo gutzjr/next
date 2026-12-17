@@ -23,11 +23,11 @@ Switching replaces the key this computer uses: chats and local LibraOS Engine ta
 - **Your own account not on Team** (another plan, and nobody else in it) has nothing to manage. Settings → Teams offers **Upgrade to Team** in LibraOS Console, which makes this account the team with a seat for you.
 - **New team** opens a separate team that you manage and pay for, without a seat in it. It asks for a name, shows the price, and opens the checkout in your browser. Once it is paid, LibraOS Next switches to the new Team and opens Invite.
 
-## Sending invite links yourself
+## Generating invite links
 
-An owner can turn on **I'll send invite links myself** under the seats in Settings → Teams (or on the Team page in LibraOS Console). LibraOS then emails nothing to the people you invite: after you invite them, you get a link for each address, with **Copy** and **Copy all** (one line per person: the address, a tab, the link). Send each link through your own mail.
+An owner can turn on **Generate invite links** under the seats in Settings → Teams (or on the Team page in LibraOS Console). Invites then give you a link to share instead of an email: after you invite people, you get a link for each address, with **Copy** and **Copy all** (one line per person: the address, a tab, the link). A link works once, for 7 days.
 
-- Each link is shown only once. Anyone who has a link can join as that person, so send each link only to the person it's for.
+- Each link is shown once, and anyone who has it can join as that person. Share it only with them.
 - Lost a link? Invite the address again: you get a new link and the old one stops working. Pending invites sent as links are marked **Link**.
 - Someone whose address is new to LibraOS joins straight from the link. If the address already has a LibraOS account or is in another team, LibraOS still emails them a confirmation before they join.
 - Turning the setting on or off doesn't change invites already sent. Members and Viewers don't see it.

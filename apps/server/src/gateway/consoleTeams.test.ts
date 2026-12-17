@@ -520,7 +520,7 @@ it.effect("opens a new team at Stripe's checkout, or says why not", () =>
 );
 
 it.effect(
-  "I'll send invite links myself: read from the account, changed by its owner, absent before it",
+  "Generate invite links: read from the account, changed by its owner, absent before it",
   () =>
     Effect.gen(function* () {
       // A Console from before libraos/cloud#886 says nothing, and its invites are all emailed.

@@ -11954,7 +11954,7 @@
   "4204f940bba67ecc": ["Enlaces de invitación para ", ["team"]],
   "59fb144719504357": "LibraOS no envió ningún correo. Copia cada enlace y envíaselo tú mismo a la persona que corresponda.",
   "03ffc0ed034787d3": ["Invitar personas a ", ["team"]],
-  "7261887118a45489": "LibraOS no envía correos: recibes un enlace por cada dirección para que lo envíes tú.",
+  "ec1527fff91d08fe": "Recibes un enlace para cada persona. Un enlace funciona una vez, durante 7 días.",
   "35fe138ef795b4b4": "Cada dirección recibe un correo para unirse.",
   "3e9ac22d45bf0c15": "Direcciones de correo",
   "47e5fe22287f87d7": "ann@example.com, bob@example.com",
@@ -11962,9 +11962,9 @@
   "ba8341d11497781a": "Rol",
   "18e3154ca66feae1": "No queda ningún puesto y este equipo no puede añadir más. Invítalos como Observadores o quita primero a alguien.",
   "494c9c25cb23dabd": ["Invitar y pagar +", ["price"], "/mes"],
-  "94bdeb2017932e24": "Cada enlace se muestra solo una vez. Cualquiera que tenga un enlace puede unirse como esa persona, así que envía cada enlace solo a la persona a la que va dirigido.",
-  "557905f75629d3ed": "Enviaré yo los enlaces de invitación",
-  "67a18044a15ccd34": "LibraOS no envía ningún correo a las personas que invitas. Recibes un enlace para cada una y se lo envías tú.",
+  "6f183c0e9a2ed5c7": "Cada enlace se muestra una sola vez, y cualquiera que lo tenga puede unirse como esa persona. Compártelo solo con ella.",
+  "d0d0809c8e5e7590": "Generar enlaces de invitación",
+  "0b789ed74619ca76": "Al invitar, recibes un enlace para compartir en lugar de un correo.",
   "ca0144a127682446": "Copiar todo",
   "326206464d91db5a": ["Copiar el enlace de ", ["email"]],
   "dc14ed35808b1153": "Copiar",
@@ -12521,6 +12521,16 @@
   "6a384b5e5f26662d": "Cloud Worker",
   "ec952eab19260d6e": "créditos",
   "2813f630e041e436": "cuota del plan",
+  "cbec718baa50ee24": [
+    [
+      "count",
+      "plural",
+      {
+        "=1": "Generar enlace de invitación",
+        "other": ["Generar ", ["count"], " enlaces de invitación"]
+      }
+    ]
+  ],
   "e80e6e52e91e9ae2": [
     [
       "count",

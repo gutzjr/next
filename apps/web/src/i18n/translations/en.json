@@ -11812,7 +11812,7 @@
   "4204f940bba67ecc": ["Invite links for ", ["team"]],
   "59fb144719504357": "LibraOS emailed no one. Copy each link and send it to its person yourself.",
   "03ffc0ed034787d3": ["Invite people to ", ["team"]],
-  "7261887118a45489": "LibraOS emails no one: you get a link for each address to send yourself.",
+  "ec1527fff91d08fe": "You get a link for each person. A link works once, for 7 days.",
   "35fe138ef795b4b4": "Each address gets an email to join.",
   "3e9ac22d45bf0c15": "Email addresses",
   "47e5fe22287f87d7": "ann@example.com, bob@example.com",
@@ -11820,9 +11820,9 @@
   "ba8341d11497781a": "Role",
   "18e3154ca66feae1": "No seat is left, and this team can't add one. Invite them as Viewers, or remove someone first.",
   "494c9c25cb23dabd": ["Invite and pay +", ["price"], "/month"],
-  "94bdeb2017932e24": "Each link is shown only once. Anyone who has a link can join as that person, so send each link only to the person it's for.",
-  "557905f75629d3ed": "I'll send invite links myself",
-  "67a18044a15ccd34": "LibraOS emails nothing to the people you invite. You get a link for each of them to send yourself.",
+  "6f183c0e9a2ed5c7": "Each link is shown once, and anyone who has it can join as that person. Share it only with them.",
+  "d0d0809c8e5e7590": "Generate invite links",
+  "0b789ed74619ca76": "Invites give you a link to share instead of an email.",
   "ca0144a127682446": "Copy all",
   "326206464d91db5a": ["Copy the link for ", ["email"]],
   "dc14ed35808b1153": "Copy",
@@ -12378,6 +12378,16 @@
   "6a384b5e5f26662d": "Cloud Worker",
   "ec952eab19260d6e": "credits",
   "2813f630e041e436": "plan allowance",
+  "cbec718baa50ee24": [
+    [
+      "count",
+      "plural",
+      {
+        "=1": "Generate invite link",
+        "other": ["Generate ", ["count"], " invite links"]
+      }
+    ]
+  ],
   "e80e6e52e91e9ae2": [
     [
       "count",
