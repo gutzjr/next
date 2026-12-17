@@ -2788,6 +2788,7 @@
   "43930b29acfca6f4": ["Montags bis freitags um ", ["time"]],
   "86d9a1a2f5d2a841": ["Wöchentlich: ", ["days"], " um ", ["time"]],
   "a902cb225bf9509a": ["Am ", ["day"], ". jedes Monats um ", ["time"]],
+  "2fd85db867bb9ef3": ["Monate ohne Tag ", ["day"], " werden übersprungen."],
   "9c2b4531b541e1d6": "Unbekannt",
   "b33170f529f000d0": "Dieser Computer",
   "4a0d961c6042952b": "Läuft nur, solange dieser Computer an ist",
@@ -10472,8 +10473,15 @@
   "b88f69793bb36a15": "Der Connector wurde nicht abgemeldet.",
   "78a1a02732fc74e8": "Abmelden",
   "90f46dbf8782cfde": "Verbinden",
+  "dc6ec0aa3573761c": "LibraOS Engine hat nicht gesagt, welche Fassung dieser Automatisierung es führt.",
   "c8db2d6780f2d851": "LibraOS Engine hat das nicht abgeschlossen.",
+  "2058c9070cf85d5b": "Diese Automatisierung hat sich geändert, seit du sie gelesen hast, daher wurde nichts getan. So sieht sie jetzt aus.",
   "85e95b3c2484d9ba": "Nächste:",
+  "43c5fbd02c6f330a": "Weniger anzeigen",
+  "7b56780d0f1aba76": "Ganzes Ziel anzeigen",
+  "89b0ae11d790b024": "In einem Terminal einschalten:",
+  "b6a0bc34287b7355": "Ein Teil dieser Automatisierung kann hier nicht angezeigt werden, daher kann sie hier nicht aktiviert werden. Aktualisiere LibraOS Next und LibraOS Engine.",
+  "ad55501e4ca61918": "Eine Automatisierung im Chat einzurichten, erfordert eine neuere LibraOS Engine. Aktualisiere LibraOS Engine und frage dann noch einmal.",
   "78807d2cfb173b59": "Automatisierungen",
   "149340cad6356255": [
     "LibraOS Engine ist hier nicht eingerichtet. Richte sie unter ",
@@ -10486,31 +10494,9 @@
   ],
   "bcee1e8118d8699d": "Dieser LibraOS-Next-Server kann Automatisierungen noch nicht auflisten. Aktualisiere ihn.",
   "82aa8c373d833050": "Automatisierungen brauchen eine neuere LibraOS Engine. Aktualisiere LibraOS Engine.",
-  "30b329be6cf2a8e7": [
-    "Noch keine Automatisierungen. Füge eine mit ",
-    {
-      "t": "code",
-      "i": 1,
-      "c": "libraos-engine schedule"
-    },
-    " in einem Terminal hinzu oder als Tabelle ",
-    {
-      "t": "code",
-      "i": 2,
-      "c": "[schedules.NAME]"
-    },
-    " in der ",
-    {
-      "t": "code",
-      "i": 3,
-      "c": ".agentd/tasks.toml"
-    },
-    " eines Repositorys."
-  ],
-  "61007c6dc154f71e": "Aufgaben, die LibraOS Engine nach Zeitplan startet. Hier kannst du eine ausschalten; eingeschaltet wird sie in einem Terminal.",
-  "d25cf51f3d92eeb6": "Nur wer hier Aufgaben ausführen darf, kann Automatisierungen ausschalten.",
-  "43c5fbd02c6f330a": "Weniger anzeigen",
-  "7b56780d0f1aba76": "Ganzes Ziel anzeigen",
+  "6a307950b443d786": "Noch keine Automatisierungen. Bitte einen Agenten im Chat, eine einzurichten, zum Beispiel „montags bis freitags um 9 die offenen Pull Requests prüfen“.",
+  "729b7b895ec94313": "Aufgaben, die LibraOS Engine nach Zeitplan startet. Ein Agent entwirft sie im Chat; nur du schaltest sie ein.",
+  "e559de8bfac45634": "Nur wer hier Aufgaben ausführen darf, kann Automatisierungen ein- oder ausschalten.",
   "4c8b302794a21450": "Letzter Lauf:",
   "00e78e9bfdca0955": "Aufgabe öffnen",
   "5ec9123a56c8be78": [
@@ -10540,9 +10526,16 @@
     },
     ": Ändere oder entferne sie in dieser Datei."
   ],
-  "89b0ae11d790b024": "In einem Terminal einschalten:",
   "aa482c7725ea10a9": "Wird deaktiviert …",
   "ab5a2a5731282a75": "Deaktivieren",
+  "d82173b642e9bcbe": "Wird aktiviert …",
+  "df0b13d74a5eae90": "Aktivieren",
+  "c247d9b9f596d99a": "Ein Teil dieser Automatisierung kann hier nicht angezeigt werden. Schalte sie daher in einem Terminal ein.",
+  "3fe420ed9b5bdb75": "Jetzt ausführen",
+  "6960d15c0a52016d": "Diese Automatisierung löschen?",
+  "8d01ed931a4c5812": "Wird gelöscht …",
+  "aba29e77e52bca46": "Löschen",
+  "8b62073e0fd551a9": "Gestartet. Der Lauf erscheint gleich hier.",
   "4b19bb5fa21c743e": [
     "Running ",
     {
@@ -11108,6 +11101,7 @@
   "65a8417f9e91e3ab": "Ein Konto für Cloud Workers, die weiterarbeiten, während dieser Computer aus ist, für alle deine Computer und dein Smartphone, und für Modelle ohne Agent zum Installieren.",
   "03aab5d990a5f6e9": "LibraOS-Gateway-Modelle sind nicht verfügbar: Das Gateway hat diesen Schlüssel abgelehnt. Cloud Workers und deine Geräte nutzen ihn nicht.",
   "9af077129d854e44": "Neu verbinden",
+  "be620e458bdbe1fb": "Dieses Konto nutzt keine LibraOS-Modelle",
   "8986ec26c716fe1b": "Der Inhaber deines Teams kann dein Limit erhöhen.",
   "11e933db41d6cdc5": "Guthaben aufgebraucht. Kaufe Guthaben, um LibraOS Gateway zu nutzen.",
   "1c528b5b00db717f": [["available"], " verfügbar"],
@@ -11146,6 +11140,23 @@
       }
     },
     " · Mitglied im Team von ",
+    {
+      "i": 3,
+      "v": "v"
+    }
+  ],
+  "05b602abdcbb11ab": [
+    "Angemeldet als",
+    " ",
+    {
+      "t": "span",
+      "i": 1,
+      "c": {
+        "i": 2,
+        "v": "v"
+      }
+    },
+    " · Betrachter von ",
     {
       "i": 3,
       "v": "v"
@@ -11590,6 +11601,53 @@
   "d511fe43a99fd62a": "Cloud Workers auf diesem Rechner nutzen ein anderes LibraOS-Konto, das auf „Dieser Rechner“ eingestellt ist, daher laufen Aufgaben, die du mit Hand to a worker übergibst, hier.",
   "7af00a32ca27332c": "Where Hand to a worker starts a task. You can change it for each task.",
   "d9913a13e0133224": "Cloud Workers brauchen eine eingerichtete LibraOS Engine und dein unten unter Cloud Workers verknüpftes LibraOS-Konto.",
+  "81593443aa16858e": ["Ändere die Automatisierung ", ["name"], ": "],
+  "354a9c921dbc833b": [["name"], " verwerfen?"],
+  "14d21bff5addf5b7": "Entworfene Automatisierung",
+  "8dd91c2d17198e18": ["check: ", ["check"]],
+  "bc67f00fee4e1d27": "no check",
+  "6dd352add5f748bc": ["Pro Lauf: bis zu ", ["budget"]],
+  "2fb0b3569a27c200": ["Ausgabenlimit: ", ["cap"]],
+  "767abfb2fb162594": "Verworfen. Sie wird nicht laufen.",
+  "42a1b6ba51763fdc": "Dieser LibraOS-Next-Server kann Automatisierungen noch nicht aktivieren. Aktualisiere ihn.",
+  "4d4a96e568c27fc8": "Dieser Entwurf ist nicht mehr in LibraOS Engine.",
+  "c1d7c21d57556df4": [
+    "Dieser Entwurf wurde seitdem geändert, und der neuere ist an. Du findest ihn unter ",
+    {
+      "t": "Link",
+      "i": 1,
+      "c": "Einstellungen → Automatisierungen"
+    },
+    "."
+  ],
+  "e80810daa30af812": [
+    "Dieser Entwurf wurde seitdem geändert. Aktiviere den neueren in diesem Chat oder unter ",
+    {
+      "t": "Link",
+      "i": 1,
+      "c": "Einstellungen → Automatisierungen"
+    },
+    "."
+  ],
+  "2872fcc2d2abb8ae": "Diese Karte stimmt nicht mit der Automatisierung überein, die LibraOS Engine speichert. Daher kann sie hier weder eingeschaltet noch verworfen werden. Lies sie unter Automatisierungen.",
+  "e443b8f61709de26": [
+    "An. Sie läuft nach Zeitplan; du findest sie unter ",
+    {
+      "t": "Link",
+      "i": 1,
+      "c": "Einstellungen → Automatisierungen"
+    },
+    "."
+  ],
+  "585daee784b251da": "Cloud-Automatisierungen sind noch nicht verfügbar. Bitte den Agenten, diese auf diesem Computer laufen zu lassen.",
+  "3487ba236dc29fdb": "Ein Teil dieses Entwurfs ist zu lang, um ihn hier zu zeigen, daher lässt er sich auf dieser Karte nicht aktivieren. Bitte den Agenten um einen kürzeren.",
+  "b8136a8f322ecd6c": "LibraOS Engine hat nicht gesagt, welche Fassung dieses Entwurfs es führt, daher lässt er sich nicht über diese Karte einschalten. Aktualisiere LibraOS Engine.",
+  "df4647a07cd613da": "Im Chat bearbeiten",
+  "7fd417b1e69528f2": "Wird verworfen …",
+  "97585565390197f6": "Verwerfen",
+  "60e09e9e4b38a57e": "LibraOS Engine löscht diesen Entwurf. Wenn du ihn wieder brauchst, frag den Agenten.",
+  "f19438c3b169020f": "Nur wer diesen Thread ausführen darf, kann sie aktivieren.",
+  "2d4595e24e4002a1": "Automatisierungsentwurf",
   "8ccb3cb7da73a12c": [
     "Geplante und ausgelöste Läufe können fällig werden, während dieser Computer aus ist oder schläft. Die, die dieser Computer startet, warten, bis er an ist; Arbeit, die du an ",
     {
@@ -11648,7 +11706,6 @@
   "7c6c8fba08df7b9a": "Running. The agent reads this command's output when it finishes.",
   "24f3a93ea2355f59": "Mitglied",
   "4501644623791441": "Inhaber",
-  "be620e458bdbe1fb": "Dieses Konto nutzt keine LibraOS-Modelle",
   "1552f7393b4b62ec": ["Bei LibraOS angemeldet als ", ["email"]],
   "94b8db48b59edc9e": "LibraOS-API-Schlüssel",
   "97c5fb4fce420cda": "Nicht angemeldet",
@@ -11987,7 +12044,16 @@
   "a3fd17dd42a508b2": "Limits in Console ändern",
   "db5a7962c082b478": ["Die Nutzung wird am ", ["date"], " zurückgesetzt."],
   "82e51b23022c7c0d": "Inhaber",
+  "63298d1acb2ff845": ["Genutzt: ", ["used"], " des Team-Kontingents"],
   "cc84de5aae856d4e": "Kein Limit",
+  "465325e298bb07ab": [
+    "Team-Standardlimit: ",
+    ["limit"],
+    " des Kontingents (",
+    ["taken"],
+    " davon genutzt)"
+  ],
+  "447213151ef05025": ["Limit: ", ["limit"], " des Kontingents (", ["taken"], " davon genutzt)"],
   "04d961935bbe099a": [["reserved"], " von laufenden Jobs reserviert"],
   "861d1beadcb26b25": "Dein Team und die Nutzung jeder Person werden aus deinem LibraOS-Konto gelesen.",
   "16dba3f9130ac924": [
@@ -12005,6 +12071,19 @@
   "c82df907479856a9": "Handlungsbedarf zuerst",
   "1a9e2a909657b5d2": "Name",
   "1249a77a4b024e42": "Ausgaben",
+  "611d1f25d49f500a": [
+    [
+      "teams",
+      "plural",
+      {
+        "one": [["teams"], " Team"],
+        "other": [["teams"], " Teams"]
+      }
+    ],
+    " · ",
+    ["spend"],
+    " diesen Monat vom Guthaben abgebucht"
+  ],
   "6d57d44e56da252c": [
     [
       "count",
@@ -12020,6 +12099,7 @@
   "64164d8c68b01d8a": "Deine Rolle",
   "35e926f7b7c1f2d3": "Plätze",
   "7cbb077c92b90863": "Mitglieder",
+  "985c28f21504ff5c": "Vom Guthaben abgebucht",
   "67a3ce4fde4e03a4": "Diese Woche",
   "a7692c566897bab9": "Status",
   "23934a3fe1c10824": [["used"], "/", ["included"]],
@@ -12034,6 +12114,8 @@
       }
     ]
   ],
+  "98266d9fd4f88c51": [["team"], " · Deine Rolle: ", ["role"]],
+  "79a5773774b28fd4": "Du kannst die Nutzung dieses Teams sehen. Nur der Inhaber kann Änderungen vornehmen.",
   "53ba1c122f10444e": "Dein Konto nutzt nicht den Team-Plan.",
   "18ce413b6be9adda": "Dieses Konto wird zum Team: Du belegst einen Platz und nutzt LibraOS-Modelle mit den Personen, die du einlädst.",
   "dcf9f8a013e1c63c": "Auf Team upgraden",
@@ -12092,6 +12174,9 @@
   "6e89d8e3d83595b4": "Die Schlüssel der Person funktionieren hier nicht mehr. Du kannst sie später erneut einladen.",
   "795f6b613f378165": "Entfernen",
   "01d1a74f02dd5210": "Gib eine ganze Zahl von 1 bis 100 ein oder lass das Feld leer, wenn es kein Limit geben soll.",
+  "354c6799afe87d70": [["spend"], " Cloud Workers diesen Monat"],
+  "b76391e2a545dc95": ["Team-Standardlimit: ", ["limit"], " des Kontingents"],
+  "c956517048e1d592": ["Limit: ", ["limit"], " des Kontingents"],
   "43db15d5c63e69c0": ["Limit von ", ["email"], " ändern"],
   "0fe0808c62af5ee5": "Limit ändern",
   "9445b2df2ffcd342": "Limit (% des Kontingents)",
@@ -12506,6 +12591,26 @@
   "6a384b5e5f26662d": "Cloud Worker",
   "ec952eab19260d6e": "Guthaben",
   "2813f630e041e436": "Kontingent des Plans",
+  "e80e6e52e91e9ae2": [
+    [
+      "count",
+      "plural",
+      {
+        "=1": "Als Betrachter einladen",
+        "other": [["count"], " als Betrachter einladen"]
+      }
+    ]
+  ],
+  "8326a91884727ec4": [
+    [
+      "count",
+      "plural",
+      {
+        "=1": "Als Mitglied einladen",
+        "other": [["count"], " als Mitglieder einladen"]
+      }
+    ]
+  ],
   "6b1d568c4146fa7c": "Cloud-Workspaces…",
   "25e35141eeef1108": "SSH-Verbindung hinzufügen…",
   "05eab1e31706fa5e": "Dein Limit im Plan deines Teams ist erreicht. Bitte den Inhaber deines Teams, es zu erhöhen.",
@@ -12564,8 +12669,6 @@
   "9dc7d4462be0ac0b": "your Claude plan",
   "2d9c6820fc3f5728": ["dein Gateway ", ["name"]],
   "0c77d16224a4eecc": "your API key",
-  "8dd91c2d17198e18": ["check: ", ["check"]],
-  "bc67f00fee4e1d27": "no check",
   "c3d8479879fa77ef": "No dollar limit: the budget names only minutes.",
   "c9b62d965aad3c9b": [
     "Budget up to ",
@@ -12849,7 +12952,6 @@
     " Zeichen enthalten."
   ],
   "3c8a9de1773bb67a": "Kommentar verwerfen?",
-  "97585565390197f6": "Verwerfen",
   "abac141768d80661": "Weiter bearbeiten",
   "4ba4497d44b69930": "Die zitierte Antwort konnte nicht geöffnet werden",
   "9589508432b3f913": "Klicke auf das Zitat, um es erneut zu versuchen.",
@@ -13989,7 +14091,6 @@
   "768f1e16f55ea307": "pausiert",
   "ac242b57dbfa5259": "Geplante Aufgaben verwalten",
   "d93c0db04f4c8e46": "Automatisierung bearbeiten",
-  "3fe420ed9b5bdb75": "Jetzt ausführen",
   "8fb82cd39825c13e": [
     "Automatisierungen konnten nicht geladen werden: ",
     {
@@ -26747,70 +26848,5 @@
   "8a7fde7c3ead39fc": "Review-Leitfaden bereit",
   "6d7f7e9d1c304fbf": "Review-Leitfaden fehlgeschlagen",
   "3c0251c48f1b09b1": "Leitfaden öffnen",
-  "f105ebba00bd4f07": "Review-Leitfaden konnte nicht gestartet werden",
-  "05b602abdcbb11ab": [
-    "Angemeldet als",
-    " ",
-    {
-      "t": "span",
-      "i": 1,
-      "c": {
-        "i": 2,
-        "v": "v"
-      }
-    },
-    " · Betrachter von ",
-    {
-      "i": 3,
-      "v": "v"
-    }
-  ],
-  "63298d1acb2ff845": ["Genutzt: ", ["used"], " des Team-Kontingents"],
-  "465325e298bb07ab": [
-    "Team-Standardlimit: ",
-    ["limit"],
-    " des Kontingents (",
-    ["taken"],
-    " davon genutzt)"
-  ],
-  "447213151ef05025": ["Limit: ", ["limit"], " des Kontingents (", ["taken"], " davon genutzt)"],
-  "611d1f25d49f500a": [
-    [
-      "teams",
-      "plural",
-      {
-        "one": [["teams"], " Team"],
-        "other": [["teams"], " Teams"]
-      }
-    ],
-    " · ",
-    ["spend"],
-    " diesen Monat vom Guthaben abgebucht"
-  ],
-  "985c28f21504ff5c": "Vom Guthaben abgebucht",
-  "98266d9fd4f88c51": [["team"], " · Deine Rolle: ", ["role"]],
-  "79a5773774b28fd4": "Du kannst die Nutzung dieses Teams sehen. Nur der Inhaber kann Änderungen vornehmen.",
-  "354c6799afe87d70": [["spend"], " Cloud Workers diesen Monat"],
-  "b76391e2a545dc95": ["Team-Standardlimit: ", ["limit"], " des Kontingents"],
-  "c956517048e1d592": ["Limit: ", ["limit"], " des Kontingents"],
-  "e80e6e52e91e9ae2": [
-    [
-      "count",
-      "plural",
-      {
-        "=1": "Als Betrachter einladen",
-        "other": [["count"], " als Betrachter einladen"]
-      }
-    ]
-  ],
-  "8326a91884727ec4": [
-    [
-      "count",
-      "plural",
-      {
-        "=1": "Als Mitglied einladen",
-        "other": [["count"], " als Mitglieder einladen"]
-      }
-    ]
-  ]
+  "f105ebba00bd4f07": "Review-Leitfaden konnte nicht gestartet werden"
 }

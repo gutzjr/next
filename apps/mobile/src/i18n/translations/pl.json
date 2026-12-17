@@ -8215,6 +8215,7 @@
   "43930b29acfca6f4": ["Od poniedziałku do piątku o ", ["time"]],
   "86d9a1a2f5d2a841": ["Co tydzień: ", ["days"], " o ", ["time"]],
   "a902cb225bf9509a": [["day"], ". dnia każdego miesiąca o ", ["time"]],
+  "2fd85db867bb9ef3": ["Miesiące bez dnia ", ["day"], " są pomijane."],
   "9c2b4531b541e1d6": "Nieznany",
   "b33170f529f000d0": "Ten komputer",
   "4a0d961c6042952b": "Działa tylko przy włączonym komputerze",

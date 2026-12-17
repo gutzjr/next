@@ -2737,6 +2737,7 @@
   "43930b29acfca6f4": ["Every weekday at ", ["time"]],
   "86d9a1a2f5d2a841": ["Every ", ["days"], " at ", ["time"]],
   "a902cb225bf9509a": ["On day ", ["day"], " of every month at ", ["time"]],
+  "2fd85db867bb9ef3": ["Months without day ", ["day"], " are skipped."],
   "9c2b4531b541e1d6": "Unknown",
   "b33170f529f000d0": "This computer",
   "4a0d961c6042952b": "Runs only while this computer is on",
@@ -10240,8 +10241,15 @@
   "b88f69793bb36a15": "The connector was not signed out.",
   "78a1a02732fc74e8": "Sign out",
   "90f46dbf8782cfde": "Connect",
+  "dc6ec0aa3573761c": "LibraOS Engine didn’t say which version of this automation it keeps.",
   "c8db2d6780f2d851": "LibraOS Engine didn’t finish that.",
+  "2058c9070cf85d5b": "This automation changed since you read it, so nothing was done. Here it is as it is now.",
   "85e95b3c2484d9ba": "Next:",
+  "43c5fbd02c6f330a": "Show less",
+  "7b56780d0f1aba76": "Show the whole goal",
+  "89b0ae11d790b024": "Turn it on in a terminal:",
+  "b6a0bc34287b7355": "Part of this automation can’t be shown here, so it can’t be enabled here. Update LibraOS Next and LibraOS Engine.",
+  "ad55501e4ca61918": "Setting up an automation in chat needs a newer LibraOS Engine. Update LibraOS Engine, then ask again.",
   "78807d2cfb173b59": "Automations",
   "149340cad6356255": [
     "LibraOS Engine isn’t set up here. Set it up in",
@@ -10255,32 +10263,9 @@
   ],
   "bcee1e8118d8699d": "This LibraOS Next server can’t list automations yet. Update it.",
   "82aa8c373d833050": "Automations need a newer LibraOS Engine. Update LibraOS Engine.",
-  "30b329be6cf2a8e7": [
-    "No automations yet. Add one with ",
-    {
-      "t": "code",
-      "i": 1,
-      "c": "libraos-engine schedule"
-    },
-    " in a terminal, or as a ",
-    {
-      "t": "code",
-      "i": 2,
-      "c": "[schedules.NAME]"
-    },
-    " table in a repository’s",
-    " ",
-    {
-      "t": "code",
-      "i": 3,
-      "c": ".agentd/tasks.toml"
-    },
-    "."
-  ],
-  "61007c6dc154f71e": "Tasks LibraOS Engine starts on a schedule. You can turn one off here; turning one on is done in a terminal.",
-  "d25cf51f3d92eeb6": "Only someone who can run tasks here can turn automations off.",
-  "43c5fbd02c6f330a": "Show less",
-  "7b56780d0f1aba76": "Show the whole goal",
+  "6a307950b443d786": "No automations yet. Ask an agent in chat to set one up, such as “every weekday at 9, review the open pull requests”.",
+  "729b7b895ec94313": "Tasks LibraOS Engine starts on a schedule. An agent drafts one in chat; only you turn it on.",
+  "e559de8bfac45634": "Only someone who can run tasks here can turn automations on or off.",
   "4c8b302794a21450": "Last run:",
   "00e78e9bfdca0955": "Open its task",
   "5ec9123a56c8be78": [
@@ -10311,9 +10296,16 @@
     },
     ": change or remove it in that file."
   ],
-  "89b0ae11d790b024": "Turn it on in a terminal:",
   "aa482c7725ea10a9": "Disabling…",
   "ab5a2a5731282a75": "Disable",
+  "d82173b642e9bcbe": "Enabling…",
+  "df0b13d74a5eae90": "Enable",
+  "c247d9b9f596d99a": "Part of this automation can’t be shown here, so turn it on in a terminal.",
+  "3fe420ed9b5bdb75": "Run now",
+  "6960d15c0a52016d": "Delete this automation?",
+  "8d01ed931a4c5812": "Deleting…",
+  "aba29e77e52bca46": "Delete",
+  "8b62073e0fd551a9": "Started. Its run shows here shortly.",
   "4b19bb5fa21c743e": [
     "Running ",
     {
@@ -10878,6 +10870,7 @@
   "65a8417f9e91e3ab": "One account for cloud workers that keep going while this computer is off, all your computers and your phone, and models with no agent to install.",
   "03aab5d990a5f6e9": "LibraOS Gateway models are unavailable: the Gateway rejected this key. Cloud workers and your devices do not use it.",
   "9af077129d854e44": "Reconnect",
+  "be620e458bdbe1fb": "This account doesn't use LibraOS models",
   "8986ec26c716fe1b": "Your team’s owner can raise your limit.",
   "11e933db41d6cdc5": "Credits used up. Buy credits to use LibraOS Gateway.",
   "1c528b5b00db717f": [["available"], " available"],
@@ -10923,6 +10916,24 @@
       "v": "v"
     },
     "’s team"
+  ],
+  "05b602abdcbb11ab": [
+    "Signed in as",
+    " ",
+    {
+      "t": "span",
+      "i": 1,
+      "c": {
+        "i": 2,
+        "v": "v"
+      }
+    },
+    " ",
+    "· Viewer of ",
+    {
+      "i": 3,
+      "v": "v"
+    }
   ],
   "4451f38934b62125": [
     "Signed in as",
@@ -11356,6 +11367,56 @@
   "d511fe43a99fd62a": "Cloud Workers on this machine use another LibraOS account, which is set to this machine, so tasks you hand to a worker run here.",
   "7af00a32ca27332c": "Where Hand to a worker starts a task. You can change it for each task.",
   "d9913a13e0133224": "Cloud Workers need LibraOS Engine set up and your LibraOS account linked under Cloud Workers below.",
+  "81593443aa16858e": ["Change the automation ", ["name"], ": "],
+  "354a9c921dbc833b": ["Discard ", ["name"], "?"],
+  "14d21bff5addf5b7": "Drafted automation",
+  "8dd91c2d17198e18": ["check: ", ["check"]],
+  "bc67f00fee4e1d27": "no check",
+  "6dd352add5f748bc": ["Each run: up to ", ["budget"]],
+  "2fb0b3569a27c200": ["Spending cap: ", ["cap"]],
+  "767abfb2fb162594": "Discarded. It won’t run.",
+  "42a1b6ba51763fdc": "This LibraOS Next server can’t enable automations yet. Update it.",
+  "4d4a96e568c27fc8": "This draft is no longer in LibraOS Engine.",
+  "c1d7c21d57556df4": [
+    "This draft changed since, and the newer one is on. Find it in",
+    " ",
+    {
+      "t": "Link",
+      "i": 1,
+      "c": "Settings → Automations"
+    },
+    "."
+  ],
+  "e80810daa30af812": [
+    "This draft changed since. Enable the newer one in this chat or in",
+    " ",
+    {
+      "t": "Link",
+      "i": 1,
+      "c": "Settings → Automations"
+    },
+    "."
+  ],
+  "2872fcc2d2abb8ae": "This card doesn’t match the automation LibraOS Engine keeps, so it can’t be turned on or discarded here. Read it in Automations.",
+  "e443b8f61709de26": [
+    "On. It runs on schedule; find it in",
+    " ",
+    {
+      "t": "Link",
+      "i": 1,
+      "c": "Settings → Automations"
+    },
+    "."
+  ],
+  "585daee784b251da": "Cloud automations aren’t available yet. Ask the agent to make this one run on this computer.",
+  "3487ba236dc29fdb": "Part of this draft is too long to show here, so it can’t be enabled from this card. Ask the agent for a shorter one.",
+  "b8136a8f322ecd6c": "LibraOS Engine didn’t say which version of this draft it keeps, so it can’t be enabled from this card. Update LibraOS Engine.",
+  "df4647a07cd613da": "Edit in chat",
+  "7fd417b1e69528f2": "Discarding…",
+  "97585565390197f6": "Discard",
+  "60e09e9e4b38a57e": "LibraOS Engine deletes this draft. To have it again, ask the agent.",
+  "f19438c3b169020f": "Only someone who can run this thread can enable it.",
+  "2d4595e24e4002a1": "Automation draft",
   "8ccb3cb7da73a12c": [
     "Scheduled and triggered runs can come while this computer is off or asleep. Those this computer starts wait until it is on; work handed to",
     " ",
@@ -11422,7 +11483,6 @@
   "7c6c8fba08df7b9a": "Running. The agent reads this command's output when it finishes.",
   "24f3a93ea2355f59": "Member",
   "4501644623791441": "Owner",
-  "be620e458bdbe1fb": "This account doesn't use LibraOS models",
   "1552f7393b4b62ec": ["Signed in to LibraOS as ", ["email"]],
   "94b8db48b59edc9e": "LibraOS API key",
   "97c5fb4fce420cda": "Not signed in",
@@ -11754,7 +11814,16 @@
   "a3fd17dd42a508b2": "Change limits in Console",
   "db5a7962c082b478": ["Use resets ", ["date"], "."],
   "82e51b23022c7c0d": "Owner",
+  "63298d1acb2ff845": ["Used ", ["used"], " of the team allowance"],
   "cc84de5aae856d4e": "No limit",
+  "465325e298bb07ab": [
+    "Team default limit: ",
+    ["limit"],
+    " of the allowance (",
+    ["taken"],
+    " of it used)"
+  ],
+  "447213151ef05025": ["Limit: ", ["limit"], " of the allowance (", ["taken"], " of it used)"],
   "04d961935bbe099a": [["reserved"], " reserved by running jobs"],
   "861d1beadcb26b25": "Your team and each person’s use are read from your LibraOS account.",
   "16dba3f9130ac924": [
@@ -11772,6 +11841,19 @@
   "c82df907479856a9": "Needs attention first",
   "1a9e2a909657b5d2": "Name",
   "1249a77a4b024e42": "Spend",
+  "611d1f25d49f500a": [
+    [
+      "teams",
+      "plural",
+      {
+        "one": [["teams"], " team"],
+        "other": [["teams"], " teams"]
+      }
+    ],
+    " · ",
+    ["spend"],
+    " charged to credits this month"
+  ],
   "6d57d44e56da252c": [
     [
       "count",
@@ -11787,6 +11869,7 @@
   "64164d8c68b01d8a": "Your role",
   "35e926f7b7c1f2d3": "Seats",
   "7cbb077c92b90863": "Members",
+  "985c28f21504ff5c": "Charged to credits",
   "67a3ce4fde4e03a4": "This week",
   "a7692c566897bab9": "Status",
   "23934a3fe1c10824": [["used"], "/", ["included"]],
@@ -11801,6 +11884,8 @@
       }
     ]
   ],
+  "98266d9fd4f88c51": [["team"], " · Your role: ", ["role"]],
+  "79a5773774b28fd4": "You can see this team's usage. Only its owner can make changes.",
   "53ba1c122f10444e": "Your account is not on Team.",
   "18ce413b6be9adda": "This account becomes the team: you take a seat and use LibraOS models with the people you invite.",
   "dcf9f8a013e1c63c": "Upgrade to Team",
@@ -11859,6 +11944,9 @@
   "6e89d8e3d83595b4": "Their keys stop working here. You can invite them again later.",
   "795f6b613f378165": "Remove",
   "01d1a74f02dd5210": "Enter a whole number from 1 to 100, or leave it empty for no limit.",
+  "354c6799afe87d70": [["spend"], " Cloud Workers this month"],
+  "b76391e2a545dc95": ["Team default limit: ", ["limit"], " of the allowance"],
+  "c956517048e1d592": ["Limit: ", ["limit"], " of the allowance"],
   "43db15d5c63e69c0": ["Change the limit of ", ["email"]],
   "0fe0808c62af5ee5": "Change limit",
   "9445b2df2ffcd342": "Limit (% of the allowance)",
@@ -12269,6 +12357,26 @@
   "6a384b5e5f26662d": "Cloud Worker",
   "ec952eab19260d6e": "credits",
   "2813f630e041e436": "plan allowance",
+  "e80e6e52e91e9ae2": [
+    [
+      "count",
+      "plural",
+      {
+        "=1": "Invite as Viewer",
+        "other": ["Invite ", ["count"], " as Viewers"]
+      }
+    ]
+  ],
+  "8326a91884727ec4": [
+    [
+      "count",
+      "plural",
+      {
+        "=1": "Invite as Member",
+        "other": ["Invite ", ["count"], " as Members"]
+      }
+    ]
+  ],
   "6b1d568c4146fa7c": "Cloud workspaces…",
   "25e35141eeef1108": "Add SSH connection…",
   "05eab1e31706fa5e": "Your limit on your team’s plan is reached. Ask your team’s owner to raise it.",
@@ -12327,8 +12435,6 @@
   "9dc7d4462be0ac0b": "your Claude plan",
   "2d9c6820fc3f5728": ["your gateway ", ["name"]],
   "0c77d16224a4eecc": "your API key",
-  "8dd91c2d17198e18": ["check: ", ["check"]],
-  "bc67f00fee4e1d27": "no check",
   "c3d8479879fa77ef": "No dollar limit: the budget names only minutes.",
   "c9b62d965aad3c9b": [
     "Budget up to ",
@@ -12601,7 +12707,6 @@
     " characters."
   ],
   "3c8a9de1773bb67a": "Discard your comment?",
-  "97585565390197f6": "Discard",
   "abac141768d80661": "Keep editing",
   "4ba4497d44b69930": "Could not open the cited response",
   "9589508432b3f913": "Click the citation to try again.",
@@ -13701,7 +13806,6 @@
   "768f1e16f55ea307": "paused",
   "ac242b57dbfa5259": "Manage scheduled tasks",
   "d93c0db04f4c8e46": "Edit automation",
-  "3fe420ed9b5bdb75": "Run now",
   "8fb82cd39825c13e": [
     "Could not load automations: ",
     {
@@ -26369,71 +26473,5 @@
   "8a7fde7c3ead39fc": "Review guide ready",
   "6d7f7e9d1c304fbf": "Review guide failed",
   "3c0251c48f1b09b1": "Open guide",
-  "f105ebba00bd4f07": "Could not start a review guide",
-  "05b602abdcbb11ab": [
-    "Signed in as",
-    " ",
-    {
-      "t": "span",
-      "i": 1,
-      "c": {
-        "i": 2,
-        "v": "v"
-      }
-    },
-    " ",
-    "· Viewer of ",
-    {
-      "i": 3,
-      "v": "v"
-    }
-  ],
-  "63298d1acb2ff845": ["Used ", ["used"], " of the team allowance"],
-  "465325e298bb07ab": [
-    "Team default limit: ",
-    ["limit"],
-    " of the allowance (",
-    ["taken"],
-    " of it used)"
-  ],
-  "447213151ef05025": ["Limit: ", ["limit"], " of the allowance (", ["taken"], " of it used)"],
-  "611d1f25d49f500a": [
-    [
-      "teams",
-      "plural",
-      {
-        "one": [["teams"], " team"],
-        "other": [["teams"], " teams"]
-      }
-    ],
-    " · ",
-    ["spend"],
-    " charged to credits this month"
-  ],
-  "985c28f21504ff5c": "Charged to credits",
-  "98266d9fd4f88c51": [["team"], " · Your role: ", ["role"]],
-  "79a5773774b28fd4": "You can see this team's usage. Only its owner can make changes.",
-  "354c6799afe87d70": [["spend"], " Cloud Workers this month"],
-  "b76391e2a545dc95": ["Team default limit: ", ["limit"], " of the allowance"],
-  "c956517048e1d592": ["Limit: ", ["limit"], " of the allowance"],
-  "e80e6e52e91e9ae2": [
-    [
-      "count",
-      "plural",
-      {
-        "=1": "Invite as Viewer",
-        "other": ["Invite ", ["count"], " as Viewers"]
-      }
-    ]
-  ],
-  "8326a91884727ec4": [
-    [
-      "count",
-      "plural",
-      {
-        "=1": "Invite as Member",
-        "other": ["Invite ", ["count"], " as Members"]
-      }
-    ]
-  ]
+  "f105ebba00bd4f07": "Could not start a review guide"
 }

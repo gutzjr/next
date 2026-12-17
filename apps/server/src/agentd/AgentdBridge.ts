@@ -240,9 +240,9 @@ export class AgentdBridge extends Context.Service<
     readonly workspaceCredential: (
       input: AgentdWorkspaceCredentialInput,
     ) => Effect.Effect<AgentdWorkspaceCredential, AgentdError>;
-    /** `schedule list`: file and Engine-kept schedules. */
+    /** `schedule list`: file and Engine-kept schedules, and whether Engine has `schedule add`. */
     readonly schedules: () => Effect.Effect<AgentdSchedules, AgentdError>;
-    /** `schedule disable NAME`, on a person's click only; any other action is refused. */
+    /** `schedule enable|disable|run|remove NAME`, on a person's click only. */
     readonly scheduleAction: (
       input: AgentdScheduleActionInput,
     ) => Effect.Effect<AgentdScheduleActionResult, AgentdError>;

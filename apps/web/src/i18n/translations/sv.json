@@ -2774,6 +2774,7 @@
   "43930b29acfca6f4": ["Måndag till fredag kl. ", ["time"]],
   "86d9a1a2f5d2a841": ["Var ", ["days"], " kl. ", ["time"]],
   "a902cb225bf9509a": ["Den ", ["day"], " varje månad kl. ", ["time"]],
+  "2fd85db867bb9ef3": ["Månader utan dag ", ["day"], " hoppas över."],
   "9c2b4531b541e1d6": "Okänd",
   "b33170f529f000d0": "Den här datorn",
   "4a0d961c6042952b": "Körs bara medan den här datorn är på",
@@ -10327,8 +10328,15 @@
   "b88f69793bb36a15": "Kopplingen loggades inte ut.",
   "78a1a02732fc74e8": "Logga ut",
   "90f46dbf8782cfde": "Anslut",
+  "dc6ec0aa3573761c": "LibraOS Engine angav inte vilken version av den här automatiseringen den har.",
   "c8db2d6780f2d851": "LibraOS Engine slutförde inte det.",
+  "2058c9070cf85d5b": "Den här automatiseringen har ändrats sedan du läste den, så inget gjordes. Så här ser den ut nu.",
   "85e95b3c2484d9ba": "Nästa:",
+  "43c5fbd02c6f330a": "Visa mindre",
+  "7b56780d0f1aba76": "Visa hela målet",
+  "89b0ae11d790b024": "Slå på den i en terminal:",
+  "b6a0bc34287b7355": "En del av den här automatiseringen kan inte visas här, så den kan inte aktiveras här. Uppdatera LibraOS Next och LibraOS Engine.",
+  "ad55501e4ca61918": "Att skapa en automatisering i chatten kräver en nyare LibraOS Engine. Uppdatera LibraOS Engine och fråga igen.",
   "78807d2cfb173b59": "Automatiseringar",
   "149340cad6356255": [
     "LibraOS Engine är inte konfigurerad här. Konfigurera den i ",
@@ -10341,31 +10349,9 @@
   ],
   "bcee1e8118d8699d": "Den här LibraOS Next-servern kan inte lista automatiseringar än. Uppdatera den.",
   "82aa8c373d833050": "Automatiseringar kräver en nyare LibraOS Engine. Uppdatera LibraOS Engine.",
-  "30b329be6cf2a8e7": [
-    "Inga automatiseringar än. Lägg till en med ",
-    {
-      "t": "code",
-      "i": 1,
-      "c": "libraos-engine schedule"
-    },
-    " i en terminal, eller som en ",
-    {
-      "t": "code",
-      "i": 2,
-      "c": "[schedules.NAME]"
-    },
-    "-tabell i ett repositorys ",
-    {
-      "t": "code",
-      "i": 3,
-      "c": ".agentd/tasks.toml"
-    },
-    "."
-  ],
-  "61007c6dc154f71e": "Uppgifter som LibraOS Engine startar enligt ett schema. Här kan du stänga av en; den slås på i en terminal.",
-  "d25cf51f3d92eeb6": "Bara den som får köra uppgifter här kan stänga av automatiseringar.",
-  "43c5fbd02c6f330a": "Visa mindre",
-  "7b56780d0f1aba76": "Visa hela målet",
+  "6a307950b443d786": "Inga automatiseringar än. Be en agent i chatten att skapa en, till exempel ”måndag till fredag kl. 9, granska de öppna pull requests”.",
+  "729b7b895ec94313": "Uppgifter som LibraOS Engine startar enligt ett schema. En agent skriver ett utkast i chatten; bara du slår på dem.",
+  "e559de8bfac45634": "Bara den som får köra uppgifter här kan slå på eller av automatiseringar.",
   "4c8b302794a21450": "Senaste körning:",
   "00e78e9bfdca0955": "Öppna dess uppgift",
   "5ec9123a56c8be78": [
@@ -10395,9 +10381,16 @@
     },
     ": ändra eller ta bort den i den filen."
   ],
-  "89b0ae11d790b024": "Slå på den i en terminal:",
   "aa482c7725ea10a9": "Inaktiverar …",
   "ab5a2a5731282a75": "Inaktivera",
+  "d82173b642e9bcbe": "Aktiverar …",
+  "df0b13d74a5eae90": "Aktivera",
+  "c247d9b9f596d99a": "En del av den här automatiseringen kan inte visas här, så slå på den i en terminal.",
+  "3fe420ed9b5bdb75": "Kör nu",
+  "6960d15c0a52016d": "Ta bort den här automatiseringen?",
+  "8d01ed931a4c5812": "Tar bort …",
+  "aba29e77e52bca46": "Ta bort",
+  "8b62073e0fd551a9": "Startad. Körningen visas här inom kort.",
   "4b19bb5fa21c743e": [
     "Running ",
     {
@@ -10962,6 +10955,7 @@
   "65a8417f9e91e3ab": "Ett konto för molnworkers som fortsätter medan den här datorn är avstängd, för alla dina datorer och din telefon, och för modeller utan någon agent att installera.",
   "03aab5d990a5f6e9": "LibraOS Gateway-modeller är inte tillgängliga: Gateway avvisade den här nyckeln. Cloud Workers och dina enheter använder den inte.",
   "9af077129d854e44": "Anslut igen",
+  "be620e458bdbe1fb": "Det här kontot använder inte LibraOS-modeller",
   "8986ec26c716fe1b": "Teamets ägare kan höja din gräns.",
   "11e933db41d6cdc5": "Krediterna är slut. Köp krediter för att använda LibraOS Gateway.",
   "1c528b5b00db717f": [["available"], " tillgängligt"],
@@ -11005,6 +10999,23 @@
       "v": "v"
     },
     "s team"
+  ],
+  "05b602abdcbb11ab": [
+    "Inloggad som",
+    " ",
+    {
+      "t": "span",
+      "i": 1,
+      "c": {
+        "i": 2,
+        "v": "v"
+      }
+    },
+    " · Läsare i ",
+    {
+      "i": 3,
+      "v": "v"
+    }
   ],
   "4451f38934b62125": [
     "Inloggad som",
@@ -11437,6 +11448,53 @@
   "d511fe43a99fd62a": "Cloud Workers på den här datorn använder ett annat LibraOS-konto, som är inställt på den här datorn, så uppgifter du lämnar över med Hand to a worker körs här.",
   "7af00a32ca27332c": "Where Hand to a worker starts a task. You can change it for each task.",
   "d9913a13e0133224": "Cloud Workers kräver att LibraOS Engine är inställt och att ditt LibraOS-konto är länkat under Cloud Workers nedan.",
+  "81593443aa16858e": ["Ändra automatiseringen ", ["name"], ": "],
+  "354a9c921dbc833b": ["Kassera ", ["name"], "?"],
+  "14d21bff5addf5b7": "Automatiseringsutkast",
+  "8dd91c2d17198e18": ["check: ", ["check"]],
+  "bc67f00fee4e1d27": "no check",
+  "6dd352add5f748bc": ["Varje körning: upp till ", ["budget"]],
+  "2fb0b3569a27c200": ["Utgiftsgräns: ", ["cap"]],
+  "767abfb2fb162594": "Kasserad. Den kommer inte att köras.",
+  "42a1b6ba51763fdc": "Den här LibraOS Next-servern kan inte aktivera automatiseringar än. Uppdatera den.",
+  "4d4a96e568c27fc8": "Det här utkastet finns inte längre i LibraOS Engine.",
+  "c1d7c21d57556df4": [
+    "Det här utkastet har ändrats sedan dess, och det nyare är på. Du hittar det under ",
+    {
+      "t": "Link",
+      "i": 1,
+      "c": "Inställningar → Automatiseringar"
+    },
+    "."
+  ],
+  "e80810daa30af812": [
+    "Det här utkastet har ändrats sedan dess. Aktivera det nyare i den här chatten eller under ",
+    {
+      "t": "Link",
+      "i": 1,
+      "c": "Inställningar → Automatiseringar"
+    },
+    "."
+  ],
+  "2872fcc2d2abb8ae": "Det här kortet stämmer inte med automatiseringen som LibraOS Engine sparar, så den kan varken slås på eller kasseras här. Läs den under Automatiseringar.",
+  "e443b8f61709de26": [
+    "På. Den körs enligt schemat; du hittar den i ",
+    {
+      "t": "Link",
+      "i": 1,
+      "c": "Inställningar → Automatiseringar"
+    },
+    "."
+  ],
+  "585daee784b251da": "Molnautomatiseringar är inte tillgängliga än. Be agenten att låta den här köras på den här datorn.",
+  "3487ba236dc29fdb": "En del av utkastet är för lång för att visas här, så det kan inte aktiveras från det här kortet. Be agenten om ett kortare.",
+  "b8136a8f322ecd6c": "LibraOS Engine angav inte vilken version av det här utkastet den har, så det kan inte slås på från det här kortet. Uppdatera LibraOS Engine.",
+  "df4647a07cd613da": "Redigera i chatten",
+  "7fd417b1e69528f2": "Kasserar …",
+  "97585565390197f6": "Kasta",
+  "60e09e9e4b38a57e": "LibraOS Engine tar bort det här utkastet. Be agenten om du vill ha det igen.",
+  "f19438c3b169020f": "Bara den som får köra den här tråden kan aktivera den.",
+  "2d4595e24e4002a1": "Automatiseringsutkast",
   "8ccb3cb7da73a12c": [
     "Schemalagda och utlösta körningar kan infalla medan den här datorn är av eller i viloläge. De som den här datorn startar väntar tills den är på; arbete som lämnas till ",
     {
@@ -11495,7 +11553,6 @@
   "7c6c8fba08df7b9a": "Running. The agent reads this command's output when it finishes.",
   "24f3a93ea2355f59": "Medlem",
   "4501644623791441": "Ägare",
-  "be620e458bdbe1fb": "Det här kontot använder inte LibraOS-modeller",
   "1552f7393b4b62ec": ["Inloggad på LibraOS som ", ["email"]],
   "94b8db48b59edc9e": "LibraOS API-nyckel",
   "97c5fb4fce420cda": "Inte inloggad",
@@ -11834,7 +11891,10 @@
   "a3fd17dd42a508b2": "Ändra gränser i Console",
   "db5a7962c082b478": ["Användningen nollställs ", ["date"], "."],
   "82e51b23022c7c0d": "Ägare",
+  "63298d1acb2ff845": ["Använt ", ["used"], " av teamets kvot"],
   "cc84de5aae856d4e": "Ingen gräns",
+  "465325e298bb07ab": ["Teamets standardgräns: ", ["limit"], " av kvoten (", ["taken"], " använt)"],
+  "447213151ef05025": ["Gräns: ", ["limit"], " av kvoten (", ["taken"], " använt)"],
   "04d961935bbe099a": [["reserved"], " reserverat av pågående jobb"],
   "861d1beadcb26b25": "Ditt team och varje persons användning läses från ditt LibraOS-konto.",
   "16dba3f9130ac924": [
@@ -11852,6 +11912,19 @@
   "c82df907479856a9": "Kräver åtgärd först",
   "1a9e2a909657b5d2": "Namn",
   "1249a77a4b024e42": "Utgifter",
+  "611d1f25d49f500a": [
+    [
+      "teams",
+      "plural",
+      {
+        "one": [["teams"], " team"],
+        "other": [["teams"], " team"]
+      }
+    ],
+    " · ",
+    ["spend"],
+    " draget från krediter den här månaden"
+  ],
   "6d57d44e56da252c": [
     [
       "count",
@@ -11867,6 +11940,7 @@
   "64164d8c68b01d8a": "Din roll",
   "35e926f7b7c1f2d3": "Platser",
   "7cbb077c92b90863": "Medlemmar",
+  "985c28f21504ff5c": "Draget från krediter",
   "67a3ce4fde4e03a4": "Den här veckan",
   "a7692c566897bab9": "Status",
   "23934a3fe1c10824": [["used"], "/", ["included"]],
@@ -11881,6 +11955,8 @@
       }
     ]
   ],
+  "98266d9fd4f88c51": [["team"], " · Din roll: ", ["role"]],
+  "79a5773774b28fd4": "Du kan se teamets användning. Bara ägaren kan göra ändringar.",
   "53ba1c122f10444e": "Ditt konto har inte Team-planen.",
   "18ce413b6be9adda": "Det här kontot blir teamet: du tar en plats och använder LibraOS-modeller med de personer du bjuder in.",
   "dcf9f8a013e1c63c": "Uppgradera till Team",
@@ -11939,6 +12015,9 @@
   "6e89d8e3d83595b4": "Personens nycklar slutar fungera här. Du kan bjuda in personen igen senare.",
   "795f6b613f378165": "Ta bort",
   "01d1a74f02dd5210": "Ange ett heltal från 1 till 100, eller lämna tomt för ingen gräns.",
+  "354c6799afe87d70": [["spend"], " på Cloud Workers den här månaden"],
+  "b76391e2a545dc95": ["Teamets standardgräns: ", ["limit"], " av kvoten"],
+  "c956517048e1d592": ["Gräns: ", ["limit"], " av kvoten"],
   "43db15d5c63e69c0": ["Ändra gränsen för ", ["email"]],
   "0fe0808c62af5ee5": "Ändra gräns",
   "9445b2df2ffcd342": "Gräns (% av kvoten)",
@@ -12346,6 +12425,26 @@
   "6a384b5e5f26662d": "Cloud Worker",
   "ec952eab19260d6e": "krediter",
   "2813f630e041e436": "planens kvot",
+  "e80e6e52e91e9ae2": [
+    [
+      "count",
+      "plural",
+      {
+        "=1": "Bjud in som Läsare",
+        "other": ["Bjud in ", ["count"], " som Läsare"]
+      }
+    ]
+  ],
+  "8326a91884727ec4": [
+    [
+      "count",
+      "plural",
+      {
+        "=1": "Bjud in som Medlem",
+        "other": ["Bjud in ", ["count"], " som Medlemmar"]
+      }
+    ]
+  ],
   "6b1d568c4146fa7c": "Molnarbetsytor…",
   "25e35141eeef1108": "Lägg till SSH-anslutning…",
   "05eab1e31706fa5e": "Din gräns på teamets plan är nådd. Be teamets ägare att höja den.",
@@ -12404,8 +12503,6 @@
   "9dc7d4462be0ac0b": "your Claude plan",
   "2d9c6820fc3f5728": ["din gateway ", ["name"]],
   "0c77d16224a4eecc": "your API key",
-  "8dd91c2d17198e18": ["check: ", ["check"]],
-  "bc67f00fee4e1d27": "no check",
   "c3d8479879fa77ef": "No dollar limit: the budget names only minutes.",
   "c9b62d965aad3c9b": [
     "Budget up to ",
@@ -12678,7 +12775,6 @@
     " tecken."
   ],
   "3c8a9de1773bb67a": "Kasta din kommentar?",
-  "97585565390197f6": "Kasta",
   "abac141768d80661": "Fortsätt redigera",
   "4ba4497d44b69930": "Kunde inte öppna det citerade svaret",
   "9589508432b3f913": "Klicka på citatet för att försöka igen.",
@@ -13805,7 +13901,6 @@
   "768f1e16f55ea307": "pausad",
   "ac242b57dbfa5259": "Hantera schemalagda uppgifter",
   "d93c0db04f4c8e46": "Redigera automatisering",
-  "3fe420ed9b5bdb75": "Kör nu",
   "8fb82cd39825c13e": [
     "Kunde inte läsa in automatiseringar: ",
     {
@@ -26500,64 +26595,5 @@
   "8a7fde7c3ead39fc": "Granskningsguiden är klar",
   "6d7f7e9d1c304fbf": "Granskningsguiden misslyckades",
   "3c0251c48f1b09b1": "Öppna guiden",
-  "f105ebba00bd4f07": "Kunde inte starta en granskningsguide",
-  "05b602abdcbb11ab": [
-    "Inloggad som",
-    " ",
-    {
-      "t": "span",
-      "i": 1,
-      "c": {
-        "i": 2,
-        "v": "v"
-      }
-    },
-    " · Läsare i ",
-    {
-      "i": 3,
-      "v": "v"
-    }
-  ],
-  "63298d1acb2ff845": ["Använt ", ["used"], " av teamets kvot"],
-  "465325e298bb07ab": ["Teamets standardgräns: ", ["limit"], " av kvoten (", ["taken"], " använt)"],
-  "447213151ef05025": ["Gräns: ", ["limit"], " av kvoten (", ["taken"], " använt)"],
-  "611d1f25d49f500a": [
-    [
-      "teams",
-      "plural",
-      {
-        "one": [["teams"], " team"],
-        "other": [["teams"], " team"]
-      }
-    ],
-    " · ",
-    ["spend"],
-    " draget från krediter den här månaden"
-  ],
-  "985c28f21504ff5c": "Draget från krediter",
-  "98266d9fd4f88c51": [["team"], " · Din roll: ", ["role"]],
-  "79a5773774b28fd4": "Du kan se teamets användning. Bara ägaren kan göra ändringar.",
-  "354c6799afe87d70": [["spend"], " på Cloud Workers den här månaden"],
-  "b76391e2a545dc95": ["Teamets standardgräns: ", ["limit"], " av kvoten"],
-  "c956517048e1d592": ["Gräns: ", ["limit"], " av kvoten"],
-  "e80e6e52e91e9ae2": [
-    [
-      "count",
-      "plural",
-      {
-        "=1": "Bjud in som Läsare",
-        "other": ["Bjud in ", ["count"], " som Läsare"]
-      }
-    ]
-  ],
-  "8326a91884727ec4": [
-    [
-      "count",
-      "plural",
-      {
-        "=1": "Bjud in som Medlem",
-        "other": ["Bjud in ", ["count"], " som Medlemmar"]
-      }
-    ]
-  ]
+  "f105ebba00bd4f07": "Kunde inte starta en granskningsguide"
 }

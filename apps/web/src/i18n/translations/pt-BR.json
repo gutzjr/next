@@ -2767,6 +2767,7 @@
   "43930b29acfca6f4": ["De segunda a sexta às ", ["time"]],
   "86d9a1a2f5d2a841": ["Toda semana: ", ["days"], ", às ", ["time"]],
   "a902cb225bf9509a": ["No dia ", ["day"], " de todo mês às ", ["time"]],
+  "2fd85db867bb9ef3": ["Meses sem o dia ", ["day"], " são pulados."],
   "9c2b4531b541e1d6": "Desconhecido",
   "b33170f529f000d0": "Este computador",
   "4a0d961c6042952b": "Só executa com este computador ligado",
@@ -10415,8 +10416,15 @@
   "b88f69793bb36a15": "O conector não foi desconectado.",
   "78a1a02732fc74e8": "Sair",
   "90f46dbf8782cfde": "Conectar",
+  "dc6ec0aa3573761c": "O LibraOS Engine não informou qual versão desta automação ele guarda.",
   "c8db2d6780f2d851": "O LibraOS Engine não concluiu isso.",
+  "2058c9070cf85d5b": "Esta automação mudou desde que você a leu, então nada foi feito. Ela está assim agora.",
   "85e95b3c2484d9ba": "Próxima:",
+  "43c5fbd02c6f330a": "Mostrar menos",
+  "7b56780d0f1aba76": "Mostrar o objetivo completo",
+  "89b0ae11d790b024": "Ative em um terminal:",
+  "b6a0bc34287b7355": "Parte desta automação não pode ser mostrada aqui, então ela não pode ser ativada aqui. Atualize o LibraOS Next e o LibraOS Engine.",
+  "ad55501e4ca61918": "Configurar uma automação no chat exige um LibraOS Engine mais recente. Atualize o LibraOS Engine e peça de novo.",
   "78807d2cfb173b59": "Automações",
   "149340cad6356255": [
     "O LibraOS Engine não está configurado aqui. Configure em",
@@ -10430,31 +10438,9 @@
   ],
   "bcee1e8118d8699d": "Este servidor do LibraOS Next ainda não consegue listar automações. Atualize-o.",
   "82aa8c373d833050": "As automações precisam de um LibraOS Engine mais recente. Atualize o LibraOS Engine.",
-  "30b329be6cf2a8e7": [
-    "Ainda não há automações. Adicione uma com ",
-    {
-      "t": "code",
-      "i": 1,
-      "c": "libraos-engine schedule"
-    },
-    " em um terminal, ou como uma tabela ",
-    {
-      "t": "code",
-      "i": 2,
-      "c": "[schedules.NAME]"
-    },
-    " no ",
-    {
-      "t": "code",
-      "i": 3,
-      "c": ".agentd/tasks.toml"
-    },
-    " de um repositório."
-  ],
-  "61007c6dc154f71e": "Tarefas que o LibraOS Engine inicia em uma programação. Aqui você pode desativar uma; ativar é feito em um terminal.",
-  "d25cf51f3d92eeb6": "Só quem pode executar tarefas aqui pode desativar automações.",
-  "43c5fbd02c6f330a": "Mostrar menos",
-  "7b56780d0f1aba76": "Mostrar o objetivo completo",
+  "6a307950b443d786": "Ainda não há automações. Peça a um agente no chat para configurar uma, como “de segunda a sexta às 9, revise os pull requests abertos”.",
+  "729b7b895ec94313": "Tarefas que o LibraOS Engine inicia em um horário programado. Um agente cria o rascunho no chat; só você a ativa.",
+  "e559de8bfac45634": "Só quem pode executar tarefas aqui pode ativar ou desativar automações.",
   "4c8b302794a21450": "Última execução:",
   "00e78e9bfdca0955": "Abrir a tarefa",
   "5ec9123a56c8be78": [
@@ -10485,9 +10471,16 @@
     },
     ": altere ou remova nesse arquivo."
   ],
-  "89b0ae11d790b024": "Ative em um terminal:",
   "aa482c7725ea10a9": "Desativando…",
   "ab5a2a5731282a75": "Desativar",
+  "d82173b642e9bcbe": "Ativando…",
+  "df0b13d74a5eae90": "Ativar",
+  "c247d9b9f596d99a": "Parte desta automação não pode ser mostrada aqui, então ative-a em um terminal.",
+  "3fe420ed9b5bdb75": "Executar agora",
+  "6960d15c0a52016d": "Excluir esta automação?",
+  "8d01ed931a4c5812": "Excluindo…",
+  "aba29e77e52bca46": "Excluir",
+  "8b62073e0fd551a9": "Iniciada. A execução aparece aqui em instantes.",
   "4b19bb5fa21c743e": [
     "Running ",
     {
@@ -11045,6 +11038,7 @@
   "65a8417f9e91e3ab": "Uma conta para workers na nuvem que continuam trabalhando enquanto este computador está desligado, para todos os seus computadores e seu celular, e para modelos sem nenhum agente para instalar.",
   "03aab5d990a5f6e9": "Os modelos do LibraOS Gateway estão indisponíveis: o Gateway rejeitou esta chave. O Cloud Workers e seus dispositivos não a usam.",
   "9af077129d854e44": "Reconectar",
+  "be620e458bdbe1fb": "Esta conta não usa os modelos da LibraOS",
   "8986ec26c716fe1b": "O proprietário da sua equipe pode aumentar seu limite.",
   "11e933db41d6cdc5": "Créditos esgotados. Compre créditos para usar o LibraOS Gateway.",
   "1c528b5b00db717f": [["available"], " disponíveis"],
@@ -11083,6 +11077,23 @@
       }
     },
     " · membro da equipe de ",
+    {
+      "i": 3,
+      "v": "v"
+    }
+  ],
+  "05b602abdcbb11ab": [
+    "Conectado como",
+    " ",
+    {
+      "t": "span",
+      "i": 1,
+      "c": {
+        "i": 2,
+        "v": "v"
+      }
+    },
+    " · Observador de ",
     {
       "i": 3,
       "v": "v"
@@ -11533,6 +11544,54 @@
   "d511fe43a99fd62a": "Os Cloud Workers desta máquina usam outra conta LibraOS, definida como Esta máquina, então as tarefas que você entrega com Hand to a worker rodam aqui.",
   "7af00a32ca27332c": "Where Hand to a worker starts a task. You can change it for each task.",
   "d9913a13e0133224": "Os Cloud Workers precisam do LibraOS Engine configurado e da sua conta LibraOS vinculada em Cloud Workers, abaixo.",
+  "81593443aa16858e": ["Alterar a automação ", ["name"], ": "],
+  "354a9c921dbc833b": ["Descartar ", ["name"], "?"],
+  "14d21bff5addf5b7": "Rascunho de automação",
+  "8dd91c2d17198e18": ["check: ", ["check"]],
+  "bc67f00fee4e1d27": "no check",
+  "6dd352add5f748bc": ["Cada execução: até ", ["budget"]],
+  "2fb0b3569a27c200": ["Limite de gastos: ", ["cap"]],
+  "767abfb2fb162594": "Descartada. Ela não vai executar.",
+  "42a1b6ba51763fdc": "Este servidor do LibraOS Next ainda não consegue ativar automações. Atualize-o.",
+  "4d4a96e568c27fc8": "Este rascunho não está mais no LibraOS Engine.",
+  "c1d7c21d57556df4": [
+    "Este rascunho mudou desde então, e o mais novo está ativado. Encontre-o em ",
+    {
+      "t": "Link",
+      "i": 1,
+      "c": "Configurações → Automações"
+    },
+    "."
+  ],
+  "e80810daa30af812": [
+    "Este rascunho mudou desde então. Ative o mais novo neste chat ou em ",
+    {
+      "t": "Link",
+      "i": 1,
+      "c": "Configurações → Automações"
+    },
+    "."
+  ],
+  "2872fcc2d2abb8ae": "Este cartão não corresponde à automação que o LibraOS Engine guarda, então ela não pode ser ativada nem descartada aqui. Leia-a em Automações.",
+  "e443b8f61709de26": [
+    "Ativada. Ela executa no horário programado; encontre-a em",
+    " ",
+    {
+      "t": "Link",
+      "i": 1,
+      "c": "Configurações → Automações"
+    },
+    "."
+  ],
+  "585daee784b251da": "Automações na nuvem ainda não estão disponíveis. Peça ao agente para executar esta neste computador.",
+  "3487ba236dc29fdb": "Parte deste rascunho é longa demais para mostrar aqui, então ele não pode ser ativado por este cartão. Peça ao agente um mais curto.",
+  "b8136a8f322ecd6c": "O LibraOS Engine não informou qual versão deste rascunho ele guarda, então ele não pode ser ativado por este cartão. Atualize o LibraOS Engine.",
+  "df4647a07cd613da": "Editar no chat",
+  "7fd417b1e69528f2": "Descartando…",
+  "97585565390197f6": "Descartar",
+  "60e09e9e4b38a57e": "O LibraOS Engine apaga este rascunho. Para tê-lo de novo, peça ao agente.",
+  "f19438c3b169020f": "Só quem pode executar tarefas nesta conversa pode ativar a automação.",
+  "2d4595e24e4002a1": "Rascunho de automação",
   "8ccb3cb7da73a12c": [
     "Execuções agendadas e acionadas podem chegar enquanto este computador está desligado ou em repouso. As que este computador inicia esperam até ele estar ligado; o trabalho passado aos ",
     {
@@ -11591,7 +11650,6 @@
   "7c6c8fba08df7b9a": "Running. The agent reads this command's output when it finishes.",
   "24f3a93ea2355f59": "Membro",
   "4501644623791441": "Proprietário",
-  "be620e458bdbe1fb": "Esta conta não usa os modelos da LibraOS",
   "1552f7393b4b62ec": ["Conectado ao LibraOS como ", ["email"]],
   "94b8db48b59edc9e": "Chave de API do LibraOS",
   "97c5fb4fce420cda": "Não conectado",
@@ -11930,7 +11988,10 @@
   "a3fd17dd42a508b2": "Alterar limites no Console",
   "db5a7962c082b478": ["O uso é redefinido em ", ["date"], "."],
   "82e51b23022c7c0d": "Proprietário",
+  "63298d1acb2ff845": ["Usou ", ["used"], " da cota da equipe"],
   "cc84de5aae856d4e": "Sem limite",
+  "465325e298bb07ab": ["Limite padrão da equipe: ", ["limit"], " da cota (", ["taken"], " usado)"],
+  "447213151ef05025": ["Limite: ", ["limit"], " da cota (", ["taken"], " usado)"],
   "04d961935bbe099a": [["reserved"], " reservado por tarefas em execução"],
   "861d1beadcb26b25": "Sua equipe e o uso de cada pessoa são lidos da sua conta LibraOS.",
   "16dba3f9130ac924": [
@@ -11948,6 +12009,19 @@
   "c82df907479856a9": "Precisa de atenção primeiro",
   "1a9e2a909657b5d2": "Nome",
   "1249a77a4b024e42": "Gasto",
+  "611d1f25d49f500a": [
+    [
+      "teams",
+      "plural",
+      {
+        "one": [["teams"], " equipe"],
+        "other": [["teams"], " equipes"]
+      }
+    ],
+    " · ",
+    ["spend"],
+    " cobrados dos créditos este mês"
+  ],
   "6d57d44e56da252c": [
     [
       "count",
@@ -11963,6 +12037,7 @@
   "64164d8c68b01d8a": "Sua função",
   "35e926f7b7c1f2d3": "Vagas",
   "7cbb077c92b90863": "Membros",
+  "985c28f21504ff5c": "Cobrado dos créditos",
   "67a3ce4fde4e03a4": "Esta semana",
   "a7692c566897bab9": "Status",
   "23934a3fe1c10824": [["used"], "/", ["included"]],
@@ -11977,6 +12052,8 @@
       }
     ]
   ],
+  "98266d9fd4f88c51": [["team"], " · Sua função: ", ["role"]],
+  "79a5773774b28fd4": "Você pode ver o uso desta equipe. Só o proprietário pode fazer alterações.",
   "53ba1c122f10444e": "Sua conta não está no plano Team.",
   "18ce413b6be9adda": "Esta conta passa a ser a equipe: você ocupa uma vaga e usa os modelos da LibraOS com as pessoas que convidar.",
   "dcf9f8a013e1c63c": "Fazer upgrade para Team",
@@ -12035,6 +12112,9 @@
   "6e89d8e3d83595b4": "As chaves dessa pessoa param de funcionar aqui. Você pode convidá-la de novo mais tarde.",
   "795f6b613f378165": "Remover",
   "01d1a74f02dd5210": "Digite um número inteiro de 1 a 100, ou deixe vazio para não ter limite.",
+  "354c6799afe87d70": [["spend"], " em Cloud Workers este mês"],
+  "b76391e2a545dc95": ["Limite padrão da equipe: ", ["limit"], " da cota"],
+  "c956517048e1d592": ["Limite: ", ["limit"], " da cota"],
   "43db15d5c63e69c0": ["Alterar o limite de ", ["email"]],
   "0fe0808c62af5ee5": "Alterar limite",
   "9445b2df2ffcd342": "Limite (% da cota)",
@@ -12451,6 +12531,26 @@
   "6a384b5e5f26662d": "Cloud Worker",
   "ec952eab19260d6e": "créditos",
   "2813f630e041e436": "cota do plano",
+  "e80e6e52e91e9ae2": [
+    [
+      "count",
+      "plural",
+      {
+        "=1": "Convidar como Observador",
+        "other": ["Convidar ", ["count"], " como Observadores"]
+      }
+    ]
+  ],
+  "8326a91884727ec4": [
+    [
+      "count",
+      "plural",
+      {
+        "=1": "Convidar como Membro",
+        "other": ["Convidar ", ["count"], " como Membros"]
+      }
+    ]
+  ],
   "6b1d568c4146fa7c": "Workspaces na nuvem…",
   "25e35141eeef1108": "Adicionar conexão SSH…",
   "05eab1e31706fa5e": "Seu limite no plano da sua equipe foi atingido. Peça ao proprietário da sua equipe para aumentá-lo.",
@@ -12509,8 +12609,6 @@
   "9dc7d4462be0ac0b": "your Claude plan",
   "2d9c6820fc3f5728": ["seu gateway ", ["name"]],
   "0c77d16224a4eecc": "your API key",
-  "8dd91c2d17198e18": ["check: ", ["check"]],
-  "bc67f00fee4e1d27": "no check",
   "c3d8479879fa77ef": "No dollar limit: the budget names only minutes.",
   "c9b62d965aad3c9b": [
     "Budget up to ",
@@ -12787,7 +12885,6 @@
     " caracteres."
   ],
   "3c8a9de1773bb67a": "Descartar seu comentário?",
-  "97585565390197f6": "Descartar",
   "abac141768d80661": "Continuar editando",
   "4ba4497d44b69930": "Não foi possível abrir a resposta citada",
   "9589508432b3f913": "Clique na citação para tentar novamente.",
@@ -13906,7 +14003,6 @@
   "768f1e16f55ea307": "pausada",
   "ac242b57dbfa5259": "Gerenciar tarefas agendadas",
   "d93c0db04f4c8e46": "Editar automação",
-  "3fe420ed9b5bdb75": "Executar agora",
   "8fb82cd39825c13e": [
     "Não foi possível carregar as automações: ",
     {
@@ -26677,64 +26773,5 @@
   "8a7fde7c3ead39fc": "Guia de revisão pronto",
   "6d7f7e9d1c304fbf": "O guia de revisão falhou",
   "3c0251c48f1b09b1": "Abrir guia",
-  "f105ebba00bd4f07": "Não foi possível iniciar um guia de revisão",
-  "05b602abdcbb11ab": [
-    "Conectado como",
-    " ",
-    {
-      "t": "span",
-      "i": 1,
-      "c": {
-        "i": 2,
-        "v": "v"
-      }
-    },
-    " · Observador de ",
-    {
-      "i": 3,
-      "v": "v"
-    }
-  ],
-  "63298d1acb2ff845": ["Usou ", ["used"], " da cota da equipe"],
-  "465325e298bb07ab": ["Limite padrão da equipe: ", ["limit"], " da cota (", ["taken"], " usado)"],
-  "447213151ef05025": ["Limite: ", ["limit"], " da cota (", ["taken"], " usado)"],
-  "611d1f25d49f500a": [
-    [
-      "teams",
-      "plural",
-      {
-        "one": [["teams"], " equipe"],
-        "other": [["teams"], " equipes"]
-      }
-    ],
-    " · ",
-    ["spend"],
-    " cobrados dos créditos este mês"
-  ],
-  "985c28f21504ff5c": "Cobrado dos créditos",
-  "98266d9fd4f88c51": [["team"], " · Sua função: ", ["role"]],
-  "79a5773774b28fd4": "Você pode ver o uso desta equipe. Só o proprietário pode fazer alterações.",
-  "354c6799afe87d70": [["spend"], " em Cloud Workers este mês"],
-  "b76391e2a545dc95": ["Limite padrão da equipe: ", ["limit"], " da cota"],
-  "c956517048e1d592": ["Limite: ", ["limit"], " da cota"],
-  "e80e6e52e91e9ae2": [
-    [
-      "count",
-      "plural",
-      {
-        "=1": "Convidar como Observador",
-        "other": ["Convidar ", ["count"], " como Observadores"]
-      }
-    ]
-  ],
-  "8326a91884727ec4": [
-    [
-      "count",
-      "plural",
-      {
-        "=1": "Convidar como Membro",
-        "other": ["Convidar ", ["count"], " como Membros"]
-      }
-    ]
-  ]
+  "f105ebba00bd4f07": "Não foi possível iniciar um guia de revisão"
 }
