@@ -12042,7 +12042,7 @@
   "4204f940bba67ecc": ["Einladungslinks für ", ["team"]],
   "59fb144719504357": "LibraOS hat niemandem eine E-Mail geschickt. Kopiere jeden Link und schicke ihn selbst an die Person, für die er bestimmt ist.",
   "03ffc0ed034787d3": ["Personen zu ", ["team"], " einladen"],
-  "7261887118a45489": "LibraOS schickt keine E-Mails: Du bekommst für jede Adresse einen Link, den du selbst verschickst.",
+  "ec1527fff91d08fe": "Du bekommst für jede Person einen Link. Ein Link funktioniert einmal, 7 Tage lang.",
   "35fe138ef795b4b4": "Jede Adresse erhält eine E-Mail zum Beitreten.",
   "3e9ac22d45bf0c15": "E-Mail-Adressen",
   "47e5fe22287f87d7": "ann@example.com, bob@example.com",
@@ -12050,9 +12050,9 @@
   "ba8341d11497781a": "Rolle",
   "18e3154ca66feae1": "Es ist kein Platz mehr frei, und dieses Team kann keinen hinzufügen. Lade die Personen als Betrachter ein oder entferne zuerst jemanden.",
   "494c9c25cb23dabd": ["Einladen und +", ["price"], "/Monat zahlen"],
-  "94bdeb2017932e24": "Jeder Link wird nur einmal angezeigt. Wer einen Link hat, kann damit als diese Person beitreten. Schicke jeden Link deshalb nur an die Person, für die er bestimmt ist.",
-  "557905f75629d3ed": "Ich verschicke Einladungslinks selbst",
-  "67a18044a15ccd34": "LibraOS schickt den eingeladenen Personen keine E-Mail. Du bekommst für jede einen Link, den du selbst verschickst.",
+  "6f183c0e9a2ed5c7": "Jeder Link wird nur einmal angezeigt, und wer ihn hat, kann als diese Person beitreten. Teile ihn nur mit ihr.",
+  "d0d0809c8e5e7590": "Einladungslinks erstellen",
+  "0b789ed74619ca76": "Statt einer E-Mail bekommst du bei jeder Einladung einen Link zum Teilen.",
   "ca0144a127682446": "Alle kopieren",
   "326206464d91db5a": ["Link für ", ["email"], " kopieren"],
   "dc14ed35808b1153": "Kopieren",
@@ -12612,6 +12612,13 @@
   "6a384b5e5f26662d": "Cloud Worker",
   "ec952eab19260d6e": "Guthaben",
   "2813f630e041e436": "Kontingent des Plans",
+  "cbec718baa50ee24": [
+    [
+      "count",
+      "plural",
+      { "=1": "Einladungslink erstellen", "other": [["count"], " Einladungslinks erstellen"] }
+    ]
+  ],
   "e80e6e52e91e9ae2": [
     [
       "count",

@@ -12,7 +12,7 @@ import { Label } from "../ui/label";
 import { toastManager } from "../ui/toast";
 import { inviteLinksText } from "./libraosTeams.logic";
 
-// "I'll send invite links myself" (libraos/cloud#886): LibraOS emails no invite, and Console
+// "Generate invite links" (libraos/cloud#886): LibraOS emails no invite, and Console
 // answers each new invite's join link once. A link joins whoever holds it as that person, so the
 // app shows it to the owner and nothing else: no log, no storage, no telemetry.
 
@@ -26,7 +26,7 @@ function InviteLinksWarning() {
     <Alert variant="warning" data-testid="invite-links-warning">
       <TriangleAlertIcon />
       <AlertDescription>
-        {gt`Each link is shown only once. Anyone who has a link can join as that person, so send each link only to the person it's for.`}
+        {gt`Each link is shown once, and anyone who has it can join as that person. Share it only with them.`}
       </AlertDescription>
     </Alert>
   );
@@ -73,9 +73,9 @@ export function InviteByLinkSetting({
           onCheckedChange={(checked) => void change(checked)}
         />
         <div className="min-w-0 space-y-0.5">
-          <Label htmlFor={id}>{gt`I'll send invite links myself`}</Label>
+          <Label htmlFor={id}>{gt`Generate invite links`}</Label>
           <p id={`${id}-line`} className="text-muted-foreground text-xs">
-            {gt`LibraOS emails nothing to the people you invite. You get a link for each of them to send yourself.`}
+            {gt`Invites give you a link to share instead of an email.`}
           </p>
         </div>
       </div>

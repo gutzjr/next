@@ -12937,7 +12937,7 @@
   "4204f940bba67ecc": ["Linki z zaproszeniami do ", ["team"]],
   "59fb144719504357": "LibraOS nie wysłał żadnego e-maila. Skopiuj każdy link i samodzielnie wyślij go właściwej osobie.",
   "03ffc0ed034787d3": ["Zaproś osoby do ", ["team"]],
-  "7261887118a45489": "LibraOS nie wysyła e-maili: dla każdego adresu dostajesz link, który wysyłasz samodzielnie.",
+  "ec1527fff91d08fe": "Dla każdej osoby dostajesz link. Link działa raz, przez 7 dni.",
   "35fe138ef795b4b4": "Na każdy adres zostanie wysłany e-mail z zaproszeniem.",
   "3e9ac22d45bf0c15": "Adresy e-mail",
   "47e5fe22287f87d7": "ann@example.com, bob@example.com",
@@ -12945,9 +12945,9 @@
   "ba8341d11497781a": "Rola",
   "18e3154ca66feae1": "Nie ma już wolnych miejsc, a ten zespół nie może dodać kolejnych. Zaproś te osoby jako Obserwatorów albo najpierw kogoś usuń.",
   "494c9c25cb23dabd": ["Zaproś i zapłać +", ["price"], "/mies."],
-  "94bdeb2017932e24": "Każdy link jest wyświetlany tylko raz. Każdy, kto ma link, może dołączyć jako ta osoba, dlatego wysyłaj każdy link tylko do osoby, dla której jest przeznaczony.",
-  "557905f75629d3ed": "Linki z zaproszeniami wyślę samodzielnie",
-  "67a18044a15ccd34": "LibraOS nie wysyła e-maili do zapraszanych osób. Dla każdej z nich dostajesz link, który wysyłasz samodzielnie.",
+  "6f183c0e9a2ed5c7": "Każdy link jest wyświetlany tylko raz, a każdy, kto go ma, może dołączyć jako ta osoba. Udostępnij go tylko jej.",
+  "d0d0809c8e5e7590": "Generuj linki z zaproszeniami",
+  "0b789ed74619ca76": "Zamiast e-maila zaproszenie daje ci link do udostępnienia.",
   "ca0144a127682446": "Skopiuj wszystko",
   "326206464d91db5a": ["Skopiuj link dla ", ["email"]],
   "dc14ed35808b1153": "Skopiuj",
@@ -13512,6 +13512,19 @@
   "6a384b5e5f26662d": "Cloud Worker",
   "ec952eab19260d6e": "credits",
   "2813f630e041e436": "plan allowance",
+  "cbec718baa50ee24": [
+    [
+      "count",
+      "plural",
+      {
+        "=1": "Generuj link z zaproszeniem",
+        "few": ["Generuj ", ["count"], " linki z zaproszeniami"],
+        "many": ["Generuj ", ["count"], " linków z zaproszeniami"],
+        "one": ["Generuj ", ["count"], " link z zaproszeniem"],
+        "other": ["Generuj ", ["count"], " linku z zaproszeniami"]
+      }
+    ]
+  ],
   "e80e6e52e91e9ae2": [
     [
       "count",

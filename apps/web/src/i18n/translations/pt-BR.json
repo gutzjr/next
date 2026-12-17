@@ -11986,7 +11986,7 @@
   "4204f940bba67ecc": ["Links de convite para ", ["team"]],
   "59fb144719504357": "O LibraOS não enviou nenhum e-mail. Copie cada link e envie você mesmo para a pessoa certa.",
   "03ffc0ed034787d3": ["Convidar pessoas para ", ["team"]],
-  "7261887118a45489": "O LibraOS não envia e-mails: você recebe um link para cada endereço e o envia você mesmo.",
+  "ec1527fff91d08fe": "Você recebe um link para cada pessoa. Um link funciona uma vez, por 7 dias.",
   "35fe138ef795b4b4": "Cada endereço recebe um e-mail para entrar.",
   "3e9ac22d45bf0c15": "Endereços de e-mail",
   "47e5fe22287f87d7": "ann@example.com, bob@example.com",
@@ -11994,9 +11994,9 @@
   "ba8341d11497781a": "Função",
   "18e3154ca66feae1": "Não sobrou nenhuma vaga, e esta equipe não pode adicionar mais. Convide as pessoas como Observadores ou remova alguém primeiro.",
   "494c9c25cb23dabd": ["Convidar e pagar +", ["price"], "/mês"],
-  "94bdeb2017932e24": "Cada link é mostrado só uma vez. Qualquer pessoa com um link pode entrar como essa pessoa, então envie cada link só para a pessoa a quem ele se destina.",
-  "557905f75629d3ed": "Vou enviar os links de convite eu mesmo",
-  "67a18044a15ccd34": "O LibraOS não envia e-mail para as pessoas que você convida. Você recebe um link para cada uma e o envia você mesmo.",
+  "6f183c0e9a2ed5c7": "Cada link é mostrado uma só vez, e qualquer pessoa que o tenha pode entrar como essa pessoa. Compartilhe só com ela.",
+  "d0d0809c8e5e7590": "Gerar links de convite",
+  "0b789ed74619ca76": "Os convites geram um link para você compartilhar, em vez de um e-mail.",
   "ca0144a127682446": "Copiar tudo",
   "326206464d91db5a": ["Copiar o link de ", ["email"]],
   "dc14ed35808b1153": "Copiar",
@@ -12552,6 +12552,13 @@
   "6a384b5e5f26662d": "Cloud Worker",
   "ec952eab19260d6e": "créditos",
   "2813f630e041e436": "cota do plano",
+  "cbec718baa50ee24": [
+    [
+      "count",
+      "plural",
+      { "=1": "Gerar link de convite", "other": ["Gerar ", ["count"], " links de convite"] }
+    ]
+  ],
   "e80e6e52e91e9ae2": [
     [
       "count",

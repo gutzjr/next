@@ -147,9 +147,15 @@ export const looksLikeEmail = (email: string) => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.te
 export function inviteButtonLabel(
   role: LibraosTeamInviteRole,
   addresses: number,
+  byLink: boolean,
   resolve: MessageResolver = m,
 ): string {
   const count = Math.max(addresses, 1);
+  if (byLink) {
+    return resolve(
+      msg`${plural({ count }, { "=1": "Generate invite link", other: part`Generate ${{ count }} invite links` })}`,
+    );
+  }
   return role === "viewer"
     ? resolve(
         msg`${plural({ count }, { "=1": "Invite as Viewer", other: part`Invite ${{ count }} as Viewers` })}`,

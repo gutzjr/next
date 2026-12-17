@@ -28,7 +28,7 @@ import { TeamInviteLinks } from "./TeamInviteLinks";
 /**
  * Invite: several addresses at once, as Members (use models, take a seat) or Viewers (see use and
  * billing, change nothing, take no seat). Console prices the invite before it is sent, and an extra
- * seat is only bought with the button that names its price. With "I'll send invite links myself"
+ * seat is only bought with the button that names its price. With "Generate invite links"
  * on, nobody is emailed: the dialog then shows the new invites' links, once.
  */
 export function TeamInviteDialog({
@@ -40,7 +40,7 @@ export function TeamInviteDialog({
 }: {
   readonly environmentId: EnvironmentId | null;
   readonly team: string;
-  /** The Team's "I'll send invite links myself", as Console last read it. */
+  /** The Team's "Generate invite links", as Console last read it. */
   readonly byLink: boolean;
   readonly open: boolean;
   readonly onOpenChange: (open: boolean) => void;
@@ -207,7 +207,7 @@ export function TeamInviteDialog({
           <DialogTitle>{gt`Invite people to ${{ team }}`}</DialogTitle>
           <DialogDescription>
             {byLink
-              ? gt`LibraOS emails no one: you get a link for each address to send yourself.`
+              ? gt`You get a link for each person. A link works once, for 7 days.`
               : gt`Each address gets an email to join.`}
           </DialogDescription>
         </DialogHeader>
@@ -275,7 +275,7 @@ export function TeamInviteDialog({
           >
             {needsConfirm
               ? gt`Invite and pay +${{ price: usd(price) }}/month`
-              : inviteButtonLabel(role, emails.length, messages)}
+              : inviteButtonLabel(role, emails.length, byLink, messages)}
           </Button>
         </DialogFooter>
       </DialogPopup>

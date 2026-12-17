@@ -144,11 +144,17 @@ describe("showsTeamSpend", () => {
 
 describe("inviteButtonLabel", () => {
   it("is singular for one address, or none typed yet, and counts two or more", () => {
-    expect(inviteButtonLabel("viewer", 0)).toBe("Invite as Viewer");
-    expect(inviteButtonLabel("viewer", 1)).toBe("Invite as Viewer");
-    expect(inviteButtonLabel("viewer", 3)).toBe("Invite 3 as Viewers");
-    expect(inviteButtonLabel("member", 1)).toBe("Invite as Member");
-    expect(inviteButtonLabel("member", 2)).toBe("Invite 2 as Members");
+    expect(inviteButtonLabel("viewer", 0, false)).toBe("Invite as Viewer");
+    expect(inviteButtonLabel("viewer", 1, false)).toBe("Invite as Viewer");
+    expect(inviteButtonLabel("viewer", 3, false)).toBe("Invite 3 as Viewers");
+    expect(inviteButtonLabel("member", 1, false)).toBe("Invite as Member");
+    expect(inviteButtonLabel("member", 2, false)).toBe("Invite 2 as Members");
+  });
+
+  it("generates links instead when the Team sends invites as links", () => {
+    expect(inviteButtonLabel("member", 0, true)).toBe("Generate invite link");
+    expect(inviteButtonLabel("viewer", 1, true)).toBe("Generate invite link");
+    expect(inviteButtonLabel("viewer", 2, true)).toBe("Generate 2 invite links");
   });
 });
 

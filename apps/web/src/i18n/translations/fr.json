@@ -12035,7 +12035,7 @@
   "4204f940bba67ecc": ["Liens d’invitation pour ", ["team"]],
   "59fb144719504357": "LibraOS n’a envoyé aucun e-mail. Copiez chaque lien et envoyez-le vous-même à la personne concernée.",
   "03ffc0ed034787d3": ["Inviter des personnes dans ", ["team"]],
-  "7261887118a45489": "LibraOS n’envoie aucun e-mail : vous obtenez un lien pour chaque adresse, à envoyer vous-même.",
+  "ec1527fff91d08fe": "Vous obtenez un lien pour chaque personne. Un lien fonctionne une seule fois, pendant 7 jours.",
   "35fe138ef795b4b4": "Chaque adresse reçoit un e-mail pour rejoindre l’équipe.",
   "3e9ac22d45bf0c15": "Adresses e-mail",
   "47e5fe22287f87d7": "ann@example.com, bob@example.com",
@@ -12043,9 +12043,9 @@
   "ba8341d11497781a": "Rôle",
   "18e3154ca66feae1": "Il ne reste aucun siège et cette équipe ne peut pas en ajouter. Invitez ces personnes comme Observateurs, ou retirez d’abord quelqu’un.",
   "494c9c25cb23dabd": ["Inviter et payer +", ["price"], "/mois"],
-  "94bdeb2017932e24": "Chaque lien n’est affiché qu’une seule fois. Toute personne qui possède un lien peut rejoindre l’équipe en tant que cette personne : envoyez chaque lien uniquement à son destinataire.",
-  "557905f75629d3ed": "J’enverrai moi-même les liens d’invitation",
-  "67a18044a15ccd34": "LibraOS n’envoie aucun e-mail aux personnes que vous invitez. Vous obtenez pour chacune un lien à lui envoyer vous-même.",
+  "6f183c0e9a2ed5c7": "Chaque lien n’est affiché qu’une fois, et quiconque le possède peut rejoindre l’équipe en tant que cette personne. Ne le partagez qu’avec elle.",
+  "d0d0809c8e5e7590": "Générer des liens d’invitation",
+  "0b789ed74619ca76": "Les invitations vous donnent un lien à partager au lieu d’un e-mail.",
   "ca0144a127682446": "Tout copier",
   "326206464d91db5a": ["Copier le lien de ", ["email"]],
   "dc14ed35808b1153": "Copier",
@@ -12606,6 +12606,16 @@
   "6a384b5e5f26662d": "Cloud Worker",
   "ec952eab19260d6e": "crédits",
   "2813f630e041e436": "quota du forfait",
+  "cbec718baa50ee24": [
+    [
+      "count",
+      "plural",
+      {
+        "=1": "Générer le lien d’invitation",
+        "other": ["Générer ", ["count"], " liens d’invitation"]
+      }
+    ]
+  ],
   "e80e6e52e91e9ae2": [
     [
       "count",
