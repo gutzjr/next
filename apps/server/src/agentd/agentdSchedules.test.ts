@@ -294,14 +294,24 @@ describe("scheduleActionOf", () => {
         ok(`warning: ledger migrated\n${JSON.stringify({ next_due: "2026-12-16T08:00:00Z" })}`),
       ),
     ).toEqual({ kind: "done", nextDue: "2026-12-16T08:00:00Z" });
-    expect(
-      scheduleActionOf(
-        ok("", "error: libraos-engine schedule enable is a person's: refused to an agent\n", 1),
-      ),
-    ).toEqual({
+    expect(scheduleActionOf(ok("", "error: no Engine schedule deps-weekly\n", 1))).toEqual({
       kind: "error",
-      message: "libraos-engine schedule enable is a person's: refused to an agent",
+      message: "no Engine schedule deps-weekly",
     });
+  });
+
+  it("says in plain words that Engine lets only a person enable, disable or run", () => {
+    // Engine's words when this server runs in an agent's session (libraos/core#1999).
+    for (const refusal of [
+      "error: schedule.enable is a person's: an agent session or worker cannot do it, whatever its credential's person\n",
+      "error: schedule is a person's: an agent session or worker cannot do it, whatever its credential's person\n",
+    ]) {
+      const result = scheduleActionOf(ok("", refusal, 1));
+      expect(result.kind).toBe("error");
+      if (result.kind !== "error") continue;
+      expect(result.message).toMatch(/^Nothing was changed\. LibraOS Engine lets only a person/);
+      expect(result.message).not.toMatch(/credential|schedule\.enable/);
+    }
     expect(scheduleActionOf(ok("", 'unknown subcommand "remove"\nusage: …', 1))).toEqual({
       kind: "error",
       message: "This LibraOS Engine can’t do that to an automation. Update LibraOS Engine.",

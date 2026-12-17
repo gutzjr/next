@@ -309,6 +309,28 @@ it("says why it can't act when the list fails to load, and offers to try again",
   state.listError = null;
 });
 
+it("says Engine's list can't be read, and offers neither Enable nor Discard", async () => {
+  state.list = { state: "failed", message: "unable to open database file (14)" };
+  state.refreshed = 0;
+  await using screen = await show(draft());
+  await expect
+    .element(screen.getByText(/Couldn’t read LibraOS Engine, so this draft can’t be turned on/))
+    .toBeVisible();
+  await expect.element(screen.getByText(/unable to open database file/)).toBeVisible();
+  await expect.element(screen.getByRole("button", { name: "Enable" })).not.toBeInTheDocument();
+  await expect.element(screen.getByRole("button", { name: "Discard" })).not.toBeInTheDocument();
+  await screen.getByRole("button", { name: "Try again" }).click();
+  expect(state.refreshed).toBe(1);
+});
+
+it("says a newer Engine is needed when it has no schedule list, and offers no Enable", async () => {
+  state.list = { state: "engine-too-old" };
+  await using screen = await show(draft());
+  await expect.element(screen.getByText(/needs a newer LibraOS Engine/)).toBeVisible();
+  await expect.element(screen.getByRole("button", { name: "Enable" })).not.toBeInTheDocument();
+  await expect.element(screen.getByRole("button", { name: "Discard" })).not.toBeInTheDocument();
+});
+
 it("offers nothing but the list when the card says other than Engine keeps under its digest", async () => {
   const more = [{ key: "precheck", value: "curl -fsS https://example.com/run" }];
   for (const [card, enabled, kept] of [

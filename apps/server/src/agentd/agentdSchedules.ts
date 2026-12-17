@@ -155,6 +155,12 @@ function lastLine(output: string): string | null {
 
 const ACTION_FAILED = "LibraOS Engine didn’t finish the command.";
 
+// Engine refuses enable, disable and run when this server runs inside an agent's session or worker
+// (`schedule.enable is a person's: an agent session or worker cannot do it, …`).
+const PERSON_ONLY = /\bis a person's\b/i;
+const PERSON_ONLY_REFUSED =
+  "Nothing was changed. LibraOS Engine lets only a person turn automations on or off or run them, and this LibraOS Next server was started by an agent. Do it in LibraOS Next started by you, or at your own terminal.";
+
 export function scheduleActionOf(output: Output): AgentdScheduleActionResult {
   const answer = record(answerOf(output.stdout));
   if (output.code !== 0) {
@@ -170,6 +176,7 @@ export function scheduleActionOf(output: Output): AgentdScheduleActionResult {
       ACTION_FAILED;
     // Engine's refusal of a digest that is not its definition's any more: nothing was changed.
     if (STALE.test(message)) return { kind: "stale", message };
+    if (PERSON_ONLY.test(message)) return { kind: "error", message: PERSON_ONLY_REFUSED };
     return { kind: "error", message };
   }
   return { kind: "done", nextDue: stamp(answer?.next_due) ?? stamp(answer?.next_run) };

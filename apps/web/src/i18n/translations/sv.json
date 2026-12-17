@@ -11456,6 +11456,14 @@
   "6dd352add5f748bc": ["Varje körning: upp till ", ["budget"]],
   "2fb0b3569a27c200": ["Utgiftsgräns: ", ["cap"]],
   "767abfb2fb162594": "Kasserad. Den kommer inte att köras.",
+  "c9061f25eb8e6178": [
+    "Det gick inte att läsa LibraOS Engine, så det här utkastet kan inte slås på eller kasseras här:",
+    " ",
+    {
+      "i": 1,
+      "v": "v"
+    }
+  ],
   "42a1b6ba51763fdc": "Den här LibraOS Next-servern kan inte aktivera automatiseringar än. Uppdatera den.",
   "4d4a96e568c27fc8": "Det här utkastet finns inte längre i LibraOS Engine.",
   "c1d7c21d57556df4": [

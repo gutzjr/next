@@ -3,7 +3,7 @@ import {
   agentdScheduleDraftMatches,
   type AgentdScheduleDraft,
 } from "@t3tools/shared/agentdScheduleDraft";
-import { T, useGT } from "gt-react";
+import { T, useGT, Var } from "gt-react";
 import { Link } from "@tanstack/react-router";
 import { use, useState } from "react";
 
@@ -116,11 +116,18 @@ export function ScheduleDraftCard({
         <T>Discarded. It won’t run.</T>
       </p>
     );
-  } else if (data === null && list.error !== null) {
+  } else if ((data === null && list.error !== null) || data?.state === "failed") {
     footer = (
       <div className="space-y-2">
         <p role="alert" className="wrap-anywhere text-destructive-foreground">
-          {list.error}
+          {data?.state === "failed" ? (
+            <T>
+              Couldn’t read LibraOS Engine, so this draft can’t be turned on or discarded here:{" "}
+              <Var>{data.message}</Var>
+            </T>
+          ) : (
+            list.error
+          )}
         </p>
         <Button type="button" size="xs" variant="outline" onClick={list.refresh}>
           <T>Try again</T>
@@ -133,7 +140,7 @@ export function ScheduleDraftCard({
         <T>This LibraOS Next server can’t enable automations yet. Update it.</T>
       </p>
     );
-  } else if (listed !== null && !listed.canDraft) {
+  } else if (data?.state === "engine-too-old" || (listed !== null && !listed.canDraft)) {
     footer = <NewerEngineNeeded />;
   } else if (listed !== null && current === null) {
     footer = (

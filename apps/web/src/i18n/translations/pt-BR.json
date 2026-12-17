@@ -11552,6 +11552,14 @@
   "6dd352add5f748bc": ["Cada execução: até ", ["budget"]],
   "2fb0b3569a27c200": ["Limite de gastos: ", ["cap"]],
   "767abfb2fb162594": "Descartada. Ela não vai executar.",
+  "c9061f25eb8e6178": [
+    "Não foi possível ler o LibraOS Engine, então este rascunho não pode ser ativado nem descartado aqui:",
+    " ",
+    {
+      "i": 1,
+      "v": "v"
+    }
+  ],
   "42a1b6ba51763fdc": "Este servidor do LibraOS Next ainda não consegue ativar automações. Atualize-o.",
   "4d4a96e568c27fc8": "Este rascunho não está mais no LibraOS Engine.",
   "c1d7c21d57556df4": [

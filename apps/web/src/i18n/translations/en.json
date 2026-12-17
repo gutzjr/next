@@ -11375,6 +11375,14 @@
   "6dd352add5f748bc": ["Each run: up to ", ["budget"]],
   "2fb0b3569a27c200": ["Spending cap: ", ["cap"]],
   "767abfb2fb162594": "Discarded. It won’t run.",
+  "c9061f25eb8e6178": [
+    "Couldn’t read LibraOS Engine, so this draft can’t be turned on or discarded here:",
+    " ",
+    {
+      "i": 1,
+      "v": "v"
+    }
+  ],
   "42a1b6ba51763fdc": "This LibraOS Next server can’t enable automations yet. Update it.",
   "4d4a96e568c27fc8": "This draft is no longer in LibraOS Engine.",
   "c1d7c21d57556df4": [

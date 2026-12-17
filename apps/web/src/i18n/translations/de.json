@@ -11609,6 +11609,14 @@
   "6dd352add5f748bc": ["Pro Lauf: bis zu ", ["budget"]],
   "2fb0b3569a27c200": ["Ausgabenlimit: ", ["cap"]],
   "767abfb2fb162594": "Verworfen. Sie wird nicht laufen.",
+  "c9061f25eb8e6178": [
+    "LibraOS Engine konnte nicht gelesen werden, daher kann dieser Entwurf hier weder aktiviert noch verworfen werden:",
+    " ",
+    {
+      "i": 1,
+      "v": "v"
+    }
+  ],
   "42a1b6ba51763fdc": "Dieser LibraOS-Next-Server kann Automatisierungen noch nicht aktivieren. Aktualisiere ihn.",
   "4d4a96e568c27fc8": "Dieser Entwurf ist nicht mehr in LibraOS Engine.",
   "c1d7c21d57556df4": [
