@@ -60,6 +60,7 @@ import { BranchToolbarEnvironmentSelector } from "./BranchToolbarEnvironmentSele
 import { openAddProjectToMachine } from "./AddProjectToMachineDialog";
 import { type AddProjectTarget, useAddProjectTargets } from "../hooks/useAddProjectTargets";
 import { type RunOnEntry, useRunOnEntries } from "./agentd/runOnEntries";
+import { setRunOnTarget } from "./agentd/cloudRun";
 import { BranchToolbarEnvModeSelector } from "./BranchToolbarEnvModeSelector";
 import { PreviousWorktreeItemContent } from "./PreviousWorktreeItemContent";
 import { WorktreeRepositoriesControl } from "./WorktreeRepositoriesControl";
@@ -232,6 +233,29 @@ const RunContextSelector = memo(function RunContextSelector({
   );
   const activeEnvironment =
     availableEnvironments?.find((env) => env.environmentId === environmentId) ?? null;
+  const chosenEntry = entries.find((entry) => entry.target?.selected);
+  const entryRadio = (entry: RunOnEntry) => (
+    <MenuRadioItem
+      key={entry.id}
+      value={`action:${entry.id}`}
+      disabled={entry.target?.blocked !== undefined}
+      closeOnClick
+    >
+      <span className="flex min-w-0 items-center gap-1.5">
+        {entry.machine ? (
+          <EnvironmentMachineIcon kind={entry.machine} className="size-3 shrink-0" />
+        ) : (
+          <entry.icon className="size-3 shrink-0" aria-hidden="true" />
+        )}
+        <span className="flex min-w-0 flex-col">
+          <span className="truncate">{entry.label}</span>
+          {entry.target?.blocked === undefined ? null : (
+            <span className="text-muted-foreground text-xs">{entry.target.blocked}</span>
+          )}
+        </span>
+      </span>
+    </MenuRadioItem>
+  );
   // A folder no worktree can come from runs threads in place, whatever mode was requested.
   const forceNewWorktree = offersWorkspaceModes && requestedForceNewWorktree;
   const effectiveEnvMode = offersWorkspaceModes ? requestedEnvMode : "local";
@@ -279,9 +303,15 @@ const RunContextSelector = memo(function RunContextSelector({
   const environmentIcon = (
     <SharedTooltipTrigger
       render={<span className="inline-flex shrink-0" />}
-      label={autoEnvironmentLabel ?? activeEnvironment?.label ?? gt`Run on`}
+      label={chosenEntry?.label ?? autoEnvironmentLabel ?? activeEnvironment?.label ?? gt`Run on`}
     >
-      {autoEnvironmentLabel ? (
+      {chosenEntry ? (
+        chosenEntry.machine ? (
+          <EnvironmentMachineIcon kind={chosenEntry.machine} className="size-3 shrink-0" />
+        ) : (
+          <chosenEntry.icon className="size-3 shrink-0" aria-hidden="true" />
+        )
+      ) : autoEnvironmentLabel ? (
         <ScaleIcon
           className={isPanel ? THREAD_DETAILS_PANEL_ICON_CLASS : "size-3 shrink-0"}
           aria-hidden="true"
@@ -302,7 +332,8 @@ const RunContextSelector = memo(function RunContextSelector({
     <>
       {icon}
       <ComposerContextLabel displayMode={displayMode}>
-        {autoEnvironmentLabel ??
+        {chosenEntry?.label ??
+          autoEnvironmentLabel ??
           (showEnvironmentIndicator ? (activeEnvironment?.label ?? gt`Run on`) : workspaceLabel)}
       </ComposerContextLabel>
       {/* Trailing in the panel, so every row label starts on the same edge. */}
@@ -396,13 +427,22 @@ const RunContextSelector = memo(function RunContextSelector({
                 <T>Run on</T>
               </MenuGroupLabel>
               <MenuRadioGroup
-                value={autoEnvironmentLabel ? "auto" : environmentId}
-                onValueChange={(value) =>
-                  value === "auto"
-                    ? onAutoEnvironment?.()
-                    : onEnvironmentChange?.(value as EnvironmentId)
+                value={
+                  chosenEntry
+                    ? `action:${chosenEntry.id}`
+                    : autoEnvironmentLabel
+                      ? "auto"
+                      : environmentId
+                }
+                onValueChange={(value: string) =>
+                  value.startsWith("action:")
+                    ? entries.find((entry) => `action:${entry.id}` === value)?.open()
+                    : value === "auto"
+                      ? onAutoEnvironment?.()
+                      : onEnvironmentChange?.(value as EnvironmentId)
                 }
               >
+                {entries.filter((entry) => entry.target?.first).map(entryRadio)}
                 {onAutoEnvironment && (
                   <MenuRadioItem
                     value="auto"
@@ -451,6 +491,7 @@ const RunContextSelector = memo(function RunContextSelector({
                     </Fragment>
                   );
                 })}
+                {entries.filter((entry) => entry.target && !entry.target.first).map(entryRadio)}
               </MenuRadioGroup>
               {addTargets.length > 0 ? (
                 <MenuSub>
@@ -477,15 +518,17 @@ const RunContextSelector = memo(function RunContextSelector({
                   </MenuSubPopup>
                 </MenuSub>
               ) : null}
-              {entries.length > 0 ? <MenuSeparator /> : null}
-              {entries.map((entry) => (
-                <MenuItem key={entry.id} onClick={entry.open}>
-                  <span className="flex min-w-0 items-center gap-1.5">
-                    <entry.icon className="size-3" aria-hidden="true" />
-                    <span className="min-w-0 truncate">{entry.label}</span>
-                  </span>
-                </MenuItem>
-              ))}
+              {entries.some((entry) => !entry.target) ? <MenuSeparator /> : null}
+              {entries
+                .filter((entry) => !entry.target)
+                .map((entry) => (
+                  <MenuItem key={entry.id} onClick={entry.open}>
+                    <span className="flex min-w-0 items-center gap-1.5">
+                      <entry.icon className="size-3" aria-hidden="true" />
+                      <span className="min-w-0 truncate">{entry.label}</span>
+                    </span>
+                  </MenuItem>
+                ))}
             </MenuGroup>
             {offersWorkspaceModes ? <MenuSeparator /> : null}
           </>
@@ -793,7 +836,26 @@ export const BranchToolbar = memo(function BranchToolbar({
     activeEnvironment: activeEnvironmentOption,
     canPickEnvironment: hasMultipleEnvironments,
   });
-  const entries = useRunOnEntries(draftId !== undefined && !isServerThread && !envLocked);
+  const runOnDraftId = draftId !== undefined && !isServerThread && !envLocked ? draftId : null;
+  const entries = useRunOnEntries(runOnDraftId, activeProject, availableEnvironments);
+  // Picking a machine that has the project, or Auto, leaves Cloud or a machine to add it to.
+  const targetChosen = runOnDraftId !== null && entries.some((entry) => entry.target?.selected);
+  const leaveTarget = () => {
+    if (runOnDraftId !== null) setRunOnTarget(runOnDraftId, null);
+  };
+  const pickEnvironment = targetChosen
+    ? (id: EnvironmentId) => {
+        leaveTarget();
+        onEnvironmentChange?.(id);
+      }
+    : onEnvironmentChange;
+  const pickAuto =
+    targetChosen && onAutoEnvironment
+      ? () => {
+          leaveTarget();
+          onAutoEnvironment();
+        }
+      : onAutoEnvironment;
   const showRunOn = showEnvironmentIndicator || entries.length > 0;
   const [attachStrip, labelsOverflow] = useLabelsOverflow();
   const plainProjectBaseBranch = useWorktreeBaseBranch(activeProject ?? null);
@@ -818,14 +880,14 @@ export const BranchToolbar = memo(function BranchToolbar({
             forceNewWorktree={forceNewWorktree}
             offersWorkspaceModes={showGitControls}
             autoEnvironmentLabel={autoEnvironmentLabel}
-            onAutoEnvironment={onAutoEnvironment}
+            onAutoEnvironment={pickAuto}
             envLocked={envLocked}
             envModeLocked={envModeLocked}
             environmentId={environmentId}
             availableEnvironments={availableEnvironments}
-            showEnvironmentPicker={showEnvironmentPicker}
+            showEnvironmentPicker={showEnvironmentPicker || targetChosen}
             showEnvironmentIndicator={activeEnvironmentOption !== null}
-            onEnvironmentChange={onEnvironmentChange}
+            onEnvironmentChange={pickEnvironment}
             effectiveEnvMode={effectiveEnvMode}
             activeWorktreePath={activeWorktreePath}
             onEnvModeChange={onEnvModeChange}
@@ -871,14 +933,14 @@ export const BranchToolbar = memo(function BranchToolbar({
             forceNewWorktree={forceNewWorktree}
             offersWorkspaceModes={showGitControls}
             autoEnvironmentLabel={autoEnvironmentLabel}
-            onAutoEnvironment={onAutoEnvironment}
+            onAutoEnvironment={pickAuto}
             envLocked={envLocked}
             envModeLocked={envModeLocked}
             environmentId={environmentId}
             availableEnvironments={availableEnvironments}
-            showEnvironmentPicker={showEnvironmentPicker}
-            showEnvironmentIndicator={showEnvironmentIndicator}
-            onEnvironmentChange={onEnvironmentChange}
+            showEnvironmentPicker={showEnvironmentPicker || targetChosen}
+            showEnvironmentIndicator={showEnvironmentIndicator || targetChosen}
+            onEnvironmentChange={pickEnvironment}
             effectiveEnvMode={effectiveEnvMode}
             activeWorktreePath={activeWorktreePath}
             onEnvModeChange={onEnvModeChange}
@@ -903,11 +965,13 @@ export const BranchToolbar = memo(function BranchToolbar({
             <>
               <BranchToolbarEnvironmentSelector
                 autoEnvironmentLabel={autoEnvironmentLabel}
-                onAutoEnvironment={onAutoEnvironment}
+                onAutoEnvironment={pickAuto}
                 envLocked={envLocked}
                 environmentId={environmentId}
                 availableEnvironments={availableEnvironments}
-                {...(showEnvironmentPicker ? { onEnvironmentChange } : {})}
+                {...(showEnvironmentPicker || targetChosen
+                  ? { onEnvironmentChange: pickEnvironment }
+                  : {})}
                 {...(addTargets.length > 0 ? { onAddToMachine: () => onAddToMachine(null) } : {})}
                 entries={entries}
               />

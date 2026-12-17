@@ -10022,6 +10022,37 @@
   "d7f5f1d85b52e771": "일치하는 저장소가 없습니다. 목록에 없는 저장소를 사용하려면 OWNER/REPO를 입력하세요.",
   "0710072fc281dfe0": "이 체크아웃",
   "41a6050b8761132d": "GitHub 계정이 푸시할 수 있는 저장소 중 LibraOS GitHub App이 설치된 곳이 없습니다.",
+  "5d95e2d4702b082e": "Run threads in the cloud",
+  "b72b4855e6011ed8": "Threads you start on Cloud run in your own cloud workspace, which your phone and other computers can open too.",
+  "636578810532047c": "LibraOS hasn’t said what the workspace costs while it runs yet.",
+  "78fd7e3c50ae5e42": [
+    "The workspace costs ",
+    {
+      "i": 1,
+      "v": "v"
+    },
+    " an hour while it runs."
+  ],
+  "c6948a2922c16cde": "Models are billed separately.",
+  "fb3f6d469ba5a982": "When it sits idle, the workspace is saved. A saved workspace costs nothing.",
+  "479800462c852707": [
+    "Limit a day (",
+    {
+      "i": 1,
+      "v": "v"
+    },
+    ")"
+  ],
+  "026248e1c71a0197": [
+    "Limit a month (",
+    {
+      "i": 1,
+      "v": "v"
+    },
+    ")"
+  ],
+  "03bec96ab63af96c": "At a limit the workspace is saved and its disk is kept.",
+  "72dcb4f559c637c5": "Use Cloud",
   "58b8e6c620d793de": ["US$", ["cap"], "에서 중지"],
   "0e7882a6f6020000": [
     "보통 US$",
@@ -11836,8 +11867,28 @@
   "6a384b5e5f26662d": "Cloud Worker",
   "ec952eab19260d6e": "크레딧",
   "2813f630e041e436": "요금제 사용 한도",
+  "48777e8009838922": [
+    ["folder"],
+    " has uncommitted changes there, so branch ",
+    ["branch"],
+    " wasn’t checked out. Commit or stash them, then retry."
+  ],
+  "4307a08e2c63d5fc": ["Branch ", ["branch"], " couldn’t be checked out there: ", ["reason"]],
+  "19f3237163c7a9a8": [["machine"], " didn’t answer. Check that it is on, then retry."],
+  "404258751e82a623": "This project has no Git remote to clone on another machine.",
+  "fb531fce30b1f8ad": "LibraOS Engine on this computer can’t open cloud workspaces.",
+  "e3cba7d8e559796d": ["Your workspace started, but this app couldn’t add it (", ["reason"], ")."],
+  "3654deb98c8922f1": "Connecting was interrupted.",
+  "cdd44f5c335a4d86": "Sign in to LibraOS on this computer to run threads in the cloud.",
   "cbec718baa50ee24": [
-    ["count", "plural", { "=1": "초대 링크 생성", "other": ["초대 링크 ", ["count"], "개 생성"] }]
+    [
+      "count",
+      "plural",
+      {
+        "=1": "초대 링크 생성",
+        "other": ["초대 링크 ", ["count"], "개 생성"]
+      }
+    ]
   ],
   "e80e6e52e91e9ae2": [
     [
@@ -11859,6 +11910,10 @@
       }
     ]
   ],
+  "dc2a6d999d0f1c18": "Cloud",
+  "62e8625206223cb0": "This project has no Git remote to clone there",
+  "305cbba21d3aac90": "Still loading",
+  "be7fc7ca331b40fa": "This app can’t add projects there",
   "6b1d568c4146fa7c": "클라우드 워크스페이스…",
   "25e35141eeef1108": "SSH 연결 추가…",
   "05eab1e31706fa5e": "팀 플랜에서 내 한도에 도달했습니다. 팀 소유자에게 한도를 올려 달라고 요청하세요.",
@@ -11996,6 +12051,15 @@
   "a945a6b908426a80": "한도 도달",
   "e1bcdbdf8a2b48ae": "초과 사용 켜짐",
   "5e616378a03aae32": "이 LibraOS 키로는 사용량을 읽을 수 없습니다. 로그아웃한 뒤 다시 로그인하거나 budget 범위가 있는 키를 연결하세요.",
+  "4b2e2c429dd822d1": "Couldn’t start the thread in your cloud workspace",
+  "bc26c4b5200957cf": "Couldn’t add the project to that machine",
+  "fbe485d1377b7658": "Starting your cloud workspace…",
+  "3af34625500d885e": "Opening a cloud workspace for you…",
+  "c22a47a304e78099": "Waking your cloud workspace…",
+  "001d7b345dcb71fb": "Connecting your cloud workspace…",
+  "70ff05093fcbb0aa": "Waiting for you to approve the workspace’s sign-in…",
+  "d51ccf7b343ea52b": "Getting the project ready there…",
+  "d709f5b9ca38b7d9": "보내는 중…",
   "6299380f954608f7": "이 환경에 연결할 수 없습니다. 다시 시도하세요.",
   "697606d455431465": "이 로그인 링크가 불완전합니다",
   "f3232d0fa98c4014": "이 페이지를 닫고 에이전트에서 로그인을 다시 시작하세요.",
@@ -13914,7 +13978,6 @@
   "f10b3c4292c41962": "지금 깨우기",
   "ed41217140d59b44": "초기화될 때까지 다시 알림",
   "114274f13a0c0d40": "이 컨텍스트는 더 이상 사용할 수 없습니다.",
-  "d709f5b9ca38b7d9": "보내는 중…",
   "2209c5cc5fccb393": ["동영상 첨부 파일, ", ["label"], ", ", ["size"]],
   "a9a8ae7460482f89": ["파일 첨부, ", ["label"], ", ", ["size"]],
   "1856db128592c098": ["브라우저 요소, ", ["label"]],

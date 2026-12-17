@@ -101,13 +101,23 @@ sessions**.
   its own from the gateway. To use another, choose **Use my own key**, or run `claude` or
   `codex login` in **Terminal** to sign in to a subscription inside.
 
-## Find workspaces from a new thread
+## Run a new thread in the cloud
 
-**Run on**, under a new thread's message box, always ends with **Cloud workspaces…**. It opens
-**Machines**, where you open, wake or connect a workspace. The menu itself lists only machines that
-have the thread's project: after **Connect as machine**, use **Add to another machine** in the same
-menu to put the project in the workspace, then pick it there. That needs a project with a remote
-repository.
+In the LibraOS Next app, a new thread's **Run on** menu starts with **Cloud**. Pick it, type, and
+send: Next opens your cloud workspace (or wakes it if it is saved), connects it as a machine, puts
+the project there at the branch you chose, and starts the thread in it. A line above the message
+box says what it is doing, and if a step fails it says why with **Retry**; your message is kept.
+The first connection asks you to approve the workspace's sign-in in your browser, which opens by
+itself.
+
+The first time you pick **Cloud**, Next shows what the workspace costs an hour while it runs, that
+models are billed separately, and the daily and monthly limits ($2 and $20 unless you change
+them). A thread with no repository starts in the workspace's home folder.
+
+The menu also lists your other machines, a connected workspace among them, even when the project
+isn't on them yet: pick one and the project is cloned there when you send. A machine that can't
+take the project says why, such as **Not connected**. **Cloud workspaces…** at the end opens
+**Machines**, where you manage workspaces.
 
 ## Start a task in a workspace
 

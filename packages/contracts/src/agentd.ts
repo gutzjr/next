@@ -1248,6 +1248,8 @@ export const AgentdWorkspaceActionInput = Schema.Struct({
   action: Schema.Literals(["open", "stop", "wake", "rm"]),
   /** With `open`, from the form; without it Engine uses its own configured limit. */
   limit: Schema.optionalKey(AgentdWorkspaceLimit),
+  /** With `open`: a limit per day and one per month together, as Run on → Cloud confirms them. */
+  limits: Schema.optionalKey(Schema.Array(AgentdWorkspaceLimit)),
   /** With `open`: the GitHub repository Engine checks out inside (`--repo OWNER/REPO`). */
   repo: Schema.optionalKey(AgentdGitHubRepository),
   /**

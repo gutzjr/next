@@ -1,0 +1,465 @@
+import { scopeProjectRef } from "@t3tools/client-runtime/environment";
+import { thrownErrorMessage } from "@t3tools/client-runtime/errors";
+import {
+  getAddProjectInitialQuery,
+  getCloneDestinationPath,
+  getCloneDirectoryPath,
+} from "@t3tools/client-runtime/operations/projects";
+import { inferProjectTitleFromPath } from "@t3tools/client-runtime/state/projects";
+import {
+  executeAtomQuery,
+  runAtomCommand,
+  squashAtomCommandFailure,
+} from "@t3tools/client-runtime/state/runtime";
+import type { EnvironmentProject } from "@t3tools/client-runtime/state/shell";
+import {
+  type AgentdWorkspaceActionInput,
+  EnvironmentId,
+  type ScopedProjectRef,
+} from "@t3tools/contracts";
+import { withoutRemoteUrlCredentials } from "@t3tools/shared/cloneUrl";
+import * as Option from "effect/Option";
+import * as Schema from "effect/Schema";
+import { msg } from "gt-react";
+import { create } from "zustand";
+
+import { m } from "~/i18n/messages";
+import { appAtomRegistry } from "~/rpc/atomRegistry";
+import { type DraftId, useComposerDraftStore } from "../../composerDraftStore";
+import { getLocalStorageItem, writeLocalStorageValue } from "../../hooks/useLocalStorage";
+import { addProjectToMachine } from "../../lib/addProjectToMachine";
+import { agentdEnvironment } from "../../lib/agentdState";
+import { newProjectId } from "../../lib/utils";
+import { readProject, readProjects } from "../../state/entities";
+import { readEnvironment } from "../../state/environments";
+import { filesystemEnvironment } from "../../state/filesystem";
+import { environmentPresentations } from "../../state/presentation";
+import { projectEnvironment } from "../../state/projects";
+import { environmentShell } from "../../state/shell";
+import { vcsEnvironment } from "../../state/vcs";
+import { projectSubdirectory } from "../AddProjectToMachineDialog";
+import {
+  type CloudLimits,
+  type CloudRunDeps,
+  type CloudRunStep,
+  type CloudWorkspace,
+  DEFAULT_CLOUD_LIMITS,
+  type RunOnTarget,
+  ensureRunOnTarget,
+} from "./cloudRun.logic";
+import {
+  connectWorkspaceMachine,
+  workspaceConnectCommands,
+  workspaceRoute,
+} from "./workspaceConnect";
+
+/** What each LibraOS account confirmed for Cloud, and the workspace it last ran on. */
+const CloudAccounts = Schema.Record(
+  Schema.String,
+  Schema.Struct({
+    perDay: Schema.Number,
+    perMonth: Schema.Number,
+    workspace: Schema.optionalKey(Schema.String),
+  }),
+);
+const CLOUD_ACCOUNTS_KEY = "libraos:run-on-cloud:v1";
+
+export function readCloudAccount(account: string) {
+  return getLocalStorageItem(CLOUD_ACCOUNTS_KEY, CloudAccounts)?.[account] ?? null;
+}
+
+function writeCloudAccount(account: string, update: { limits?: CloudLimits; workspace?: string }) {
+  writeLocalStorageValue(
+    CLOUD_ACCOUNTS_KEY,
+    (accounts) => {
+      const previous = accounts[account];
+      const limits = update.limits ?? previous;
+      if (!limits) return accounts;
+      const workspace = update.workspace ?? previous?.workspace;
+      return {
+        ...accounts,
+        [account]: {
+          perDay: limits.perDay,
+          perMonth: limits.perMonth,
+          ...(workspace === undefined ? {} : { workspace }),
+        },
+      };
+    },
+    {},
+    CloudAccounts,
+  );
+}
+
+export interface CloudRunProgress {
+  readonly step: CloudRunStep | "send";
+  readonly userCode?: string;
+  readonly error?: string;
+}
+
+interface RunOnState {
+  /** By draft: what a new thread runs on when it isn't a machine that has the project. */
+  readonly targets: Readonly<Record<string, RunOnTarget>>;
+  readonly progress: Readonly<Record<string, CloudRunProgress>>;
+  /** The draft whose project is now on its target, waiting for the composer to send it. */
+  readonly resend: DraftId | null;
+  /** The first Cloud choice of an account, waiting for the person to confirm price and limits. */
+  readonly confirming: { readonly draftId: DraftId; readonly account: string } | null;
+}
+
+export const useRunOnStore = create<RunOnState>(() => ({
+  targets: {},
+  progress: {},
+  resend: null,
+  confirming: null,
+}));
+
+function setKeyed<K extends "targets" | "progress">(
+  key: K,
+  draftId: DraftId,
+  value: RunOnState[K][string] | null,
+) {
+  useRunOnStore.setState((state) => {
+    const { [draftId]: _previous, ...rest } = state[key];
+    return { [key]: value === null ? rest : { ...rest, [draftId]: value } } as Partial<RunOnState>;
+  });
+}
+
+export function setRunOnTarget(draftId: DraftId, target: RunOnTarget | null) {
+  setKeyed("targets", draftId, target);
+  setKeyed("progress", draftId, null);
+}
+
+/** Choosing Cloud: the first time for an account, the price and limits are confirmed first. */
+export function chooseCloud(draftId: DraftId, account: string) {
+  if (readCloudAccount(account) === null)
+    useRunOnStore.setState({ confirming: { draftId, account } });
+  else setRunOnTarget(draftId, { kind: "cloud", account });
+}
+
+export function confirmCloud(limits: CloudLimits | null) {
+  const confirming = useRunOnStore.getState().confirming;
+  useRunOnStore.setState({ confirming: null });
+  if (confirming === null || limits === null) return;
+  writeCloudAccount(confirming.account, { limits });
+  setRunOnTarget(confirming.draftId, { kind: "cloud", account: confirming.account });
+}
+
+function failure(result: Parameters<typeof squashAtomCommandFailure>[0]) {
+  return new Error(
+    thrownErrorMessage(squashAtomCommandFailure(result), m) ?? m(msg("An error occurred.")),
+  );
+}
+
+const ENVIRONMENT_WAIT_MS = 90_000;
+
+/** Resolves once the machine is connected and its projects are loaded, false when it never is. */
+function waitForEnvironment(environmentId: EnvironmentId): Promise<boolean> {
+  const ready = () => {
+    const shell = appAtomRegistry.get(environmentShell.stateValueAtom(environmentId));
+    const environment = readEnvironment(environmentId);
+    return (
+      environment?.connection.phase === "connected" &&
+      environment.serverConfig !== null &&
+      shell.status === "live" &&
+      Option.isSome(shell.snapshot)
+    );
+  };
+  if (ready()) return Promise.resolve(true);
+  return new Promise((resolve) => {
+    const stops: Array<() => void> = [];
+    const settle = (value: boolean) => {
+      for (const stop of stops) stop();
+      window.clearTimeout(timer);
+      resolve(value);
+    };
+    const check = () => {
+      if (ready()) settle(true);
+    };
+    const timer = window.setTimeout(() => settle(false), ENVIRONMENT_WAIT_MS);
+    stops.push(
+      appAtomRegistry.subscribe(environmentPresentations.presentationsAtom, check),
+      appAtomRegistry.subscribe(environmentShell.stateValueAtom(environmentId), check),
+    );
+  });
+}
+
+function remoteUrlOf(project: EnvironmentProject) {
+  return withoutRemoteUrlCredentials(
+    project.repositoryIdentity?.origin?.remoteUrl ??
+      project.repositoryIdentity?.locator.remoteUrl ??
+      "",
+  );
+}
+
+/** Cloud with no repository: the thread starts in the workspace's home folder. */
+async function homeProjectOn(environmentId: EnvironmentId): Promise<ScopedProjectRef> {
+  const home = await executeAtomQuery(
+    appAtomRegistry,
+    filesystemEnvironment.browse({ environmentId, input: { partialPath: "~" } }),
+    { reportFailure: false },
+  );
+  if (home._tag === "Failure") throw failure(home);
+  const root = home.value.parentPath;
+  const there = readProjects().find(
+    (project) => project.environmentId === environmentId && project.workspaceRoot === root,
+  );
+  if (there) return scopeProjectRef(environmentId, there.id);
+  const projectId = newProjectId();
+  const created = await runAtomCommand(
+    appAtomRegistry,
+    projectEnvironment.create,
+    {
+      environmentId,
+      input: {
+        projectId,
+        title: inferProjectTitleFromPath(root),
+        workspaceRoot: root,
+        createWorkspaceRootIfMissing: false,
+        defaultModelSelection: null,
+      },
+    },
+    { reportFailure: false },
+  );
+  if (created._tag === "Failure") throw failure(created);
+  return scopeProjectRef(environmentId, projectId);
+}
+
+/**
+ * The chosen branch in a checkout that may be fresh or left as it was: fetched first, and never
+ * over uncommitted work.
+ */
+async function switchToBranch(environmentId: EnvironmentId, cwd: string, branch: string) {
+  const status = await runAtomCommand(
+    appAtomRegistry,
+    vcsEnvironment.refreshStatus,
+    { environmentId, input: { cwd } },
+    { reportFailure: false },
+  );
+  if (status._tag === "Failure") throw failure(status);
+  if ("omitted" in status.value || status.value.refName === branch) return;
+  if (status.value.hasWorkingTreeChanges)
+    throw new Error(
+      m(
+        msg`${{ folder: cwd }} has uncommitted changes there, so branch ${{ branch }} wasn’t checked out. Commit or stash them, then retry.`,
+      ),
+    );
+  // `origin/BRANCH` makes or reuses the local branch that tracks it.
+  const switched = await runAtomCommand(
+    appAtomRegistry,
+    vcsEnvironment.switchRef,
+    { environmentId, input: { cwd, refName: `origin/${branch}` } },
+    { reportFailure: false },
+  );
+  if (switched._tag === "Failure")
+    throw new Error(
+      m(
+        msg`Branch ${{ branch }} couldn’t be checked out there: ${{ reason: failure(switched).message }}`,
+      ),
+    );
+}
+
+/**
+ * TODO(next#611): a Cloud workspace checks out through `{ action: "checkout", name, repo }` into
+ * `~/src/REPO` and registers that folder; until then every machine clones as Add to another
+ * machine does. Both stop at the default branch, so the branch switch is ours.
+ */
+async function checkoutProjectOn(
+  source: EnvironmentProject,
+  environmentId: EnvironmentId,
+  remoteUrl: string,
+  branch: string | null,
+): Promise<ScopedProjectRef> {
+  const environment = readEnvironment(environmentId);
+  const settings = environment?.serverConfig?.settings;
+  // Ignored files such as `.env` stay here: they go only when the person picks them in the dialog.
+  const projectId = await addProjectToMachine(
+    {
+      source: { environmentId: source.environmentId, cwd: source.workspaceRoot },
+      subdirectory: projectSubdirectory(source.repositoryIdentity?.rootPath, source.workspaceRoot),
+      target: { environmentId, label: environment?.label ?? environmentId },
+      projectId: newProjectId(),
+      title: source.title,
+      remoteUrl,
+      destinationPath: getCloneDestinationPath(
+        getAddProjectInitialQuery(settings?.addProjectBaseDirectory),
+        getCloneDirectoryPath(remoteUrl, settings?.ghqCloneLayout === true),
+      ),
+      files: [],
+    },
+    { waitUntilReady: true },
+  );
+  const ref = scopeProjectRef(environmentId, projectId);
+  const cwd = readProject(ref)?.workspaceRoot;
+  if (branch !== null && cwd !== undefined) await switchToBranch(environmentId, cwd, branch);
+  return ref;
+}
+
+/** The project on the machine: the one of the same repository there, else a fresh clone. */
+async function ensureProjectOn(
+  source: EnvironmentProject,
+  environmentId: EnvironmentId,
+  options: { readonly cloud: boolean; readonly branch: string | null },
+): Promise<ScopedProjectRef> {
+  if (!(await waitForEnvironment(environmentId)))
+    throw new Error(
+      m(
+        msg`${{ machine: readEnvironment(environmentId)?.label ?? environmentId }} didn’t answer. Check that it is on, then retry.`,
+      ),
+    );
+  const remoteUrl = remoteUrlOf(source);
+  if (remoteUrl === "") {
+    if (options.cloud) return homeProjectOn(environmentId);
+    throw new Error(m(msg("This project has no Git remote to clone on another machine.")));
+  }
+  const key = source.repositoryIdentity?.canonicalKey;
+  const there = key
+    ? readProjects().find(
+        (project) =>
+          project.environmentId === environmentId &&
+          project.repositoryIdentity?.canonicalKey === key,
+      )
+    : undefined;
+  if (there) return scopeProjectRef(environmentId, there.id);
+  return checkoutProjectOn(source, environmentId, remoteUrl, options.branch);
+}
+
+async function workspaceAction(engine: EnvironmentId, input: AgentdWorkspaceActionInput) {
+  const result = await runAtomCommand(
+    appAtomRegistry,
+    agentdEnvironment.workspaceAction,
+    { environmentId: engine, input },
+    { reportFailure: false },
+  );
+  if (result._tag === "Failure") throw failure(result);
+  if (result.value.kind === "workspace") return result.value.workspace;
+  throw new Error(
+    result.value.kind === "error"
+      ? result.value.error.message
+      : m(msg("LibraOS Engine didn’t finish the command.")),
+  );
+}
+
+/** The steps, through LibraOS Engine on `engine` (the primary environment) and this app. */
+function cloudRunDeps(
+  engine: EnvironmentId,
+  source: EnvironmentProject,
+  limits: CloudLimits,
+  options: { readonly cloud: boolean; readonly branch: string | null },
+): Omit<CloudRunDeps, "start"> {
+  return {
+    listWorkspaces: async (): Promise<readonly CloudWorkspace[]> => {
+      const result = await executeAtomQuery(
+        appAtomRegistry,
+        agentdEnvironment.workspaces({ environmentId: engine, input: {} }),
+        { reportFailure: false, refresh: true },
+      );
+      if (result._tag === "Failure") throw failure(result);
+      if (result.value.state === "listed") return result.value.workspaces;
+      throw new Error(
+        result.value.state === "failed"
+          ? result.value.error.message
+          : m(msg("LibraOS Engine on this computer can’t open cloud workspaces.")),
+      );
+    },
+    openWorkspace: (name) =>
+      workspaceAction(engine, {
+        name,
+        action: "open",
+        limits: [
+          { per: "day", usd: limits.perDay },
+          { per: "month", usd: limits.perMonth },
+        ],
+      }),
+    wakeWorkspace: (name) => workspaceAction(engine, { name, action: "wake" }),
+    connectMachine: async (name, onApprove) => {
+      const commands = workspaceConnectCommands(engine, name);
+      const status = await commands.machine("status");
+      const held =
+        status?.kind === "status" && status.disconnecting === undefined
+          ? status.environmentId
+          : null;
+      // Already a machine here: use it once it answers, else connect again (no new sign-in).
+      if (held !== null && readEnvironment(EnvironmentId.make(held)) !== null) {
+        if (await waitForEnvironment(EnvironmentId.make(held))) return EnvironmentId.make(held);
+      }
+      const answer = await connectWorkspaceMachine({
+        name,
+        commands,
+        previous: status?.kind === "status" ? workspaceRoute(held, status.relayHostId) : null,
+        onSignIn: (userCode) => {
+          if (userCode !== null) onApprove(userCode);
+        },
+      });
+      if (answer.kind === "connected") return answer.environmentId;
+      if (answer.kind === "unpaired")
+        throw new Error(
+          m(
+            msg`Your workspace started, but this app couldn’t add it (${{ reason: answer.reason }}).`,
+          ),
+        );
+      throw new Error(
+        answer.kind === "error" ? answer.error.message : m(msg("Connecting was interrupted.")),
+      );
+    },
+    ensureProject: (environmentId) => ensureProjectOn(source, environmentId, options),
+  };
+}
+
+/**
+ * Runs the steps for a draft with a pending target, showing each in the composer. The draft is
+ * only pointed at the project once it is there, and then sent by the composer as usual.
+ */
+export async function startRunOn(input: {
+  readonly draftId: DraftId;
+  readonly engine: EnvironmentId | null;
+  readonly source: EnvironmentProject;
+}) {
+  const { draftId, engine, source } = input;
+  const target = useRunOnStore.getState().targets[draftId];
+  if (!target) return;
+  const progress = (next: CloudRunProgress) => setKeyed("progress", draftId, next);
+  const account = target.kind === "cloud" ? readCloudAccount(target.account) : null;
+  try {
+    if (target.kind === "cloud" && (engine === null || account === null))
+      throw new Error(m(msg("Sign in to LibraOS on this computer to run threads in the cloud.")));
+    await ensureRunOnTarget(
+      target,
+      account?.workspace ?? null,
+      {
+        ...cloudRunDeps(engine ?? source.environmentId, source, account ?? DEFAULT_CLOUD_LIMITS, {
+          cloud: target.kind === "cloud",
+          branch: useComposerDraftStore.getState().getDraftSession(draftId)?.branch ?? null,
+        }),
+        start: (projectRef, workspace) => {
+          if (target.kind === "cloud" && workspace !== null)
+            writeCloudAccount(target.account, { workspace });
+          const drafts = useComposerDraftStore.getState();
+          // A home folder with no repository has no branch to start from.
+          const repository = readProject(projectRef)?.repositoryIdentity != null;
+          drafts.setDraftThreadContext(draftId, {
+            projectRef,
+            branch: repository ? (drafts.getDraftSession(draftId)?.branch ?? null) : null,
+            environmentSelection: "manual",
+            loadBalancedEnvironmentId: null,
+          });
+          setKeyed("targets", draftId, null);
+          progress({ step: "send" });
+          useRunOnStore.setState({ resend: draftId });
+        },
+      },
+      (step, userCode) => progress(userCode === undefined ? { step } : { step, userCode }),
+    );
+  } catch (cause) {
+    const step = useRunOnStore.getState().progress[draftId]?.step ?? "workspace";
+    progress({
+      step,
+      error: cause instanceof Error ? cause.message : m(msg("An error occurred.")),
+    });
+  }
+}
+
+/** The composer sent the draft on its new machine; the progress line goes. */
+export function finishRunOn(draftId: DraftId) {
+  useRunOnStore.setState({ resend: null });
+  setKeyed("progress", draftId, null);
+}

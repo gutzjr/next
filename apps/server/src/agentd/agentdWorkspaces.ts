@@ -587,6 +587,7 @@ export const makeWorkspaces = ({
       name,
       action,
       limit,
+      limits = [],
       repo,
     }: AgentdWorkspaceActionInput) {
       // Only the form of an Engine with `workspace defaults` sends a limit, so the flag is known.
@@ -595,12 +596,10 @@ export const makeWorkspaces = ({
         action === "open"
           ? [
               ...(repo === undefined ? [] : ["--repo", repo]),
-              ...(limit === undefined
-                ? []
-                : [
-                    limit.per === "day" ? "--limit-per-day" : "--limit-per-month",
-                    String(limit.usd),
-                  ]),
+              ...[...(limit === undefined ? [] : [limit]), ...limits].flatMap((each) => [
+                each.per === "day" ? "--limit-per-day" : "--limit-per-month",
+                String(each.usd),
+              ]),
             ]
           : [];
       const answer = workspaceActionOf(
