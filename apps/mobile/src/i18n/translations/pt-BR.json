@@ -11720,7 +11720,7 @@
   "7f9be6e1e0830c3b": "O LibraOS Engine não informou qual versão deste rascunho guarda, então ele não pode ser ativado por este cartão.",
   "354a9c921dbc833b": ["Descartar ", ["name"], "?"],
   "37b8c47dcbb6d8cc": "O LibraOS Engine apaga este rascunho. Para tê-lo de novo, peça ao agente.",
-  "8da2cb2319c96a81": "Descartar",
+  "77c01cebbb9ed520": "Descartar",
   "8dd91c2d17198e18": ["verificação: ", ["check"]],
   "6dd352add5f748bc": ["Cada execução: até ", ["budget"]],
   "2fb0b3569a27c200": ["Limite de gastos: ", ["cap"]],

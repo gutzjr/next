@@ -12540,7 +12540,7 @@
   "b8136a8f322ecd6c": "LibraOS Engine nie podał, którą wersję tego szkicu przechowuje, więc nie można go włączyć z tej karty. Zaktualizuj LibraOS Engine.",
   "df4647a07cd613da": "Edytuj w czacie",
   "7fd417b1e69528f2": "Odrzucanie…",
-  "97585565390197f6": "Odrzuć",
+  "d35ba2a8a07ec36e": "Odrzuć",
   "60e09e9e4b38a57e": "LibraOS Engine usunie ten szkic. Aby mieć go znowu, poproś agenta.",
   "f19438c3b169020f": "Tylko osoba, która może uruchamiać ten wątek, może ją włączyć.",
   "2d4595e24e4002a1": "Szkic automatyzacji",
@@ -13856,6 +13856,7 @@
     " znaków."
   ],
   "3c8a9de1773bb67a": "Odrzucić komentarz?",
+  "97585565390197f6": "Odrzuć",
   "abac141768d80661": "Edytuj dalej",
   "4ba4497d44b69930": "Nie udało się otworzyć cytowanej odpowiedzi",
   "9589508432b3f913": "Kliknij cytat, aby ponowić.",

@@ -549,7 +549,10 @@ describe("makeSchedules", () => {
         source: "file",
       });
       expect(done.kind).toBe("done");
-      expect(calls.at(-1)).toEqual(["schedule", "disable", "nightly", "--repo", "/home/ana/app"]);
+      expect(calls).toEqual([
+        ["schedule", "disable", "nightly", "--repo", "/home/ana/app", "--source", "file"],
+        ["schedule", "disable", "nightly", "--repo", "/home/ana/app"],
+      ]);
     }),
   );
 
@@ -578,7 +581,11 @@ describe("makeSchedules", () => {
             : ok(JSON.stringify({ schedules: [FILE_ROW] }, null, 1)),
       );
       const listed = yield* schedules.list();
-      expect(listed).toMatchObject({ state: "listed", canDraft: false });
+      expect(listed).toMatchObject({
+        state: "listed",
+        canDraft: false,
+        schedules: [{ name: "nightly", source: "file", repo: "/home/ana/app" }],
+      });
       expect(calls).toContainEqual(["schedule", "list"]);
     }),
   );

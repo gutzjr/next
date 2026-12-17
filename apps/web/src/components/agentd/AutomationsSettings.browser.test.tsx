@@ -170,6 +170,17 @@ it("asks again before Delete once the automation's definition changed", async ()
   await expect.element(screen.getByText("Merge every open pull request")).toBeVisible();
   await expect.element(screen.getByText("Delete this automation?")).not.toBeInTheDocument();
   expect(state.sent).toEqual([]);
+  await screen.getByRole("button", { name: "Delete" }).click();
+  await expect.element(screen.getByText("Delete this automation?")).toBeVisible();
+  await screen.getByRole("button", { name: "Delete" }).click();
+  await expect
+    .poll(() => state.sent)
+    .toEqual([
+      {
+        environmentId,
+        input: { name: "pr-review", action: "remove", source: "engine", digest: "9b8c7d6e5f4a" },
+      },
+    ]);
 });
 
 it("shows a precheck before Enable, and offers no Enable for a definition it wasn't given", async () => {

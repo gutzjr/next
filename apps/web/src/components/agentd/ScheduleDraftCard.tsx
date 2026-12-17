@@ -276,11 +276,13 @@ export function ScheduleDraftCard({
               size="xs"
               variant="outline"
               disabled={busy}
-              onClick={() =>
-                useComposerDraftStore
-                  .getState()
-                  .setPrompt(threadRef, gt`Change the automation ${{ name: draft.name }}: `)
-              }
+              onClick={() => {
+                const store = useComposerDraftStore.getState();
+                const ask = gt`Change the automation ${{ name: draft.name }}: `;
+                const typed = store.getComposerDraft(threadRef)?.prompt ?? "";
+                if (typed.includes(ask.trimEnd())) return;
+                store.setPrompt(threadRef, typed ? `${typed}\n${ask}` : ask);
+              }}
             >
               <T>Edit in chat</T>
             </Button>
@@ -292,7 +294,11 @@ export function ScheduleDraftCard({
                 disabled={busy || current === null}
                 onClick={() => setConfirmingDiscard(true)}
               >
-                {action.pending === "remove" ? <T>Discarding…</T> : <T>Discard</T>}
+                {action.pending === "remove" ? (
+                  <T>Discarding…</T>
+                ) : (
+                  <T context="button: delete an automation draft">Discard</T>
+                )}
               </Button>
             )}
             <AlertDialog open={confirmingDiscard} onOpenChange={setConfirmingDiscard}>
@@ -308,7 +314,7 @@ export function ScheduleDraftCard({
                     <T>Cancel</T>
                   </AlertDialogClose>
                   <Button variant="destructive" onClick={() => void discard()}>
-                    <T>Discard</T>
+                    <T context="button: delete an automation draft">Discard</T>
                   </Button>
                 </AlertDialogFooter>
               </AlertDialogPopup>

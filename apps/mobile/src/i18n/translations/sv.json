@@ -11640,7 +11640,7 @@
   "7f9be6e1e0830c3b": "LibraOS Engine angav inte vilken version av utkastet det sparar, så det kan inte slås på från det här kortet.",
   "354a9c921dbc833b": ["Kassera ", ["name"], "?"],
   "37b8c47dcbb6d8cc": "LibraOS Engine tar bort det här utkastet. Be agenten om du vill ha det igen.",
-  "8da2cb2319c96a81": "Kasta",
+  "77c01cebbb9ed520": "Kasta",
   "8dd91c2d17198e18": ["kontroll: ", ["check"]],
   "6dd352add5f748bc": ["Varje körning: upp till ", ["budget"]],
   "2fb0b3569a27c200": ["Utgiftsgräns: ", ["cap"]],

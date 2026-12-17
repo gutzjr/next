@@ -21,7 +21,7 @@ import { useFormattingLocale } from "../../i18n/formattingLocale";
 import { scopedThreadKey } from "../../lib/scopedEntities";
 import { agentdEnvironment } from "../../state/agentd";
 import { useEnvironmentQuery } from "../../state/query";
-import { setComposerDraftText } from "../../state/use-composer-drafts";
+import { getComposerDraftSnapshot, setComposerDraftText } from "../../state/use-composer-drafts";
 import { useScheduleAction } from "./useScheduleAction";
 
 /**
@@ -69,6 +69,7 @@ export function ScheduleDraftCard(props: {
   const busy = action.pending !== null;
   const canEnable =
     action.allowed &&
+    listed?.canDraft === true &&
     !cloud &&
     draft.incomplete === undefined &&
     draft.digest !== undefined &&
@@ -108,7 +109,7 @@ export function ScheduleDraftCard(props: {
     Dialog.confirm({
       title: gt`Discard ${{ name: draft.name }}?`,
       message: gt`LibraOS Engine deletes this draft. To have it again, ask the agent.`,
-      confirmText: gt`Discard`,
+      confirmText: gt({ context: "button: delete an automation draft" })`Discard`,
       destructive: true,
       onConfirm: () =>
         void action.run("remove", target).then((result) => {
@@ -199,20 +200,22 @@ export function ScheduleDraftCard(props: {
             label={gt`Edit in chat`}
             size="compact"
             disabled={busy}
-            onPress={() =>
-              setComposerDraftText(
-                scopedThreadKey(environmentId, props.threadId),
-                gt`Change the automation ${{ name: draft.name }}: `,
-              )
-            }
+            onPress={() => {
+              const key = scopedThreadKey(environmentId, props.threadId);
+              const ask = gt`Change the automation ${{ name: draft.name }}: `;
+              const typed = getComposerDraftSnapshot(key).text;
+              if (typed.includes(ask.trimEnd())) return;
+              setComposerDraftText(key, typed ? `${typed}\n${ask}` : ask);
+            }}
           />
           {action.allowed &&
+          listed?.canDraft === true &&
           draft.digest !== undefined &&
           current !== null &&
           !superseded &&
           !differs ? (
             <Button
-              label={gt`Discard`}
+              label={gt({ context: "button: delete an automation draft" })`Discard`}
               tone="text"
               size="compact"
               loading={action.pending?.action === "remove"}

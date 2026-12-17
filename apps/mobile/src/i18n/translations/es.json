@@ -11745,7 +11745,7 @@
   "7f9be6e1e0830c3b": "LibraOS Engine no indicó qué versión de este borrador guarda, así que no se puede activar desde esta tarjeta.",
   "354a9c921dbc833b": ["¿Descartar ", ["name"], "?"],
   "37b8c47dcbb6d8cc": "LibraOS Engine borra este borrador. Para tenerlo de nuevo, pídeselo al agente.",
-  "8da2cb2319c96a81": "Descartar",
+  "77c01cebbb9ed520": "Descartar",
   "8dd91c2d17198e18": ["comprobación: ", ["check"]],
   "6dd352add5f748bc": ["Cada ejecución: hasta ", ["budget"]],
   "2fb0b3569a27c200": ["Límite de gasto: ", ["cap"]],

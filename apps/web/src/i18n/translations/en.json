@@ -11421,7 +11421,7 @@
   "b8136a8f322ecd6c": "LibraOS Engine didn’t say which version of this draft it keeps, so it can’t be enabled from this card. Update LibraOS Engine.",
   "df4647a07cd613da": "Edit in chat",
   "7fd417b1e69528f2": "Discarding…",
-  "97585565390197f6": "Discard",
+  "d35ba2a8a07ec36e": "Discard",
   "60e09e9e4b38a57e": "LibraOS Engine deletes this draft. To have it again, ask the agent.",
   "f19438c3b169020f": "Only someone who can run this thread can enable it.",
   "2d4595e24e4002a1": "Automation draft",
@@ -12715,6 +12715,7 @@
     " characters."
   ],
   "3c8a9de1773bb67a": "Discard your comment?",
+  "97585565390197f6": "Discard",
   "abac141768d80661": "Keep editing",
   "4ba4497d44b69930": "Could not open the cited response",
   "9589508432b3f913": "Click the citation to try again.",

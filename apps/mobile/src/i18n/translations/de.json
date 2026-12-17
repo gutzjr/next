@@ -11770,7 +11770,7 @@
   "7f9be6e1e0830c3b": "LibraOS Engine hat nicht angegeben, welche Version dieses Entwurfs es speichert, daher kann er von dieser Karte aus nicht eingeschaltet werden.",
   "354a9c921dbc833b": [["name"], " verwerfen?"],
   "37b8c47dcbb6d8cc": "LibraOS Engine löscht diesen Entwurf. Wenn du ihn wieder brauchst, frag den Agenten.",
-  "8da2cb2319c96a81": "Verwerfen",
+  "77c01cebbb9ed520": "Verwerfen",
   "8dd91c2d17198e18": ["Prüfung: ", ["check"]],
   "6dd352add5f748bc": ["Pro Lauf: bis zu ", ["budget"]],
   "2fb0b3569a27c200": ["Ausgabenlimit: ", ["cap"]],

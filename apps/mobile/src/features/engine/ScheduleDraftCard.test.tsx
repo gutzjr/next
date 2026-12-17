@@ -29,6 +29,7 @@ vi.mock("../../state/use-atom-command", () => ({
   },
 }));
 vi.mock("../../state/use-composer-drafts", () => ({
+  getComposerDraftSnapshot: (key: string) => ({ text: drafts.get(key) ?? "" }),
   setComposerDraftText: (key: string, text: string) => drafts.set(key, text),
 }));
 vi.mock("../../components/ui/AppText", () => ({
@@ -120,6 +121,15 @@ describe("ScheduleDraftCard on the phone", () => {
     });
   });
 
+  it("Edit in chat keeps what the person typed and adds the request once", () => {
+    const key = `${environmentId}:${threadId}`;
+    drafts.set(key, "Also check the lockfile");
+    render();
+    presses.get("Edit in chat")?.();
+    presses.get("Edit in chat")?.();
+    expect(drafts.get(key)).toBe("Also check the lockfile\nChange the automation weekday-deps: ");
+  });
+
   it("discards with the digest only after the person confirms", async () => {
     render();
     presses.get("Discard")?.();
@@ -191,5 +201,7 @@ describe("ScheduleDraftCard on the phone", () => {
   it("says a newer Engine is needed without schedule add", () => {
     list.current = { ...listed(), data: { ...listed().data, canDraft: false } };
     expect(render()).toContain("needs a newer LibraOS Engine");
+    expect(render()).not.toContain("<button>Enable</button>");
+    expect(render()).not.toContain("<button>Discard</button>");
   });
 });
