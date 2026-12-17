@@ -1,3 +1,6 @@
+// @effect-diagnostics-next-line nodeBuiltinImport:off -- A sync digest keeps reading a list a plain function.
+import * as NodeCrypto from "node:crypto";
+
 import {
   AgentdHandoffId,
   AgentdScheduleDigest,
@@ -80,6 +83,10 @@ const ROW_FIELDS = new Set(["name", "goal", "cron", "timezone", "where"]);
 // As much of a goal as a row or a draft card shows; Enable never approves more than was shown.
 const MAX_GOAL = 1_000;
 
+// Engine pins no file schedule's definition, so this server pins what its row shows; never sent on.
+const fileDigest = (shown: ReadonlyArray<unknown>): string =>
+  NodeCrypto.createHash("sha256").update(JSON.stringify(shown)).digest("hex");
+
 export function scheduleOf(value: unknown): AgentdSchedule | null {
   const raw = record(value);
   if (raw === null) return null;
@@ -106,14 +113,17 @@ export function scheduleOf(value: unknown): AgentdSchedule | null {
     [raw.where, definition.where].every((place) =>
       [undefined, null, "", "local", "cloud"].includes(place as string | null | undefined),
     );
+  const shown = read === null || read.problem !== undefined || !whole ? null : read.fields;
+  const cron = text(raw.cron) ?? text(definition.cron);
+  const timezone = text(raw.timezone) ?? text(definition.timezone);
   return {
     name,
     source,
     where,
     state: text(raw.state) ?? (enabled ? "enabled" : "disabled"),
     enabled,
-    cron: text(raw.cron) ?? text(definition.cron),
-    timezone: text(raw.timezone) ?? text(definition.timezone),
+    cron,
+    timezone,
     nextDue: stamp(raw.next_due) ?? stamp(raw.next_run),
     lastRun: lastRunOf(raw),
     clock: raw.clock === "cloud" ? "cloud" : "local",
@@ -122,10 +132,14 @@ export function scheduleOf(value: unknown): AgentdSchedule | null {
     repo: source === "file" ? repo : null,
     problem: text(raw.problem),
     digest:
-      source === "engine" && typeof raw.digest === "string" && isDigest(raw.digest)
-        ? raw.digest
-        : null,
-    definition: read === null || read.problem !== undefined || !whole ? null : read.fields,
+      source === "file"
+        ? shown === null
+          ? null
+          : fileDigest([name, goal, cron, timezone, where, repo, shown])
+        : typeof raw.digest === "string" && isDigest(raw.digest)
+          ? raw.digest
+          : null,
+    definition: shown,
   };
 }
 
@@ -185,8 +199,8 @@ export function scheduleActionOf(output: Output): AgentdScheduleActionResult {
 }
 
 /**
- * Why an Engine schedule may not be enabled at this digest: it changed since the person read it, or
- * its definition has a field the shared reader can't show. Engine checks the digest again.
+ * Why a schedule may not be enabled at this digest: it changed since the person read it, or its
+ * definition has a field the shared reader can't show. Engine checks an Engine schedule's again.
  */
 function enableRefusal(
   listed: AgentdSchedules,
@@ -209,7 +223,7 @@ function enableRefusal(
         ? candidate.source === "file" && (input.repo === undefined || candidate.repo === input.repo)
         : candidate.source === "engine"),
   );
-  if (schedule === undefined || (!fromFile && schedule.digest !== input.digest))
+  if (schedule === undefined || schedule.digest !== (input.digest ?? null))
     return { kind: "stale", message: `Automation ${name} changed since you read it.` };
   if (schedule.enabled) return null;
   if (!canEnableAgentdSchedule(schedule))
@@ -280,17 +294,15 @@ export const makeSchedules = ({
           throw error;
         }
       };
-      const argv = argvOf(input);
+      // A file schedule's digest is this server's own: Engine knows none for it.
+      const argv = argvOf(fromFile ? { repo: input.repo, source: input.source } : input);
       if (isArgumentError(argv))
         return { kind: "error", message: argv.message } satisfies AgentdScheduleActionResult;
       const output = yield* engine(argv, "1 minute");
-      // An Engine without Engine-kept schedules has only file ones and knows neither --source nor
-      // --digest. Only a file schedule is retried unscoped: an Engine one could hit a same-named file.
+      // An Engine without Engine-kept schedules has only file ones and knows no --source. Only a
+      // file schedule is retried unscoped: an Engine one could hit a same-named file.
       const older =
-        output.code !== 0 &&
-        REJECTS_SOURCE.test(output.stderr) &&
-        input.digest === undefined &&
-        input.source === "file";
+        output.code !== 0 && REJECTS_SOURCE.test(output.stderr) && input.source === "file";
       const plain = older ? argvOf({ repo: input.repo }) : null;
       if (plain === null || isArgumentError(plain)) return scheduleActionOf(output);
       return scheduleActionOf(yield* engine(plain, "1 minute"));

@@ -273,6 +273,20 @@ it("Edit in chat keeps what the person typed and adds the request once", async (
   store.setPrompt(threadRef, "");
 });
 
+it("Edit in chat adds the request to text that only quotes it, once", async () => {
+  state.list = listed(false);
+  const store = useComposerDraftStore.getState();
+  const quoted = "Why does it say “Change the automation pr-review:”?";
+  store.setPrompt(threadRef, quoted);
+  await using screen = await show(draft());
+  await screen.getByRole("button", { name: "Edit in chat" }).click();
+  await screen.getByRole("button", { name: "Edit in chat" }).click();
+  expect(useComposerDraftStore.getState().getComposerDraft(threadRef)?.prompt).toBe(
+    `${quoted}\nChange the automation pr-review: `,
+  );
+  store.setPrompt(threadRef, "");
+});
+
 it("offers no Enable for a draft too long to show whole", async () => {
   state.list = listed(false);
   const { digest: _digest, ...rest } = draft();

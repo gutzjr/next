@@ -83,10 +83,18 @@ vi.mock("../../components/ui/AppActivityIndicator", () => ({
   AppActivityIndicator: () => <progress />,
 }));
 vi.mock("../../components/ui/AppText", () => ({
-  AppText: ({ children, onPress }: { children?: ReactNode; onPress?: () => void }) => {
+  AppText: ({
+    children,
+    onPress,
+    numberOfLines,
+  }: {
+    children?: ReactNode;
+    onPress?: () => void;
+    numberOfLines?: number;
+  }) => {
     if (onPress !== undefined && typeof children === "string")
       presses.set(children, [...(presses.get(children) ?? []), onPress]);
-    return <span>{children}</span>;
+    return <span data-lines={numberOfLines}>{children}</span>;
   },
 }));
 vi.mock("../../components/ui/Dialog", () => ({ confirm: dialogConfirm, alert: dialogAlert }));
@@ -389,6 +397,24 @@ describe("EngineRouteScreen", () => {
       presses.get("Enable")?.[0]?.();
       await vi.waitFor(() => expect(listed.refresh).toHaveBeenCalledTimes(1));
       expect(sent).toHaveLength(1);
+    });
+
+    it("shows the whole goal beside Enable, and folds it elsewhere", () => {
+      allowed.add("canSchedule");
+      const goal = Array.from({ length: 8 }, (_, index) => `Step ${index + 1}`).join("\n");
+      const row = (name: string, enabled: boolean) => ({
+        ...schedule(name, enabled, "local"),
+        goal,
+      });
+      queries.set(
+        "schedules",
+        answered({ state: "listed", schedules: [row("offered", false), row("on", true)] }),
+      );
+      const html = render();
+      expect(html.match(/<button>Enable<\/button>/g)).toHaveLength(1);
+      const shown = [...html.matchAll(/<span( data-lines="\d+")?>Step 1/g)].map((m) => m[1]);
+      // Each goal is laid out twice: once unseen to count its lines, once shown.
+      expect(shown).toEqual([undefined, undefined, undefined, ' data-lines="3"']);
     });
 
     it("shows the terminal command instead of Enable for a definition it can't show whole", () => {

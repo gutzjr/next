@@ -280,7 +280,9 @@ export function ScheduleDraftCard({
                 const store = useComposerDraftStore.getState();
                 const ask = gt`Change the automation ${{ name: draft.name }}: `;
                 const typed = store.getComposerDraft(threadRef)?.prompt ?? "";
-                if (typed.includes(ask.trimEnd())) return;
+                // A line that starts with the request is an earlier press; one quoting it is not.
+                const asked = typed.split("\n").some((line) => line.startsWith(ask.trimEnd()));
+                if (asked) return;
                 store.setPrompt(threadRef, typed ? `${typed}\n${ask}` : ask);
               }}
             >

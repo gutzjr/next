@@ -121,6 +121,8 @@ function AutomationRow(props: {
   const [goalLines, setGoalLines] = useState(0);
   const [started, setStarted] = useState(false);
   const canEnable = canEnableAgentdSchedule(schedule);
+  // Enable approves the whole goal, so beside it the goal is never folded.
+  const goalWhole = goalOpen || (props.canAct && canEnable);
   const place = automationPlaceInWords(automationPlace(schedule.where, schedule.clock), resolve);
   const lines = [
     schedule.cron ? cronInWords(schedule.cron, resolve, locale) : null,
@@ -170,12 +172,12 @@ function AutomationRow(props: {
             <Text
               selectable
               testID={`engine-automation-goal-${schedule.name}`}
-              numberOfLines={goalOpen ? undefined : GOAL_LINES}
+              numberOfLines={goalWhole ? undefined : GOAL_LINES}
               className="text-base text-foreground"
             >
               {schedule.goal}
             </Text>
-            {goalLines > GOAL_LINES ? (
+            {goalLines > GOAL_LINES && !(props.canAct && canEnable) ? (
               <Text
                 accessibilityRole="button"
                 className="text-sm text-primary-text"

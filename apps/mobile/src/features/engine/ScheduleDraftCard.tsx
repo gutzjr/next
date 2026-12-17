@@ -204,7 +204,9 @@ export function ScheduleDraftCard(props: {
               const key = scopedThreadKey(environmentId, props.threadId);
               const ask = gt`Change the automation ${{ name: draft.name }}: `;
               const typed = getComposerDraftSnapshot(key).text;
-              if (typed.includes(ask.trimEnd())) return;
+              // A line that starts with the request is an earlier press; one quoting it is not.
+              const asked = typed.split("\n").some((line) => line.startsWith(ask.trimEnd()));
+              if (asked) return;
               setComposerDraftText(key, typed ? `${typed}\n${ask}` : ask);
             }}
           />
@@ -212,6 +214,7 @@ export function ScheduleDraftCard(props: {
           listed?.canDraft === true &&
           draft.digest !== undefined &&
           current !== null &&
+          !current.enabled &&
           !superseded &&
           !differs ? (
             <Button

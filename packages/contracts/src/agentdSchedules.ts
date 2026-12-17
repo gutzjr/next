@@ -11,7 +11,10 @@ export const AgentdScheduleName = Schema.String.check(
 );
 export type AgentdScheduleName = typeof AgentdScheduleName.Type;
 
-/** Engine's short digest of a definition; `enable --digest` enables only the one the person read. */
+/**
+ * A definition's short digest: Engine's, whose `enable --digest` enables only the one the person
+ * read, or for a task file's schedule the server's own, checked by the server alone.
+ */
 export const AgentdScheduleDigest = Schema.String.check(Schema.isPattern(/^[0-9a-f]{6,64}$/));
 
 /** One field of a schedule's definition, under Engine's own name (`precheck`, `accept`, …). */
@@ -50,7 +53,10 @@ export const AgentdSchedule = Schema.Struct({
   repo: Schema.NullOr(Schema.String),
   /** Why its runs are skipped, in Engine's words. */
   problem: Schema.NullOr(Schema.String),
-  /** An Engine schedule's definition as listed; null from a file or an Engine without digests. */
+  /**
+   * The definition as listed: Engine's for its own schedule, this server's for a file one read
+   * whole; null from an Engine without digests or a file definition not read whole.
+   */
   digest: Schema.NullOr(AgentdScheduleDigest),
   /**
    * The rest of what Enable approves, beyond the fields above; null when Engine listed no
@@ -86,7 +92,7 @@ export const AgentdScheduleActionInput = Schema.Struct({
   repo: Schema.optionalKey(Schema.String),
   /** Which schedule, when a task file and Engine both have the name. */
   source: Schema.optionalKey(AgentdScheduleSource),
-  /** With enable or remove: the definition the person read; Engine refuses if it changed since. */
+  /** With enable or remove: the definition the person read; nothing is done if it changed since. */
   digest: Schema.optionalKey(AgentdScheduleDigest),
 });
 export type AgentdScheduleActionInput = typeof AgentdScheduleActionInput.Type;

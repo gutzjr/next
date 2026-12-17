@@ -100,7 +100,10 @@ describe("ScheduleDraftCard on the phone", () => {
     expect(html).toContain("claude · check: go test ./...");
     expect(html).toContain("Every weekday at 9:00");
     expect(html).toContain("Europe/Berlin");
-    expect(html.match(/Dec 17|Dec 18|Dec 21/g)).toEqual(["Dec 17", "Dec 18", "Dec 21"]);
+    // The card shows each time in the viewer's zone, so the expected days are worked out the same way.
+    const day = (at: string) =>
+      new Intl.DateTimeFormat("en-US", { month: "short", day: "numeric" }).format(new Date(at));
+    for (const at of ENGINE_SCHEDULE_DRAFT.next_due) expect(html).toContain(day(at));
     expect(html).toContain("Runs only while this computer is on");
     expect(html).toContain("Each run: up to 30m · Spending cap: $5");
     expect(html).toContain("rev: rev-56d5203a1f");
@@ -128,6 +131,24 @@ describe("ScheduleDraftCard on the phone", () => {
     presses.get("Edit in chat")?.();
     presses.get("Edit in chat")?.();
     expect(drafts.get(key)).toBe("Also check the lockfile\nChange the automation weekday-deps: ");
+  });
+
+  it("Edit in chat adds the request to text that only quotes it, once", () => {
+    const key = `${environmentId}:${threadId}`;
+    const quoted = "Why does it say “Change the automation weekday-deps:”?";
+    drafts.set(key, quoted);
+    render();
+    presses.get("Edit in chat")?.();
+    presses.get("Edit in chat")?.();
+    expect(drafts.get(key)).toBe(`${quoted}\nChange the automation weekday-deps: `);
+  });
+
+  it("offers no Discard once the automation is on: it is deleted under Automations", () => {
+    list.current = listed({ enabled: true });
+    const html = render();
+    expect(html).toContain("On. It runs on schedule.");
+    expect(html).not.toContain("<button>Discard</button>");
+    expect(presses.has("Discard")).toBe(false);
   });
 
   it("discards with the digest only after the person confirms", async () => {

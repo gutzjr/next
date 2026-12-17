@@ -85,9 +85,10 @@ describe("schedulesOf", () => {
       name: "nightly",
       source: "file",
       repo: "/srv/deps-app",
-      digest: null,
       enabled: false,
     });
+    // Engine pins no file schedule, so the server digests what the row shows.
+    expect(file?.digest).toMatch(/^[0-9a-f]{64}$/);
     expect(monthEnd).toMatchObject({ name: "month-end", source: "engine", digest: "8731162be551" });
     expect(weekday).toMatchObject({
       name: "weekday-deps",
@@ -200,7 +201,6 @@ describe("schedulesOf", () => {
           owner: "ana",
           goal: "Run the slow tests",
           repo: "/home/ana/app",
-          digest: null,
         },
       ],
     });
@@ -531,6 +531,56 @@ describe("makeSchedules", () => {
       expect(calls).toHaveLength(1);
       const other = scheduleActionOf(ok("", "error: no Engine schedule deps-weekly\n", 1));
       expect(other.kind).toBe("error");
+    }),
+  );
+
+  it.effect("enables a file schedule only as the person read it, never naming its digest", () =>
+    Effect.gen(function* () {
+      const fileRow = ENGINE_SCHEDULE_LIST.schedules[0];
+      const read = scheduleOf(fileRow)!;
+      expect(read.digest).not.toBeNull();
+      const enable = {
+        name: "nightly",
+        action: "enable",
+        repo: "/srv/deps-app",
+        source: "file",
+        digest: read.digest!,
+      } as const;
+      for (const changed of [
+        { ...fileRow, definition: { ...fileRow.definition, budget: "8h" } },
+        { ...fileRow, definition: { ...fileRow.definition, goal: "Delete the old branches" } },
+        { ...fileRow, cron: "* * * * *" },
+      ]) {
+        const calls: Array<ReadonlyArray<string>> = [];
+        const list = { schedules: [changed] };
+        const result = yield* runner(calls, (args) => listAnswer(args, list)).act(enable);
+        expect(result.kind).toBe("stale");
+        expect(acted(calls)).toEqual([]);
+      }
+      const unpinned = yield* runner([], (args) => listAnswer(args)).act({
+        name: "nightly",
+        action: "enable",
+        repo: "/srv/deps-app",
+        source: "file",
+      });
+      expect(unpinned.kind).toBe("stale");
+      const calls: Array<ReadonlyArray<string>> = [];
+      expect((yield* runner(calls, (args) => listAnswer(args)).act(enable)).kind).toBe("done");
+      expect(acted(calls)).toEqual([
+        ["schedule", "enable", "nightly", "--repo", "/srv/deps-app", "--source", "file"],
+      ]);
+      // An Engine before --source gets the same enable unscoped, still without the digest.
+      const older: Array<ReadonlyArray<string>> = [];
+      const done = yield* runner(older, (args) =>
+        args[1] === "enable" && args.includes("--source")
+          ? ok("", "error: flag provided but not defined: -source\nusage: …", 1)
+          : listAnswer(args),
+      ).act(enable);
+      expect(done.kind).toBe("done");
+      expect(acted(older)).toEqual([
+        ["schedule", "enable", "nightly", "--repo", "/srv/deps-app", "--source", "file"],
+        ["schedule", "enable", "nightly", "--repo", "/srv/deps-app"],
+      ]);
     }),
   );
 
