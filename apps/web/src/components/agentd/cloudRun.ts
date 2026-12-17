@@ -29,6 +29,7 @@ import { type DraftId, useComposerDraftStore } from "../../composerDraftStore";
 import { getLocalStorageItem, writeLocalStorageValue } from "../../hooks/useLocalStorage";
 import { addProjectToMachine } from "../../lib/addProjectToMachine";
 import { agentdEnvironment } from "../../lib/agentdState";
+import { seedDraftModelSelection } from "../../lib/seedDraftModelSelection";
 import { newProjectId } from "../../lib/utils";
 import { readProject, readProjects } from "../../state/entities";
 import { readEnvironment } from "../../state/environments";
@@ -151,9 +152,13 @@ function failure(result: Parameters<typeof squashAtomCommandFailure>[0]) {
 }
 
 const ENVIRONMENT_WAIT_MS = 90_000;
+const HELD_WAIT_MS = 30_000;
 
 /** Resolves once the machine is connected and its projects are loaded, false when it never is. */
-function waitForEnvironment(environmentId: EnvironmentId): Promise<boolean> {
+function waitForEnvironment(
+  environmentId: EnvironmentId,
+  timeoutMs = ENVIRONMENT_WAIT_MS,
+): Promise<boolean> {
   const ready = () => {
     const shell = appAtomRegistry.get(environmentShell.stateValueAtom(environmentId));
     const environment = readEnvironment(environmentId);
@@ -175,7 +180,7 @@ function waitForEnvironment(environmentId: EnvironmentId): Promise<boolean> {
     const check = () => {
       if (ready()) settle(true);
     };
-    const timer = window.setTimeout(() => settle(false), ENVIRONMENT_WAIT_MS);
+    const timer = window.setTimeout(() => settle(false), timeoutMs);
     stops.push(
       appAtomRegistry.subscribe(environmentPresentations.presentationsAtom, check),
       appAtomRegistry.subscribe(environmentShell.stateValueAtom(environmentId), check),
@@ -380,7 +385,8 @@ function cloudRunDeps(
           : null;
       // Already a machine here: use it once it answers, else connect again (no new sign-in).
       if (held !== null && readEnvironment(EnvironmentId.make(held)) !== null) {
-        if (await waitForEnvironment(EnvironmentId.make(held))) return EnvironmentId.make(held);
+        if (await waitForEnvironment(EnvironmentId.make(held), HELD_WAIT_MS))
+          return EnvironmentId.make(held);
       }
       const answer = await connectWorkspaceMachine({
         name,
@@ -442,6 +448,8 @@ export async function startRunOn(input: {
             environmentSelection: "manual",
             loadBalancedEnvironmentId: null,
           });
+          // A model the person picked stays; else the machine's own default applies.
+          seedDraftModelSelection(draftId, projectRef);
           setKeyed("targets", draftId, null);
           progress({ step: "send" });
           useRunOnStore.setState({ resend: draftId });
