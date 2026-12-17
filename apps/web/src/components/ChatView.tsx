@@ -3106,6 +3106,11 @@ export default function ChatView(props: ChatViewProps) {
       noteThreadSend(activeThreadRef, isWorking);
       void onSend();
     },
+    changed: () =>
+      setThreadError(
+        activeThread?.id ?? null,
+        gt`Draft changed while preparing this message. Review it and send again.`,
+      ),
   });
   const threadHandoffBannerItem = useThreadHandoffBannerItem(activeThreadShell);
   const composerBannerItems = (() => {

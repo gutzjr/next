@@ -15,15 +15,17 @@ const NONE = undefined;
 /**
  * Sending a draft whose Run on is Cloud, or a machine without the project, first gets that ready,
  * with a progress line in the composer; the draft then goes out as usual. `ready` says the
- * composer can send now; `send` sends the draft as it stands.
+ * composer can send now; `send` sends the draft as it stands; `changed` says it was edited or
+ * moved meanwhile and waits for another Send.
  */
 export function useRunOnSend(input: {
   readonly draftId: DraftId | null;
   readonly project: EnvironmentProject | null;
   readonly ready: boolean;
   readonly send: () => void;
+  readonly changed: () => void;
 }): { readonly intercept: () => boolean; readonly bannerItem: ComposerBannerStackItem | null } {
-  const { draftId, project, ready, send } = input;
+  const { draftId, project, ready, send, changed } = input;
   const gt = useGT();
   const engine = usePrimaryEnvironmentId();
   const pending = useRunOnStore((state) => (draftId === null ? NONE : state.targets[draftId]));
@@ -34,9 +36,9 @@ export function useRunOnSend(input: {
   // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- sends the held draft once it points at the machine that now has the project and the composer can send
   useEffect(() => {
     if (draftId === null || !sending || !ready) return;
-    finishRunOn(draftId);
-    send();
-  }, [draftId, ready, send, sending]);
+    if (finishRunOn(draftId)) send();
+    else changed();
+  }, [changed, draftId, ready, send, sending]);
 
   const start = () => {
     if (draftId !== null && project !== null) void startRunOn({ draftId, engine, source: project });

@@ -107,6 +107,8 @@ In the LibraOS Next app, a new thread's **Run on** menu starts with **Cloud**. P
 send: Next opens your cloud workspace (or wakes it if it is saved), connects it as a machine, puts
 the project there at the branch you chose, and starts the thread in it. A line above the message
 box says what it is doing, and if a step fails it says why with **Retry**; your message is kept.
+If you edit the message or pick something else in **Run on** meanwhile, nothing goes to the cloud
+until you send again.
 The first connection asks you to approve the workspace's sign-in in your browser, which opens by
 itself.
 

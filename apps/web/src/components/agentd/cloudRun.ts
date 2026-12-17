@@ -39,6 +39,7 @@ import { projectEnvironment } from "../../state/projects";
 import { environmentShell } from "../../state/shell";
 import { vcsEnvironment } from "../../state/vcs";
 import { projectSubdirectory } from "../AddProjectToMachineDialog";
+import { watchComposerSendEdits } from "../chat/preparingComposerImages";
 import {
   type CloudLimits,
   type CloudRunDeps,
@@ -125,7 +126,25 @@ function setKeyed<K extends "targets" | "progress">(
   });
 }
 
+/**
+ * A Send waiting for its target to get ready. It goes out only to the project it was readied
+ * for and as the person left it: a new choice in Run on drops it, and an edit meanwhile keeps
+ * the edit and needs another Send, as the composer does while it routes a send.
+ */
+interface PendingSend {
+  finishWatching: () => "ready" | "edited" | "attachments-cancelled";
+  projectRef: ScopedProjectRef | null;
+}
+const pendingSends = new Map<DraftId, PendingSend>();
+
+function dropPendingSend(draftId: DraftId) {
+  pendingSends.get(draftId)?.finishWatching();
+  pendingSends.delete(draftId);
+  if (useRunOnStore.getState().resend === draftId) useRunOnStore.setState({ resend: null });
+}
+
 export function setRunOnTarget(draftId: DraftId, target: RunOnTarget | null) {
+  dropPendingSend(draftId);
   setKeyed("targets", draftId, target);
   setKeyed("progress", draftId, null);
 }
@@ -423,7 +442,17 @@ export async function startRunOn(input: {
   const { draftId, engine, source } = input;
   const target = useRunOnStore.getState().targets[draftId];
   if (!target) return;
-  const progress = (next: CloudRunProgress) => setKeyed("progress", draftId, next);
+  dropPendingSend(draftId);
+  const pending: PendingSend = {
+    finishWatching: watchComposerSendEdits(draftId),
+    projectRef: null,
+  };
+  pendingSends.set(draftId, pending);
+  // The person chose another target meanwhile: this run's steps no longer touch the draft.
+  const current = () => pendingSends.get(draftId) === pending;
+  const progress = (next: CloudRunProgress) => {
+    if (current()) setKeyed("progress", draftId, next);
+  };
   const account = target.kind === "cloud" ? readCloudAccount(target.account) : null;
   try {
     if (target.kind === "cloud" && (engine === null || account === null))
@@ -439,6 +468,8 @@ export async function startRunOn(input: {
         start: (projectRef, workspace) => {
           if (target.kind === "cloud" && workspace !== null)
             writeCloudAccount(target.account, { workspace });
+          if (!current()) return;
+          const edited = pending.finishWatching() !== "ready";
           const drafts = useComposerDraftStore.getState();
           // A home folder with no repository has no branch to start from.
           const repository = readProject(projectRef)?.repositoryIdentity != null;
@@ -450,6 +481,9 @@ export async function startRunOn(input: {
           });
           // A model the person picked stays; else the machine's own default applies.
           seedDraftModelSelection(draftId, projectRef);
+          // Watched again from here: moving the draft above is no edit of the person's.
+          pending.finishWatching = edited ? () => "edited" : watchComposerSendEdits(draftId);
+          pending.projectRef = projectRef;
           setKeyed("targets", draftId, null);
           progress({ step: "send" });
           useRunOnStore.setState({ resend: draftId });
@@ -458,16 +492,31 @@ export async function startRunOn(input: {
       (step, userCode) => progress(userCode === undefined ? { step } : { step, userCode }),
     );
   } catch (cause) {
+    if (!current()) return;
+    dropPendingSend(draftId);
     const step = useRunOnStore.getState().progress[draftId]?.step ?? "workspace";
-    progress({
+    setKeyed("progress", draftId, {
       step,
       error: cause instanceof Error ? cause.message : m(msg("An error occurred.")),
     });
   }
 }
 
-/** The composer sent the draft on its new machine; the progress line goes. */
-export function finishRunOn(draftId: DraftId) {
+/**
+ * The draft is on its new machine and the composer can send: the progress line goes. True when
+ * it may go out now; false when it was edited or moved meanwhile, and waits for another Send.
+ */
+export function finishRunOn(draftId: DraftId): boolean {
+  const pending = pendingSends.get(draftId);
+  pendingSends.delete(draftId);
   useRunOnStore.setState({ resend: null });
   setKeyed("progress", draftId, null);
+  if (pending?.projectRef == null) return false;
+  const unedited = pending.finishWatching() === "ready";
+  const session = useComposerDraftStore.getState().getDraftSession(draftId);
+  return (
+    unedited &&
+    session?.environmentId === pending.projectRef.environmentId &&
+    session.projectId === pending.projectRef.projectId
+  );
 }
