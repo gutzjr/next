@@ -99,7 +99,7 @@ import {
 import {
   backfillPiOnce,
   choosePiFirstRunDefault,
-  clearPiDefault,
+  clearFirstRunDefault,
   hadPiGatewayAgent,
   piGatewayAgentDir,
   removePiGatewayAgentDir,
@@ -656,7 +656,7 @@ export const make = Effect.fn("LibraosGateway.make")(function* () {
         .updateProviderInstance({ operation: "upsert", instanceId, instance })
         .pipe(Effect.catch(storageFailure("add the LibraOS Gateway agents")));
     }
-    yield* withFiles(choosePiFirstRunDefault(settings, GATEWAY_INSTANCE_IDS.pi)).pipe(
+    yield* withFiles(choosePiFirstRunDefault(settings, GATEWAY_INSTANCE_IDS.pi, stateDir)).pipe(
       Effect.catch((cause) =>
         Effect.logWarning("LibraOS Gateway: could not make Pi the default agent", { cause }),
       ),
@@ -696,7 +696,7 @@ export const make = Effect.fn("LibraosGateway.make")(function* () {
     yield* withFiles(removePiGatewayAgentDir(piDir)).pipe(
       Effect.catch(storageFailure("remove the Pi agent's directory")),
     );
-    yield* clearPiDefault(settings, GATEWAY_INSTANCE_IDS.pi).pipe(
+    yield* withFiles(clearFirstRunDefault(settings, GATEWAY_INSTANCE_IDS, stateDir)).pipe(
       Effect.catch(storageFailure("clear the default agent")),
     );
     yield* secrets
@@ -907,7 +907,7 @@ export const make = Effect.fn("LibraosGateway.make")(function* () {
               if (instanceId !== GATEWAY_INSTANCE_IDS.pi) continue;
               yield* settings.updateProviderInstance({ operation: "upsert", instanceId, instance });
             }
-            yield* choosePiFirstRunDefault(settings, GATEWAY_INSTANCE_IDS.pi);
+            yield* choosePiFirstRunDefault(settings, GATEWAY_INSTANCE_IDS.pi, stateDir);
             return true;
           }),
         ),
