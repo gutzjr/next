@@ -168,7 +168,7 @@ export function useScheduleAction(environmentId: EnvironmentId, refresh: () => v
   const [error, setError] = useState<string | null>(null);
   const run = async (
     action: AgentdScheduleAction,
-    schedule: Pick<AgentdSchedule, "name" | "repo" | "source" | "digest">,
+    schedule: Pick<AgentdSchedule, "name" | "repo" | "source" | "digest" | "definition">,
   ): Promise<AgentdScheduleActionResult | null> => {
     const input = scheduleActionInput(action, schedule);
     if (input === null) {

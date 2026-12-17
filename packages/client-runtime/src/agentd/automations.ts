@@ -366,14 +366,15 @@ function shellWord(value: string): string {
 /**
  * What web and mobile send for a person's click. Enable and remove carry the digest of the
  * definition shown, so Engine changes nothing if it changed since; an Engine schedule without
- * one gets no such action (null).
+ * one gets no such action (null), nor Enable one whose definition wasn't read whole.
  */
 export function scheduleActionInput(
   action: AgentdScheduleAction,
-  schedule: Pick<AgentdSchedule, "name" | "repo" | "source" | "digest">,
+  schedule: Pick<AgentdSchedule, "name" | "repo" | "source" | "digest" | "definition">,
 ): AgentdScheduleActionInput | null {
   const pinned = action === "enable" || action === "remove";
   if (pinned && schedule.source === "engine" && schedule.digest === null) return null;
+  if (action === "enable" && schedule.definition === null) return null;
   return {
     name: schedule.name,
     action,

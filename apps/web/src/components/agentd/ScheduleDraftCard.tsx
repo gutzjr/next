@@ -79,6 +79,7 @@ export function ScheduleDraftCard({
     repo: null,
     source: "engine" as const,
     digest: draft.digest ?? null,
+    definition: current?.definition ?? null,
   };
   // An edit in chat makes a new draft of the same name; this card's is no longer Engine's.
   const superseded =
