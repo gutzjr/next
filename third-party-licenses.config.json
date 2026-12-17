@@ -1,6 +1,13 @@
 {
   "customNotices": [
     {
+      "bundles": ["desktop"],
+      "license": "Apache-2.0",
+      "name": "OpenAI Codex",
+      "noticeFile": "agentd/third-party/codex/LICENSE",
+      "sourceUrl": "https://github.com/openai/codex"
+    },
+    {
       "bundles": ["desktop", "mobile"],
       "license": "MIT",
       "name": "Apple Speech engine (adapted from @react-native-ai/apple)",

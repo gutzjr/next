@@ -30,7 +30,9 @@ import {
   resolveMacPasskeySigningConfiguration,
   resolveMergedStageDependencies,
   stageWslRuntimeArchive,
+  CodexStageError,
   stageAgentdCli,
+  stageCodex,
   AgentdCliMissingError,
   AgentdCliStageError,
   validateLinuxPackagedPayload,
@@ -760,6 +762,47 @@ it.layer(NodeServices.layer)("build-desktop-artifact", (it) => {
         "core",
       );
       assert.isFalse(yield* fs.exists(path.join(stageResourcesDir, "agentd/agentd.exe")));
+    }),
+  );
+
+  it.effect("bundles the target's pinned Codex only when its sha256 matches", () =>
+    Effect.gen(function* () {
+      const fs = yield* FileSystem.FileSystem;
+      const path = yield* Path.Path;
+      const tempDir = yield* fs.makeTempDirectoryScoped({ prefix: "t3-codex-stage-test-" });
+      const distDir = path.join(tempDir, "dist");
+      const stageResourcesDir = path.join(tempDir, "resources");
+      const staged = path.join(stageResourcesDir, "codex/codex-package.tar.gz");
+      yield* fs.makeDirectory(distDir, { recursive: true });
+      yield* fs.writeFileString(path.join(distDir, "codex-package-win.tar.gz"), "win");
+      yield* fs.writeFileString(path.join(distDir, "codex-package-linux.tar.gz"), "altered");
+      const asset = (target: string, text: string) => ({
+        target,
+        sha256: NodeCrypto.createHash("sha256").update(text).digest("hex"),
+        archiveBytes: text.length,
+      });
+      const stage = (
+        env: Record<string, string>,
+        platform: "win" | "linux" | "mac",
+        arch: "x64" | "universal" = "x64",
+      ) =>
+        stageCodex({
+          stageResourcesDir,
+          platform,
+          arch,
+          assets: { "win32-x64": asset("win", "win"), "linux-x64": asset("linux", "linux") },
+        }).pipe(Effect.provide(ConfigProvider.layer(ConfigProvider.fromEnv({ env }))));
+
+      assert.instanceOf(yield* stage({}, "win").pipe(Effect.flip), CodexStageError);
+      yield* stage({ AGENTD_ALLOW_NO_BUNDLE: "1" }, "win");
+      assert.isFalse(yield* fs.exists(staged));
+
+      const env = { CODEX_DIST_DIR: distDir };
+      yield* stage(env, "win");
+      assert.equal(yield* fs.readFileString(staged), "win");
+      assert.instanceOf(yield* stage(env, "linux").pipe(Effect.flip), CodexStageError);
+      assert.isFalse(yield* fs.exists(staged));
+      assert.instanceOf(yield* stage(env, "mac", "universal").pipe(Effect.flip), CodexStageError);
     }),
   );
 

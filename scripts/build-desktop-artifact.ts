@@ -22,6 +22,7 @@ import { resolveSpawnCommand } from "@t3tools/shared/shell";
 import rootPackageJson from "../package.json" with { type: "json" };
 import desktopPackageJson from "../apps/desktop/package.json" with { type: "json" };
 import gnomeCaptureBundle from "../apps/desktop/gnome-extension/bundle.json" with { type: "json" };
+import codexRelease from "../apps/server/src/provider/codexRelease.json" with { type: "json" };
 import serverPackageJson from "../apps/server/package.json" with { type: "json" };
 
 import {
@@ -1017,6 +1018,8 @@ export const DESKTOP_FILE_EXCLUSIONS = [
   "!apps/desktop/resources/agentd/**/*",
   "!apps/desktop/prod-resources/agentd",
   "!apps/desktop/prod-resources/agentd/**/*",
+  "!apps/desktop/prod-resources/codex",
+  "!apps/desktop/prod-resources/codex/**/*",
   // Ships once as an extra resource; the packaged app never runs the in-ASAR copies.
   "!apps/desktop/resources/resource-monitor",
   "!apps/desktop/resources/resource-monitor/**/*",
@@ -1087,7 +1090,7 @@ export function resolveWindowsServerAsarIgnoreGlobs(arch: typeof BuildArch.Type)
 // It catches files that should not ship: 0.3.0's Pi added 7, now packed in the ASAR or dropped.
 // Each server startup chunk adds a server-compile-cache entry, so upstream syncs that split the
 // server bundle raise the count: 40 entries in 0.6.4, 76 after the 2026-12-09 sync (143 files).
-export const WINDOWS_PACKAGED_PAYLOAD_FILE_LIMIT = 145;
+export const WINDOWS_PACKAGED_PAYLOAD_FILE_LIMIT = 146;
 export const WINDOWS_SERVER_RESOURCE_SOURCE_DIR = "apps/desktop/prod-resources/windows-server";
 export const WINDOWS_SERVER_EXTRA_RESOURCES = [
   {
@@ -1129,6 +1132,11 @@ export const DESKTOP_EXTRA_RESOURCES = [
   {
     from: "apps/desktop/prod-resources/agentd",
     to: "agentd",
+  },
+  // OpenAI's Codex package as published; the server unpacks it on first use. Missing as above.
+  {
+    from: "apps/desktop/prod-resources/codex",
+    to: "codex",
   },
 ] as const;
 export const LINUX_CAPTURE_EXTRA_RESOURCES = [
@@ -2655,6 +2663,65 @@ export const stageAgentdCli = Effect.fn("stageAgentdCli")(function* (input: {
   yield* Effect.log(
     `[desktop-artifact] Bundled LibraOS Engine (${assets.join(", ")}) at ${destinationPath}.`,
   );
+});
+
+export class CodexStageError extends Schema.TaggedError<CodexStageError>()("CodexStageError", {
+  reason: Schema.String,
+}) {
+  override get message(): string {
+    return (
+      `Cannot bundle Codex: ${this.reason}. Put the codex-package-<target>.tar.gz that ` +
+      "apps/server/src/provider/codexRelease.json pins into a folder and set CODEX_DIST_DIR to it " +
+      "(agentd/scripts/build-desktop.sh does this). For a local development build only, set " +
+      "AGENTD_ALLOW_NO_BUNDLE=1."
+    );
+  }
+}
+
+/** Copies the target's pinned Codex archive into resources/codex, still packed: its 500 MB stay outside the signed app. */
+export const stageCodex = Effect.fn("stageCodex")(function* (input: {
+  readonly stageResourcesDir: string;
+  readonly platform: typeof BuildPlatform.Type;
+  readonly arch: typeof BuildArch.Type;
+  readonly assets?: Readonly<Record<string, { readonly target: string; readonly sha256: string }>>;
+}) {
+  const fs = yield* FileSystem.FileSystem;
+  const path = yield* Path.Path;
+  const destinationDirectory = path.join(input.stageResourcesDir, "codex");
+  yield* fs.remove(destinationDirectory, { recursive: true, force: true }).pipe(Effect.ignore);
+
+  const distDir = (yield* Config.String("CODEX_DIST_DIR").pipe(Config.withDefault(""))).trim();
+  if (distDir === "") {
+    const allowed = yield* Config.String("AGENTD_ALLOW_NO_BUNDLE").pipe(Config.withDefault(""));
+    if (allowed.trim() !== "1") {
+      return yield* new CodexStageError({ reason: "CODEX_DIST_DIR is unset" });
+    }
+    yield* Effect.log(
+      "[desktop-artifact] AGENTD_ALLOW_NO_BUNDLE=1: building without Codex (development only).",
+    );
+    return;
+  }
+  const os = { mac: "darwin", win: "win32", linux: "linux" }[input.platform];
+  const assets: NonNullable<typeof input.assets> = input.assets ?? codexRelease.assets;
+  const asset = assets[`${os}-${input.arch}`];
+  if (!asset) {
+    return yield* new CodexStageError({
+      reason: `no Codex package is pinned for ${input.platform} ${input.arch}`,
+    });
+  }
+  const source = path.join(path.resolve(distDir), `codex-package-${asset.target}.tar.gz`);
+  const bytes = yield* fs
+    .readFile(source)
+    .pipe(Effect.mapError(() => new CodexStageError({ reason: `${source} is not readable` })));
+  const actual = NodeCrypto.createHash("sha256").update(bytes).digest("hex");
+  if (actual !== asset.sha256) {
+    return yield* new CodexStageError({
+      reason: `${source} has sha256 ${actual}, not the pinned ${asset.sha256}`,
+    });
+  }
+  yield* fs.makeDirectory(destinationDirectory, { recursive: true });
+  yield* fs.copyFile(source, path.join(destinationDirectory, "codex-package.tar.gz"));
+  yield* Effect.log(`[desktop-artifact] Bundled Codex (${asset.target}).`);
 });
 
 export const stageBrowserSecret = Effect.fn("stageBrowserSecret")(function* (input: {
@@ -4228,6 +4295,7 @@ const buildDesktopArtifactUnlocked = Effect.fn("buildDesktopArtifactUnlocked")(f
     arch: options.arch,
     verbose: options.verbose,
   });
+  yield* stageCodex({ stageResourcesDir, platform: options.platform, arch: options.arch });
   if (options.platform === "linux") {
     for (const backend of ["kde", "hyprland"] as const)
       yield* stageLinuxCaptureHelper({
