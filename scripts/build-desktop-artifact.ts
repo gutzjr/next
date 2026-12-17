@@ -23,6 +23,7 @@ import rootPackageJson from "../package.json" with { type: "json" };
 import desktopPackageJson from "../apps/desktop/package.json" with { type: "json" };
 import gnomeCaptureBundle from "../apps/desktop/gnome-extension/bundle.json" with { type: "json" };
 import serverPackageJson from "../apps/server/package.json" with { type: "json" };
+import portableGitPin from "../apps/server/src/agentd/portableGit.json" with { type: "json" };
 
 import {
   ReleasePackageManifestError,
@@ -762,6 +763,8 @@ const WindowsPackagedPayloadValidationReason = Schema.Literals([
   "resource-monitor-missing",
   "wsl-runtime-missing",
   "wsl-runtime-invalid",
+  "portable-git-missing",
+  "portable-git-invalid",
   "file-limit-exceeded",
 ]);
 
@@ -791,6 +794,12 @@ export class WindowsPackagedPayloadValidationError extends Schema.TaggedError<Wi
     }
     if (this.reason === "wsl-runtime-invalid") {
       return "Windows packaged payload contains an invalid WSL runtime archive.";
+    }
+    if (this.reason === "portable-git-missing") {
+      return "Windows packaged payload is missing the PortableGit archive.";
+    }
+    if (this.reason === "portable-git-invalid") {
+      return "Windows packaged payload contains a PortableGit archive whose SHA-256 does not match its pin.";
     }
     if (this.reason === "sidecar-invalid") {
       return "Windows packaged payload contains an invalid server.asar sidecar.";
@@ -1013,6 +1022,10 @@ export const DESKTOP_FILE_EXCLUSIONS = [
   "!apps/desktop/prod-resources/windows-server/**/*",
   "!apps/desktop/prod-resources/wsl-runtime.tar.gz",
   "!apps/desktop/prod-resources/wsl-runtime.tar.gz.sha256",
+  "!apps/desktop/resources/portable-git",
+  "!apps/desktop/resources/portable-git/**/*",
+  "!apps/desktop/prod-resources/portable-git",
+  "!apps/desktop/prod-resources/portable-git/**/*",
   "!apps/desktop/resources/agentd",
   "!apps/desktop/resources/agentd/**/*",
   "!apps/desktop/prod-resources/agentd",
@@ -1096,6 +1109,11 @@ export const WINDOWS_SERVER_EXTRA_RESOURCES = [
     filter: [WINDOWS_SERVER_ASAR_RESOURCE, `${WINDOWS_SERVER_ASAR_RESOURCE}.unpacked/**/*`],
   },
 ] as const;
+// Missing only in an AGENTD_ALLOW_NO_BUNDLE=1 build; electron-builder skips a missing source directory.
+export const WINDOWS_PORTABLE_GIT_EXTRA_RESOURCE = {
+  from: "apps/desktop/prod-resources/portable-git",
+  to: "portable-git",
+} as const;
 export const WSL_RUNTIME_ARCHIVE_NAME = "wsl-runtime.tar.gz";
 export const WSL_RUNTIME_ARCHIVE_HASH_NAME = `${WSL_RUNTIME_ARCHIVE_NAME}.sha256`;
 export const WSL_RUNTIME_ARCHIVE_EXTRA_RESOURCE = {
@@ -2657,6 +2675,83 @@ export const stageAgentdCli = Effect.fn("stageAgentdCli")(function* (input: {
   );
 });
 
+export class PortableGitStageError extends Schema.TaggedError<PortableGitStageError>()(
+  "PortableGitStageError",
+  { distDir: Schema.String, asset: Schema.String, reason: Schema.String },
+) {
+  override get message(): string {
+    return (
+      `Cannot bundle Git for Windows ${this.asset} from AGENTD_PORTABLE_GIT_DIR=${this.distDir}: ` +
+      `${this.reason}. Download it from ${portableGitPin.release} (agentd/scripts/build-desktop.sh ` +
+      "does this), or for a local development build only set AGENTD_ALLOW_NO_BUNDLE=1."
+    );
+  }
+}
+
+// Not .exe: electron-builder signs every .exe in extraResources, which would replace the Git for
+// Windows maintainer's signature and break the pinned SHA-256.
+export const PORTABLE_GIT_RESOURCE = "portable-git/PortableGit.7z.sfx";
+
+/** The pinned PortableGit asset for a Windows target; universal is a Mac-only arch. */
+export function portableGitAsset(arch: typeof BuildArch.Type) {
+  return arch === "arm64" ? portableGitPin.assets.arm64 : portableGitPin.assets.x64;
+}
+
+/** Copies the pinned PortableGit into resources/portable-git for a Windows build, refusing a missing or altered archive. */
+export const stagePortableGit = Effect.fn("stagePortableGit")(function* (input: {
+  readonly stageResourcesDir: string;
+  readonly platform: typeof BuildPlatform.Type;
+  readonly arch: typeof BuildArch.Type;
+  readonly asset?: { readonly name: string; readonly sha256: string };
+}) {
+  if (input.platform !== "win") return false;
+  const fs = yield* FileSystem.FileSystem;
+  const path = yield* Path.Path;
+  const asset = input.asset ?? portableGitAsset(input.arch);
+  const distDir = yield* Config.String("AGENTD_PORTABLE_GIT_DIR").pipe(Config.withDefault(""));
+  if (distDir.trim() === "") {
+    const allowed = yield* Config.String("AGENTD_ALLOW_NO_BUNDLE").pipe(Config.withDefault(""));
+    if (allowed.trim() === "1") {
+      yield* Effect.log(
+        "[desktop-artifact] AGENTD_ALLOW_NO_BUNDLE=1: building without Git for Windows (development only).",
+      );
+      return false;
+    }
+    return yield* new PortableGitStageError({
+      distDir: "",
+      asset: asset.name,
+      reason: "AGENTD_PORTABLE_GIT_DIR is unset",
+    });
+  }
+  const dir = path.resolve(distDir);
+  const source = path.join(dir, asset.name);
+  const bytes = yield* fs
+    .readFile(source)
+    .pipe(
+      Effect.mapError(
+        () => new PortableGitStageError({ distDir: dir, asset: asset.name, reason: "not found" }),
+      ),
+    );
+  const actual = NodeCrypto.createHash("sha256").update(bytes).digest("hex");
+  if (actual !== asset.sha256) {
+    return yield* new PortableGitStageError({
+      distDir: dir,
+      asset: asset.name,
+      reason: `sha256 ${actual} does not match the pinned ${asset.sha256}`,
+    });
+  }
+  const destinationPath = path.join(input.stageResourcesDir, PORTABLE_GIT_RESOURCE);
+  yield* fs
+    .remove(path.dirname(destinationPath), { recursive: true, force: true })
+    .pipe(Effect.ignore);
+  yield* fs.makeDirectory(path.dirname(destinationPath), { recursive: true });
+  yield* fs.copyFile(source, destinationPath);
+  yield* Effect.log(
+    `[desktop-artifact] Bundled Git for Windows ${portableGitPin.version} (${asset.name}) at ${destinationPath}.`,
+  );
+  return true;
+});
+
 export const stageBrowserSecret = Effect.fn("stageBrowserSecret")(function* (input: {
   readonly repoRoot: string;
   readonly stageResourcesDir: string;
@@ -3082,7 +3177,9 @@ export const createBuildConfig = Effect.fn("createBuildConfig")(function* (
       ...(platform === "linux" ? LINUX_CAPTURE_EXTRA_RESOURCES : []),
       ...(platform === "linux" ? LINUX_BROWSER_SECRET_EXTRA_RESOURCES : []),
       ...(platform === "mac" ? MAC_APPLE_SPEECH_EXTRA_RESOURCES : []),
-      ...(platform === "win" ? WINDOWS_SERVER_EXTRA_RESOURCES : []),
+      ...(platform === "win"
+        ? [...WINDOWS_SERVER_EXTRA_RESOURCES, WINDOWS_PORTABLE_GIT_EXTRA_RESOURCE]
+        : []),
       ...(platform === "win" && wslRuntimeBundled ? WSL_RUNTIME_EXTRA_RESOURCES : []),
     ],
   };
@@ -3624,6 +3721,7 @@ export const validateWindowsPackagedPayload = Effect.fn(
   readonly targetArch: typeof BuildArch.Type;
   readonly appVersion: string;
   readonly expectWslRuntime?: boolean;
+  readonly expectPortableGit?: boolean;
   readonly fileLimit?: number;
   readonly verbose?: boolean;
 }) {
@@ -3814,6 +3912,34 @@ export const validateWindowsPackagedPayload = Effect.fn(
         new Error(`WSL runtime archive contains a server bundle entry ${bundleEntry}`),
       );
     }
+  }
+
+  const portableGitPath = path.join(resourcesDir, PORTABLE_GIT_RESOURCE);
+  if (yield* isFile(portableGitPath)) {
+    const invalidPortableGit = (cause: unknown) =>
+      new WindowsPackagedPayloadValidationError({
+        reason: "portable-git-invalid",
+        packagedAppDir,
+        cause,
+      });
+    const gitHash = NodeCrypto.createHash("sha256");
+    yield* fs.stream(portableGitPath).pipe(
+      Stream.runForEach((chunk) => Effect.sync(() => gitHash.update(chunk))),
+      Effect.mapError(invalidPortableGit),
+    );
+    const expected = portableGitAsset(input.targetArch).sha256;
+    const actual = gitHash.digest("hex");
+    if (actual !== expected) {
+      return yield* invalidPortableGit(
+        new Error(`PortableGit SHA-256 mismatch: expected ${expected}, got ${actual}`),
+      );
+    }
+  } else if (input.expectPortableGit === true) {
+    return yield* new WindowsPackagedPayloadValidationError({
+      reason: "portable-git-missing",
+      packagedAppDir,
+      missingFiles: [PORTABLE_GIT_RESOURCE],
+    });
   }
 
   const fileCount = yield* countPayloadFiles(packagedAppDir);
@@ -4228,6 +4354,11 @@ const buildDesktopArtifactUnlocked = Effect.fn("buildDesktopArtifactUnlocked")(f
     arch: options.arch,
     verbose: options.verbose,
   });
+  const portableGitBundled = yield* stagePortableGit({
+    stageResourcesDir,
+    platform: options.platform,
+    arch: options.arch,
+  });
   if (options.platform === "linux") {
     for (const backend of ["kde", "hyprland"] as const)
       yield* stageLinuxCaptureHelper({
@@ -4536,6 +4667,7 @@ const buildDesktopArtifactUnlocked = Effect.fn("buildDesktopArtifactUnlocked")(f
         platform: options.platform,
         runtimeArchivePath: options.wslRuntime,
       }),
+      expectPortableGit: portableGitBundled,
       verbose: options.verbose,
     });
   }

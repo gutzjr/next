@@ -253,6 +253,21 @@
           ]
         }
       ]
+    },
+    {
+      "bundles": ["desktop"],
+      "license": "GPL-2.0-only",
+      "name": "Git for Windows (PortableGit)",
+      "version": "2.56.1.2",
+      "sourceUrl": "https://github.com/git-for-windows/git/releases/tag/v2.56.1.windows.2",
+      "generatedNotices": [
+        {
+          "licenseId": "GPL-2.0-only",
+          "preamble": [
+            "The Windows app ships the unmodified PortableGit 2.56.1.2 of Git for Windows and unpacks it only when the computer has no Git of its own. Git is licensed under the GNU General Public License version 2; the other programs PortableGit contains are under the licenses listed in its own share/doc folder.\n\nThe complete corresponding source code is at https://github.com/git-for-windows/git/releases/tag/v2.56.1.windows.2 and, for every bundled package, https://github.com/git-for-windows."
+          ]
+        }
+      ]
     }
   ],
   "packageOverrides": [

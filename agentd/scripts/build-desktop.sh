@@ -13,6 +13,8 @@
 #                             empty: no update feed)
 #   AGENTD_DIST_DIR=DIR       agentd release assets and their SHA256SUMS; unset: downloaded with gh
 #   AGENTD_RELEASE=vX.Y.Z     the agentd release to download (default: the latest of libraos/engine)
+#   AGENTD_PORTABLE_GIT_DIR=DIR  win: the Git for Windows PortableGit pinned in
+#                             apps/server/src/agentd/portableGit.json; unset: downloaded with gh
 #   AGENTD_BUILD_ON_HOST=1    run the packager here, not in the container (the host then needs
 #                             cargo, cc, make, libsecret-1-dev and ImageMagick; win: Windows with
 #                             MSVC, run from Git Bash)
@@ -79,6 +81,23 @@ if [ "${AGENTD_BUILD_INSIDE:-}" != 1 ]; then
   # pwd -W: Git Bash on Windows gives the Windows path that Node needs.
   AGENTD_DIST_DIR=$(cd "$AGENTD_DIST_DIR" && { pwd -W 2>/dev/null || pwd; })
   export AGENTD_DIST_DIR
+  if [ "$platform" = win ] && [ -z "${AGENTD_PORTABLE_GIT_DIR:-}" ]; then
+    # The packager checks it against the pinned SHA-256 before bundling it.
+    git_pin=apps/server/src/agentd/portableGit.json
+    git_version=$(node -p "require('./$git_pin').version")
+    git_asset=$(node -p "require('./$git_pin').assets['$arch'].name")
+    git_tag=$(node -p "require('./$git_pin').release.split('/').pop()")
+    AGENTD_PORTABLE_GIT_DIR=$repo/release/portable-git/$git_version
+    if [ ! -s "$AGENTD_PORTABLE_GIT_DIR/$git_asset" ]; then
+      mkdir -p "$AGENTD_PORTABLE_GIT_DIR"
+      gh release download "$git_tag" -R git-for-windows/git -D "$AGENTD_PORTABLE_GIT_DIR" \
+        --clobber -p "$git_asset"
+    fi
+  fi
+  if [ -n "${AGENTD_PORTABLE_GIT_DIR:-}" ]; then
+    AGENTD_PORTABLE_GIT_DIR=$(cd "$AGENTD_PORTABLE_GIT_DIR" && { pwd -W 2>/dev/null || pwd; })
+    export AGENTD_PORTABLE_GIT_DIR
+  fi
 
   if [ "${AGENTD_BUILD_ON_HOST:-}" != 1 ]; then
     # Electron's runtime libraries: the packager runs the packaged app to fill the compile cache.
@@ -102,6 +121,11 @@ RUN curl -fsSL https://sh.rustup.rs | sh -s -- -y --profile minimal --default-to
     # app-builder-lib directory reaches under a deep checkout.
     mounts=(-v "$repo:/w" -v "$node_dir:$node_dir:ro" -v "$git_common:$git_common:ro"
       -v "$AGENTD_DIST_DIR:/agentd-dist:ro")
+    portable_git_env=()
+    if [ -n "${AGENTD_PORTABLE_GIT_DIR:-}" ]; then
+      mounts+=(-v "$AGENTD_PORTABLE_GIT_DIR:/portable-git:ro")
+      portable_git_env=(-e AGENTD_PORTABLE_GIT_DIR=/portable-git)
+    fi
     if [ -n "${npm_config_store_dir:-}" ]; then
       mounts+=(-v "$npm_config_store_dir:$npm_config_store_dir")
     fi
@@ -110,6 +134,7 @@ RUN curl -fsSL https://sh.rustup.rs | sh -s -- -y --profile minimal --default-to
       -e RUSTUP_HOME=/opt/rustup \
       -e PATH="$node_dir:/w/node_modules/.bin:/opt/cargo/bin:/usr/local/bin:/usr/bin:/bin" \
       -e AGENTD_BUILD_INSIDE=1 -e AGENTD_DIST_DIR=/agentd-dist -e AGENTD_UPDATE_REPOSITORY \
+      "${portable_git_env[@]}" \
       -e npm_config_store_dir -e T3CODE_DESKTOP_VERBOSE -e T3CODE_DESKTOP_SKIP_BUILD \
       -e T3CODE_BUILD_RELEASE_BASE_URL -e T3CODE_BUILD_CLI_ARCHIVE_SHA256SUMS \
       "$image" bash agentd/scripts/build-desktop.sh "$platform"

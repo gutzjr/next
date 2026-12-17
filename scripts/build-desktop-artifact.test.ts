@@ -33,6 +33,10 @@ import {
   stageAgentdCli,
   AgentdCliMissingError,
   AgentdCliStageError,
+  PORTABLE_GIT_RESOURCE,
+  PortableGitStageError,
+  portableGitAsset,
+  stagePortableGit,
   validateLinuxPackagedPayload,
   validateMacPackagedPayload,
   validateWindowsPackagedPayload,
@@ -761,6 +765,74 @@ it.layer(NodeServices.layer)("build-desktop-artifact", (it) => {
       );
       assert.isFalse(yield* fs.exists(path.join(stageResourcesDir, "agentd/agentd.exe")));
     }),
+  );
+
+  it.effect("bundles PortableGit into a Windows build only when it matches its pinned sha256", () =>
+    Effect.gen(function* () {
+      const fs = yield* FileSystem.FileSystem;
+      const path = yield* Path.Path;
+      const tempDir = yield* fs.makeTempDirectoryScoped({ prefix: "t3-portable-git-stage-test-" });
+      const distDir = path.join(tempDir, "dist");
+      const stageResourcesDir = path.join(tempDir, "resources");
+      yield* fs.makeDirectory(distDir, { recursive: true });
+      const sha = (text: string) => NodeCrypto.createHash("sha256").update(text).digest("hex");
+      const asset = { name: "PortableGit-test-64-bit.7z.exe", sha256: sha("portable git") };
+      const staged = path.join(stageResourcesDir, PORTABLE_GIT_RESOURCE);
+      const stage = (env: Record<string, string>, platform: "win" | "linux" = "win") =>
+        stagePortableGit({ stageResourcesDir, platform, arch: "x64", asset }).pipe(
+          Effect.provide(ConfigProvider.layer(ConfigProvider.fromEnv({ env }))),
+        );
+
+      assert.isFalse(yield* stage({ AGENTD_PORTABLE_GIT_DIR: distDir }, "linux"));
+      const unset = yield* stage({}).pipe(Effect.flip);
+      assert.instanceOf(unset, PortableGitStageError);
+      assert.isFalse(yield* stage({ AGENTD_ALLOW_NO_BUNDLE: "1" }));
+
+      const missing = yield* stage({ AGENTD_PORTABLE_GIT_DIR: distDir }).pipe(Effect.flip);
+      assert.instanceOf(missing, PortableGitStageError);
+      assert.equal(missing.reason, "not found");
+
+      yield* fs.writeFileString(path.join(distDir, asset.name), "altered git");
+      const altered = yield* stage({ AGENTD_PORTABLE_GIT_DIR: distDir }).pipe(Effect.flip);
+      assert.instanceOf(altered, PortableGitStageError);
+      assert.isFalse(yield* fs.exists(staged));
+
+      yield* fs.writeFileString(path.join(distDir, asset.name), "portable git");
+      assert.isTrue(yield* stage({ AGENTD_PORTABLE_GIT_DIR: distDir }));
+      assert.equal(yield* fs.readFileString(staged), "portable git");
+      // electron-builder signs each .exe it copies, which would change the pinned bytes.
+      assert.isFalse(staged.endsWith(".exe"));
+      assert.match(portableGitAsset("x64").sha256, /^[0-9a-f]{64}$/);
+      assert.match(portableGitAsset("arm64").name, /arm64/);
+    }),
+  );
+
+  it.effect("refuses a Windows package whose PortableGit is missing or altered", () =>
+    Effect.scoped(
+      Effect.gen(function* () {
+        const fs = yield* FileSystem.FileSystem;
+        const path = yield* Path.Path;
+        const fixture = yield* makeWindowsPayloadFixture({ copyUnpackedNatives: true });
+        const validate = validateWindowsPackagedPayload({
+          stageDistDir: fixture.stageDistDir,
+          appExecutableName: fixture.appExecutableName,
+          targetArch: "x64",
+          appVersion: WINDOWS_PAYLOAD_FIXTURE_VERSION,
+          expectPortableGit: true,
+        }).pipe(Effect.flip);
+
+        const missing = yield* validate;
+        assert.instanceOf(missing, WindowsPackagedPayloadValidationError);
+        assert.equal(missing.reason, "portable-git-missing");
+
+        const packaged = path.join(fixture.packagedAppDir, "resources", PORTABLE_GIT_RESOURCE);
+        yield* fs.makeDirectory(path.dirname(packaged), { recursive: true });
+        yield* fs.writeFileString(packaged, "altered git");
+        const altered = yield* validate;
+        assert.instanceOf(altered, WindowsPackagedPayloadValidationError);
+        assert.equal(altered.reason, "portable-git-invalid");
+      }),
+    ),
   );
 
   it.effect("unpacks target Windows natives while excluding the other architecture", () =>
