@@ -32,7 +32,9 @@ import {
   stageWslRuntimeArchive,
   CodexStageError,
   stageAgentdCli,
+  PortableGitStageError,
   stageCodex,
+  stagePortableGit,
   AgentdCliMissingError,
   AgentdCliStageError,
   validateLinuxPackagedPayload,
@@ -803,6 +805,36 @@ it.layer(NodeServices.layer)("build-desktop-artifact", (it) => {
       assert.instanceOf(yield* stage(env, "linux").pipe(Effect.flip), CodexStageError);
       assert.isFalse(yield* fs.exists(staged));
       assert.instanceOf(yield* stage(env, "mac", "universal").pipe(Effect.flip), CodexStageError);
+    }),
+  );
+
+  it.effect("bundles the pinned PortableGit in the Windows app only", () =>
+    Effect.gen(function* () {
+      const fs = yield* FileSystem.FileSystem;
+      const path = yield* Path.Path;
+      const tempDir = yield* fs.makeTempDirectoryScoped({ prefix: "t3-git-stage-test-" });
+      const stageResourcesDir = path.join(tempDir, "resources");
+      const staged = path.join(stageResourcesDir, "git/portable-git.7z");
+      yield* fs.writeFileString(path.join(tempDir, "git.7z.exe"), "git");
+      const stage = (env: Record<string, string>, platform: "win" | "linux", text = "git") =>
+        stagePortableGit({
+          stageResourcesDir,
+          platform,
+          arch: "x64",
+          release: {
+            asset: "git.7z.exe",
+            sha256: NodeCrypto.createHash("sha256").update(text).digest("hex"),
+          },
+        }).pipe(Effect.provide(ConfigProvider.layer(ConfigProvider.fromEnv({ env }))));
+      const env = { PORTABLE_GIT_DIST_DIR: tempDir };
+
+      yield* stage({}, "linux");
+      assert.isFalse(yield* fs.exists(staged));
+      assert.instanceOf(yield* stage({}, "win").pipe(Effect.flip), PortableGitStageError);
+      yield* stage(env, "win");
+      assert.equal(yield* fs.readFileString(staged), "git");
+      assert.instanceOf(yield* stage(env, "win", "other").pipe(Effect.flip), PortableGitStageError);
+      assert.isFalse(yield* fs.exists(staged));
     }),
   );
 

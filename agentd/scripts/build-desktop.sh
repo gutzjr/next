@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# LibraOS Next with LibraOS Engine (agentd) and Codex inside. Usage: agentd/scripts/build-desktop.sh linux|win|mac [arm64|x64]
+# LibraOS Next with LibraOS Engine (agentd) and Codex inside, on Windows Git too. Usage: agentd/scripts/build-desktop.sh linux|win|mac [arm64|x64]
 #
 # Writes release/LibraOS-Next-<version>-<arch>.{deb,exe,dmg,zip}, LibraOS-Next-x86_64.AppImage (no
 # version in the name, so the updater replaces it in place) and the updater's latest*.yml. Nothing is
@@ -14,6 +14,7 @@
 #   AGENTD_DIST_DIR=DIR       agentd release assets and their SHA256SUMS; unset: downloaded with gh
 #   AGENTD_RELEASE=vX.Y.Z     the agentd release to download (default: the latest of libraos/engine)
 #   CODEX_DIST_DIR=DIR        the pinned codex-package-<target>.tar.gz; unset: downloaded with curl
+#   PORTABLE_GIT_DIST_DIR=DIR the pinned PortableGit, win only; unset: downloaded with curl
 #   AGENTD_BUILD_ON_HOST=1    run the packager here, not in the container (the host then needs
 #                             cargo, cc, make, libsecret-1-dev and ImageMagick; win: Windows with
 #                             MSVC, run from Git Bash)
@@ -99,6 +100,23 @@ if [ "${AGENTD_BUILD_INSIDE:-}" != 1 ]; then
   CODEX_DIST_DIR=$(cd "$CODEX_DIST_DIR" && { pwd -W 2>/dev/null || pwd; })
   export CODEX_DIST_DIR
 
+  if [ "$platform" = win ] && [ -z "${PORTABLE_GIT_DIST_DIR:-}" ]; then
+    git_pin=./apps/server/src/agentd/portableGitRelease.json
+    git_tag=$(node -p "require('$git_pin').tag")
+    git_asset=$(node -p "require('$git_pin').asset")
+    git_bytes=$(node -p "require('$git_pin').archiveBytes")
+    PORTABLE_GIT_DIST_DIR=$repo/release/git-dist/$git_tag
+    if [ "$(wc -c <"$PORTABLE_GIT_DIST_DIR/$git_asset" 2>/dev/null | tr -d ' ')" != "$git_bytes" ]; then
+      mkdir -p "$PORTABLE_GIT_DIST_DIR"
+      curl -fsSL --retry 3 -o "$PORTABLE_GIT_DIST_DIR/$git_asset" \
+        "https://github.com/git-for-windows/git/releases/download/$git_tag/$git_asset"
+    fi
+  fi
+  if [ "$platform" = win ]; then
+    PORTABLE_GIT_DIST_DIR=$(cd "$PORTABLE_GIT_DIST_DIR" && { pwd -W 2>/dev/null || pwd; })
+    export PORTABLE_GIT_DIST_DIR
+  fi
+
   if [ "${AGENTD_BUILD_ON_HOST:-}" != 1 ]; then
     # Electron's runtime libraries: the packager runs the packaged app to fill the compile cache.
     dockerfile="FROM $builder_image
@@ -121,6 +139,9 @@ RUN curl -fsSL https://sh.rustup.rs | sh -s -- -y --profile minimal --default-to
     # app-builder-lib directory reaches under a deep checkout.
     mounts=(-v "$repo:/w" -v "$node_dir:$node_dir:ro" -v "$git_common:$git_common:ro"
       -v "$AGENTD_DIST_DIR:/agentd-dist:ro" -v "$CODEX_DIST_DIR:/codex-dist:ro")
+    if [ "$platform" = win ]; then
+      mounts+=(-v "$PORTABLE_GIT_DIST_DIR:/git-dist:ro" -e PORTABLE_GIT_DIST_DIR=/git-dist)
+    fi
     if [ -n "${npm_config_store_dir:-}" ]; then
       mounts+=(-v "$npm_config_store_dir:$npm_config_store_dir")
     fi

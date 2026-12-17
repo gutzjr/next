@@ -28,7 +28,7 @@ import serverPackageJson from "../../../server/package.json" with { type: "json"
 
 import * as AgentdBinary from "./agentdBinary.ts";
 import * as AgentdInstall from "./agentdInstall.ts";
-import { codexArchiveEnv } from "./codexArchive.ts";
+import { bundledArchivesEnv } from "./bundledArchives.ts";
 import * as DesktopBackendManager from "./DesktopBackendManager.ts";
 import * as DesktopCliShim from "../app/DesktopCliShim.ts";
 import * as DesktopEnvironment from "../app/DesktopEnvironment.ts";
@@ -542,7 +542,7 @@ const resolvePrimaryStartConfig = Effect.fn("desktop.backendConfiguration.resolv
       readonly resourceMonitorPath: Option.Option<string>;
       readonly cliPath: Option.Option<string>;
       readonly agentdBin: Option.Option<string>;
-      readonly codexArchive: Readonly<Record<string, string>>;
+      readonly bundledArchives: Readonly<Record<string, string>>;
       readonly shellEnvironmentPrepared: boolean;
       readonly desktopAppUpdate: boolean;
     },
@@ -603,7 +603,7 @@ const resolvePrimaryStartConfig = Effect.fn("desktop.backendConfiguration.resolv
             [AgentdBinary.AGENTD_BUNDLED_ENV]: "1",
           }),
         }),
-        ...input.codexArchive,
+        ...input.bundledArchives,
         [AgentdInstall.AGENTD_INSTALL_RECORD_ENV]: AgentdInstall.installRecordPath(environment),
       },
       extendEnv: true,
@@ -918,7 +918,7 @@ export const make = Effect.gen(function* () {
       resourceMonitorPath,
       cliPath,
       agentdBin,
-      codexArchive: yield* codexArchiveEnv().pipe(
+      bundledArchives: yield* bundledArchivesEnv().pipe(
         Effect.provideService(FileSystem.FileSystem, fileSystem),
         Effect.provideService(DesktopEnvironment.DesktopEnvironment, environment),
       ),
