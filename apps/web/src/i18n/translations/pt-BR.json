@@ -11596,7 +11596,7 @@
   "b8136a8f322ecd6c": "O LibraOS Engine não informou qual versão deste rascunho ele guarda, então ele não pode ser ativado por este cartão. Atualize o LibraOS Engine.",
   "df4647a07cd613da": "Editar no chat",
   "7fd417b1e69528f2": "Descartando…",
-  "97585565390197f6": "Descartar",
+  "d35ba2a8a07ec36e": "Descartar",
   "60e09e9e4b38a57e": "O LibraOS Engine apaga este rascunho. Para tê-lo de novo, peça ao agente.",
   "f19438c3b169020f": "Só quem pode executar tarefas nesta conversa pode ativar a automação.",
   "2d4595e24e4002a1": "Rascunho de automação",
@@ -12913,6 +12913,7 @@
     " caracteres."
   ],
   "3c8a9de1773bb67a": "Descartar seu comentário?",
+  "97585565390197f6": "Descartar",
   "abac141768d80661": "Continuar editando",
   "4ba4497d44b69930": "Não foi possível abrir a resposta citada",
   "9589508432b3f913": "Clique na citação para tentar novamente.",

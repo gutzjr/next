@@ -158,10 +158,10 @@ export function readAgentdScheduleDefinition(
 }
 
 /**
- * Whether a listed schedule may be enabled from LibraOS Next: off, with its whole definition read
- * by readAgentdScheduleDefinition (the list's `definition` is null otherwise), and, kept by Engine,
- * with the digest Enable pins. The server, web and mobile all decide by this; else the person
- * gets the terminal command.
+ * Whether a listed schedule may be enabled from LibraOS Next: off, its whole definition read (the
+ * list's `definition` is null otherwise), and, kept by Engine, with the digest Enable pins (a file
+ * one's digest is the server's own; an older server sends none). Server, web and mobile all decide
+ * by this; else the person gets the terminal command.
  */
 export function canEnableAgentdSchedule(schedule: {
   readonly enabled: boolean;

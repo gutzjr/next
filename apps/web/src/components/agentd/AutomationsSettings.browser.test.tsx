@@ -170,6 +170,17 @@ it("asks again before Delete once the automation's definition changed", async ()
   await expect.element(screen.getByText("Merge every open pull request")).toBeVisible();
   await expect.element(screen.getByText("Delete this automation?")).not.toBeInTheDocument();
   expect(state.sent).toEqual([]);
+  await screen.getByRole("button", { name: "Delete" }).click();
+  await expect.element(screen.getByText("Delete this automation?")).toBeVisible();
+  await screen.getByRole("button", { name: "Delete" }).click();
+  await expect
+    .poll(() => state.sent)
+    .toEqual([
+      {
+        environmentId,
+        input: { name: "pr-review", action: "remove", source: "engine", digest: "9b8c7d6e5f4a" },
+      },
+    ]);
 });
 
 it("shows a precheck before Enable, and offers no Enable for a definition it wasn't given", async () => {
@@ -294,7 +305,11 @@ it("offers Disable and Run now on an enabled one, Enable again once it is off", 
 
 it("folds a goal by the lines it takes, not its length", async () => {
   const lines = Array.from({ length: 8 }, (_, index) => `Step ${index + 1}`).join("\n");
-  state.list = listed(schedule({ goal: lines }), schedule({ name: "short", goal: "Short goal" }));
+  const on = { state: "enabled", enabled: true } as const;
+  state.list = listed(
+    schedule({ ...on, goal: lines }),
+    schedule({ ...on, name: "short", goal: "Short goal" }),
+  );
   await using screen = await render(ui());
   const long = screen.getByRole("listitem", { name: "pr-review" });
   const short = screen.getByRole("listitem", { name: "short" });
@@ -305,4 +320,23 @@ it("folds a goal by the lines it takes, not its length", async () => {
   await expect.element(more).toBeVisible();
   await more.click();
   await expect.element(long.getByRole("button", { name: "Show less" })).toBeVisible();
+});
+
+it("shows the whole goal beside Enable, folded only where Enable isn't offered", async () => {
+  const lines = Array.from({ length: 8 }, (_, index) => `Step ${index + 1}`).join("\n");
+  state.list = listed(
+    schedule({ goal: lines }),
+    schedule({ name: "on", state: "enabled", enabled: true, goal: lines }),
+  );
+  await using screen = await render(ui());
+  const offered = screen.getByRole("listitem", { name: "pr-review" });
+  const on = screen.getByRole("listitem", { name: "on" });
+  await expect.element(offered.getByRole("button", { name: "Enable" })).toBeVisible();
+  const goal = offered.getByText(/Step 8/);
+  await expect.element(goal).toBeVisible();
+  await expect.element(goal).not.toHaveClass("line-clamp-3");
+  await expect
+    .element(offered.getByRole("button", { name: "Show the whole goal" }))
+    .not.toBeInTheDocument();
+  await expect.element(on.getByRole("button", { name: "Show the whole goal" })).toBeVisible();
 });

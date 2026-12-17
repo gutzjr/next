@@ -11499,7 +11499,7 @@
   "b8136a8f322ecd6c": "LibraOS Engine angav inte vilken version av det här utkastet den har, så det kan inte slås på från det här kortet. Uppdatera LibraOS Engine.",
   "df4647a07cd613da": "Redigera i chatten",
   "7fd417b1e69528f2": "Kasserar …",
-  "97585565390197f6": "Kasta",
+  "d35ba2a8a07ec36e": "Kasta",
   "60e09e9e4b38a57e": "LibraOS Engine tar bort det här utkastet. Be agenten om du vill ha det igen.",
   "f19438c3b169020f": "Bara den som får köra den här tråden kan aktivera den.",
   "2d4595e24e4002a1": "Automatiseringsutkast",
@@ -12803,6 +12803,7 @@
     " tecken."
   ],
   "3c8a9de1773bb67a": "Kasta din kommentar?",
+  "97585565390197f6": "Kasta",
   "abac141768d80661": "Fortsätt redigera",
   "4ba4497d44b69930": "Kunde inte öppna det citerade svaret",
   "9589508432b3f913": "Klicka på citatet för att försöka igen.",

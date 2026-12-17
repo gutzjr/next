@@ -11645,7 +11645,7 @@
   "b8136a8f322ecd6c": "LibraOS Engine n’a pas indiqué quelle version de ce brouillon il conserve, il ne peut donc pas être activé depuis cette carte. Mise à jour de LibraOS Engine requise.",
   "df4647a07cd613da": "Modifier dans le chat",
   "7fd417b1e69528f2": "Abandon…",
-  "97585565390197f6": "Abandonner",
+  "d35ba2a8a07ec36e": "Abandonner",
   "60e09e9e4b38a57e": "LibraOS Engine supprime ce brouillon. Pour le retrouver, demande-le à l’agent.",
   "f19438c3b169020f": "Seule une personne autorisée à lancer ce fil peut l’activer.",
   "2d4595e24e4002a1": "Brouillon d’automatisation",
@@ -12976,6 +12976,7 @@
     " caractères."
   ],
   "3c8a9de1773bb67a": "Abandonner votre commentaire ?",
+  "97585565390197f6": "Abandonner",
   "abac141768d80661": "Continuer la modification",
   "4ba4497d44b69930": "Impossible d’ouvrir la réponse citée",
   "9589508432b3f913": "Cliquez sur la citation pour réessayer.",

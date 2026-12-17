@@ -11564,7 +11564,7 @@
   "b8136a8f322ecd6c": "LibraOS Engine no indicó qué versión de este borrador guarda, así que no se puede activar desde esta tarjeta. Actualiza LibraOS Engine.",
   "df4647a07cd613da": "Editar en el chat",
   "7fd417b1e69528f2": "Descartando…",
-  "97585565390197f6": "Descartar",
+  "d35ba2a8a07ec36e": "Descartar",
   "60e09e9e4b38a57e": "LibraOS Engine borra este borrador. Para tenerlo de nuevo, pídeselo al agente.",
   "f19438c3b169020f": "Solo quien puede ejecutar este hilo puede activarla.",
   "2d4595e24e4002a1": "Borrador de automatización",
@@ -12885,6 +12885,7 @@
     " caracteres."
   ],
   "3c8a9de1773bb67a": "¿Descartar tu comentario?",
+  "97585565390197f6": "Descartar",
   "abac141768d80661": "Seguir editando",
   "4ba4497d44b69930": "No se pudo abrir la respuesta citada",
   "9589508432b3f913": "Haz clic en la cita para volver a intentarlo.",
