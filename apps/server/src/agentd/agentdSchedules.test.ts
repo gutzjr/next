@@ -117,6 +117,8 @@ describe("schedulesOf", () => {
     const withUnknown = { ...row, definition: { ...row.definition, env: "TOKEN=1" } };
     expect(scheduleOf(row)?.definition).not.toBe(null);
     expect(scheduleOf(withUnknown)?.definition).toBe(null);
+    // A place this reader does not know shows as this computer, so it is not one to enable.
+    expect(scheduleOf({ ...row, where: "elsewhere" })?.definition).toBe(null);
   });
 
   it("reads Engine-kept schedules in the new contract", () => {

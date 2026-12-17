@@ -118,7 +118,10 @@ function fieldText(key: string, value: unknown): string | null | undefined {
     if (!Array.isArray(value) || !value.every((entry) => typeof entry === "string"))
       return undefined;
     const entries = value.map((entry) => entry.trim()).filter((entry) => entry !== "");
-    return entries.length === 0 ? null : entries.join("\n");
+    // An entry's own further lines are indented, so two entries never read as one of two lines.
+    return entries.length === 0
+      ? null
+      : entries.map((entry) => entry.replaceAll("\n", "\n  ")).join("\n");
   }
   if (FLAG_FIELDS.has(key)) {
     if (typeof value !== "boolean") return undefined;
@@ -371,9 +374,8 @@ export function agentdScheduleDraftMatches(
     ["where", listed.where],
   ]);
   for (const field of listed.definition) kept.set(field.key, comparable(field.value));
-  // The card says "no check" from the check it lacks.
-  shown.delete("no_check");
-  kept.delete("no_check");
+  // The card says "no check" from the check it lacks, so a flag beside a check it shows differs.
+  if (!shown.get("check")) shown.set("no_check", kept.get("no_check") ?? "");
   return [...new Set([...shown.keys(), ...kept.keys()])].every(
     (key) => (shown.get(key) ?? "") === (kept.get(key) ?? ""),
   );

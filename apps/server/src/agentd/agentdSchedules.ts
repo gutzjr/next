@@ -103,7 +103,9 @@ export function scheduleOf(value: unknown): AgentdSchedule | null {
   const goal = (fullGoal as string).trim();
   const whole =
     goal.length <= MAX_GOAL &&
-    [undefined, null, "", "local", "cloud"].includes(definition.where as string | null | undefined);
+    [raw.where, definition.where].every((place) =>
+      [undefined, null, "", "local", "cloud"].includes(place as string | null | undefined),
+    );
   return {
     name,
     source,

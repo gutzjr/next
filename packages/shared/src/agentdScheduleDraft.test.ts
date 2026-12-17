@@ -3,6 +3,7 @@ import { describe, expect, it } from "@effect/vitest";
 import {
   agentdScheduleDraftMatches,
   isAgentdScheduleDraftTool,
+  readAgentdScheduleDefinition,
   readAgentdScheduleDraft,
 } from "./agentdScheduleDraft.ts";
 import { ENGINE_SCHEDULE_DRAFT } from "./testing/agentdSchedules.ts";
@@ -313,6 +314,30 @@ describe("agentdScheduleDraftMatches", () => {
       ],
     };
     expect(agentdScheduleDraftMatches(draftWith({ check: "" }), noCheck)).toBe(true);
+  });
+
+  it("refuses a card that shows a check Engine's definition says it does not run", () => {
+    const contradictory = {
+      ...kept,
+      definition: [...kept.definition, { key: "no_check", value: "true" }],
+    };
+    expect(agentdScheduleDraftMatches(draftWith({}), contradictory)).toBe(false);
+  });
+
+  it("tells two criteria from one of two lines", () => {
+    const listed = (accept: ReadonlyArray<string>) => ({
+      ...kept,
+      definition: [
+        ...kept.definition.filter((field) => field.key !== "accept"),
+        ...readAgentdScheduleDefinition({ accept }, new Set()).fields,
+      ],
+    });
+    const two = ["Tests pass", "No new warnings"];
+    const one = ["Tests pass\nNo new warnings"];
+    expect(agentdScheduleDraftMatches(draftWith({ accept: two }), listed(two))).toBe(true);
+    expect(agentdScheduleDraftMatches(draftWith({ accept: one }), listed(one))).toBe(true);
+    expect(agentdScheduleDraftMatches(draftWith({ accept: two }), listed(one))).toBe(false);
+    expect(agentdScheduleDraftMatches(draftWith({ accept: one }), listed(two))).toBe(false);
   });
 
   it("refuses a card that shows anything else under the same digest", () => {
