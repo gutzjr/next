@@ -26,7 +26,7 @@ export function useScheduleAction(environmentId: EnvironmentId, refresh: () => v
 
   const run = async (
     action: AgentdScheduleAction,
-    schedule: Pick<AgentdSchedule, "name" | "repo" | "source" | "digest">,
+    schedule: Pick<AgentdSchedule, "name" | "repo" | "source" | "digest" | "definition">,
   ): Promise<AgentdScheduleActionResult | null> => {
     const key = scheduleKey(schedule);
     const input = scheduleActionInput(action, schedule);

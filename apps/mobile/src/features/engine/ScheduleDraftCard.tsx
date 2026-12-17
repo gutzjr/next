@@ -48,6 +48,7 @@ export function ScheduleDraftCard(props: {
     repo: null,
     source: "engine" as const,
     digest: draft.digest ?? null,
+    definition: current?.definition ?? null,
   };
   const superseded =
     draft.digest !== undefined && current?.digest != null && current.digest !== draft.digest;
