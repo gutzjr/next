@@ -9,6 +9,7 @@ Ours (no upstream counterpart):
 - `apps/server/src/agentd/AgentdWorkspaceSessions.ts` (+ test), `packages/contracts/src/agentd.ts` — the `gateway` machine action and its answer.
 - `apps/web/src/components/agentd/cloudGateway.tsx`, `cloudGateway.logic.ts` (+ test) — the borrowed agents and settings, the Send that gets the key first, the app-wide keeper, the Cloud sign-in note.
 - `apps/web/src/components/agentd/AgentdWorkspaceRoutesCleanup.tsx`, `cloudRun.ts`, `cloudWake.ts` — mount the keeper; Run on uses a held workspace as it is; `reconnect` exported.
+- `apps/web/src/components/agentd/AgentdWorkspaceAccess.browser.test.tsx` — the routes cleanup case stubs the keeper, whose imports read state this file mocks away.
 
 Upstream files changed:
 
