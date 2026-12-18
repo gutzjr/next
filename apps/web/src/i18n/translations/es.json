@@ -12609,6 +12609,11 @@
   "e3cba7d8e559796d": ["Your workspace started, but this app couldn’t add it (", ["reason"], ")."],
   "3654deb98c8922f1": "Connecting was interrupted.",
   "cdd44f5c335a4d86": "Sign in to LibraOS on this computer to run threads in the cloud.",
+  "3f7b6120d6dcbc76": [
+    "Tu espacio de trabajo en la nube se reactivó, pero ",
+    ["machine"],
+    " no respondió. Reactívalo de nuevo o vuelve a conectarlo desde Máquinas."
+  ],
   "cbec718baa50ee24": [
     [
       "count",
@@ -12808,6 +12813,14 @@
   "70ff05093fcbb0aa": "Waiting for you to approve the workspace’s sign-in…",
   "d51ccf7b343ea52b": "Getting the project ready there…",
   "d709f5b9ca38b7d9": "Enviando…",
+  "0a839ec20c1432b9": "Reactivando…",
+  "99f5ea777019f38e": "Tu mensaje está en cola y se envía cuando tu espacio de trabajo vuelva.",
+  "cfe2de7c7895b250": "Tus archivos se conservan.",
+  "4eaba0efde358cf3": "No se pudo reactivar tu espacio de trabajo en la nube",
+  "3e2ada040b4a2890": "Guardado al alcanzar su límite de gasto",
+  "d146dd35471a9cf6": "Guardado por inactividad",
+  "7aa41efecac55c1a": "Tus archivos se conservan. Envía un mensaje o pulsa Reactivar para continuar.",
+  "5c3e33c17a1c7cf2": "Reactivar",
   "6299380f954608f7": "No se pudo acceder a este entorno. Vuelve a intentarlo.",
   "697606d455431465": "Este enlace de inicio de sesión está incompleto",
   "f3232d0fa98c4014": "Cierra esta página y vuelve a iniciar sesión desde tu agente.",
@@ -25434,7 +25447,6 @@
   "fcd14f3717170dae": "Desfijar",
   "8e800a9dfe7f9487": "Resolver",
   "dd46b84dfd8849bd": "Quitar de resueltos",
-  "5c3e33c17a1c7cf2": "Reactivar",
   "f8fec76a8dea38d4": "Borrador sin enviar",
   "b0b811c800c8af57": "Desfijar hilo",
   "4851fe12e61ec84b": "Descartar notificación de reactivación",

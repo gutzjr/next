@@ -12466,6 +12466,11 @@
   "e3cba7d8e559796d": ["Your workspace started, but this app couldn’t add it (", ["reason"], ")."],
   "3654deb98c8922f1": "Connecting was interrupted.",
   "cdd44f5c335a4d86": "Sign in to LibraOS on this computer to run threads in the cloud.",
+  "3f7b6120d6dcbc76": [
+    "Your cloud workspace woke, but ",
+    ["machine"],
+    " didn’t answer. Wake it again, or connect it again from Machines."
+  ],
   "cbec718baa50ee24": [
     [
       "count",
@@ -12661,6 +12666,14 @@
   "70ff05093fcbb0aa": "Waiting for you to approve the workspace’s sign-in…",
   "d51ccf7b343ea52b": "Getting the project ready there…",
   "d709f5b9ca38b7d9": "Sending…",
+  "0a839ec20c1432b9": "Waking…",
+  "99f5ea777019f38e": "Your message is queued and sends once your workspace is back.",
+  "cfe2de7c7895b250": "Your files are kept.",
+  "4eaba0efde358cf3": "Couldn’t wake your cloud workspace",
+  "3e2ada040b4a2890": "Saved at its spending limit",
+  "d146dd35471a9cf6": "Saved while idle",
+  "7aa41efecac55c1a": "Your files are kept. Send a message or Wake to continue.",
+  "5c3e33c17a1c7cf2": "Wake",
   "6299380f954608f7": "Could not reach this environment. Try again.",
   "697606d455431465": "This sign-in link is incomplete",
   "f3232d0fa98c4014": "Close this page and start the sign-in again from your agent.",
@@ -25168,7 +25181,6 @@
   "fcd14f3717170dae": "Unpin",
   "8e800a9dfe7f9487": "Settle",
   "dd46b84dfd8849bd": "Un-settle",
-  "5c3e33c17a1c7cf2": "Wake",
   "f8fec76a8dea38d4": "Unsent draft",
   "b0b811c800c8af57": "Unpin thread",
   "4851fe12e61ec84b": "Dismiss Woke notification",

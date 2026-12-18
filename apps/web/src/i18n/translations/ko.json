@@ -11922,6 +11922,11 @@
   "e3cba7d8e559796d": ["Your workspace started, but this app couldn’t add it (", ["reason"], ")."],
   "3654deb98c8922f1": "Connecting was interrupted.",
   "cdd44f5c335a4d86": "Sign in to LibraOS on this computer to run threads in the cloud.",
+  "3f7b6120d6dcbc76": [
+    "클라우드 워크스페이스는 깨어났지만 ",
+    ["machine"],
+    "이(가) 응답하지 않았습니다. 다시 깨우거나 머신에서 다시 연결하세요."
+  ],
   "cbec718baa50ee24": [
     [
       "count",
@@ -12118,6 +12123,14 @@
   "70ff05093fcbb0aa": "Waiting for you to approve the workspace’s sign-in…",
   "d51ccf7b343ea52b": "Getting the project ready there…",
   "d709f5b9ca38b7d9": "보내는 중…",
+  "0a839ec20c1432b9": "깨우는 중…",
+  "99f5ea777019f38e": "메시지가 대기열에 있으며 워크스페이스가 돌아오면 전송됩니다.",
+  "cfe2de7c7895b250": "파일은 그대로 유지됩니다.",
+  "4eaba0efde358cf3": "클라우드 워크스페이스를 깨우지 못했습니다",
+  "3e2ada040b4a2890": "지출 한도에 도달해 저장됨",
+  "d146dd35471a9cf6": "유휴 상태로 저장됨",
+  "7aa41efecac55c1a": "파일은 그대로 유지됩니다. 메시지를 보내거나 깨우기를 눌러 계속하세요.",
+  "5c3e33c17a1c7cf2": "깨우기",
   "6299380f954608f7": "이 환경에 연결할 수 없습니다. 다시 시도하세요.",
   "697606d455431465": "이 로그인 링크가 불완전합니다",
   "f3232d0fa98c4014": "이 페이지를 닫고 에이전트에서 로그인을 다시 시작하세요.",
@@ -24235,7 +24248,6 @@
   "fcd14f3717170dae": "고정 해제",
   "8e800a9dfe7f9487": "정리",
   "dd46b84dfd8849bd": "정리 취소",
-  "5c3e33c17a1c7cf2": "깨우기",
   "f8fec76a8dea38d4": "보내지 않은 초안",
   "b0b811c800c8af57": "스레드 고정 해제",
   "4851fe12e61ec84b": "깨어남 알림 닫기",

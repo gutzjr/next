@@ -12048,6 +12048,11 @@
   "e3cba7d8e559796d": ["Your workspace started, but this app couldn’t add it (", ["reason"], ")."],
   "3654deb98c8922f1": "Connecting was interrupted.",
   "cdd44f5c335a4d86": "Sign in to LibraOS on this computer to run threads in the cloud.",
+  "3f7b6120d6dcbc76": [
+    "クラウドワークスペースは再開しましたが、",
+    ["machine"],
+    " が応答しませんでした。もう一度再開するか、マシンから接続し直してください。"
+  ],
   "cbec718baa50ee24": [
     [
       "count",
@@ -12247,6 +12252,14 @@
   "70ff05093fcbb0aa": "Waiting for you to approve the workspace’s sign-in…",
   "d51ccf7b343ea52b": "Getting the project ready there…",
   "d709f5b9ca38b7d9": "送信しています…",
+  "0a839ec20c1432b9": "再開中…",
+  "99f5ea777019f38e": "メッセージはキューに入っています。ワークスペースが戻りしだい送信されます。",
+  "cfe2de7c7895b250": "ファイルは保持されています。",
+  "4eaba0efde358cf3": "クラウドワークスペースを再開できませんでした",
+  "3e2ada040b4a2890": "利用上限に達したため保存されました",
+  "d146dd35471a9cf6": "アイドル中に保存されました",
+  "7aa41efecac55c1a": "ファイルは保持されています。メッセージを送信するか「再開」を押して続行してください。",
+  "5c3e33c17a1c7cf2": "再開",
   "6299380f954608f7": "この環境に接続できませんでした。もう一度お試しください。",
   "697606d455431465": "このサインインリンクは不完全です",
   "f3232d0fa98c4014": "このページを閉じて、エージェントからもう一度サインインを開始してください。",
@@ -24435,7 +24448,6 @@
   "fcd14f3717170dae": "ピン留めを解除",
   "8e800a9dfe7f9487": "対応済みにする",
   "dd46b84dfd8849bd": "対応済みを解除",
-  "5c3e33c17a1c7cf2": "再開",
   "f8fec76a8dea38d4": "未送信の下書き",
   "b0b811c800c8af57": "スレッドのピン留めを解除",
   "4851fe12e61ec84b": "再開の通知を閉じる",

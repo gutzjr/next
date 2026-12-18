@@ -186,7 +186,7 @@ const HELD_WAIT_MS = 30_000;
 const PROJECT_WAIT_MS = 30_000;
 
 /** Resolves once the machine is connected and its projects are loaded, false when it never is. */
-function waitForEnvironment(
+export function waitForEnvironment(
   environmentId: EnvironmentId,
   timeoutMs = ENVIRONMENT_WAIT_MS,
 ): Promise<boolean> {
@@ -417,6 +417,11 @@ async function workspaceOf(engine: EnvironmentId, input: AgentdWorkspaceActionIn
   return answer;
 }
 
+/** Engine's wake; the server then starts the machine inside again. Throws with the gateway's reason. */
+export async function wakeCloudWorkspace(engine: EnvironmentId, name: string) {
+  return (await workspaceOf(engine, { name, action: "wake" })).workspace;
+}
+
 /** The steps, through LibraOS Engine on `engine` (the primary environment) and this app. */
 function cloudRunDeps(
   engine: EnvironmentId,
@@ -459,7 +464,7 @@ function cloudRunDeps(
           answer.checkout === undefined ? null : { error: answer.checkout.error?.message ?? null },
       };
     },
-    wakeWorkspace: async (name) => (await workspaceOf(engine, { name, action: "wake" })).workspace,
+    wakeWorkspace: (name) => wakeCloudWorkspace(engine, name),
     connectMachine: async (name, onApprove) => {
       const commands = workspaceConnectCommands(engine, name);
       const status = await commands.machine("status");

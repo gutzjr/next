@@ -87,6 +87,8 @@ import { useUsageLimitsPanel } from "./chat/useUsageLimitsPanel";
 import { useRemoteControlBanner } from "./agentd/remoteControl/useRemoteControlBanner";
 import { useMissingProviderBanner } from "./agentd/useMissingProviderBanner";
 import { useRunOnSend } from "./agentd/useRunOnSend";
+import { useCloudMachine } from "./agentd/cloudWake";
+import { useWakeOnSend } from "./agentd/useWakeOnSend";
 import { useWorktreeSetup } from "./chat/useWorktreeSetup";
 import { type ChatShortcutCommands, useChatShortcuts } from "./chat/useChatShortcuts";
 import { threadCanStartHandoff } from "@t3tools/client-runtime/state/peerLinks";
@@ -1621,7 +1623,11 @@ export default function ChatView(props: ChatViewProps) {
         return environment ? [environment] : [];
       })
     : EMPTY_AUTO_UPDATE_ENVIRONMENTS;
+  const cloudMachine = useCloudMachine(
+    activeEnvironmentUnavailable ? (activeEnvironment?.environmentId ?? null) : null,
+  );
   const systemComposerBannerItems = useSystemComposerBanners({
+    cloudMachine,
     activeEnvironment,
     activeEnvironmentUnavailable,
     activeEnvironmentUnavailableState,
@@ -3132,6 +3138,27 @@ export default function ChatView(props: ChatViewProps) {
         gt`Draft changed while preparing this message. Review it and send again.`,
       ),
   });
+  const wakeOnSend = useWakeOnSend({
+    machine: cloudMachine,
+    draftTarget: composerDraftTarget,
+    ready:
+      !activeEnvironmentUnavailable &&
+      !isSendBusy &&
+      !isRevertingCheckpoint &&
+      !threadDetailLoading &&
+      clientSettingsHydrated &&
+      !activePendingUserInput &&
+      !feedbackUploading,
+    send: () => {
+      noteThreadSend(activeThreadRef, isWorking);
+      void onSend();
+    },
+    changed: () =>
+      setThreadError(
+        activeThread?.id ?? null,
+        gt`Draft changed while preparing this message. Review it and send again.`,
+      ),
+  });
   const threadHandoffBannerItem = useThreadHandoffBannerItem(activeThreadShell);
   const composerBannerItems = (() => {
     const handoffItems = threadHandoffBannerItem === null ? [] : [threadHandoffBannerItem];
@@ -3196,7 +3223,7 @@ export default function ChatView(props: ChatViewProps) {
       freshSessionPending && activePendingApproval === null
         ? [freshSessionBannerItem(() => disarmFreshSession(routeThreadKey), messages)]
         : [];
-    const runOnItems = [runOnSend.bannerItem, missingProviderBanner].filter(
+    const runOnItems = [runOnSend.bannerItem, missingProviderBanner, wakeOnSend.bannerItem].filter(
       (item) => item !== null,
     );
     const heldSendItems = composerSendHeld
@@ -3627,7 +3654,7 @@ export default function ChatView(props: ChatViewProps) {
   const onWorktreeSetupWorkLocallyStable = useStableCallback(onWorktreeSetupWorkLocally);
   const onComposerSendStable = useStableCallback((...args: Parameters<typeof onSend>) => {
     const sentWith = composerRef.current?.getSendContext().selectedModelSelection ?? null;
-    if (runOnSend.intercept(sentWith)) return args[0]?.preventDefault();
+    if (runOnSend.intercept(sentWith) || wakeOnSend.intercept()) return args[0]?.preventDefault();
     noteThreadSend(activeThreadRef, isWorking);
     return onSend(...args);
   });
@@ -4463,6 +4490,7 @@ export default function ChatView(props: ChatViewProps) {
                                     : undefined
                                 }
                                 environmentUnavailable={activeEnvironmentUnavailableState}
+                                sendWakesEnvironment={wakeOnSend.sendWakes}
                                 activePendingApproval={activePendingApproval}
                                 pendingApprovals={pendingApprovals}
                                 onHeldRequestIdsChange={onHeldRequestIdsChange}

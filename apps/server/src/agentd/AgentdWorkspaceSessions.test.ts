@@ -543,6 +543,7 @@ describe("AgentdWorkspaceSessions machine", () => {
           service.machine({ name: "dev", action }, local === true ? "desktop" : local || null),
         remove: () => service.act({ name: "dev", action: "rm" }),
         wake: () => service.act({ name: "dev", action: "wake" }),
+        list: () => service.list(),
         routes: (
           removed?: ReadonlyArray<{ environmentId: string; relayHostId: string }>,
           local = true,
@@ -877,8 +878,13 @@ describe("AgentdWorkspaceSessions machine", () => {
     "disconnecting revokes the host while the workspace is %s",
     (state) =>
       Effect.gen(function* () {
-        const { run, calls, consoleRelay, secrets, home } = yield* machines({});
+        const { run, list, calls, consoleRelay, secrets, home } = yield* machines({});
         expect((yield* connectApproved(run)).kind).toBe("connected");
+        // The list names the machine it is connected as, so a thread there knows its workspace.
+        expect(yield* list()).toEqual({
+          state: "listed",
+          workspaces: [{ ...workspace("running"), environmentId: "env-ws" }],
+        });
         if (state === "saved") NodeFS.writeFileSync(NodePath.join(home, "scenario"), "not_running");
         expect(yield* run("disconnect")).toEqual({
           kind: "disconnected",
@@ -893,6 +899,7 @@ describe("AgentdWorkspaceSessions machine", () => {
         expect(String(after.at(-2)?.stdin)).toContain("relay workspace forget");
         expect(String(after.at(-1)?.stdin)).toContain('{"stopped":true}');
         expect(yield* run("status")).toEqual({ kind: "status", name: "dev", environmentId: null });
+        expect(yield* list()).toEqual({ state: "listed", workspaces: [workspace("running")] });
       }).pipe(Effect.scoped),
   );
 

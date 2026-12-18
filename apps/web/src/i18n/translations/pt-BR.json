@@ -12642,6 +12642,11 @@
   "e3cba7d8e559796d": ["Your workspace started, but this app couldn’t add it (", ["reason"], ")."],
   "3654deb98c8922f1": "Connecting was interrupted.",
   "cdd44f5c335a4d86": "Sign in to LibraOS on this computer to run threads in the cloud.",
+  "3f7b6120d6dcbc76": [
+    "Seu workspace na nuvem despertou, mas ",
+    ["machine"],
+    " não respondeu. Desperte-o de novo ou conecte-o novamente em Máquinas."
+  ],
   "cbec718baa50ee24": [
     [
       "count",
@@ -12841,6 +12846,14 @@
   "70ff05093fcbb0aa": "Waiting for you to approve the workspace’s sign-in…",
   "d51ccf7b343ea52b": "Getting the project ready there…",
   "d709f5b9ca38b7d9": "Enviando…",
+  "0a839ec20c1432b9": "Despertando…",
+  "99f5ea777019f38e": "Sua mensagem está na fila e será enviada assim que seu workspace voltar.",
+  "cfe2de7c7895b250": "Seus arquivos são mantidos.",
+  "4eaba0efde358cf3": "Não foi possível despertar seu workspace na nuvem",
+  "3e2ada040b4a2890": "Salvo ao atingir o limite de gastos",
+  "d146dd35471a9cf6": "Salvo por inatividade",
+  "7aa41efecac55c1a": "Seus arquivos são mantidos. Envie uma mensagem ou clique em Despertar para continuar.",
+  "5c3e33c17a1c7cf2": "Despertar",
   "6299380f954608f7": "Não foi possível acessar este ambiente. Tente novamente.",
   "697606d455431465": "Este link de login está incompleto",
   "f3232d0fa98c4014": "Feche esta página e inicie o login novamente pelo seu agente.",
@@ -25451,7 +25464,6 @@
   "fcd14f3717170dae": "Desafixar",
   "8e800a9dfe7f9487": "Concluir",
   "dd46b84dfd8849bd": "Reabrir",
-  "5c3e33c17a1c7cf2": "Despertar",
   "f8fec76a8dea38d4": "Rascunho não enviado",
   "b0b811c800c8af57": "Desafixar thread",
   "4851fe12e61ec84b": "Dispensar notificação de despertar",

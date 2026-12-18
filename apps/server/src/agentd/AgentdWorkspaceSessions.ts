@@ -8,6 +8,7 @@ import type {
   AgentdWorkspacePort,
   AgentdWorkspacePorts,
   AgentdWorkspacePortsInput,
+  AgentdWorkspaces,
   AgentdWorkspaceSession,
   AgentdWorkspaceSessionInput,
 } from "@t3tools/contracts";
@@ -279,6 +280,8 @@ export class AgentdWorkspaceSessions extends Context.Service<
       input: AgentdWorkspaceMachineInput,
       localSessionId: string | null,
     ) => Effect.Effect<AgentdWorkspaceMachine>;
+    /** Engine's workspaces, each this computer connected as a machine naming that machine. */
+    readonly list: () => Effect.Effect<AgentdWorkspaces, AgentdError>;
     /**
      * Engine's workspace actions. Remove first sets a connected workspace's relay host to be
      * revoked, which goes on without the workspace, after a restart too.
@@ -1376,6 +1379,24 @@ const make = Effect.fn("AgentdWorkspaceSessions.make")(function* (given?: Remote
       return listed.kind === "ports"
         ? { kind: "ports", ports: withForwards(input.name, listed.ports, forwards) }
         : listed;
+    }),
+    // A client tells a saved workspace's machine from any other offline one by this.
+    list: Effect.fn("AgentdWorkspaceSessions.list")(function* () {
+      const listed = yield* bridge.workspaces();
+      if (listed.state !== "listed") return listed;
+      const workspaces = yield* Effect.forEach(listed.workspaces, (workspace) =>
+        workspace.localKey
+          ? withRelay(readWorkspaceHost(workspace.name)).pipe(
+              Effect.orElseSucceed(() => null),
+              Effect.map((kept) =>
+                kept === null || kept.revoke !== "none" || kept.environmentId === ""
+                  ? workspace
+                  : { ...workspace, environmentId: kept.environmentId },
+              ),
+            )
+          : Effect.succeed(workspace),
+      );
+      return { ...listed, workspaces };
     }),
     act: Effect.fn("AgentdWorkspaceSessions.act")(function* (input) {
       if (input.action === "rm") return yield* lockOf(input.name)(remove(input));

@@ -13600,6 +13600,11 @@
   "e3cba7d8e559796d": ["Your workspace started, but this app couldn’t add it (", ["reason"], ")."],
   "3654deb98c8922f1": "Connecting was interrupted.",
   "cdd44f5c335a4d86": "Sign in to LibraOS on this computer to run threads in the cloud.",
+  "3f7b6120d6dcbc76": [
+    "Obszar roboczy w chmurze się obudził, ale ",
+    ["machine"],
+    " nie odpowiada. Obudź go ponownie lub połącz go ponownie w sekcji Maszyny."
+  ],
   "cbec718baa50ee24": [
     [
       "count",
@@ -13803,6 +13808,14 @@
   "70ff05093fcbb0aa": "Waiting for you to approve the workspace’s sign-in…",
   "d51ccf7b343ea52b": "Getting the project ready there…",
   "d709f5b9ca38b7d9": "Wysyłanie…",
+  "0a839ec20c1432b9": "Budzenie…",
+  "99f5ea777019f38e": "Twoja wiadomość czeka w kolejce i zostanie wysłana, gdy obszar roboczy wróci.",
+  "cfe2de7c7895b250": "Twoje pliki są zachowane.",
+  "4eaba0efde358cf3": "Nie udało się obudzić obszaru roboczego w chmurze",
+  "3e2ada040b4a2890": "Zapisano po osiągnięciu limitu wydatków",
+  "d146dd35471a9cf6": "Zapisano z powodu bezczynności",
+  "7aa41efecac55c1a": "Twoje pliki są zachowane. Wyślij wiadomość lub kliknij Obudź, aby kontynuować.",
+  "5c3e33c17a1c7cf2": "Obudź",
   "6299380f954608f7": "Nie udało się dotrzeć do tego środowiska. Spróbuj ponownie.",
   "697606d455431465": "Ten link logowania jest niekompletny",
   "f3232d0fa98c4014": "Zamknij tę stronę i rozpocznij logowanie ponownie ze swojego agenta.",
@@ -27048,7 +27061,6 @@
   "fcd14f3717170dae": "Odepnij",
   "8e800a9dfe7f9487": "Dokończ",
   "dd46b84dfd8849bd": "Cofnij dokończenie",
-  "5c3e33c17a1c7cf2": "Obudź",
   "f8fec76a8dea38d4": "Niewysłany szkic",
   "b0b811c800c8af57": "Odepnij wątek",
   "4851fe12e61ec84b": "Ukryj powiadomienie o obudzeniu",
