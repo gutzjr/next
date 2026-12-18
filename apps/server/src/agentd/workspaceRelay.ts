@@ -12,6 +12,7 @@ import {
   DEVICE_GRANT_TYPE,
   type DeviceCode,
   parseDeviceCode,
+  parseGatewayKey,
   readTokenAnswer,
   SLOW_DOWN_SECONDS,
 } from "../gateway/deviceSignIn.ts";
@@ -46,6 +47,8 @@ export const WorkspaceHostRecord = Schema.Struct({
   accessToken: Schema.String,
   accessExpiresAt: Schema.Number,
   revoke: Schema.Literals(["none", "pending", "stuck"]),
+  /** The Gateway key this sign-in made for the server inside, revoked before the sign-in ends. */
+  gatewayKeyId: Schema.optionalKey(Schema.String),
 });
 export type WorkspaceHostRecord = typeof WorkspaceHostRecord.Type;
 
@@ -486,8 +489,66 @@ export const registerWorkspaceHost = Effect.fn("WorkspaceRelay.register")(functi
   return { kind: "registered", hostId, hostToken } satisfies Registration;
 });
 
+const GATEWAY_KEY_NAME_MAX = 64;
+
+/** How the key shows on Console's API keys page, within its 64-character limit. */
+export const workspaceGatewayKeyName = (name: string) =>
+  `LibraOS Next in workspace ${name}`.slice(0, GATEWAY_KEY_NAME_MAX).trim();
+
+/**
+ * A LibraOS Gateway key for the server inside, made with the workspace's own sign-in, as this
+ * computer's sign-in makes its own (core#2069). The key is never in an answer's failure.
+ */
+export const createWorkspaceGatewayKey = Effect.fn("WorkspaceRelay.createGatewayKey")(
+  function* (input: {
+    readonly consoleUrl: string;
+    readonly accessToken: string;
+    readonly name: string;
+  }) {
+    const answer = yield* consoleCall(
+      HttpClientRequest.post(`${input.consoleUrl}/v1/gateway-keys`).pipe(
+        HttpClientRequest.acceptJson,
+        HttpClientRequest.bearerToken(input.accessToken),
+        HttpClientRequest.bodyJsonUnsafe({
+          name: workspaceGatewayKeyName(input.name),
+          device_name: `Workspace ${input.name}`,
+        }),
+      ),
+    );
+    const made =
+      answer !== null && answer.status >= 200 && answer.status < 300
+        ? parseGatewayKey(answer.body)
+        : null;
+    return made === null
+      ? ({ kind: "failed", status: answer?.status ?? null } as const)
+      : ({ kind: "made", id: made.id, key: made.key } as const);
+  },
+);
+
+/**
+ * Revokes a workspace's Gateway key: `revoked` once Console has it no more, `retry` without an
+ * answer, `signed_out` once the sign-in's token is refused, `refused` for any other refusal.
+ */
+export const revokeWorkspaceGatewayKey = Effect.fn("WorkspaceRelay.revokeGatewayKey")(
+  function* (input: {
+    readonly consoleUrl: string;
+    readonly accessToken: string;
+    readonly keyId: string;
+  }) {
+    const answer = yield* consoleCall(
+      HttpClientRequest.make("DELETE")(
+        `${input.consoleUrl}/v1/gateway-keys/${encodeURIComponent(input.keyId)}`,
+      ).pipe(HttpClientRequest.acceptJson, HttpClientRequest.bearerToken(input.accessToken)),
+    );
+    if (answer === null || answer.status === 429 || answer.status >= 500) return "retry" as const;
+    if ((answer.status >= 200 && answer.status < 300) || answer.status === 404)
+      return "revoked" as const;
+    return answer.status === 401 ? ("signed_out" as const) : ("refused" as const);
+  },
+);
+
 /** A token for the record's sign-in: the kept one while it lasts, else a refresh trade. */
-const recordToken = Effect.fn("WorkspaceRelay.recordToken")(function* (
+export const recordToken = Effect.fn("WorkspaceRelay.recordToken")(function* (
   name: string,
   record: WorkspaceHostRecord,
 ) {
@@ -538,6 +599,21 @@ export const revokeAttempt = Effect.fn("WorkspaceRelay.revokeAttempt")(function*
   const token = yield* recordToken(name, record);
   if (token === "unreachable") return { kind: "retry", afterSeconds: 0 } satisfies RevokeAttempt;
   if (token === "expired") return { kind: "stuck", record } satisfies RevokeAttempt;
+  // The Gateway key goes first: once the sign-in is out, nothing here can revoke it. One Console
+  // refuses stays on its API keys page, named after the workspace.
+  const keyId = token.record.gatewayKeyId;
+  if (keyId !== undefined) {
+    const revoked = yield* revokeWorkspaceGatewayKey({
+      consoleUrl: record.consoleUrl,
+      accessToken: token.token,
+      keyId,
+    });
+    if (revoked === "retry") return { kind: "retry", afterSeconds: 0 } satisfies RevokeAttempt;
+    if (revoked !== "signed_out") {
+      const { gatewayKeyId: _revoked, ...withoutKey } = token.record;
+      yield* writeWorkspaceHost(name, withoutKey);
+    }
+  }
   const out = yield* signOutWorkspaceSignIn(record.consoleUrl, token.token);
   if (out?.status === 401) {
     // Console can reject a saved bearer before our expiry estimate. Try its refresh token next.
