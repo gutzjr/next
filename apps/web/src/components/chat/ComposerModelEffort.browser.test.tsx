@@ -13,11 +13,7 @@ import { page, userEvent } from "vite-plus/test/browser";
 import "~/index.css";
 
 import { render } from "../../../test/render";
-import {
-  ComposerEffortColumn,
-  ComposerPickerFooter,
-  describeComposerEffort,
-} from "./ComposerModelEffort";
+import { ComposerPickerFooter, describeComposerEffort } from "./ComposerModelEffort";
 import type { TraitsSelectionInput } from "./TraitsPicker";
 
 const libraosSignIn = vi.hoisted(() => ({
@@ -100,47 +96,47 @@ function traitsInput(
   };
 }
 
-function Column() {
+function Footer() {
   const [options, setOptions] = useState<ReadonlyArray<ProviderOptionSelection>>([]);
   const traits = traitsInput(options, (next) => setOptions(next ?? []));
   return (
     <>
-      <div data-model-picker-effort>
-        <ComposerEffortColumn traits={traits} />
-      </div>
+      <ComposerPickerFooter
+        traits={traits}
+        environmentId={null}
+        runtimeMode="full-access"
+        runtimeModeOptions={[]}
+        onRuntimeModeChange={() => {}}
+      />
       <p role="status">{describeComposerEffort(traits, "bars", "sm").suffix}</p>
+      <p role="note">{describeComposerEffort(traits, "label", "sm").suffix}</p>
     </>
   );
 }
 
-it("draws an agent's reasoning as bars and keeps its mode out of the levels", async () => {
-  await using screen = await render(<Column />, { router: false }); // no routes involved
+it("slides an agent's reasoning and keeps its other options as chips", async () => {
+  await using screen = await render(<Footer />, { router: false }); // no routes involved
   const status = screen.getByRole("status");
   expect(status.element().querySelector("[data-composer-effort-glyph]")).not.toBeNull();
   await expect.element(status).toHaveTextContent("");
+  await expect.element(screen.getByRole("note")).toHaveTextContent("Med");
 
-  const levels = screen.getByRole("radiogroup", { name: "Thinking" });
-  await expect.element(levels.getByRole("radio")).toHaveLength(3);
-  await expect.element(screen.getByRole("radio", { name: "Plan" })).not.toBeInTheDocument();
+  const slider = screen.getByRole("slider", { name: "Thinking" });
+  await expect.element(slider).toHaveAttribute("aria-valuetext", "Med");
+  await expect.element(slider).toHaveAttribute("aria-valuemax", "2");
+  await userEvent.click(slider);
+  await userEvent.keyboard("{End}");
+  await expect.element(slider).toHaveAttribute("aria-valuetext", "High");
+  await expect.element(screen.getByRole("note")).toHaveTextContent("High");
+  await userEvent.keyboard("{ArrowLeft}{ArrowLeft}");
+  await expect.element(slider).toHaveAttribute("aria-valuetext", "Low");
 
-  // Up and Down walk from the levels through the option rows without opening their menus.
-  await userEvent.tab();
-  await expect.element(screen.getByRole("radio", { name: "Medium" })).toHaveFocus();
-  await userEvent.keyboard("{ArrowDown}{ArrowDown}{ArrowDown}");
-  const speed = screen.getByRole("button", { name: "Speed: Standard" });
-  await expect.element(speed).toHaveFocus();
-  await expect.element(page.getByRole("menuitemradio")).not.toBeInTheDocument();
-  await userEvent.keyboard("{ArrowRight}");
-  await expect.element(page.getByRole("menuitemradio", { name: "Standard" })).toHaveFocus();
-  await userEvent.keyboard("{ArrowLeft}");
-  await expect.element(page.getByRole("menuitemradio")).not.toBeInTheDocument();
-  await expect.element(speed).toHaveFocus();
+  const autoApprove = screen.getByRole("button", { name: "Auto-approve tools" });
+  await expect.element(autoApprove).toHaveAttribute("aria-pressed", "false");
+  await userEvent.click(autoApprove);
+  await expect.element(autoApprove).toHaveAttribute("aria-pressed", "true");
 
-  await userEvent.click(screen.getByText("Auto-approve tools"));
-  await expect
-    .element(screen.getByRole("switch", { name: "Auto-approve tools" }))
-    .toHaveAttribute("aria-checked", "true");
-
+  await expect.element(screen.getByRole("button", { name: "Speed: Standard" })).toBeVisible();
   await userEvent.click(screen.getByRole("button", { name: "Session Mode: Bypass Permissions" }));
   await userEvent.click(page.getByRole("menuitemradio", { name: "Plan" }));
   await expect
@@ -182,26 +178,20 @@ function renderSpeedFooter(provider: Pick<ServerProvider, "instanceId" | "auth">
   );
 }
 
-it("explains Standard, Fast and Ultracode where they are picked", async () => {
+it("explains Fast and Ultracode where they are toggled", async () => {
   await using screen = await renderSpeedFooter({
     instanceId: ProviderInstanceId.make("claudeAgent"),
     auth: { status: "authenticated", type: "apiKey", label: "Claude API Key" },
   });
-  const standard = screen.getByRole("radio", { name: "Standard" });
-  const fast = screen.getByRole("radio", { name: "Fast" });
+  const fast = screen.getByRole("button", { name: "Fast" });
   const ultracode = screen.getByRole("button", { name: "Ultracode" });
   const fastDescription = page.getByText(/higher price per token/);
-  const standardDescription = page.getByText(/Normal speed and price/);
 
+  await expect.element(fast).toHaveAttribute("aria-pressed", "false");
   await fast.hover();
   await expect.element(fastDescription).toBeVisible();
-  // A shared tooltip can cover the adjacent segments while it is open.
   await userEvent.unhover(fast);
   await expect.element(fastDescription).not.toBeInTheDocument();
-  await standard.hover();
-  await expect.element(standardDescription).toBeVisible();
-  await userEvent.unhover(standard);
-  await expect.element(standardDescription).not.toBeInTheDocument();
   await ultracode.hover();
   await expect.element(page.getByText(/Uses many times the tokens/)).toBeVisible();
 });
@@ -213,7 +203,6 @@ it.each([
     auth: { status: "authenticated", type: "team", label: "Claude Team Subscription" },
     plan: false,
     fast: /faster output\. Uses your subscription's quota faster/,
-    line: "Billed to Claude Team subscription",
   },
   {
     route: "a LibraOS plan",
@@ -221,7 +210,6 @@ it.each([
     auth: { status: "authenticated" },
     plan: true,
     fast: /faster output\. Uses your LibraOS plan allowance faster/,
-    line: "Uses your LibraOS plan allowance",
   },
   {
     route: "LibraOS credits",
@@ -229,7 +217,6 @@ it.each([
     auth: { status: "authenticated" },
     plan: false,
     fast: /faster output, at a higher price per token/,
-    line: "Billed per token from LibraOS credits",
   },
   {
     route: "an API key",
@@ -237,7 +224,6 @@ it.each([
     auth: { status: "authenticated", type: "apiKey", label: "Claude API Key" },
     plan: false,
     fast: /faster output, at a higher price per token/,
-    line: "Billed per token (Claude API Key)",
   },
   {
     route: "a relay nobody can tell about",
@@ -245,7 +231,6 @@ it.each([
     auth: { status: "authenticated", endpoint: "https://relay.example.com" },
     plan: true,
     fast: /faster output\. Costs more than Standard/,
-    line: null,
   },
   {
     route: "a custom gateway at the LibraOS Gateway, while the sign-in has a plan",
@@ -253,7 +238,6 @@ it.each([
     auth: { status: "authenticated", type: "customEndpoint", endpoint: "https://api.libraos.com" },
     plan: true,
     fast: /faster output\. Costs more than Standard/,
-    line: "Billed to the LibraOS account that owns this key",
   },
   {
     route: "a pasted Gateway key, while the sign-in has a plan",
@@ -262,16 +246,13 @@ it.each([
     plan: true,
     fromSignIn: false,
     fast: /faster output\. Costs more than Standard/,
-    line: "Billed to the LibraOS account that owns this key",
   },
-] as const)("says what Fast costs and who pays on $route", async (billing) => {
+] as const)("says what Fast costs on $route", async (billing) => {
   using _plan = withLibraosPlan(billing.plan, "fromSignIn" in billing ? billing.fromSignIn : true);
   await using screen = await renderSpeedFooter({
     instanceId: ProviderInstanceId.make(billing.instanceId),
     auth: billing.auth,
   });
-  const line = document.querySelector("[data-model-billing-line]");
-  expect(line?.textContent ?? null).toBe(billing.line);
-  await screen.getByRole("radio", { name: "Fast" }).hover();
+  await screen.getByRole("button", { name: "Fast" }).hover();
   await expect.element(page.getByText(billing.fast)).toBeVisible();
 });
