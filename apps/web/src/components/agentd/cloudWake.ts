@@ -160,24 +160,20 @@ export function wakeCloudMachine(machine: CloudMachine): Promise<string | null> 
 }
 
 /**
- * Retry now on a Cloud workspace's machine: when the gateway has it saved (asked again, as the
- * list read when the machine went offline can predate the save), it is woken and true is returned.
+ * Retry now on a Cloud workspace's machine: woken when the gateway has it saved, asked again, as
+ * the list read when the machine went offline can predate the save.
  */
-export async function wakeIfSaved(machine: CloudMachine): Promise<boolean> {
-  if (!SAVED.has(machine.state)) {
-    const listed = await executeAtomQuery(
-      appAtomRegistry,
-      agentdEnvironment.workspaces({ environmentId: machine.engine, input: {} }),
-      { reportFailure: false, refresh: true },
-    );
-    const state =
-      listed._tag === "Success" && listed.value.state === "listed"
-        ? listed.value.workspaces.find((each) => each.name === machine.name)?.state
-        : undefined;
-    if (state === undefined || !SAVED.has(state)) return false;
-  }
-  void wakeCloudMachine(machine);
-  return true;
+export async function wakeIfSaved(machine: CloudMachine): Promise<void> {
+  const listed = await executeAtomQuery(
+    appAtomRegistry,
+    agentdEnvironment.workspaces({ environmentId: machine.engine, input: {} }),
+    { reportFailure: false, refresh: true },
+  );
+  const state =
+    listed._tag === "Success" && listed.value.state === "listed"
+      ? listed.value.workspaces.find((each) => each.name === machine.name)?.state
+      : undefined;
+  if (state !== undefined && SAVED.has(state)) await wakeCloudMachine(machine);
 }
 
 // A queued Send goes out only as the person left it: an edit meanwhile keeps it for another Send.

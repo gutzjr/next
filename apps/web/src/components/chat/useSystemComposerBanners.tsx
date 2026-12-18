@@ -96,7 +96,8 @@ export function useSystemComposerBanners(input: SystemComposerBannersInput) {
   );
   const cloudBannerShown = useReplacesUnavailableBanner(cloudMachine);
   const handleReconnectActiveEnvironment = async (environmentId: EnvironmentId) => {
-    if (cloudMachine?.environmentId === environmentId && (await wakeIfSaved(cloudMachine))) return;
+    // A Cloud workspace's machine retries as any other, and is woken once the gateway says saved.
+    if (cloudMachine?.environmentId === environmentId) void wakeIfSaved(cloudMachine);
     // A retry does nothing while the environment is switched off.
     const result =
       activeEnvironment?.entry.enabled === false
