@@ -58,6 +58,7 @@ import {
   startRunOn,
   useRunOnStore,
 } from "./agentd/cloudRun";
+import { forgetCloudMachine } from "./agentd/cloudMachines";
 import { useCloudWakeStore } from "./agentd/cloudWake";
 
 // Machines a test took offline, as a saved workspace's is: its session ends and connecting fails.
@@ -207,6 +208,8 @@ function cloudWorkspace(connected: Promise<void>, machine: EnvironmentId = ENVIR
   stack.defer(() => {
     useRunOnStore.setState({ targets: {}, progress: {}, resend: null, confirming: null });
     localStorage.removeItem("libraos:run-on-cloud:v1");
+    // A later test's machine at the same id is no Cloud workspace unless it says so.
+    forgetCloudMachine(workspace.name);
   });
   return { control, launches, [Symbol.dispose]: () => stack.dispose() };
 }

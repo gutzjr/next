@@ -33,8 +33,14 @@ vi.mock("~/lib/agentdState", async () => {
       workspacePorts: {},
       workspaceMachine: { permissionAtom: () => allowed },
     },
+    useAgentdWorkspaces: () => ({ data: undefined }),
   };
 });
+// Signed out of LibraOS, so the routes cleanup asks Engine about no workspaces.
+vi.mock(import("~/lib/libraosGatewayState"), async (original) => ({
+  ...(await original()),
+  useLibraosGateway: (() => ({ environmentId: null, data: undefined })) as never,
+}));
 vi.mock("~/state/use-atom-command", () => ({ useAtomCommand: () => fake.run }));
 vi.mock("~/connection/onboarding", () => ({ connectPairing: {} }));
 vi.mock("~/connection/catalog", () => ({ environmentCatalog: { removeRoute: {} } }));
