@@ -915,7 +915,7 @@ export const ModelPickerContent = memo(function ModelPickerContent(props: {
     sourceCountByAgent.set(key, (sourceCountByAgent.get(key) ?? 0) + 1);
   }
 
-  // `tab` null lays out the search results. Every agent's tab is laid out to size the popup.
+  // While searching, `tab` null lays out the results. Every agent's tab is laid out to size the popup.
   const layoutOf = (tab: string | null) => {
     const keys: string[] = [];
     const mainRows: ModelRow[] = [];
@@ -944,7 +944,7 @@ export const ModelPickerContent = memo(function ModelPickerContent(props: {
         }
       }
     };
-    if (tab === null) {
+    if (isSearching && tab === null) {
       addRows(
         rankModelPickerSearch(rows, searchQuery, ({ model }) => ({
           name: model.name,
