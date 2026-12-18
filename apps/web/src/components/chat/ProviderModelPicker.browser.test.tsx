@@ -65,6 +65,7 @@ function pickerRegistry(
   stack: DisposableStack,
   showOtherAgents: boolean,
   allowedDrivers?: readonly string[],
+  settings: Record<string, unknown> = {},
 ) {
   const config = decodeServerConfig({
     environment: {
@@ -93,7 +94,7 @@ function pickerRegistry(
       otlpTracesEnabled: false,
       otlpMetricsEnabled: false,
     },
-    settings: { showOtherAgents },
+    settings: { showOtherAgents, ...settings },
     ...(allowedDrivers === undefined
       ? {}
       : {
@@ -251,8 +252,23 @@ it("offers LibraOS sign-in in the Gateway's tab before anyone signs in", async (
   // The thread's agent opens; the Gateway waits first in the rail.
   await vi.waitFor(() => expect(rowNames()).toEqual(["Own model"]));
   expect(railAgents()).toEqual(["LibraOS Gateway", "Codex"]);
+  // The mark reads at the agents' icons' size, not larger.
+  const box = (agent: string) =>
+    document
+      .querySelector(`[data-model-picker-agent="${agent}"] :is(img, svg)`)!
+      .getBoundingClientRect();
+  expect(box("libraosGateway").width).toBeCloseTo(box("libraosGateway").height, 1);
+  expect(box("libraosGateway").width).toBeLessThan(box("codex").width);
   await page.getByRole("button", { name: "LibraOS Gateway", exact: true }).click();
   await expect.element(page.getByText("This needs a LibraOS account")).toBeVisible();
+  // A plan subscriber's turns are not billed to credits.
+  await expect
+    .element(
+      page.getByText(
+        "Sign in to use Claude, GPT, Gemini and more through LibraOS Gateway, billed to your LibraOS plan or credits.",
+      ),
+    )
+    .toBeVisible();
   expect(page.getByText("No models found").query()).toBeNull();
 });
 
@@ -801,6 +817,46 @@ it("keeps the popup's edge in place between a short tab and a long one with make
   await page.getByRole("button", { name: "Codex", exact: true }).click();
   await vi.waitFor(() => expect(rowNames()).toEqual(["Own model"]));
   expect(content().offsetHeight).toBe(short);
+});
+
+it("leads only its own tab with a favorite, since a tab is who pays", async () => {
+  using stack = new DisposableStack();
+  const registry = pickerRegistry(stack, false, undefined, {
+    favorites: [{ provider: "codex", model: "codex-c" }],
+  });
+  const entries = deriveProviderInstanceEntries(
+    [
+      ["codex", "codex", ["codex-a", "codex-b", "codex-c"]],
+      ["claudeAgent", "claudeAgent", ["claude-a"]],
+    ].map(([id, driver, slugs]) =>
+      provider(id as string, driver as string, {
+        models: (slugs as string[]).map((slug) => ({
+          slug,
+          name: slug,
+          isCustom: false,
+          capabilities: {},
+        })),
+      }),
+    ),
+  );
+  await using screen = await render(
+    <RegistryContext.Provider value={registry}>
+      <ProviderModelPicker
+        environmentId={environmentId}
+        activeInstanceId={ProviderInstanceId.make("claudeAgent")}
+        model="claude-a"
+        lockedProvider={null}
+        instanceEntries={entries}
+        modelOptionsByInstance={new Map(entries.map((entry) => [entry.instanceId, entry.models]))}
+        triggerAriaLabel="Choose model"
+        onInstanceModelChange={vi.fn()}
+      />
+    </RegistryContext.Provider>,
+  );
+  await screen.getByRole("button", { name: "Choose model" }).click();
+  await vi.waitFor(() => expect(rowNames()).toEqual(["claude-a"]));
+  await page.getByRole("button", { name: "Codex", exact: true }).click();
+  await vi.waitFor(() => expect(rowNames()).toEqual(["codex-c", "codex-a", "codex-b"]));
 });
 
 it("shows which subscription a model uses, or that it bills per token", async () => {
