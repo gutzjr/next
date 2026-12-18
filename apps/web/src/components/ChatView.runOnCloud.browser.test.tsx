@@ -61,6 +61,7 @@ import {
   startRunOn,
   useRunOnStore,
 } from "./agentd/cloudRun";
+import { useCloudGatewayStore } from "./agentd/cloudGateway";
 import { forgetCloudMachine } from "./agentd/cloudMachines";
 import { useCloudWakeStore } from "./agentd/cloudWake";
 
@@ -76,6 +77,8 @@ const machines = vi.hoisted(() => ({
 
 // Provider instances a machine leaves out of its config, by environment id.
 const hiddenProviders = vi.hoisted(() => new Map<string, ReadonlyArray<string>>());
+// Provider instances a machine has but isn't signed in to, by environment id.
+const signedOutProviders = vi.hoisted(() => new Map<string, ReadonlyArray<string>>());
 
 // The socket is the only fake layer. Each connection is the machine it was added as, all served
 // by the same fake socket.
@@ -97,12 +100,33 @@ vi.mock("../../../../packages/client-runtime/src/connection/driver.ts", async (i
               const { environmentId, label } = entry.target;
               const dropped = Promise.withResolvers<void>();
               machines.drop.set(environmentId, dropped.resolve);
+              const hidden = hiddenProviders.get(environmentId) ?? [];
               const own = (config: ServerConfig) => ({
                 ...config,
                 environment: { ...config.environment, environmentId, label },
-                providers: config.providers.filter(
-                  (provider) => !hiddenProviders.get(environmentId)?.includes(provider.instanceId),
-                ),
+                settings: {
+                  ...config.settings,
+                  providerInstances: Object.fromEntries(
+                    Object.entries(config.settings.providerInstances).filter(
+                      ([id]) => !hidden.includes(id),
+                    ),
+                  ),
+                },
+                providers: config.providers
+                  .filter(
+                    (provider) =>
+                      !hiddenProviders.get(environmentId)?.includes(provider.instanceId),
+                  )
+                  .map((provider) =>
+                    signedOutProviders.get(environmentId)?.includes(provider.instanceId)
+                      ? {
+                          ...provider,
+                          status: "error",
+                          auth: { status: "unauthenticated" },
+                          setup: { canAuthenticate: true },
+                        }
+                      : provider,
+                  ),
               });
               const subscribeServerConfig = () =>
                 Stream.map(lease.session.subscribeServerConfig(), (event) =>
@@ -163,7 +187,13 @@ function cloudWorkspace(connected: Promise<void>, machine: EnvironmentId = ENVIR
     spentMonth: 0,
   };
   const launches: unknown[] = [];
-  const control = { listFails: false };
+  const control = {
+    listFails: false,
+    /** Engine's answer to the app's ask for the workspace's LibraOS key waits for this. */
+    keyAsked: Promise.resolve(),
+    /** What giving the key does to the machine, as its server starting again with the agents. */
+    giveKey: () => {},
+  };
   const stack = new DisposableStack();
   stack.use(
     answerRpc(WS_METHODS.libraosGatewayStatus, () =>
@@ -190,6 +220,13 @@ function cloudWorkspace(connected: Promise<void>, machine: EnvironmentId = ENVIR
   stack.use(
     answerRpc(WS_METHODS.agentdWorkspaceMachine, (input: { readonly action: string }) => {
       machineActions.push(input.action);
+      if (input.action === "gateway")
+        return Effect.promise(() => control.keyAsked).pipe(
+          Effect.map(() => {
+            control.giveKey();
+            return { kind: "gateway", name: workspace.name, gateway: "given" };
+          }),
+        );
       return Effect.promise(() => connected).pipe(
         Effect.as({ kind: "status", name: workspace.name, environmentId: machine }),
       );
@@ -217,6 +254,7 @@ function cloudWorkspace(connected: Promise<void>, machine: EnvironmentId = ENVIR
   );
   stack.defer(() => {
     useRunOnStore.setState({ targets: {}, progress: {}, resend: null, confirming: null });
+    useCloudGatewayStore.setState({ provisions: {}, queued: {} });
     localStorage.removeItem("libraos:run-on-cloud:v1");
     // A later test's machine at the same id is no Cloud workspace unless it says so.
     forgetCloudMachine(workspace.name);
@@ -700,36 +738,28 @@ it("keeps the model sent with when the workspace lacks its provider, says so, an
   expect(cloud.launches).toHaveLength(0);
 });
 
-it("connects a held workspace again when the LibraOS model sent with needs agents it lacks", async () => {
+it("uses a held workspace as it is, whatever model is sent with: the Send gets it its LibraOS key", async () => {
   using _environment = installFakeEnvironment([], { extraProjects: [{ id: HOME, title: "home" }] });
   using cloud = cloudWorkspace(Promise.resolve());
   const draftId = newDraft("run-on-held-without-gateway");
   await using _app = await mount(draftId);
-  await pickCloud(draftId);
-  await type("First message");
-
-  // A Codex model: the workspace, already this machine, is used as it is.
-  await act(() =>
-    startRunOn({
-      draftId,
-      engine: ENVIRONMENT_ID,
-      source: readProject(scopeProjectRef(ENVIRONMENT_ID, PROJECT_ID))!,
-      selection: { instanceId: ProviderInstanceId.make("codex"), model: "gpt-5.5" },
-    }),
-  );
-  expect(cloud.machineActions).toEqual(["status"]);
-
-  // A LibraOS model: the workspace has no Gateway agents, so Connect gives it its key.
-  await act(() => setRunOnTarget(draftId, { kind: "cloud", account: ACCOUNT }));
-  await act(() =>
-    startRunOn({
-      draftId,
-      engine: ENVIRONMENT_ID,
-      source: readProject(scopeProjectRef(ENVIRONMENT_ID, PROJECT_ID))!,
-      selection: { instanceId: ProviderInstanceId.make("libraosClaude"), model: "fable" },
-    }),
-  );
-  expect(cloud.machineActions.slice(1)).toEqual(["status", "connect"]);
+  for (const selection of [
+    { instanceId: ProviderInstanceId.make("codex"), model: "gpt-5.5" },
+    { instanceId: ProviderInstanceId.make("libraosClaude"), model: "fable" },
+  ]) {
+    await pickCloud(draftId);
+    await type("First message");
+    await act(() =>
+      startRunOn({
+        draftId,
+        engine: ENVIRONMENT_ID,
+        source: readProject(scopeProjectRef(ENVIRONMENT_ID, PROJECT_ID))!,
+        selection,
+      }),
+    );
+  }
+  // No Connect again, which would pair the machine again.
+  expect(cloud.machineActions).toEqual(["status", "status"]);
 });
 
 // A thread on a Cloud workspace the gateway saved while idle: the machine inside stopped.

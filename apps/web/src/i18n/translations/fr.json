@@ -12663,6 +12663,31 @@
   "07e49d096a18edd6": "Result unavailable",
   "a43ce9b855a093c0": "Needs work",
   "c58a61e49d99399e": "Not verified: no check ran",
+  "7fd9e35ccc47e108": [
+    "LibraOS n’a pas donné de clé à ",
+    ["machine"],
+    " pour ses modèles. Réessayez ou choisissez un autre modèle."
+  ],
+  "904a4b510284c8d3": [
+    ["machine"],
+    " utilise un LibraOS Next trop ancien pour recevoir une clé LibraOS. Reconnectez-le depuis Machines pour le mettre à jour."
+  ],
+  "a1fb2382a20d36cd": [
+    ["machine"],
+    " a sa clé LibraOS, mais ses modèles LibraOS ne sont pas encore apparus. Réessayez dans un instant."
+  ],
+  "c9ba260cee73a6f8": ["Préparation des modèles LibraOS sur ", ["machine"], "…"],
+  "3504d060eb23356d": "Votre message est en file d’attente et partira avec le modèle choisi dès qu’ils seront là.",
+  "157366c2383f6609": "Votre espace de travail cloud reçoit sa propre clé LibraOS, révoquée quand vous le déconnectez.",
+  "f0d735689baa980b": ["Impossible de préparer les modèles LibraOS sur ", ["machine"]],
+  "f106a16003188a9d": [
+    ["provider"],
+    " n’est pas connecté sur ",
+    ["machine"],
+    ", votre espace de travail cloud. Un abonnement se connecte sur chaque machine : connectez-vous aussi là-bas, ou choisissez un modèle LibraOS."
+  ],
+  "d8e90bdc36644028": ["Se connecter sur ", ["machine"]],
+  "cf90ee426e291357": "Ouvrir Machines",
   "dc2a6d999d0f1c18": "Cloud",
   "d6fdebed98611422": "les Cloud Workers ne sont pas configurés",
   "965b03380415b554": "impossible de vérifier votre compte LibraOS",

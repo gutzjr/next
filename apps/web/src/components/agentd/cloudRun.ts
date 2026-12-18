@@ -15,7 +15,6 @@ import type { EnvironmentProject } from "@t3tools/client-runtime/state/shell";
 import {
   type AgentdWorkspaceActionInput,
   EnvironmentId,
-  isLibraosGatewayInstanceId,
   type ModelSelection,
   type ScopedProjectRef,
 } from "@t3tools/contracts";
@@ -33,7 +32,7 @@ import { agentdEnvironment } from "../../lib/agentdState";
 import { seedDraftModelSelection } from "../../lib/seedDraftModelSelection";
 import { newProjectId } from "../../lib/utils";
 import { readProjects, waitForProject } from "../../state/entities";
-import { readEnvironment, readEnvironmentProviders } from "../../state/environments";
+import { readEnvironment } from "../../state/environments";
 import { filesystemEnvironment } from "../../state/filesystem";
 import { environmentPresentations } from "../../state/presentation";
 import { projectEnvironment } from "../../state/projects";
@@ -173,11 +172,6 @@ function failure(result: Parameters<typeof squashAtomCommandFailure>[0]) {
     thrownErrorMessage(squashAtomCommandFailure(result), m) ?? m(msg("An error occurred.")),
   );
 }
-
-const hasGatewayAgents = (environmentId: EnvironmentId) =>
-  (readEnvironmentProviders(environmentId) ?? []).some((provider) =>
-    isLibraosGatewayInstanceId(provider.instanceId),
-  );
 
 const ENVIRONMENT_WAIT_MS = 90_000;
 const HELD_WAIT_MS = 30_000;
@@ -426,8 +420,6 @@ function cloudRunDeps(
   source: EnvironmentProject,
   limits: CloudLimits,
   branch: string | null,
-  /** The model sent with is the LibraOS Gateway's, so the workspace needs its agents. */
-  needsGateway: boolean,
 ): Omit<CloudRunDeps, "start"> {
   const repo = githubRepositoryOf(remoteUrlOf(source));
   return {
@@ -472,15 +464,13 @@ function cloudRunDeps(
           : null;
       if (held !== null) markCloudMachine(held, name);
       // Already a machine here: use it once it answers, else connect again (no new sign-in).
-      // One without the LibraOS Gateway agents a Gateway model needs, as an older app connected
-      // it, connects again too, which gives its server a Gateway key (core#2069).
-      if (held !== null && readEnvironment(EnvironmentId.make(held)) !== null) {
-        if (
-          (await waitForEnvironment(EnvironmentId.make(held), HELD_WAIT_MS)) &&
-          (!needsGateway || hasGatewayAgents(EnvironmentId.make(held)))
-        )
-          return EnvironmentId.make(held);
-      }
+      // One without the LibraOS Gateway agents gets its key as the Send goes out (core#2078).
+      if (
+        held !== null &&
+        readEnvironment(EnvironmentId.make(held)) !== null &&
+        (await waitForEnvironment(EnvironmentId.make(held), HELD_WAIT_MS))
+      )
+        return EnvironmentId.make(held);
       const answer = await connectWorkspaceMachine({
         name,
         commands,
@@ -545,7 +535,6 @@ export async function startRunOn(input: {
           source,
           account ?? DEFAULT_CLOUD_LIMITS,
           useComposerDraftStore.getState().getDraftSession(draftId)?.branch ?? null,
-          selection !== null && isLibraosGatewayInstanceId(selection.instanceId),
         ),
         start: (projectRef, workspace) => {
           if (target.kind === "cloud" && workspace !== null)
