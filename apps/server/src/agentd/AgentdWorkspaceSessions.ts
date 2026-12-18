@@ -80,7 +80,10 @@ import {
   accountComputers,
   awaitWorkspaceSignIn,
   createWorkspaceGatewayKey,
+  exchangeWorkspaceSignIn,
   heldGatewayKey,
+  type OwnSignIn,
+  ownSignInToken,
   readWorkspaceHost,
   recordToken,
   type Registration,
@@ -492,6 +495,10 @@ const make = Effect.fn("AgentdWorkspaceSessions.make")(function* (given?: Remote
     if (listed._tag === "None") return machineError(engineMissing());
     const notReady = workspaceNotReady(name, listed.value);
     if (notReady !== null) return machineError(notReady);
+    const consoleId =
+      listed.value.state === "listed"
+        ? (listed.value.workspaces.find((entry) => entry.name === name)?.consoleId ?? null)
+        : null;
     // The identity command installs the CLI without starting a server that could use copied credentials.
     const inspect = yield* Effect.try({
       try: () => identityCommand(name, release),
@@ -506,7 +513,7 @@ const make = Effect.fn("AgentdWorkspaceSessions.make")(function* (given?: Remote
     if (identified === null) return machineError(engineMissing());
     const identity = identityOf(identified);
     if (identity === null) return machineError(execFailureOf(name, "relay", identified));
-    return identity;
+    return { ...identity, consoleId };
   });
 
   const launchInside = Effect.fn("AgentdWorkspaceSessions.launchInside")(function* (name: string) {
@@ -738,6 +745,14 @@ const make = Effect.fn("AgentdWorkspaceSessions.make")(function* (given?: Remote
         code: "failed",
         message: "This LibraOS Next can’t reach LibraOS, so it can’t connect a workspace.",
       });
+    const minted = yield* mintedSignIn(name, consoleUrl, account, prepared.consoleId);
+    if (minted !== null) {
+      // A code still waiting for this workspace is stale now: its approval is signed out.
+      signIns.delete(name);
+      return yield* register(name, consoleUrl, minted, prepared, "").pipe(
+        Effect.onInterrupt(() => retryLater(name, null)),
+      );
+    }
     const started = yield* withRelay(startWorkspaceSignIn(consoleUrl)).pipe(Effect.result);
     if (started._tag === "Failure") return relayFailure(started.failure);
     const { code, expiresAt } = started.success;
@@ -777,6 +792,57 @@ const make = Effect.fn("AgentdWorkspaceSessions.make")(function* (given?: Remote
 
   const signedOutNow = (consoleUrl: string, accessToken: string) =>
     withRelay(signOutWorkspaceSignIn(consoleUrl, accessToken)).pipe(Effect.asVoid);
+
+  /**
+   * The workspace's own sign-in, minted from this computer's with no browser (libraos/cloud#896).
+   * Null when the device code is to follow, as before: the workspace has no Console id, this
+   * computer's sign-in isn't kept (made before this build), or LibraOS can't or won't mint one.
+   */
+  const mintedSignIn = Effect.fn("AgentdWorkspaceSessions.mintedSignIn")(function* (
+    name: string,
+    consoleUrl: string,
+    account: { readonly email: string; readonly tenantId: string },
+    workspaceId: string | null,
+  ) {
+    if (workspaceId === null) return null;
+    let refused: string | null = null;
+    for (let attempt = 0; attempt < 2; attempt += 1) {
+      const own: OwnSignIn | null = yield* withRelay(ownSignInToken(consoleUrl, account, refused));
+      if (own === null) return null;
+      const exchanged = yield* withRelay(
+        exchangeWorkspaceSignIn({ consoleUrl, subjectToken: own.token, workspaceId, name }),
+      );
+      if (exchanged.kind === "declined") {
+        // Console can refuse a kept token before its recorded expiry: once more with a fresh one.
+        if (exchanged.reason === "subject_refused" && !own.traded) {
+          refused = own.token;
+          continue;
+        }
+        yield* Effect.logInfo("LibraOS Next: a workspace's sign-in asks for a browser approval", {
+          workspace: name,
+          reason: exchanged.reason,
+          status: exchanged.status,
+        });
+        return null;
+      }
+      const token = exchanged.signIn;
+      const here = yield* signedInAccount;
+      // As after an approval: this computer's account, still signed in, and a way to sign it out.
+      if (
+        here === null ||
+        here.tenantId !== account.tenantId ||
+        here.email.toLowerCase() !== account.email.toLowerCase() ||
+        token.email.toLowerCase() !== here.email.toLowerCase() ||
+        token.tenantId !== here.tenantId ||
+        token.refreshToken === ""
+      ) {
+        yield* signedOutNow(consoleUrl, token.accessToken);
+        return null;
+      }
+      return token;
+    }
+    return null;
+  });
 
   /** After the approval: register the workspace, hand its host token in, and pair through it. */
   const finish = Effect.fn("AgentdWorkspaceSessions.finish")(function* (

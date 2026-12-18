@@ -38,13 +38,19 @@ import {
   startTestRelay,
   TEST_ACCOUNT_EMAIL,
   TEST_ACCOUNT_TENANT_ID,
+  TEST_CONSOLE_WORKSPACE_ID,
+  TEST_DESKTOP_REFRESH_TOKEN,
+  TEST_DESKTOP_SIGN_IN_TOKEN,
   TEST_HOST_ID,
   TEST_HOST_TOKEN,
+  TEST_MINTED_REFRESH_TOKEN,
+  TEST_MINTED_SIGN_IN_TOKEN,
   TEST_REFRESH_TOKEN,
   TEST_SIGN_IN_TOKEN,
   TEST_USER_CODE,
   TEST_WORKSPACE_GATEWAY_KEY,
 } from "./relay/testRelay.ts";
+import { DEVICE_SESSION_SECRET_NAME } from "../gateway/deviceSession.ts";
 import { ACCOUNT_SECRET_NAME } from "../gateway/deviceSignIn.ts";
 import {
   AgentdWorkspaceSessions,
@@ -410,6 +416,10 @@ describe("AgentdWorkspaceSessions machine", () => {
     readonly copiedHostId?: string;
     /** The server inside says whose Gateway key it has, and Console makes keys for workspaces. */
     readonly gateway?: boolean;
+    /** Engine names the workspace's Console id, as for a LibraOS Cloud workspace. */
+    readonly consoleId?: string;
+    /** This computer's own sign-in, kept as a sign-in on this build keeps it; absent: none kept. */
+    readonly deviceSession?: { readonly accessExpiresAt?: number; readonly refreshToken?: string };
   }) =>
     Effect.gen(function* () {
       const home = NodeFS.mkdtempSync(NodePath.join(NodeOS.tmpdir(), "agentd-machine-"));
@@ -467,7 +477,12 @@ describe("AgentdWorkspaceSessions machine", () => {
             ? Effect.fail(missing)
             : Effect.succeed({
                 state: "listed",
-                workspaces: [workspace(options.state ?? "running")],
+                workspaces: [
+                  {
+                    ...workspace(options.state ?? "running"),
+                    ...(options.consoleId === undefined ? {} : { consoleId: options.consoleId }),
+                  },
+                ],
               }),
       };
       const secrets = new Map<string, Uint8Array>();
@@ -485,6 +500,20 @@ describe("AgentdWorkspaceSessions machine", () => {
               email: signedIn,
               workspace: "",
               tenantId: options.signedInTenant ?? TEST_ACCOUNT_TENANT_ID,
+            }),
+          ),
+        );
+      if (options.deviceSession !== undefined)
+        secrets.set(
+          DEVICE_SESSION_SECRET_NAME,
+          new TextEncoder().encode(
+            JSON.stringify({
+              consoleUrl: consoleRelay.url,
+              email: TEST_ACCOUNT_EMAIL,
+              tenantId: TEST_ACCOUNT_TENANT_ID,
+              accessToken: TEST_DESKTOP_SIGN_IN_TOKEN,
+              refreshToken: options.deviceSession.refreshToken ?? TEST_DESKTOP_REFRESH_TOKEN,
+              accessExpiresAt: options.deviceSession.accessExpiresAt ?? Number.MAX_SAFE_INTEGER,
             }),
           ),
         );
@@ -1716,6 +1745,176 @@ describe("AgentdWorkspaceSessions machine", () => {
       expect(consoleRelay.registrations).toEqual([]);
       expect(consoleRelay.signOuts()).toBe(1);
       expect(record(secrets)).toBeNull();
+    }).pipe(Effect.scoped),
+  );
+
+  const EXCHANGE = {
+    grant_type: "urn:ietf:params:oauth:grant-type:token-exchange",
+    client_id: "agentd-desktop",
+    subject_token: TEST_DESKTOP_SIGN_IN_TOKEN,
+    subject_token_type: "urn:ietf:params:oauth:token-type:access_token",
+    audience: TEST_CONSOLE_WORKSPACE_ID,
+    device_name: "Workspace dev",
+  };
+  const EVERY_SIGN_IN_TOKEN = [
+    TEST_DESKTOP_SIGN_IN_TOKEN,
+    TEST_DESKTOP_REFRESH_TOKEN,
+    TEST_MINTED_SIGN_IN_TOKEN,
+    TEST_MINTED_REFRESH_TOKEN,
+  ];
+  const keptSignIn = (secrets: Map<string, Uint8Array>) => {
+    const raw = secrets.get(DEVICE_SESSION_SECRET_NAME);
+    return raw === undefined
+      ? null
+      : (JSON.parse(new TextDecoder().decode(raw)) as Record<string, unknown>);
+  };
+
+  it.effect(
+    "connects a Cloud workspace with a sign-in minted from this computer's: no code, no browser, and no token shown",
+    () =>
+      Effect.gen(function* () {
+        const { run, calls, consoleRelay, secrets } = yield* machines({
+          consoleId: TEST_CONSOLE_WORKSPACE_ID,
+          deviceSession: {},
+          gateway: true,
+        });
+        consoleRelay.exchangeTokens(true);
+        const logged = vi.spyOn(console, "log");
+        const connected = yield* run("connect");
+        const status = yield* run("status", false);
+        logged.mockRestore();
+        expect(connected).toMatchObject({
+          kind: "connected",
+          name: "dev",
+          environmentId: "env-ws",
+        });
+        expect(consoleRelay.requests).not.toContain("POST /v1/device/code");
+        expect(consoleRelay.exchanges).toEqual([EXCHANGE]);
+        // Where an approved code's sign-in goes: the record, the host and the Gateway key.
+        expect(consoleRelay.registrations).toHaveLength(1);
+        expect(record(secrets)).toMatchObject({
+          hostId: TEST_HOST_ID,
+          accessToken: TEST_MINTED_SIGN_IN_TOKEN,
+          refreshToken: TEST_MINTED_REFRESH_TOKEN,
+          accountEmail: TEST_ACCOUNT_EMAIL,
+          tenantId: TEST_ACCOUNT_TENANT_ID,
+          revoke: "none",
+          gatewayKeyId: "gk1",
+        });
+        expect(consoleRelay.gatewayKeys()).toMatchObject([{ session: "m1", revoked: false }]);
+        for (const token of EVERY_SIGN_IN_TOKEN) {
+          for (const shown of [connected, status, logged.mock.calls])
+            expect(JSON.stringify(shown)).not.toContain(token);
+          for (const call of calls()) expect(JSON.stringify(call)).not.toContain(token);
+        }
+        // Disconnect signs out the workspace's sign-in alone, as before; this computer's stays.
+        expect((yield* run("disconnect")).kind).toBe("disconnected");
+        expect(consoleRelay.signedOut(TEST_MINTED_SIGN_IN_TOKEN)).toBe(true);
+        expect(consoleRelay.signedOut(TEST_DESKTOP_SIGN_IN_TOKEN)).toBe(false);
+        expect(consoleRelay.gatewayKeys()).toMatchObject([{ revoked: true }]);
+        expect(record(secrets)).toBeNull();
+        expect(keptSignIn(secrets)).toMatchObject({ accessToken: TEST_DESKTOP_SIGN_IN_TOKEN });
+      }).pipe(Effect.scoped),
+  );
+
+  it.effect("trades this computer's expired sign-in first, and keeps its next refresh token", () =>
+    Effect.gen(function* () {
+      const { run, consoleRelay, secrets } = yield* machines({
+        consoleId: TEST_CONSOLE_WORKSPACE_ID,
+        deviceSession: { accessExpiresAt: 0 },
+      });
+      consoleRelay.exchangeTokens(true);
+      expect(yield* run("connect")).toMatchObject({ kind: "connected" });
+      expect(consoleRelay.refreshTrades()).toBe(1);
+      // The one traded is spent: sent again, Console would sign this computer out.
+      expect(keptSignIn(secrets)).toMatchObject({
+        refreshToken: `${TEST_DESKTOP_REFRESH_TOKEN}-r1`,
+      });
+      expect(consoleRelay.exchanges).toHaveLength(1);
+      expect(consoleRelay.requests).not.toContain("POST /v1/device/code");
+    }).pipe(Effect.scoped),
+  );
+
+  const unsure = (error: string) => ({ status: 400, body: { error, error_description: "no" } });
+  type DeviceSessionOption = { readonly accessExpiresAt?: number; readonly refreshToken?: string };
+  /** Each with the workspace's Console id and this computer's sign-in kept, unless it says. */
+  const fallback = (
+    why: string,
+    exchanges: number,
+    options: {
+      readonly answer?: { readonly status: number; readonly body: unknown };
+      readonly consoleId?: string | null;
+      readonly deviceSession?: DeviceSessionOption | null;
+    } = {},
+  ) => ({
+    why,
+    exchanges,
+    answer: options.answer ?? null,
+    consoleId: options.consoleId === undefined ? TEST_CONSOLE_WORKSPACE_ID : options.consoleId,
+    deviceSession: options.deviceSession === undefined ? {} : options.deviceSession,
+  });
+  it.effect.each([
+    fallback("a Console without the exchange (404)", 1),
+    fallback("a deployment that can't mint", 1, { answer: unsure("unsupported_grant_type") }),
+    fallback("a workspace Console refuses", 1, { answer: unsure("invalid_target") }),
+    fallback("the account's rate limit", 1, {
+      answer: { status: 429, body: { error: "slow_down" } },
+    }),
+    fallback("a Console that can't check now", 1, {
+      answer: { status: 503, body: { error: "temporarily_unavailable" } },
+    }),
+    fallback("a sign-in for another workspace", 1, {
+      answer: {
+        status: 200,
+        body: {
+          access_token: "minted-for-another",
+          refresh_token: "minted-for-another-refresh",
+          issued_token_type: "urn:ietf:params:oauth:token-type:access_token",
+          workspace_id: "cws_ffffffffffff",
+          tenant_id: TEST_ACCOUNT_TENANT_ID,
+          email: TEST_ACCOUNT_EMAIL,
+        },
+      },
+    }),
+    fallback("this computer's sign-in from before this build", 0, { deviceSession: null }),
+    fallback("this computer's sign-in ended on Console", 0, {
+      deviceSession: { accessExpiresAt: 0, refreshToken: "spent" },
+    }),
+    fallback("a workspace with no Console id", 0, { consoleId: null }),
+  ])("asks for the browser approval as before with $why, saying nothing of it", (fallback) =>
+    Effect.gen(function* () {
+      const { run, consoleRelay, secrets } = yield* machines({
+        ...(fallback.consoleId === null ? {} : { consoleId: fallback.consoleId }),
+        ...(fallback.deviceSession === null ? {} : { deviceSession: fallback.deviceSession }),
+      });
+      if (fallback.answer !== null) {
+        consoleRelay.exchangeTokens(true);
+        consoleRelay.answerExchanges(fallback.answer);
+      }
+      const logged = vi.spyOn(console, "log");
+      const started = yield* run("connect");
+      logged.mockRestore();
+      expect(started).toEqual({
+        kind: "signIn",
+        name: "dev",
+        userCode: TEST_USER_CODE,
+        verificationUriComplete: expect.any(String),
+        expiresAt: expect.any(Number),
+      });
+      expect(consoleRelay.exchanges).toHaveLength(fallback.exchanges);
+      expect(record(secrets)).toBeNull();
+      // A sign-in minted for another workspace is signed out again, never used.
+      if (fallback.why === "a sign-in for another workspace")
+        expect(consoleRelay.requests).toContain("POST /v1/device/sign-out");
+      // A refresh token Console refused is dropped: nothing is minted from it again.
+      if (fallback.deviceSession?.refreshToken === "spent") expect(keptSignIn(secrets)).toBeNull();
+      for (const token of [...EVERY_SIGN_IN_TOKEN, "minted-for-another"])
+        expect(JSON.stringify(logged.mock.calls)).not.toContain(token);
+      // The approval then connects the workspace as before.
+      const finishing = yield* run("await").pipe(Effect.forkChild);
+      yield* TestClock.adjust("2 seconds");
+      expect(yield* Fiber.join(finishing)).toMatchObject({ kind: "connected" });
+      expect(record(secrets)).toMatchObject({ refreshToken: TEST_REFRESH_TOKEN });
     }).pipe(Effect.scoped),
   );
 
