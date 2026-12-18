@@ -12684,6 +12684,11 @@
   "e3cba7d8e559796d": ["Your workspace started, but this app couldn’t add it (", ["reason"], ")."],
   "3654deb98c8922f1": "Connecting was interrupted.",
   "cdd44f5c335a4d86": "Sign in to LibraOS on this computer to run threads in the cloud.",
+  "3f7b6120d6dcbc76": [
+    "Votre espace de travail cloud s’est réveillé, mais ",
+    ["machine"],
+    " n’a pas répondu. Réveillez-le à nouveau ou reconnectez-le depuis Machines."
+  ],
   "cbec718baa50ee24": [
     [
       "count",
@@ -12872,6 +12877,14 @@
   "70ff05093fcbb0aa": "Waiting for you to approve the workspace’s sign-in…",
   "d51ccf7b343ea52b": "Getting the project ready there…",
   "d709f5b9ca38b7d9": "Envoi…",
+  "0a839ec20c1432b9": "Réveil en cours…",
+  "99f5ea777019f38e": "Votre message est en file d’attente et sera envoyé dès que votre espace de travail sera de retour.",
+  "cfe2de7c7895b250": "Vos fichiers sont conservés.",
+  "4eaba0efde358cf3": "Impossible de réveiller votre espace de travail cloud",
+  "3e2ada040b4a2890": "Enregistré à sa limite de dépenses",
+  "d146dd35471a9cf6": "Enregistré après inactivité",
+  "7aa41efecac55c1a": "Vos fichiers sont conservés. Envoyez un message ou cliquez sur Réveiller pour continuer.",
+  "5c3e33c17a1c7cf2": "Réveiller",
   "6299380f954608f7": "Impossible de joindre cet environnement. Réessayez.",
   "697606d455431465": "Ce lien de connexion est incomplet",
   "f3232d0fa98c4014": "Fermez cette page et relancez la connexion depuis votre agent.",
@@ -25551,7 +25564,6 @@
   "fcd14f3717170dae": "Désépingler",
   "8e800a9dfe7f9487": "Clore",
   "dd46b84dfd8849bd": "Rouvrir",
-  "5c3e33c17a1c7cf2": "Réveiller",
   "f8fec76a8dea38d4": "Brouillon non envoyé",
   "b0b811c800c8af57": "Désépingler le fil",
   "4851fe12e61ec84b": "Ignorer la notification Réveillé",

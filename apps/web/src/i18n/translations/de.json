@@ -12688,6 +12688,11 @@
   "e3cba7d8e559796d": ["Your workspace started, but this app couldn’t add it (", ["reason"], ")."],
   "3654deb98c8922f1": "Connecting was interrupted.",
   "cdd44f5c335a4d86": "Sign in to LibraOS on this computer to run threads in the cloud.",
+  "3f7b6120d6dcbc76": [
+    "Dein Cloud-Workspace ist aufgewacht, aber ",
+    ["machine"],
+    " hat nicht geantwortet. Wecke ihn erneut auf oder verbinde ihn unter Maschinen neu."
+  ],
   "cbec718baa50ee24": [
     [
       "count",
@@ -12877,6 +12882,14 @@
   "70ff05093fcbb0aa": "Waiting for you to approve the workspace’s sign-in…",
   "d51ccf7b343ea52b": "Getting the project ready there…",
   "d709f5b9ca38b7d9": "Wird gesendet…",
+  "0a839ec20c1432b9": "Wird aufgeweckt…",
+  "99f5ea777019f38e": "Deine Nachricht ist in der Warteschlange und wird gesendet, sobald dein Workspace wieder da ist.",
+  "cfe2de7c7895b250": "Deine Dateien bleiben erhalten.",
+  "4eaba0efde358cf3": "Dein Cloud-Workspace konnte nicht aufgeweckt werden",
+  "3e2ada040b4a2890": "Bei seinem Ausgabenlimit gesichert",
+  "d146dd35471a9cf6": "Im Leerlauf gesichert",
+  "7aa41efecac55c1a": "Deine Dateien bleiben erhalten. Sende eine Nachricht oder tippe auf Aufwecken, um weiterzumachen.",
+  "5c3e33c17a1c7cf2": "Aufwecken",
   "6299380f954608f7": "Diese Umgebung ist nicht erreichbar. Versuche es erneut.",
   "697606d455431465": "Dieser Anmeldelink ist unvollständig",
   "f3232d0fa98c4014": "Schließe diese Seite und starte die Anmeldung erneut über deinen Agenten.",
@@ -25496,7 +25509,6 @@
   "fcd14f3717170dae": "Loslösen",
   "8e800a9dfe7f9487": "Erledigen",
   "dd46b84dfd8849bd": "Erledigt aufheben",
-  "5c3e33c17a1c7cf2": "Aufwecken",
   "f8fec76a8dea38d4": "Nicht gesendeter Entwurf",
   "b0b811c800c8af57": "Thread loslösen",
   "4851fe12e61ec84b": "Aufgeweckt-Hinweis schließen",

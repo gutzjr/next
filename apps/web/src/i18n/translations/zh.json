@@ -11636,6 +11636,11 @@
   "e3cba7d8e559796d": ["Your workspace started, but this app couldn’t add it (", ["reason"], ")."],
   "3654deb98c8922f1": "Connecting was interrupted.",
   "cdd44f5c335a4d86": "Sign in to LibraOS on this computer to run threads in the cloud.",
+  "3f7b6120d6dcbc76": [
+    "你的云端工作区已唤醒，但 ",
+    ["machine"],
+    " 没有响应。请再次唤醒，或在机器中重新连接。"
+  ],
   "cbec718baa50ee24": [
     [
       "count",
@@ -11799,6 +11804,14 @@
   "70ff05093fcbb0aa": "Waiting for you to approve the workspace’s sign-in…",
   "d51ccf7b343ea52b": "Getting the project ready there…",
   "d709f5b9ca38b7d9": "正在发送…",
+  "0a839ec20c1432b9": "正在唤醒…",
+  "99f5ea777019f38e": "你的消息已排队，工作区恢复后即会发送。",
+  "cfe2de7c7895b250": "你的文件已保留。",
+  "4eaba0efde358cf3": "无法唤醒你的云端工作区",
+  "3e2ada040b4a2890": "因达到支出上限而保存",
+  "d146dd35471a9cf6": "因空闲而保存",
+  "7aa41efecac55c1a": "你的文件已保留。发送消息或点击唤醒即可继续。",
+  "5c3e33c17a1c7cf2": "唤醒",
   "6299380f954608f7": "无法访问此环境。请重试。",
   "697606d455431465": "此登录链接不完整",
   "f3232d0fa98c4014": "请关闭此页面，然后从你的智能体重新发起登录。",
@@ -23776,7 +23789,6 @@
   "fcd14f3717170dae": "取消置顶",
   "8e800a9dfe7f9487": "搞定",
   "dd46b84dfd8849bd": "恢复会话",
-  "5c3e33c17a1c7cf2": "唤醒",
   "f8fec76a8dea38d4": "未发送的草稿",
   "b0b811c800c8af57": "取消置顶会话",
   "4851fe12e61ec84b": "忽略已唤醒通知",
