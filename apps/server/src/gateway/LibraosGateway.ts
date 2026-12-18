@@ -84,6 +84,9 @@ import {
   readPlanResetsAnswer,
   readTeamUsageAnswer,
   readPlansAnswer,
+  withEnterpriseAccount,
+  withEnterpriseCredits,
+  withEnterprisePlans,
   type UsageRefusal,
 } from "./gatewayCredits.ts";
 import { forgetDeviceSession, keepDeviceSession } from "./deviceSession.ts";
@@ -1348,7 +1351,7 @@ export const make = Effect.fn("LibraosGateway.make")(function* () {
     const read = readCreditsAnswer(answer.status, answer.body, consoleOrigin);
     yield* recheckRefusedKey(answer.status, read);
     if ("refusal" in read) return yield* usageFailure(read);
-    return read.credits;
+    return withEnterpriseCredits(read.credits, yield* Ref.get(enterprise));
   }).pipe(Effect.withSpan("LibraosGateway.credits"));
 
   const checkout: LibraosGateway["Service"]["checkout"] = Effect.fn("LibraosGateway.checkout")(
@@ -1378,7 +1381,7 @@ export const make = Effect.fn("LibraosGateway.make")(function* () {
     if ("refusal" in read) return yield* usageFailure(read);
     // A plan changed in Console reaches the agents' lists without waiting for the next start.
     if (read.enterprise !== (yield* Ref.get(enterprise))) yield* refreshModels;
-    return read.plans;
+    return withEnterprisePlans(read.plans, read.enterprise);
   }).pipe(Effect.withSpan("LibraosGateway.plans"));
 
   const planCheckout: LibraosGateway["Service"]["planCheckout"] = Effect.fn(
@@ -1562,8 +1565,20 @@ export const make = Effect.fn("LibraosGateway.make")(function* () {
     planResets,
     teamUsage,
     usePlanReset,
-    teamAccounts: teams.accounts.pipe(Effect.withSpan("LibraosGateway.teamAccounts")),
-    teamsSummary: teams.summary.pipe(Effect.withSpan("LibraosGateway.teamsSummary")),
+    teamAccounts: Effect.all([teams.accounts, Ref.get(enterprise)]).pipe(
+      Effect.map(([answer, on]) =>
+        answer === null
+          ? null
+          : { ...answer, accounts: withEnterpriseAccount(answer.accounts, on) },
+      ),
+      Effect.withSpan("LibraosGateway.teamAccounts"),
+    ),
+    teamsSummary: Effect.all([teams.summary, Ref.get(enterprise)]).pipe(
+      Effect.map(([answer, on]) =>
+        answer === null ? null : { ...answer, rows: withEnterpriseAccount(answer.rows, on) },
+      ),
+      Effect.withSpan("LibraosGateway.teamsSummary"),
+    ),
     team: teams.team.pipe(Effect.withSpan("LibraosGateway.team")),
     teamInvite,
     teamRevokeInvite,

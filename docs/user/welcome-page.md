@@ -82,6 +82,13 @@ install wins). This Pi keeps its own settings, so your `~/.pi` stays as it is.
 If no default model is chosen yet and neither Claude Code, Codex nor opencode
 is installed, it becomes the default.
 
+On the **Enterprise** plan, LibraOS runs Claude models only in Claude Code and
+GPT models only in Codex. So **Claude Code · LibraOS** lists Claude models but no
+GPT ones, **Codex · LibraOS** the other way round, and **opencode · LibraOS** and
+**Pi · LibraOS** list neither; other models stay in every agent. A thread started
+in another agent before the plan changed stops with LibraOS's message: start a
+new thread in the matching agent.
+
 The desktop app also ships Codex, so **Codex · LibraOS** needs no install. The
 first time you connect a gateway, LibraOS Next sets it up, which takes up to a
 minute and no download; your own `codex` is used instead when one is on your

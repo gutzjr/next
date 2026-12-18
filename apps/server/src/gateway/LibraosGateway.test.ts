@@ -711,7 +711,11 @@ it.effect("a refresh gives the Gateway agents the key's models as they are now",
 it.effect(
   "an Enterprise account's agents each list their own family, as Console's plans say",
   () => {
-    const plans = { status: 200, body: { plans: [], current: "team", enterprise: true } as object };
+    const team = { id: "team", name: "Team", price_usd: 99, interval: "month", state: "current" };
+    const plans = {
+      status: 200,
+      body: { plans: [team], current: "team", enterprise: true } as object,
+    };
     const { served, layer } = setup({ plans });
     served.push({ id: "Qwen/Qwen3.5-Plus" });
     return Effect.gen(function* () {
@@ -721,9 +725,13 @@ it.effect(
       const path = yield* Path.Path;
       const listed = Effect.gen(function* () {
         const instances = (yield* settings.getSettings).providerInstances;
-        const slugs = (id: string) =>
+        const slugs = (agent: keyof typeof GATEWAY_INSTANCE_IDS) =>
           readCustomModelEntries(
-            (instances[id]?.config as { customModels?: unknown } | undefined)?.customModels,
+            (
+              instances[GATEWAY_INSTANCE_IDS[agent]]?.config as
+                | { customModels?: unknown }
+                | undefined
+            )?.customModels,
           ).map(({ slug }) => slug);
         const piDir = path.join(
           (yield* ServerConfig.ServerConfig).stateDir,
@@ -732,15 +740,19 @@ it.effect(
         );
         const piFile = JSON.parse(yield* fs.readFileString(path.join(piDir, "models.json")));
         return {
-          claude: slugs(GATEWAY_INSTANCE_IDS.claude),
-          codex: slugs(GATEWAY_INSTANCE_IDS.codex),
-          pi: slugs(GATEWAY_INSTANCE_IDS.pi),
+          claude: slugs("claude"),
+          codex: slugs("codex"),
+          pi: slugs("pi"),
           piFile: piFile.providers.libraos.models.map((model: { id: string }) => model.id),
         };
       });
 
       const connected = yield* gateway.connect(GOOD_KEY);
       assert.isTrue(connected.enterprise);
+      assert.deepStrictEqual(
+        (yield* gateway.plans)?.plans.map((plan) => plan.name),
+        ["Enterprise"],
+      );
       assert.deepStrictEqual(yield* listed, {
         claude: ["claude-opus-5-5", "anthropic/claude-opus-5-5", "Qwen/Qwen3.5-Plus"],
         codex: ["gpt-5.5", "openai/gpt-5.5", "Qwen/Qwen3.5-Plus"],
