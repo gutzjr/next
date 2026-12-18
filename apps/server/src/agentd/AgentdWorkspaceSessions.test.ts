@@ -770,6 +770,17 @@ describe("AgentdWorkspaceSessions machine", () => {
     }).pipe(Effect.scoped),
   );
 
+  it.effect("connects all the same, handing nothing in, when LibraOS makes no key for it", () =>
+    Effect.gen(function* () {
+      const { run, calls, home, secrets } = yield* machines({});
+      // A server of this build inside, and a Console that answers the key's request 401.
+      NodeFS.writeFileSync(NodePath.join(home, "gateway-aware"), "");
+      expect((yield* connectApproved(run)).kind).toBe("connected");
+      expect(calls().map(step)).toEqual(["identity", "adopt", "launch", "pair"]);
+      expect(record(secrets)?.gatewayKeyId).toBeUndefined();
+    }).pipe(Effect.scoped),
+  );
+
   it.effect("revokes a key the server couldn't keep at once, and connects all the same", () =>
     Effect.gen(function* () {
       const { run, consoleRelay, secrets } = yield* machines({

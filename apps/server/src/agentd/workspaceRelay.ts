@@ -601,27 +601,28 @@ export const revokeAttempt = Effect.fn("WorkspaceRelay.revokeAttempt")(function*
   if (token === "expired") return { kind: "stuck", record } satisfies RevokeAttempt;
   // The Gateway key goes first: once the sign-in is out, nothing here can revoke it. One Console
   // refuses stays on its API keys page, named after the workspace.
-  const keyId = token.record.gatewayKeyId;
-  if (keyId !== undefined) {
+  let kept = token.record;
+  if (kept.gatewayKeyId !== undefined) {
     const revoked = yield* revokeWorkspaceGatewayKey({
       consoleUrl: record.consoleUrl,
       accessToken: token.token,
-      keyId,
+      keyId: kept.gatewayKeyId,
     });
     if (revoked === "retry") return { kind: "retry", afterSeconds: 0 } satisfies RevokeAttempt;
     if (revoked !== "signed_out") {
-      const { gatewayKeyId: _revoked, ...withoutKey } = token.record;
+      const { gatewayKeyId: _revoked, ...withoutKey } = kept;
       yield* writeWorkspaceHost(name, withoutKey);
+      kept = withoutKey;
     }
   }
   const out = yield* signOutWorkspaceSignIn(record.consoleUrl, token.token);
   if (out?.status === 401) {
     // Console can reject a saved bearer before our expiry estimate. Try its refresh token next.
     if (token.record === record && record.refreshToken !== "") {
-      yield* writeWorkspaceHost(name, { ...record, accessExpiresAt: 0 });
+      yield* writeWorkspaceHost(name, { ...kept, accessExpiresAt: 0 });
       return { kind: "retry", afterSeconds: 0 } satisfies RevokeAttempt;
     }
-    return { kind: "stuck", record: token.record } satisfies RevokeAttempt;
+    return { kind: "stuck", record: kept } satisfies RevokeAttempt;
   }
   if (out?.status !== 204)
     return {
