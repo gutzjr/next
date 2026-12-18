@@ -139,7 +139,10 @@ it("shows Engine's own draft answer whole, and Enable sends its key and digest",
   await expect.element(screen.getByText("Europe/Berlin", { exact: false })).toBeVisible();
   // The next three times, each in this device's zone.
   const next = screen.getByText(/^Next:/).element().textContent ?? "";
-  expect(next.match(/Dec\s17|Dec\s18|Dec\s21/g)).toEqual(["Dec 17", "Dec 18", "Dec 21"]);
+  const day = new Intl.DateTimeFormat("en-US", { month: "short", day: "numeric" });
+  const days = (fromEngine.next ?? []).map((at) => day.format(new Date(at)));
+  expect(days).toHaveLength(3);
+  for (const shown of days) expect(next.replace(/\s/g, " ")).toContain(shown);
   await expect
     .element(screen.getByText("Runs only while this computer is on", { exact: false }))
     .toBeVisible();
@@ -255,6 +258,35 @@ it("Edit in chat puts a change request in this thread's composer and sends nothi
     "Change the automation pr-review: ",
   );
   expect(state.sent).toEqual([]);
+});
+
+it("Edit in chat keeps what the person typed and adds the request once", async () => {
+  state.list = listed(false);
+  const store = useComposerDraftStore.getState();
+  store.setPrompt(threadRef, "Also check the lockfile");
+  await using screen = await show(draft());
+  await screen.getByRole("button", { name: "Edit in chat" }).click();
+  await screen.getByRole("button", { name: "Edit in chat" }).click();
+  expect(useComposerDraftStore.getState().getComposerDraft(threadRef)?.prompt).toBe(
+    "Also check the lockfile\nChange the automation pr-review: ",
+  );
+  store.setPrompt(threadRef, "");
+});
+
+it.each([
+  "Why does it say “Change the automation pr-review: ”?",
+  "Change the automation pr-review: is what it said",
+])("Edit in chat adds the request once to text that only has it: %s", async (quoted) => {
+  state.list = listed(false);
+  const store = useComposerDraftStore.getState();
+  store.setPrompt(threadRef, quoted);
+  await using screen = await show(draft());
+  await screen.getByRole("button", { name: "Edit in chat" }).click();
+  await screen.getByRole("button", { name: "Edit in chat" }).click();
+  expect(useComposerDraftStore.getState().getComposerDraft(threadRef)?.prompt).toBe(
+    `${quoted}\nChange the automation pr-review: `,
+  );
+  store.setPrompt(threadRef, "");
 });
 
 it("offers no Enable for a draft too long to show whole", async () => {

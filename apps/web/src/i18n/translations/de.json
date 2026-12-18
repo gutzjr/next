@@ -9964,6 +9964,7 @@
   "76e1e3b9349e773e": "Speichern",
   "4d82b54adad6e8b5": "Wacht auf …",
   "765971c9e3d64be8": "Aufwecken",
+  "1f77d00d79f9e9b1": "Wird ausgecheckt…",
   "235f25266f14adb6": "Wird entfernt …",
   "9af647509bb61e63": "Entfernen",
   "165b1e80e7911320": "Wird geöffnet …",
@@ -10051,7 +10052,19 @@
     },
     " wurde von diesem Computer entfernt, aber das Gateway hat es nicht bestätigt. Er läuft möglicherweise noch und wird abgerechnet: Prüfe dein LibraOS-Konto."
   ],
-  "eae3265424e3edb6": [
+  "53bebceb0f55e804": [
+    {
+      "i": 1,
+      "v": "v"
+    },
+    " wird in ",
+    {
+      "i": 2,
+      "v": "v"
+    },
+    " ausgecheckt…"
+  ],
+  "2ab9c8ba978b5875": [
     {
       "i": 1,
       "v": "v"
@@ -10061,9 +10074,9 @@
       "i": 2,
       "v": "v"
     },
-    " noch nicht ausgecheckt: GitHub kam erst nach dem Öffnen durch LibraOS Engine hinein, zu spät zum Klonen. Eine Aufgabe kann dort erst starten, wenn es ausgecheckt ist."
+    " ausgecheckt."
   ],
-  "ecff00acea2d078c": [
+  "985b6148683a2e32": [
     {
       "i": 1,
       "v": "v"
@@ -10073,10 +10086,22 @@
       "i": 2,
       "v": "v"
     },
-    " noch nicht ausgecheckt: GitHub ist darin nicht angemeldet, deshalb konnte LibraOS Engine es nicht klonen. Eine Aufgabe kann dort erst starten, wenn es ausgecheckt ist."
+    " noch nicht ausgecheckt: GitHub ist darin nicht angemeldet. Richte GitHub unter „Zugangsdaten“ ein, dann wird es direkt danach ausgecheckt. Wenn du dich im Terminal mit gh auth login anmeldest, wähle „Auschecken“."
   ],
-  "dd6ec662d45578d0": "Führe dies im Terminal aus: Es klont das Repository, falls es noch nicht da ist, und richtet es so ein, dass ein Worker darin starten kann. Es lässt sich gefahrlos erneut ausführen.",
-  "87824d4e3aab3b39": "Richte GitHub unter „Zugangsdaten“ ein oder führe gh auth login im Terminal aus. Führe dann dies im Terminal aus: Es klont das Repository, falls es noch nicht da ist, und richtet es so ein, dass ein Worker darin starten kann. Es lässt sich gefahrlos erneut ausführen.",
+  "221f3e47244b9200": "Auschecken",
+  "d949ed6cb56b5a0f": [
+    {
+      "i": 1,
+      "v": "v"
+    },
+    " konnte in ",
+    {
+      "i": 2,
+      "v": "v"
+    },
+    " nicht ausgecheckt werden."
+  ],
+  "bf7f42266fcd808b": "Oder führe dies im Terminal des Workspace aus:",
   "9709e617524e1931": ["Umgebung: ", ["names"]],
   "48bd180a89e8984d": ["Wird Agenten erst gegeben, wenn diese gesetzt sind: ", ["names"]],
   "e90a538c9d3133c3": "Gespeichert; zum Ersetzen tippen",
@@ -11683,7 +11708,7 @@
   "b8136a8f322ecd6c": "LibraOS Engine hat nicht gesagt, welche Fassung dieses Entwurfs es führt, daher lässt er sich nicht über diese Karte einschalten. Aktualisiere LibraOS Engine.",
   "df4647a07cd613da": "Im Chat bearbeiten",
   "7fd417b1e69528f2": "Wird verworfen …",
-  "97585565390197f6": "Verwerfen",
+  "d35ba2a8a07ec36e": "Verwerfen",
   "60e09e9e4b38a57e": "LibraOS Engine löscht diesen Entwurf. Wenn du ihn wieder brauchst, frag den Agenten.",
   "f19438c3b169020f": "Nur wer diesen Thread ausführen darf, kann sie aktivieren.",
   "2d4595e24e4002a1": "Automatisierungsentwurf",
@@ -13040,6 +13065,7 @@
     " Zeichen enthalten."
   ],
   "3c8a9de1773bb67a": "Kommentar verwerfen?",
+  "97585565390197f6": "Verwerfen",
   "abac141768d80661": "Weiter bearbeiten",
   "4ba4497d44b69930": "Die zitierte Antwort konnte nicht geöffnet werden",
   "9589508432b3f913": "Klicke auf das Zitat, um es erneut zu versuchen.",

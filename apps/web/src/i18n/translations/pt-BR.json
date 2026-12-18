@@ -9906,6 +9906,7 @@
   "76e1e3b9349e773e": "Salvar",
   "4d82b54adad6e8b5": "Reativando…",
   "765971c9e3d64be8": "Reativar",
+  "1f77d00d79f9e9b1": "Fazendo checkout…",
   "235f25266f14adb6": "Removendo…",
   "9af647509bb61e63": "Remover",
   "165b1e80e7911320": "Abrindo…",
@@ -9994,32 +9995,60 @@
     },
     " foi removido deste computador, mas o gateway não confirmou. Ele pode ainda estar rodando e sendo cobrado: verifique sua conta LibraOS."
   ],
-  "eae3265424e3edb6": [
+  "53bebceb0f55e804": [
+    "Fazendo checkout de ",
     {
       "i": 1,
       "v": "v"
     },
-    " ainda não foi baixado em ",
+    " em ",
     {
       "i": 2,
       "v": "v"
     },
-    ": o GitHub chegou depois que o LibraOS Engine o abriu, tarde demais para cloná-lo. Uma tarefa não pode começar lá até que ele esteja."
+    "…"
   ],
-  "ecff00acea2d078c": [
+  "2ab9c8ba978b5875": [
+    "O checkout de ",
     {
       "i": 1,
       "v": "v"
     },
-    " ainda não foi baixado em ",
+    " em ",
     {
       "i": 2,
       "v": "v"
     },
-    ": o GitHub não está conectado lá dentro, então o LibraOS Engine não conseguiu cloná-lo. Uma tarefa não pode começar lá até que ele esteja."
+    " está pronto."
   ],
-  "dd6ec662d45578d0": "Execute isto no Terminal: ele clona o repositório se ainda não estiver lá e o prepara para que um worker possa começar nele. Pode ser executado de novo com segurança.",
-  "87824d4e3aab3b39": "Configure o GitHub em Credenciais ou execute gh auth login no Terminal. Depois execute isto no Terminal: ele clona o repositório se ainda não estiver lá e o prepara para que um worker possa começar nele. Pode ser executado de novo com segurança.",
+  "985b6148683a2e32": [
+    "O checkout de ",
+    {
+      "i": 1,
+      "v": "v"
+    },
+    " em ",
+    {
+      "i": 2,
+      "v": "v"
+    },
+    " ainda não foi feito: o GitHub não está conectado lá dentro. Configure o GitHub em Credenciais e o checkout será feito logo em seguida. Se você entrar com gh auth login no Terminal, escolha Fazer checkout."
+  ],
+  "221f3e47244b9200": "Fazer checkout",
+  "d949ed6cb56b5a0f": [
+    "Não foi possível fazer checkout de ",
+    {
+      "i": 1,
+      "v": "v"
+    },
+    " em ",
+    {
+      "i": 2,
+      "v": "v"
+    },
+    "."
+  ],
+  "bf7f42266fcd808b": "Ou execute isto no Terminal do workspace:",
   "9709e617524e1931": ["Ambiente: ", ["names"]],
   "48bd180a89e8984d": ["Não é dado aos agentes até que estes sejam definidos: ", ["names"]],
   "e90a538c9d3133c3": "Salvo; digite para substituir",
@@ -11627,7 +11656,7 @@
   "b8136a8f322ecd6c": "O LibraOS Engine não informou qual versão deste rascunho ele guarda, então ele não pode ser ativado por este cartão. Atualize o LibraOS Engine.",
   "df4647a07cd613da": "Editar no chat",
   "7fd417b1e69528f2": "Descartando…",
-  "97585565390197f6": "Descartar",
+  "d35ba2a8a07ec36e": "Descartar",
   "60e09e9e4b38a57e": "O LibraOS Engine apaga este rascunho. Para tê-lo de novo, peça ao agente.",
   "f19438c3b169020f": "Só quem pode executar tarefas nesta conversa pode ativar a automação.",
   "2d4595e24e4002a1": "Rascunho de automação",
@@ -12973,6 +13002,7 @@
     " caracteres."
   ],
   "3c8a9de1773bb67a": "Descartar seu comentário?",
+  "97585565390197f6": "Descartar",
   "abac141768d80661": "Continuar editando",
   "4ba4497d44b69930": "Não foi possível abrir a resposta citada",
   "9589508432b3f913": "Clique na citação para tentar novamente.",

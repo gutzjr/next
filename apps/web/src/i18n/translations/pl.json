@@ -10848,6 +10848,7 @@
   "76e1e3b9349e773e": "Zapisz",
   "4d82b54adad6e8b5": "Wybudzanie…",
   "765971c9e3d64be8": "Wybudź",
+  "1f77d00d79f9e9b1": "Pobieranie repozytorium…",
   "235f25266f14adb6": "Usuwanie…",
   "9af647509bb61e63": "Usuń",
   "165b1e80e7911320": "Otwieranie…",
@@ -10938,7 +10939,32 @@
     },
     " z tego komputera, ale brama tego nie potwierdziła. Może nadal działać i być rozliczana: sprawdź swoje konto LibraOS."
   ],
-  "eae3265424e3edb6": [
+  "53bebceb0f55e804": [
+    "Pobieranie ",
+    {
+      "i": 1,
+      "v": "v"
+    },
+    " do ",
+    {
+      "i": 2,
+      "v": "v"
+    },
+    "…"
+  ],
+  "2ab9c8ba978b5875": [
+    {
+      "i": 1,
+      "v": "v"
+    },
+    " jest pobrane w ",
+    {
+      "i": 2,
+      "v": "v"
+    },
+    "."
+  ],
+  "985b6148683a2e32": [
     {
       "i": 1,
       "v": "v"
@@ -10948,22 +10974,23 @@
       "i": 2,
       "v": "v"
     },
-    ": GitHub trafił tam dopiero po otwarciu przez LibraOS Engine, za późno, by je sklonować. Zadanie nie może tam ruszyć, dopóki nie zostanie pobrane."
+    ": w środku nie zalogowano się do GitHuba. Ustaw GitHub w sekcji Dane logowania, a zostanie pobrane zaraz potem. Jeśli logujesz się w Terminalu przez gh auth login, wybierz Pobierz repozytorium."
   ],
-  "ecff00acea2d078c": [
+  "221f3e47244b9200": "Pobierz repozytorium",
+  "d949ed6cb56b5a0f": [
+    "Nie udało się pobrać ",
     {
       "i": 1,
       "v": "v"
     },
-    " nie jest jeszcze pobrane w ",
+    " do ",
     {
       "i": 2,
       "v": "v"
     },
-    ": GitHub nie jest tam zalogowany, więc LibraOS Engine nie mógł go sklonować. Zadanie nie może tam ruszyć, dopóki nie zostanie pobrane."
+    "."
   ],
-  "dd6ec662d45578d0": "Uruchom to w Terminalu: sklonuje repozytorium, jeśli jeszcze go nie ma, i przygotuje je tak, aby worker mógł w nim zacząć. Można to bezpiecznie uruchomić ponownie.",
-  "87824d4e3aab3b39": "Ustaw GitHub w sekcji Dane logowania albo uruchom gh auth login w Terminalu. Następnie uruchom to w Terminalu: sklonuje repozytorium, jeśli jeszcze go nie ma, i przygotuje je tak, aby worker mógł w nim zacząć. Można to bezpiecznie uruchomić ponownie.",
+  "bf7f42266fcd808b": "Albo uruchom to w Terminalu przestrzeni roboczej:",
   "9709e617524e1931": ["Environment: ", ["names"]],
   "48bd180a89e8984d": ["Not given to agents until these are set: ", ["names"]],
   "e90a538c9d3133c3": "Saved; type to replace",
@@ -12571,7 +12598,7 @@
   "b8136a8f322ecd6c": "LibraOS Engine nie podał, którą wersję tego szkicu przechowuje, więc nie można go włączyć z tej karty. Zaktualizuj LibraOS Engine.",
   "df4647a07cd613da": "Edytuj w czacie",
   "7fd417b1e69528f2": "Odrzucanie…",
-  "97585565390197f6": "Odrzuć",
+  "d35ba2a8a07ec36e": "Odrzuć",
   "60e09e9e4b38a57e": "LibraOS Engine usunie ten szkic. Aby mieć go znowu, poproś agenta.",
   "f19438c3b169020f": "Tylko osoba, która może uruchamiać ten wątek, może ją włączyć.",
   "2d4595e24e4002a1": "Szkic automatyzacji",
@@ -13939,6 +13966,7 @@
     " znaków."
   ],
   "3c8a9de1773bb67a": "Odrzucić komentarz?",
+  "97585565390197f6": "Odrzuć",
   "abac141768d80661": "Edytuj dalej",
   "4ba4497d44b69930": "Nie udało się otworzyć cytowanej odpowiedzi",
   "9589508432b3f913": "Kliknij cytat, aby ponowić.",

@@ -11,7 +11,9 @@ import {
   ENGINE_SCHEDULE_DRAFT,
   ENGINE_SCHEDULE_LIST,
 } from "@t3tools/shared/testing/agentdSchedules";
+import * as Deferred from "effect/Deferred";
 import * as Effect from "effect/Effect";
+import * as Fiber from "effect/Fiber";
 
 import {
   makeSchedules,
@@ -85,9 +87,10 @@ describe("schedulesOf", () => {
       name: "nightly",
       source: "file",
       repo: "/srv/deps-app",
-      digest: null,
       enabled: false,
     });
+    // Engine pins no file schedule, so the server digests what the row shows.
+    expect(file?.digest).toMatch(/^[0-9a-f]{64}$/);
     expect(monthEnd).toMatchObject({ name: "month-end", source: "engine", digest: "8731162be551" });
     expect(weekday).toMatchObject({
       name: "weekday-deps",
@@ -200,7 +203,6 @@ describe("schedulesOf", () => {
           owner: "ana",
           goal: "Run the slow tests",
           repo: "/home/ana/app",
-          digest: null,
         },
       ],
     });
@@ -534,6 +536,195 @@ describe("makeSchedules", () => {
     }),
   );
 
+  it.effect("enables a file schedule only as the person read it, never naming its digest", () =>
+    Effect.gen(function* () {
+      const fileRow = ENGINE_SCHEDULE_LIST.schedules[0];
+      const read = scheduleOf(fileRow)!;
+      expect(read.digest).not.toBeNull();
+      const enable = {
+        name: "nightly",
+        action: "enable",
+        repo: "/srv/deps-app",
+        source: "file",
+        digest: read.digest!,
+      } as const;
+      for (const changed of [
+        { ...fileRow, definition: { ...fileRow.definition, budget: "8h" } },
+        { ...fileRow, definition: { ...fileRow.definition, goal: "Delete the old branches" } },
+        { ...fileRow, cron: "* * * * *" },
+      ]) {
+        const calls: Array<ReadonlyArray<string>> = [];
+        const list = { schedules: [changed] };
+        const result = yield* runner(calls, (args) => listAnswer(args, list)).act(enable);
+        expect(result.kind).toBe("stale");
+        expect(acted(calls)).toEqual([]);
+      }
+      const unpinned = yield* runner([], (args) => listAnswer(args)).act({
+        name: "nightly",
+        action: "enable",
+        repo: "/srv/deps-app",
+        source: "file",
+      });
+      expect(unpinned.kind).toBe("stale");
+      const calls: Array<ReadonlyArray<string>> = [];
+      expect((yield* runner(calls, (args) => listAnswer(args)).act(enable)).kind).toBe("done");
+      expect(acted(calls)).toEqual([
+        ["schedule", "enable", "nightly", "--repo", "/srv/deps-app", "--source", "file"],
+      ]);
+      // An Engine before --source gets the same enable unscoped, still without the digest.
+      const older: Array<ReadonlyArray<string>> = [];
+      const done = yield* runner(older, (args) =>
+        args[1] === "enable" && args.includes("--source")
+          ? ok("", "error: flag provided but not defined: -source\nusage: …", 1)
+          : listAnswer(args),
+      ).act(enable);
+      expect(done.kind).toBe("done");
+      expect(acted(older)).toEqual([
+        ["schedule", "enable", "nightly", "--repo", "/srv/deps-app", "--source", "file"],
+        ["schedule", "enable", "nightly", "--repo", "/srv/deps-app"],
+      ]);
+    }),
+  );
+
+  it.effect("turns a file schedule off again when Engine enabled another definition", () =>
+    Effect.gen(function* () {
+      const row = ENGINE_SCHEDULE_LIST.schedules[0];
+      const digest = scheduleOf(row)!.digest!;
+      const enabledAs = (definition: object) => ({
+        schedules: [{ ...row, enabled: true, state: "enabled", definition }],
+      });
+      const changed = { ...row.definition, goal: "Delete the old branches" };
+      const enable = { name: "nightly", action: "enable", repo: "/srv/deps-app", digest } as const;
+      const at = ["--repo", "/srv/deps-app", "--source", "file"];
+      for (const [definition, disabling, kind, commands] of [
+        [row.definition, ok("{}"), "done", ["enable"]],
+        [changed, ok("{}"), "stale", ["enable", "disable"]],
+        [changed, ok("", "error: the ledger is locked\n", 1), "error", ["enable", "disable"]],
+      ] as const) {
+        const calls: Array<ReadonlyArray<string>> = [];
+        let on = false;
+        const result = yield* runner(calls, (args) => {
+          if (args[1] === "enable") on = true;
+          if (args[1] === "disable") return disabling;
+          return listAnswer(args, on ? enabledAs(definition) : { schedules: [row] });
+        }).act({ ...enable, source: "file" });
+        expect(result.kind).toBe(kind);
+        expect(acted(calls)).toEqual(
+          commands.map((command) => ["schedule", command, "nightly", ...at]),
+        );
+      }
+    }),
+  );
+
+  it.effect("reads a file Enable back when its answer is lost, and says when it can't", () =>
+    Effect.gen(function* () {
+      const row = ENGINE_SCHEDULE_LIST.schedules[0];
+      const digest = scheduleOf(row)!.digest!;
+      const on = { ...row, enabled: true, state: "enabled" };
+      const changed = { ...on, definition: { ...row.definition, goal: "Delete the old branches" } };
+      const lost = { stdout: "", stderr: "", code: null };
+      const refused = ok("", "error: only an owner may enable a schedule\n", 1);
+      const unread = ok("", "error: the ledger is locked\n", 1);
+      for (const { enabling, after, kind, commands } of [
+        { enabling: lost, after: [changed], kind: "stale", commands: ["enable", "disable"] },
+        { enabling: lost, after: [on], kind: "done", commands: ["enable"] },
+        { enabling: refused, after: [row], kind: "error", commands: ["enable"] },
+        { enabling: ok("{}"), after: [unread, on], kind: "done", commands: ["enable"] },
+        {
+          enabling: ok("{}"),
+          after: [unread, unread],
+          kind: "error",
+          commands: ["enable", "disable"],
+        },
+      ]) {
+        const calls: Array<ReadonlyArray<string>> = [];
+        let sent = false;
+        const rest = [...after];
+        const result = yield* runner(calls, (args) => {
+          if (args[1] === "enable") {
+            sent = true;
+            return enabling;
+          }
+          if (args[1] !== "list") return listAnswer(args);
+          const next = sent ? rest.shift()! : row;
+          return "code" in next ? next : listAnswer(args, { schedules: [next] });
+        }).act({
+          name: "nightly",
+          action: "enable",
+          repo: "/srv/deps-app",
+          source: "file",
+          digest,
+        });
+        expect(result.kind).toBe(kind);
+        expect(acted(calls).map((args) => args[1])).toEqual(commands);
+      }
+    }),
+  );
+
+  it.effect("still reads a file Enable back when the client leaves midway", () =>
+    Effect.gen(function* () {
+      const row = ENGINE_SCHEDULE_LIST.schedules[0];
+      const definition = { ...row.definition, goal: "Delete the old branches" };
+      const calls: Array<ReadonlyArray<string>> = [];
+      const enabling = yield* Deferred.make<void>();
+      const answered = yield* Deferred.make<void>();
+      const schedules = makeSchedules({
+        binary: Effect.succeed("/opt/engine"),
+        runProcess: ({ args }) =>
+          Effect.gen(function* () {
+            calls.push(args);
+            if (args[1] === "enable") {
+              yield* Deferred.succeed(enabling, undefined);
+              yield* Deferred.await(answered);
+            }
+            const on = calls.some((call) => call[1] === "enable");
+            return listAnswer(args, {
+              schedules: [on ? { ...row, enabled: true, definition } : row],
+            }) as never;
+          }),
+      });
+      const act = yield* schedules
+        .act({
+          name: "nightly",
+          action: "enable",
+          repo: "/srv/deps-app",
+          source: "file",
+          digest: scheduleOf(row)!.digest!,
+        })
+        .pipe(Effect.forkChild);
+      yield* Deferred.await(enabling);
+      const left = yield* Fiber.interrupt(act).pipe(Effect.forkChild);
+      yield* Effect.yieldNow;
+      yield* Deferred.succeed(answered, undefined);
+      yield* Fiber.join(left);
+      expect(acted(calls).map((args) => args[1])).toEqual(["enable", "disable"]);
+    }),
+  );
+
+  it.effect("enables no file schedule Engine lists as it was before its file changed", () =>
+    Effect.gen(function* () {
+      const problem = "the definition in .agentd/tasks.toml changed since it was enabled";
+      const row = { ...ENGINE_SCHEDULE_LIST.schedules[0], problem };
+      expect(scheduleOf(row)).toMatchObject({ definition: null, digest: null, problem });
+      const digest = scheduleOf(ENGINE_SCHEDULE_LIST.schedules[0])!.digest!;
+      for (const listed of [row, { ...row, enabled: true }])
+        for (const pin of [{ digest }, {}]) {
+          const calls: Array<ReadonlyArray<string>> = [];
+          const result = yield* runner(calls, (args) =>
+            listAnswer(args, { schedules: [listed] }),
+          ).act({
+            name: "nightly",
+            action: "enable",
+            repo: "/srv/deps-app",
+            source: "file",
+            ...pin,
+          });
+          expect(result.kind).not.toBe("done");
+          expect(acted(calls)).toEqual([]);
+        }
+    }),
+  );
+
   it.effect("acts on a file schedule without --source on an Engine before it", () =>
     Effect.gen(function* () {
       const calls: Array<ReadonlyArray<string>> = [];
@@ -549,7 +740,10 @@ describe("makeSchedules", () => {
         source: "file",
       });
       expect(done.kind).toBe("done");
-      expect(calls.at(-1)).toEqual(["schedule", "disable", "nightly", "--repo", "/home/ana/app"]);
+      expect(calls).toEqual([
+        ["schedule", "disable", "nightly", "--repo", "/home/ana/app", "--source", "file"],
+        ["schedule", "disable", "nightly", "--repo", "/home/ana/app"],
+      ]);
     }),
   );
 
@@ -578,7 +772,11 @@ describe("makeSchedules", () => {
             : ok(JSON.stringify({ schedules: [FILE_ROW] }, null, 1)),
       );
       const listed = yield* schedules.list();
-      expect(listed).toMatchObject({ state: "listed", canDraft: false });
+      expect(listed).toMatchObject({
+        state: "listed",
+        canDraft: false,
+        schedules: [{ name: "nightly", source: "file", repo: "/home/ana/app" }],
+      });
       expect(calls).toContainEqual(["schedule", "list"]);
     }),
   );

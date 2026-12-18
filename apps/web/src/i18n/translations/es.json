@@ -9880,6 +9880,7 @@
   "76e1e3b9349e773e": "Guardar",
   "4d82b54adad6e8b5": "Reactivando…",
   "765971c9e3d64be8": "Reactivar",
+  "1f77d00d79f9e9b1": "Extrayendo…",
   "235f25266f14adb6": "Quitando…",
   "9af647509bb61e63": "Quitar",
   "165b1e80e7911320": "Abriendo…",
@@ -9968,32 +9969,58 @@
     },
     " se quitó de este equipo, pero la pasarela no lo confirmó. Puede seguir ejecutándose y facturándose: revisa tu cuenta de LibraOS."
   ],
-  "eae3265424e3edb6": [
+  "53bebceb0f55e804": [
+    "Extrayendo ",
     {
       "i": 1,
       "v": "v"
     },
-    " aún no está descargado en ",
+    " en ",
     {
       "i": 2,
       "v": "v"
     },
-    ": GitHub llegó después de que LibraOS Engine lo abriera, demasiado tarde para clonarlo. Una tarea no puede empezar ahí hasta que lo esté."
+    "…"
   ],
-  "ecff00acea2d078c": [
+  "2ab9c8ba978b5875": [
     {
       "i": 1,
       "v": "v"
     },
-    " aún no está descargado en ",
+    " está extraído en ",
     {
       "i": 2,
       "v": "v"
     },
-    ": GitHub no tiene la sesión iniciada dentro, así que LibraOS Engine no pudo clonarlo. Una tarea no puede empezar ahí hasta que lo esté."
+    "."
   ],
-  "dd6ec662d45578d0": "Ejecuta esto en Terminal: clona el repositorio si aún no está y lo prepara para que un worker pueda empezar en él. Se puede volver a ejecutar sin problema.",
-  "87824d4e3aab3b39": "Configura GitHub en Credenciales o ejecuta gh auth login en Terminal. Después ejecuta esto en Terminal: clona el repositorio si aún no está y lo prepara para que un worker pueda empezar en él. Se puede volver a ejecutar sin problema.",
+  "985b6148683a2e32": [
+    {
+      "i": 1,
+      "v": "v"
+    },
+    " aún no está extraído en ",
+    {
+      "i": 2,
+      "v": "v"
+    },
+    ": no hay sesión de GitHub iniciada dentro. Configura GitHub en Credenciales y se extraerá justo después. Si inicias sesión con gh auth login en la Terminal, elige Extraer."
+  ],
+  "221f3e47244b9200": "Extraer",
+  "d949ed6cb56b5a0f": [
+    "No se pudo extraer ",
+    {
+      "i": 1,
+      "v": "v"
+    },
+    " en ",
+    {
+      "i": 2,
+      "v": "v"
+    },
+    "."
+  ],
+  "bf7f42266fcd808b": "O ejecuta esto en la Terminal del espacio de trabajo:",
   "9709e617524e1931": ["Entorno: ", ["names"]],
   "48bd180a89e8984d": ["No se da a los agentes hasta que se configuren: ", ["names"]],
   "e90a538c9d3133c3": "Guardado; escribe para reemplazar",
@@ -11595,7 +11622,7 @@
   "b8136a8f322ecd6c": "LibraOS Engine no indicó qué versión de este borrador guarda, así que no se puede activar desde esta tarjeta. Actualiza LibraOS Engine.",
   "df4647a07cd613da": "Editar en el chat",
   "7fd417b1e69528f2": "Descartando…",
-  "97585565390197f6": "Descartar",
+  "d35ba2a8a07ec36e": "Descartar",
   "60e09e9e4b38a57e": "LibraOS Engine borra este borrador. Para tenerlo de nuevo, pídeselo al agente.",
   "f19438c3b169020f": "Solo quien puede ejecutar este hilo puede activarla.",
   "2d4595e24e4002a1": "Borrador de automatización",
@@ -12942,6 +12969,7 @@
     " caracteres."
   ],
   "3c8a9de1773bb67a": "¿Descartar tu comentario?",
+  "97585565390197f6": "Descartar",
   "abac141768d80661": "Seguir editando",
   "4ba4497d44b69930": "No se pudo abrir la respuesta citada",
   "9589508432b3f913": "Haz clic en la cita para volver a intentarlo.",

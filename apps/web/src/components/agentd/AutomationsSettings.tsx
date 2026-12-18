@@ -160,7 +160,9 @@ function AutomationRow({
           {automationStateInWords(schedule.state, resolve)}
         </p>
       </div>
-      {schedule.goal ? <AutomationGoal goal={schedule.goal} /> : null}
+      {schedule.goal ? (
+        <AutomationGoal goal={schedule.goal} whole={action.allowed && canEnable} />
+      ) : null}
       <div className="space-y-0.5 text-xs">
         <AutomationWhen
           cron={schedule.cron}

@@ -1244,13 +1244,13 @@ export type AgentdWorkspaceLimit = typeof AgentdWorkspaceLimit.Type;
 
 export const AgentdWorkspaceActionInput = Schema.Struct({
   name: AgentdWorkspaceName,
-  /** `stop` saves the workspace and keeps its disk. */
-  action: Schema.Literals(["open", "stop", "wake", "rm"]),
+  /** `stop` saves the workspace and keeps its disk; `checkout` clones `repo` inside if missing. */
+  action: Schema.Literals(["open", "stop", "wake", "rm", "checkout"]),
   /** With `open`, from the form; without it Engine uses its own configured limit. */
   limit: Schema.optionalKey(AgentdWorkspaceLimit),
   /** With `open`: a limit per day and one per month together, as Run on → Cloud confirms them. */
   limits: Schema.optionalKey(Schema.Array(AgentdWorkspaceLimit)),
-  /** With `open`: the GitHub repository Engine checks out inside (`--repo OWNER/REPO`). */
+  /** With `open` and `checkout`: the GitHub repository checked out inside (OWNER/REPO). */
   repo: Schema.optionalKey(AgentdGitHubRepository),
   /**
    * With `open`: the person ticked bringing this computer's GitHub sign-in in. It is copied only
@@ -1293,6 +1293,13 @@ export const AgentdWorkspaceActionResult = Schema.Union([
     /** Open's and wake's `to_set`, less what was filled in; absent from an Engine without it. */
     toSet: Schema.optionalKey(Schema.Array(AgentdWorkspaceToSet)),
     filled: Schema.optionalKey(Schema.Array(AgentdWorkspaceFilled)),
+    /** The clone Engine's open skipped for want of GitHub, run once the sign-in was brought in. */
+    checkout: Schema.optionalKey(Schema.Struct({ error: Schema.NullOr(AgentdWorkspaceError) })),
+  }),
+  Schema.Struct({
+    kind: Schema.Literal("checked_out"),
+    name: AgentdWorkspaceName,
+    repo: AgentdGitHubRepository,
   }),
   Schema.Struct({
     kind: Schema.Literal("removed"),

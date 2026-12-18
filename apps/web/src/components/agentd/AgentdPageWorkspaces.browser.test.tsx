@@ -131,15 +131,24 @@ vi.mock("./AgentdWorkspaceAccess", async (importOriginal) => {
       name: string;
       open?: boolean;
       details?: ReactNode;
-      onCredentialUpdated?: (item: "git-identity" | "github-token" | "model-key") => void;
+      onCredentialUpdated?: (
+        item: "git-identity" | "github-token" | "model-key",
+        action: "set" | "copy" | "clear",
+      ) => void;
     }) =>
       props.open ? (
         <real.WorkspaceDetails name={props.name}>
-          <button type="button" onClick={() => props.onCredentialUpdated?.("git-identity")}>
+          <button type="button" onClick={() => props.onCredentialUpdated?.("git-identity", "set")}>
             Set {props.name} git identity
           </button>
-          <button type="button" onClick={() => props.onCredentialUpdated?.("github-token")}>
+          <button type="button" onClick={() => props.onCredentialUpdated?.("github-token", "set")}>
             Set {props.name} GitHub
+          </button>
+          <button
+            type="button"
+            onClick={() => props.onCredentialUpdated?.("github-token", "clear")}
+          >
+            Clear {props.name} GitHub
           </button>
           {props.details}
         </real.WorkspaceDetails>
@@ -520,9 +529,9 @@ const toSet = (item: "github" | "model_sign_in", reason = `${item} is still to s
   commands: [],
 });
 
-it("says when open skipped the repository's checkout for want of a GitHub sign-in, and how to finish it", async () => {
+it("checks the repository out once GitHub is set under Credentials, with nothing to type", async () => {
   await using _screen = await setup(READ, [], "example/app");
-  fake.run.mockResolvedValue({
+  fake.run.mockResolvedValueOnce({
     _tag: "Success",
     value: {
       kind: "workspace",
@@ -530,19 +539,24 @@ it("says when open skipped the repository's checkout for want of a GitHub sign-i
       toSet: [toSet("github"), toSet("model_sign_in")],
     },
   });
+  fake.listRefreshed.mockImplementation(() => fake.list([OPENED]));
   await page.getByRole("button", { name: "Open workspace" }).click();
   await expect.element(page.getByText(/example\/app isn’t checked out in dev yet/)).toBeVisible();
-  await expect.element(page.getByText(/GitHub isn’t signed in inside it/)).toBeVisible();
-  await expect
-    .element(
-      page.getByText(
-        "test -d src/app || gh repo clone example/app src/app && libraos-engine workspace setup --repo src/app",
-      ),
-    )
-    .toBeVisible();
+  await expect.element(page.getByText(/gh repo clone/)).not.toBeInTheDocument();
+
+  fake.run.mockResolvedValueOnce({
+    _tag: "Success",
+    value: { kind: "checked_out", name: "dev", repo: "example/app" },
+  });
+  await page.getByRole("button", { name: "dev", exact: true }).click();
+  await page.getByRole("button", { name: "Set dev GitHub" }).click();
+  await expect.element(page.getByText("example/app is checked out in dev.")).toBeVisible();
+  expect(sent().at(-1)).toEqual({ name: "dev", action: "checkout", repo: "example/app" });
+  await expect.element(page.getByText("github is still to set.")).not.toBeInTheDocument();
+  await expect.element(page.getByText("model_sign_in is still to set.")).toBeVisible();
 });
 
-it("still gives the clone step when the ticked GitHub sign-in came in after the open", async () => {
+it("says the ticked GitHub sign-in's checkout is done, with no step left", async () => {
   await using _screen = await setup({ ...READ, here: HERE }, [], "example/app");
   fake.run.mockResolvedValue({
     _tag: "Success",
@@ -551,16 +565,39 @@ it("still gives the clone step when the ticked GitHub sign-in came in after the 
       workspace: OPENED,
       toSet: [],
       filled: [{ item: "github-token", error: null }],
+      checkout: { error: null },
     },
   });
   await bring().click();
   await page.getByRole("button", { name: "Open workspace" }).click();
-  await expect.element(page.getByText("GitHub sign-in brought in.")).toBeVisible();
-  await expect
-    .element(page.getByText(/GitHub was brought in after LibraOS Engine opened it/))
-    .toBeVisible();
-  await expect.element(page.getByText(/Set GitHub under Credentials/)).not.toBeInTheDocument();
+  await expect.element(page.getByText("example/app is checked out in dev.")).toBeVisible();
+  await expect.element(page.getByText(/isn’t checked out/)).not.toBeInTheDocument();
+});
+
+it("says why a checkout failed, and tries again on a click", async () => {
+  await using _screen = await setup({ ...READ, here: HERE }, [], "example/app");
+  fake.run.mockResolvedValueOnce({
+    _tag: "Success",
+    value: {
+      kind: "workspace",
+      workspace: OPENED,
+      toSet: [],
+      filled: [{ item: "github-token", error: null }],
+      checkout: { error: { code: "failed", message: "Could not resolve to a Repository" } },
+    },
+  });
+  await bring().click();
+  await page.getByRole("button", { name: "Open workspace" }).click();
+  await expect.element(page.getByText("Could not resolve to a Repository")).toBeVisible();
   await expect.element(page.getByText(/gh repo clone example\/app/)).toBeVisible();
+
+  fake.run.mockResolvedValueOnce({
+    _tag: "Success",
+    value: { kind: "checked_out", name: "dev", repo: "example/app" },
+  });
+  await page.getByRole("button", { name: "Try again" }).click();
+  await expect.element(page.getByText("example/app is checked out in dev.")).toBeVisible();
+  await expect.element(page.getByText("Could not resolve to a Repository")).not.toBeInTheDocument();
 });
 
 it("says nothing more after an open that checked the repository out", async () => {
@@ -603,18 +640,13 @@ it("asks only for GitHub's sign-in after a Wake, whose kept disk may hold the ch
   await expect.element(page.getByText("model_sign_in is still to set.")).toBeVisible();
 });
 
-it("keeps open's clone step after GitHub is set, since the checkout still has to be made", async () => {
-  await using _screen = await setup(READ, [], "example/app");
-  fake.run.mockResolvedValue({
-    _tag: "Success",
-    value: { kind: "workspace", workspace: OPENED, toSet: [toSet("github")] },
-  });
-  fake.listRefreshed.mockImplementation(() => fake.list([OPENED]));
-  await page.getByRole("button", { name: "Open workspace" }).click();
-  await expect.element(page.getByText(/example\/app isn’t checked out in dev yet/)).toBeVisible();
+it("checks nothing out when GitHub is cleared, or for a workspace with no repository", async () => {
+  await using _screen = await setup(READ, [OPENED, { ...OPENED, name: "plain", repo: null }]);
   await page.getByRole("button", { name: "dev", exact: true }).click();
-  await page.getByRole("button", { name: "Set dev GitHub" }).click();
-  await expect.element(page.getByText(/gh repo clone example\/app/)).toBeVisible();
+  await page.getByRole("button", { name: "Clear dev GitHub" }).click();
+  await page.getByRole("button", { name: "plain", exact: true }).click();
+  await page.getByRole("button", { name: "Set plain GitHub" }).click();
+  expect(sent()).toEqual([]);
 });
 
 const ELSEWHERE: AgentdWorkspace = {

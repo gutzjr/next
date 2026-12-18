@@ -21,7 +21,7 @@ import { serverEnvironment } from "../../state/server";
 import { useAtomCommand } from "../../state/use-atom-command";
 import { TerminalViewport } from "../ThreadTerminalDrawer";
 import { Button } from "../ui/button";
-import { AgentdWorkspaceCredentials } from "./AgentdWorkspaceCredentials";
+import { AgentdWorkspaceCredentials, type CredentialChange } from "./AgentdWorkspaceCredentials";
 import { AgentdWorkspaceMachine } from "./AgentdWorkspaceMachine";
 import { AgentdWorkspacePorts } from "./AgentdWorkspacePorts";
 import { libraosConsoleUrl } from "./libraosConsole";
@@ -70,7 +70,10 @@ export function AgentdWorkspaceAccess({
 }: {
   readonly environmentId: EnvironmentId;
   readonly name: string;
-  readonly onCredentialUpdated?: (item: AgentdWorkspaceCredentialItem) => void;
+  readonly onCredentialUpdated?: (
+    item: AgentdWorkspaceCredentialItem,
+    action: CredentialChange,
+  ) => void;
   /** The card's other actions, kept in the same row. */
   readonly children?: ReactNode;
   /** The workspace's name was pressed: show what is set up once, then `details`. */

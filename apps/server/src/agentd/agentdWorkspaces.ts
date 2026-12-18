@@ -589,7 +589,7 @@ export const makeWorkspaces = ({
       limit,
       limits = [],
       repo,
-    }: AgentdWorkspaceActionInput) {
+    }: AgentdWorkspaceActionInput & { readonly action: keyof typeof ACTION_TIMEOUT }) {
       // Only the form of an Engine with `workspace defaults` sends a limit, so the flag is known.
       // `--repo` is older: an Engine with `workspace open --json` takes it.
       const flags =

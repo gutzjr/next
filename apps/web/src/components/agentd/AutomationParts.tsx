@@ -92,9 +92,19 @@ export function AutomationDefinition({
   );
 }
 
-/** A goal folded to its first lines when it takes more, by the lines it renders to. */
-export function AutomationGoal({ goal }: { readonly goal: string }) {
-  const [open, setOpen] = useState(false);
+/**
+ * A goal folded to its first lines when it takes more, by the lines it renders to; `whole` beside
+ * Enable, which approves all of it.
+ */
+export function AutomationGoal({
+  goal,
+  whole = false,
+}: {
+  readonly goal: string;
+  readonly whole?: boolean;
+}) {
+  const [opened, setOpen] = useState(false);
+  const open = whole || opened;
   const [folds, setFolds] = useState(false);
   // Measured only while clamped: open, the paragraph no longer overflows.
   const measure = (element: HTMLParagraphElement | null) => {
@@ -110,7 +120,7 @@ export function AutomationGoal({ goal }: { readonly goal: string }) {
       >
         {goal}
       </p>
-      {folds ? (
+      {folds && !whole ? (
         <button
           type="button"
           className="text-xs text-muted-foreground underline"
