@@ -188,6 +188,11 @@ export const LibraosGatewayStatus = Schema.Struct({
   refusal: Schema.optional(Schema.NullOr(Schema.String)),
   /** The account a sign-in made the key for; null for a pasted key. Disconnect then revokes it. */
   account: Schema.NullOr(LibraosGatewayAccount),
+  /**
+   * Console's plans last said the account, or a member's team, is on Enterprise: each LibraOS
+   * agent lists only its own family's models, and the plan is named Enterprise.
+   */
+  enterprise: Schema.optional(Schema.Boolean),
   /** The device sign-in waiting for approval, if any. */
   signIn: Schema.NullOr(LibraosGatewaySignIn),
   /** What the last disconnect did to the key in LibraOS (revoked, or why not). */

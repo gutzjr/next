@@ -336,15 +336,25 @@ function parsePlans(body: unknown, origin: string): LibraosGatewayPlans | null {
   };
 }
 
-export type PlansAnswer = { readonly plans: LibraosGatewayPlans | null } | UsageRefusal;
+export type PlansAnswer =
+  | {
+      readonly plans: LibraosGatewayPlans | null;
+      /** The account, or a member's team, is on Enterprise; older Consoles never say so. */
+      readonly enterprise: boolean;
+    }
+  | UsageRefusal;
 
 export function readPlansAnswer(
   status: number,
   body: unknown,
   origin: string = LIBRAOS_CLOUD_ORIGIN,
 ): PlansAnswer {
-  if (status >= 200 && status < 300) return { plans: parsePlans(body, origin) };
-  if (status === 404 || status === 501) return { plans: null };
+  if (status >= 200 && status < 300)
+    return {
+      plans: parsePlans(body, origin),
+      enterprise: isRecord(body) && body.enterprise === true,
+    };
+  if (status === 404 || status === 501) return { plans: null, enterprise: false };
   return (
     missingBudgetScope(status, body) ?? { refusal: cloudRefusal(status, body, "read the plans") }
   );

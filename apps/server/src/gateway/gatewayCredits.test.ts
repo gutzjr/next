@@ -247,7 +247,22 @@ describe("Console purchases for a team member", () => {
         },
         ORIGIN,
       ),
-    ).toEqual({ plans: null });
+    ).toEqual({ plans: null, enterprise: false });
+  });
+
+  it("reads Enterprise from the top of the answer, a member's too, and nothing else as it", () => {
+    const owner = { current: "team", plans: [], manage_url: "/plans", enterprise: true };
+    const read = readPlansAnswer(200, owner, ORIGIN);
+    expect("enterprise" in read && read.enterprise).toBe(true);
+    expect(readPlansAnswer(200, { member: true, plans: [], enterprise: true }, ORIGIN)).toEqual({
+      plans: null,
+      enterprise: true,
+    });
+    for (const enterprise of [undefined, false, "true", 1]) {
+      const other = readPlansAnswer(200, { ...owner, enterprise }, ORIGIN);
+      expect("enterprise" in other && other.enterprise).toBe(false);
+    }
+    expect(readPlansAnswer(404, null, ORIGIN)).toEqual({ plans: null, enterprise: false });
   });
 });
 

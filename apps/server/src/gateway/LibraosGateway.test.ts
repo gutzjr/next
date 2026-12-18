@@ -10,6 +10,7 @@ import {
   type ManagedPolicyDocument,
 } from "@t3tools/contracts";
 import * as HostProcess from "@t3tools/shared/HostProcess";
+import { readCustomModelEntries } from "@t3tools/shared/model";
 import { CommandAvailability } from "@t3tools/shared/shell";
 import * as Cause from "effect/Cause";
 import * as Deferred from "effect/Deferred";
@@ -706,6 +707,79 @@ it.effect("a refresh gives the Gateway agents the key's models as they are now",
     );
   }).pipe(Effect.provide(layer));
 });
+
+it.effect(
+  "an Enterprise account's agents each list their own family, as Console's plans say",
+  () => {
+    const plans = { status: 200, body: { plans: [], current: "team", enterprise: true } as object };
+    const { served, layer } = setup({ plans });
+    served.push({ id: "Qwen/Qwen3.5-Plus" });
+    return Effect.gen(function* () {
+      const gateway = yield* LibraosGateway.LibraosGateway;
+      const settings = yield* ServerSettingsService;
+      const fs = yield* FileSystem.FileSystem;
+      const path = yield* Path.Path;
+      const listed = Effect.gen(function* () {
+        const instances = (yield* settings.getSettings).providerInstances;
+        const slugs = (id: string) =>
+          readCustomModelEntries(
+            (instances[id]?.config as { customModels?: unknown } | undefined)?.customModels,
+          ).map(({ slug }) => slug);
+        const piDir = path.join(
+          (yield* ServerConfig.ServerConfig).stateDir,
+          "pi-gateway",
+          "libraosPi",
+        );
+        const piFile = JSON.parse(yield* fs.readFileString(path.join(piDir, "models.json")));
+        return {
+          claude: slugs(GATEWAY_INSTANCE_IDS.claude),
+          codex: slugs(GATEWAY_INSTANCE_IDS.codex),
+          pi: slugs(GATEWAY_INSTANCE_IDS.pi),
+          piFile: piFile.providers.libraos.models.map((model: { id: string }) => model.id),
+        };
+      });
+
+      const connected = yield* gateway.connect(GOOD_KEY);
+      assert.isTrue(connected.enterprise);
+      assert.deepStrictEqual(yield* listed, {
+        claude: ["claude-opus-5-5", "anthropic/claude-opus-5-5", "Qwen/Qwen3.5-Plus"],
+        codex: ["gpt-5.5", "openai/gpt-5.5", "Qwen/Qwen3.5-Plus"],
+        pi: ["libraos/Qwen/Qwen3.5-Plus"],
+        piFile: ["Qwen/Qwen3.5-Plus"],
+      });
+
+      // Console drops the plan: reading the plans gives every agent every model again.
+      plans.body = { plans: [], current: "team" };
+      yield* gateway.plans;
+      assert.isFalse((yield* gateway.status).enterprise);
+      const all = ["anthropic/claude-opus-5-5", "openai/gpt-5.5", "Qwen/Qwen3.5-Plus"];
+      assert.deepStrictEqual(yield* listed, {
+        claude: ["claude-opus-5-5", ...all],
+        codex: ["gpt-5.5", "openai/gpt-5.5", "anthropic/claude-opus-5-5", "Qwen/Qwen3.5-Plus"],
+        pi: all.map((id) => `libraos/${id}`),
+        piFile: all,
+      });
+
+      // And back, by a refresh too; a Console that does not answer leaves the split as it is.
+      plans.body = { plans: [], current: "team", enterprise: true };
+      yield* gateway.refreshModels;
+      assert.deepStrictEqual((yield* listed).codex, [
+        "gpt-5.5",
+        "openai/gpt-5.5",
+        "Qwen/Qwen3.5-Plus",
+      ]);
+      plans.status = 500;
+      yield* gateway.refreshModels;
+      assert.isTrue((yield* gateway.status).enterprise);
+      assert.deepStrictEqual((yield* listed).pi, ["libraos/Qwen/Qwen3.5-Plus"]);
+
+      yield* gateway.disconnect;
+      plans.status = 200;
+      plans.body = { plans: [], current: null };
+      assert.isFalse((yield* gateway.connect(GOOD_KEY)).enterprise);
+    }).pipe(Effect.provide(layer));
+  },
+);
 
 it.effect("a refresh after the key is revoked leaves the agents no models and says why", () => {
   const { gatewayState, layer } = setup();
