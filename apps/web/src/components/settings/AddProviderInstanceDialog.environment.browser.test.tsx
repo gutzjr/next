@@ -196,14 +196,14 @@ describe("AddProviderInstanceDialog environment routing", () => {
     },
   );
 
-  it("offers only Claude, Codex, OpenCode, and Pi until other agents are enabled", async () => {
+  it("offers only Claude, Codex, and OpenCode until other agents are enabled", async () => {
     setup();
     await using screen = await render(dialog());
     expect(
       [...document.querySelectorAll('[role="radio"]')]
         .map((element) => element.textContent?.trim())
         .sort(),
-    ).toEqual(["Claude", "Codex", "OpenCode", "Pi"]);
+    ).toEqual(["Claude", "Codex", "OpenCode"]);
     expect(document.body.textContent).not.toContain("Show more");
 
     settingsHooks.read.mockReturnValue({ providerInstances: {}, showOtherAgents: true });

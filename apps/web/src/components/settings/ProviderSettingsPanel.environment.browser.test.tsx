@@ -257,15 +257,14 @@ describe("EnvironmentProviderSettings routing", () => {
       page.getByRole("button", { name: `Select ${provider}`, exact: true });
     await expect.element(showOtherAgents).not.toBeChecked();
     await expect.element(selectProvider("OpenCode")).toBeVisible();
-    await expect.element(selectProvider("Pi")).toBeVisible();
-    await expect.element(selectProvider("Grok Build")).not.toBeInTheDocument();
+    await expect.element(selectProvider("Pi")).not.toBeInTheDocument();
     await showOtherAgents.click();
     expect(state.updateSettings).toHaveBeenCalledWith({ showOtherAgents: true });
 
     state.settings = { ...DEFAULT_UNIFIED_SETTINGS, showOtherAgents: true };
     await screen.rerender(panel());
     await expect.element(showOtherAgents).toBeChecked();
-    await expect.element(selectProvider("Grok Build")).toBeVisible();
+    await expect.element(selectProvider("Pi")).toBeVisible();
   });
 
   it("does not substitute another account when the requested instance was removed", async () => {
