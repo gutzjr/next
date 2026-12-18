@@ -85,12 +85,13 @@ vi.mock("../../../../packages/client-runtime/src/connection/driver.ts", async (i
     import("../../test/fakeEnvironment"),
     import("effect/Layer"),
   ]);
-  const unavailable = () => machines.unavailable();
+  // Built only when a machine fails: the app connects while this file's imports still load.
+  const unavailable = () => Effect.failSync(() => machines.unavailable());
   const driver: FakeDriver = {
     ...fakeDriver,
     connect: (entry) =>
       machines.offline.has(entry.target.environmentId)
-        ? Effect.fail(unavailable())
+        ? unavailable()
         : fakeDriver.connect(entry).pipe(
             Effect.map((lease) => {
               const { environmentId, label } = entry.target;
@@ -121,9 +122,7 @@ vi.mock("../../../../packages/client-runtime/src/connection/driver.ts", async (i
                   client,
                   initialConfig: Effect.map(lease.session.initialConfig, own),
                   subscribeServerConfig,
-                  closed: Effect.promise(() => dropped.promise).pipe(
-                    Effect.andThen(Effect.fail(unavailable())),
-                  ),
+                  closed: Effect.promise(() => dropped.promise).pipe(Effect.andThen(unavailable())),
                 },
               };
             }),
