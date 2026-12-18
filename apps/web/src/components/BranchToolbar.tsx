@@ -60,6 +60,7 @@ import { BranchToolbarEnvironmentSelector } from "./BranchToolbarEnvironmentSele
 import { openAddProjectToMachine } from "./AddProjectToMachineDialog";
 import { type AddProjectTarget, useAddProjectTargets } from "../hooks/useAddProjectTargets";
 import { type RunOnEntry, useRunOnEntries } from "./agentd/runOnEntries";
+import { RunOnChoices } from "./agentd/RunOnMenu";
 import { setRunOnTarget, useRunOnStore } from "./agentd/cloudRun";
 import { BranchToolbarEnvModeSelector } from "./BranchToolbarEnvModeSelector";
 import { PreviousWorktreeItemContent } from "./PreviousWorktreeItemContent";
@@ -191,7 +192,7 @@ interface RunContextSelectorProps {
   previousWorktreeBranch: string | null;
   onUsePreviousWorktree: () => void;
   addTargets: readonly AddProjectTarget[];
-  onAddToMachine: (environmentId: EnvironmentId) => void;
+  onAddToMachine: (environmentId: EnvironmentId | null) => void;
   entries: readonly RunOnEntry[];
 }
 
@@ -234,28 +235,6 @@ const RunContextSelector = memo(function RunContextSelector({
   const activeEnvironment =
     availableEnvironments?.find((env) => env.environmentId === environmentId) ?? null;
   const chosenEntry = entries.find((entry) => entry.target?.selected);
-  const entryRadio = (entry: RunOnEntry) => (
-    <MenuRadioItem
-      key={entry.id}
-      value={`action:${entry.id}`}
-      disabled={entry.target?.blocked !== undefined}
-      closeOnClick
-    >
-      <span className="flex min-w-0 items-center gap-1.5">
-        {entry.machine ? (
-          <EnvironmentMachineIcon kind={entry.machine} className="size-3 shrink-0" />
-        ) : (
-          <entry.icon className="size-3 shrink-0" aria-hidden="true" />
-        )}
-        <span className="flex min-w-0 flex-col">
-          <span className="truncate">{entry.label}</span>
-          {entry.target?.blocked === undefined ? null : (
-            <span className="text-muted-foreground text-xs">{entry.target.blocked}</span>
-          )}
-        </span>
-      </span>
-    </MenuRadioItem>
-  );
   // A folder no worktree can come from runs threads in place, whatever mode was requested.
   const forceNewWorktree = offersWorkspaceModes && requestedForceNewWorktree;
   const effectiveEnvMode = offersWorkspaceModes ? requestedEnvMode : "local";
@@ -417,32 +396,36 @@ const RunContextSelector = memo(function RunContextSelector({
         }
         {...(!isPanel ? composerFloatingLayerProps : {})}
       >
-        {availableEnvironments &&
-        ((showEnvironmentPicker && onEnvironmentChange) ||
-          addTargets.length > 0 ||
-          entries.length > 0) ? (
+        {availableEnvironments && entries.length > 0 ? (
+          <>
+            <RunOnChoices
+              environmentId={environmentId}
+              environments={orderedEnvironments}
+              entries={entries}
+              autoEnvironmentLabel={autoEnvironmentLabel}
+              onAutoEnvironment={onAutoEnvironment}
+              onEnvironmentChange={onEnvironmentChange}
+              onAddToMachine={addTargets.length > 0 ? () => onAddToMachine(null) : undefined}
+              disabled={envLocked}
+              {...(!isPanel ? { floatingProps: composerFloatingLayerProps } : {})}
+            />
+            {offersWorkspaceModes ? <MenuSeparator /> : null}
+          </>
+        ) : availableEnvironments &&
+          ((showEnvironmentPicker && onEnvironmentChange) || addTargets.length > 0) ? (
           <>
             <MenuGroup>
               <MenuGroupLabel>
                 <T>Run on</T>
               </MenuGroupLabel>
               <MenuRadioGroup
-                value={
-                  chosenEntry
-                    ? `action:${chosenEntry.id}`
-                    : autoEnvironmentLabel
-                      ? "auto"
-                      : environmentId
-                }
-                onValueChange={(value: string) =>
-                  value.startsWith("action:")
-                    ? entries.find((entry) => `action:${entry.id}` === value)?.open()
-                    : value === "auto"
-                      ? onAutoEnvironment?.()
-                      : onEnvironmentChange?.(value as EnvironmentId)
+                value={autoEnvironmentLabel ? "auto" : environmentId}
+                onValueChange={(value) =>
+                  value === "auto"
+                    ? onAutoEnvironment?.()
+                    : onEnvironmentChange?.(value as EnvironmentId)
                 }
               >
-                {entries.filter((entry) => entry.target?.first).map(entryRadio)}
                 {onAutoEnvironment && (
                   <MenuRadioItem
                     value="auto"
@@ -491,7 +474,6 @@ const RunContextSelector = memo(function RunContextSelector({
                     </Fragment>
                   );
                 })}
-                {entries.filter((entry) => entry.target && !entry.target.first).map(entryRadio)}
               </MenuRadioGroup>
               {addTargets.length > 0 ? (
                 <MenuSub>
@@ -518,17 +500,6 @@ const RunContextSelector = memo(function RunContextSelector({
                   </MenuSubPopup>
                 </MenuSub>
               ) : null}
-              {entries.some((entry) => !entry.target) ? <MenuSeparator /> : null}
-              {entries
-                .filter((entry) => !entry.target)
-                .map((entry) => (
-                  <MenuItem key={entry.id} onClick={entry.open}>
-                    <span className="flex min-w-0 items-center gap-1.5">
-                      <entry.icon className="size-3" aria-hidden="true" />
-                      <span className="min-w-0 truncate">{entry.label}</span>
-                    </span>
-                  </MenuItem>
-                ))}
             </MenuGroup>
             {offersWorkspaceModes ? <MenuSeparator /> : null}
           </>
@@ -837,7 +808,12 @@ export const BranchToolbar = memo(function BranchToolbar({
     canPickEnvironment: hasMultipleEnvironments,
   });
   const runOnDraftId = draftId !== undefined && !isServerThread && !envLocked ? draftId : null;
-  const entries = useRunOnEntries(runOnDraftId, activeProject, availableEnvironments);
+  const entries = useRunOnEntries(
+    runOnDraftId,
+    activeProject,
+    availableEnvironments,
+    environmentId,
+  );
   // Picking a machine that has the project, or Auto, leaves Cloud or a machine to add it to.
   // Read from the store, not the rows: a pick clears the target even when its row is gone.
   const targetChosen = useRunOnStore(

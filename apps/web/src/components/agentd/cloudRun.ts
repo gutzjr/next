@@ -40,6 +40,8 @@ import { vcsEnvironment } from "../../state/vcs";
 import { projectSubdirectory } from "../AddProjectToMachineDialog";
 import { watchComposerSendEdits } from "../chat/preparingComposerImages";
 import {
+  CLOUD_ACCOUNTS_KEY,
+  CloudAccounts,
   type CloudCheckout,
   type CloudLimits,
   type CloudRunDeps,
@@ -52,12 +54,7 @@ import {
   githubRepositoryOf,
   placeProject,
 } from "./cloudRun.logic";
-import {
-  CLOUD_ACCOUNTS_KEY,
-  CloudAccounts,
-  cloudMachinesAtom,
-  markCloudMachine,
-} from "./cloudMachines";
+import { cloudMachinesAtom, markCloudMachine } from "./cloudMachines";
 import {
   connectWorkspaceMachine,
   workspaceConnectCommands,

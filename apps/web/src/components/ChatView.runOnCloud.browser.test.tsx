@@ -336,11 +336,15 @@ function gitRepository() {
 }
 
 // The wide strip has its own Run on; a narrow one folds it into the run-context menu, which names
-// the machine only while it can change.
+// the machine only while it can change. Both list this computer as Local.
+const choice = (name: string) =>
+  name === "Local"
+    ? page.getByRole("menuitemradio", { name: /^Local/ })
+    : page.getByRole("menuitemradio", { name, exact: true });
 const PICKERS = {
   wide: {
-    trigger: () => page.getByRole("combobox", { name: "Run on" }),
-    option: (name: string) => page.getByRole("option", { name, exact: true }),
+    trigger: () => page.getByRole("button", { name: "Run on" }),
+    option: choice,
     here: "Render scenarios",
   },
   compact: {
@@ -348,7 +352,7 @@ const PICKERS = {
       page.elementLocator(
         document.querySelector('[data-composer-shortcut="composer.host composer.workspace"]')!,
       ),
-    option: (name: string) => page.getByRole("menuitemradio", { name, exact: true }),
+    option: choice,
     here: "Current checkout",
   },
 } as const;
@@ -400,7 +404,7 @@ it.each(["wide", "compact"] as const)(
     await expect.element(app.picker.trigger()).toHaveTextContent("Cloud");
 
     await app.picker.trigger().click();
-    await app.picker.option("Render scenarios").click();
+    await app.picker.option("Local").click();
     await expect.element(app.picker.trigger()).toHaveTextContent(app.picker.here);
     expect(useRunOnStore.getState()).toMatchObject({ targets: {}, progress: {} });
 

@@ -17,17 +17,7 @@ import {
   withMark,
   withoutMark,
 } from "./cloudMachines.logic";
-
-/** What each LibraOS account confirmed for Cloud, and the workspace it last ran on. */
-export const CloudAccounts = Schema.Record(
-  Schema.String,
-  Schema.Struct({
-    perDay: Schema.Number,
-    perMonth: Schema.Number,
-    workspace: Schema.optionalKey(Schema.String),
-  }),
-);
-export const CLOUD_ACCOUNTS_KEY = "libraos:run-on-cloud:v1";
+import { CLOUD_ACCOUNTS_KEY, CloudAccounts } from "./cloudRun.logic";
 
 /**
  * The environment each LibraOS Cloud workspace was connected as here, by environment id, written
@@ -85,7 +75,11 @@ export const cloudMachinesAtom = Atom.make((get) => {
   const lastUsed = new Set(
     Object.values(get(accountsAtom)).flatMap((account) => account.workspace ?? []),
   );
-  const next = cloudMachinesOf(get(marksAtom), lastUsed, (id) => catalog.entries.has(id));
+  // The app's own server is where it runs, never a workspace this computer connected.
+  const next = cloudMachinesOf(get(marksAtom), lastUsed, (id) => {
+    const tag = catalog.entries.get(id)?.target._tag;
+    return tag !== undefined && tag !== "PrimaryConnectionTarget";
+  });
   // The catalog changes far more often than which saved machines are workspaces.
   const previous = Option.getOrNull(get.self<typeof next>());
   return previous !== null && sameMachines(previous, next) ? previous : next;

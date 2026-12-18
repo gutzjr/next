@@ -13,7 +13,7 @@ Follow-ups: connecting without a device code needs a Console change; idle save i
 ## Upstream files changed
 
 - `apps/web/src/components/BranchToolbar.tsx`: pass the project to the entries, list target entries as choices in the merged menu, and leave a chosen target (read from the store, so even one whose row is gone) when a machine or Auto is picked.
-- `apps/web/src/components/BranchToolbarEnvironmentSelector.tsx`: Cloud first, the machines to add the project to after the machines, a chosen target as the value, and a blocked one disabled with its reason.
+- `apps/web/src/components/BranchToolbarEnvironmentSelector.tsx`: Cloud, a chosen target and a blocked one's reason are in the menu [2071-cloud-label.md](2071-cloud-label.md) gives a new thread.
 - `apps/web/src/components/ChatView.tsx`: a send with a target runs the steps first and shows their line in the banner stack, and reports a draft edited or moved meanwhile instead of sending it; the resend readiness is shared with Work locally.
 - `apps/web/src/components/AddProjectToMachineDialog.tsx`: export `projectSubdirectory`.
 - `apps/web/src/routes/__root.tsx`: one `<CloudRunConfirmHost />`.
