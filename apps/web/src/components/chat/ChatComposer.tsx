@@ -1078,6 +1078,7 @@ export const ChatComposer = memo(function ChatComposer(props: ChatComposerProps)
     selectedProviderEntry,
     lockedContinuationGroupKey,
     unavailableProviderInstanceId,
+    missingInstanceId,
     selectedInstanceId,
     selectedProvider,
     selectedProviderModels,
@@ -1105,7 +1106,9 @@ export const ChatComposer = memo(function ChatComposer(props: ChatComposerProps)
   const noProviderAvailable =
     selectedProviderEntry === undefined && multipleModelSelections === null;
   const providerCatalogPending = noProviderAvailable && !providerCatalogKnown;
-  const showProviderUnavailable = noProviderAvailable && !providerCatalogPending;
+  // A chosen model this machine lacks stays in the picker, so another can be chosen there.
+  const showProviderUnavailable =
+    noProviderAvailable && !providerCatalogPending && missingInstanceId === undefined;
   const providerSetupInstanceId = noProviderAvailable
     ? (unavailableProviderInstanceId ??
       (lockedProvider === null
@@ -1166,7 +1169,12 @@ export const ChatComposer = memo(function ChatComposer(props: ChatComposerProps)
       ? attachmentBlockReason
       : (attachmentBlockReason ??
         runtimeModeCeilingDenial ??
-        (multipleModelSelections === null ? providerSendBlockReason : null)));
+        (multipleModelSelections === null
+          ? (providerSendBlockReason ??
+            (missingInstanceId === undefined
+              ? null
+              : gt`This machine doesn’t have the chosen model’s provider. Retry, or choose another model.`))
+          : null)));
   const isSendDisabled = sendDisabledReason !== null;
   const selectedProviderStatus = selectedProviderEntry?.snapshot ?? null;
   const selectedProviderSkills = selectedProviderStatus

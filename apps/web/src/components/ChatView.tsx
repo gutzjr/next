@@ -85,6 +85,7 @@ import {
 } from "./chat/preparingComposerImages";
 import { useUsageLimitsPanel } from "./chat/useUsageLimitsPanel";
 import { useRemoteControlBanner } from "./agentd/remoteControl/useRemoteControlBanner";
+import { useMissingProviderBanner } from "./agentd/useMissingProviderBanner";
 import { useRunOnSend } from "./agentd/useRunOnSend";
 import { useCloudMachine } from "./agentd/cloudWake";
 import { useWakeOnSend } from "./agentd/useWakeOnSend";
@@ -1642,17 +1643,22 @@ export default function ChatView(props: ChatViewProps) {
     activeProject?.id ?? null,
   );
   const activeThreadModelInstanceId = activeThread?.modelSelection.instanceId;
-  const { selectedProviderEntry, requestedDriverKind } = resolveComposerProviderSelection({
-    entries: providerInstanceEntries,
-    candidateInstanceIds: [
-      selectedProviderByThreadId,
-      activeRuntime?.providerInstanceId,
-      activeThreadModelInstanceId,
-      activeProjectDefaultModelSelection?.instanceId,
-    ],
-    lockedProvider,
-    lockedInstanceId: activeRuntime?.providerInstanceId ?? activeThreadModelInstanceId,
-  });
+  const { selectedProviderEntry, requestedDriverKind, missingInstanceId } =
+    resolveComposerProviderSelection({
+      entries: providerInstanceEntries,
+      candidateInstanceIds: [
+        selectedProviderByThreadId,
+        activeRuntime?.providerInstanceId,
+        activeThreadModelInstanceId,
+        activeProjectDefaultModelSelection?.instanceId,
+      ],
+      lockedProvider,
+      lockedInstanceId: activeRuntime?.providerInstanceId ?? activeThreadModelInstanceId,
+      chosen:
+        composerModelSelectionApplies &&
+        composerModelSelectionExplicit &&
+        composerSelectedModelSelection !== null,
+    });
   const selectedProvider = selectedProviderEntry?.driverKind ?? requestedDriverKind;
   const activeProviderInstanceId = selectedProviderEntry?.instanceId ?? null;
   const threadErrorProvider =
@@ -3103,7 +3109,21 @@ export default function ChatView(props: ChatViewProps) {
     !needsLoadBalancing &&
     !activeEnvironmentUnavailable &&
     !activePendingUserInput &&
-    !feedbackUploading;
+    !feedbackUploading &&
+    missingInstanceId === undefined;
+  const missingProviderBanner = useMissingProviderBanner({
+    environmentId: providerEnvironmentId ?? null,
+    machine:
+      providerEnvironmentId === undefined
+        ? null
+        : (environmentById.get(providerEnvironmentId)?.label ?? null),
+    instanceId: missingInstanceId,
+    model:
+      composerSelectedModelSelection?.instanceId === missingInstanceId
+        ? (composerSelectedModelSelection?.model ?? null)
+        : null,
+    providersByEnvironment,
+  });
   const runOnSend = useRunOnSend({
     draftId,
     project: activeProject ?? null,
@@ -3203,7 +3223,7 @@ export default function ChatView(props: ChatViewProps) {
       freshSessionPending && activePendingApproval === null
         ? [freshSessionBannerItem(() => disarmFreshSession(routeThreadKey), messages)]
         : [];
-    const runOnItems = [runOnSend.bannerItem, wakeOnSend.bannerItem].filter(
+    const runOnItems = [runOnSend.bannerItem, missingProviderBanner, wakeOnSend.bannerItem].filter(
       (item) => item !== null,
     );
     const heldSendItems = composerSendHeld
@@ -3633,7 +3653,8 @@ export default function ChatView(props: ChatViewProps) {
   };
   const onWorktreeSetupWorkLocallyStable = useStableCallback(onWorktreeSetupWorkLocally);
   const onComposerSendStable = useStableCallback((...args: Parameters<typeof onSend>) => {
-    if (runOnSend.intercept() || wakeOnSend.intercept()) return args[0]?.preventDefault();
+    const sentWith = composerRef.current?.getSendContext().selectedModelSelection ?? null;
+    if (runOnSend.intercept(sentWith) || wakeOnSend.intercept()) return args[0]?.preventDefault();
     noteThreadSend(activeThreadRef, isWorking);
     return onSend(...args);
   });

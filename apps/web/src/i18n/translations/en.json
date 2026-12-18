@@ -10025,6 +10025,7 @@
   "50d55d89adc66bde": "Don't suggest again",
   "01fbd3f68be13cc1": ["Workspace ", ["name"]],
   "8ba8f98cd6ef40b9": ["Details of ", ["name"]],
+  "4ee1cceb9fb99425": "Open API keys",
   "a3fdd12da050f707": "Open My computers",
   "871625f40ba78a3d": "Close dash",
   "ec4f4829528daad0": "Close terminal",
@@ -10183,6 +10184,20 @@
     "LibraOS didn’t confirm that workspace ",
     ["name"],
     " was removed, and this computer can no longer ask. Remove it on My computers in LibraOS."
+  ],
+  "e8a6a33b13794157": [
+    "LibraOS didn’t confirm that workspace ",
+    ["name"],
+    " was removed, and this computer can no longer ask. Remove it on My computers in LibraOS, and revoke the key “",
+    ["key"],
+    "” on the API keys page in LibraOS Console."
+  ],
+  "e08d2dacf63fa6a4": [
+    "LibraOS didn’t revoke the key “",
+    ["key"],
+    "” that workspace ",
+    ["name"],
+    " was given, so it still works. Revoke it on the API keys page in LibraOS Console."
   ],
   "4a05e9d44ba38a27": [
     "The server in workspace ",
@@ -12625,6 +12640,22 @@
   "94c83d48eec2526e": "Payment failed",
   "a945a6b908426a80": "Limit reached",
   "e1bcdbdf8a2b48ae": "Overage on",
+  "a2ba193e74ee5e1b": "this machine",
+  "c879ae46294a7c76": "the chosen model",
+  "26957a438aefdd24": ["LibraOS models aren’t on ", ["machine"], " yet"],
+  "b7c7a16518210dbc": [["provider"], " isn’t on ", ["machine"]],
+  "b8f9d64eba18e520": [
+    "This thread keeps ",
+    ["model"],
+    " and won’t switch to another provider. A cloud workspace gets LibraOS models as it connects, so retry in a moment. On another machine, connect LibraOS in its Settings, or choose another model."
+  ],
+  "50b8db2de8f3c663": [
+    "This thread keeps ",
+    ["model"],
+    " and won’t switch to another provider. Add ",
+    ["provider"],
+    " in that machine’s Settings and retry, or choose another model."
+  ],
   "5e616378a03aae32": "This LibraOS key can't read usage. Sign out and sign in again, or connect a key that has the budget scope.",
   "4b2e2c429dd822d1": "Couldn’t start the thread in your cloud workspace",
   "bc26c4b5200957cf": "Couldn’t add the project to that machine",
@@ -12865,6 +12896,7 @@
   "ed9c6eb7c5321dcf": "Attach the interrupted file again or remove it",
   "9c1fd8d1616cfe23": "Attach the interrupted files again or remove them",
   "2221248c726b52db": "Select at least one model.",
+  "0ee33e9d3f5c7974": "This machine doesn’t have the chosen model’s provider. Retry, or choose another model.",
   "971b21465081ce11": "Sending when ready",
   "80391d61ed9e0839": "Resume thread",
   "c15fea239e040477": "Open composer to compact and send",

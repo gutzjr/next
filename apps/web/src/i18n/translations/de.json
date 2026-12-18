@@ -10256,6 +10256,7 @@
   "50d55d89adc66bde": "Don't suggest again",
   "01fbd3f68be13cc1": ["Workspace ", ["name"]],
   "8ba8f98cd6ef40b9": ["Details zu ", ["name"]],
+  "4ee1cceb9fb99425": "API keys öffnen",
   "a3fdd12da050f707": "My computers öffnen",
   "871625f40ba78a3d": "Dashboard schließen",
   "ec4f4829528daad0": "Terminal schließen",
@@ -10413,6 +10414,20 @@
     "LibraOS hat nicht bestätigt, dass Workspace ",
     ["name"],
     " entfernt wurde, und dieser Computer kann nicht mehr nachfragen. Entferne ihn unter My computers in LibraOS."
+  ],
+  "e8a6a33b13794157": [
+    "LibraOS hat nicht bestätigt, dass Workspace ",
+    ["name"],
+    " entfernt wurde, und dieser Computer kann nicht mehr nachfragen. Entferne ihn unter My computers in LibraOS und widerrufe den Schlüssel „",
+    ["key"],
+    "“ auf der Seite API keys in LibraOS Console."
+  ],
+  "e08d2dacf63fa6a4": [
+    "LibraOS hat den Schlüssel „",
+    ["key"],
+    "“, den Workspace ",
+    ["name"],
+    " bekommen hat, nicht widerrufen, er funktioniert also weiter. Widerrufe ihn auf der Seite API keys in LibraOS Console."
   ],
   "4a05e9d44ba38a27": [
     "Der Server im Workspace ",
@@ -12868,6 +12883,22 @@
   "94c83d48eec2526e": "Zahlung fehlgeschlagen",
   "a945a6b908426a80": "Limit erreicht",
   "e1bcdbdf8a2b48ae": "Mehrverbrauch aktiv",
+  "a2ba193e74ee5e1b": "diesem Rechner",
+  "c879ae46294a7c76": "das gewählte Modell",
+  "26957a438aefdd24": ["LibraOS-Modelle sind noch nicht auf ", ["machine"]],
+  "b7c7a16518210dbc": [["provider"], " ist nicht auf ", ["machine"]],
+  "b8f9d64eba18e520": [
+    "Dieser Thread bleibt bei ",
+    ["model"],
+    " und wechselt zu keinem anderen Anbieter. Ein Cloud-Workspace bekommt LibraOS-Modelle beim Verbinden, versuche es also gleich noch einmal. Verbinde auf einem anderen Rechner LibraOS in dessen Einstellungen oder wähle ein anderes Modell."
+  ],
+  "50b8db2de8f3c663": [
+    "Dieser Thread bleibt bei ",
+    ["model"],
+    " und wechselt zu keinem anderen Anbieter. Füge ",
+    ["provider"],
+    " in den Einstellungen dieses Rechners hinzu und versuche es erneut, oder wähle ein anderes Modell."
+  ],
   "5e616378a03aae32": "Dieser LibraOS-Schlüssel kann die Nutzung nicht lesen. Melde dich ab und wieder an oder verbinde einen Schlüssel mit dem Bereich budget.",
   "4b2e2c429dd822d1": "Couldn’t start the thread in your cloud workspace",
   "bc26c4b5200957cf": "Couldn’t add the project to that machine",
@@ -13108,6 +13139,7 @@
   "ed9c6eb7c5321dcf": "Hänge die unterbrochene Datei erneut an oder entferne sie",
   "9c1fd8d1616cfe23": "Hänge die unterbrochenen Dateien erneut an oder entferne sie",
   "2221248c726b52db": "Wähle mindestens ein Modell.",
+  "0ee33e9d3f5c7974": "Dieser Rechner hat den Anbieter des gewählten Modells nicht. Versuche es erneut oder wähle ein anderes Modell.",
   "971b21465081ce11": "Wird gesendet, sobald bereit",
   "80391d61ed9e0839": "Thread fortsetzen",
   "c15fea239e040477": "Eingabefeld öffnen, um zu komprimieren und zu senden",

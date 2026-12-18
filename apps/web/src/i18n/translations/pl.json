@@ -11145,6 +11145,7 @@
   "50d55d89adc66bde": "Don't suggest again",
   "01fbd3f68be13cc1": ["Przestrzeń robocza ", ["name"]],
   "8ba8f98cd6ef40b9": ["Szczegóły ", ["name"]],
+  "4ee1cceb9fb99425": "Otwórz API keys",
   "a3fdd12da050f707": "Otwórz My computers",
   "871625f40ba78a3d": "Zamknij panel",
   "ec4f4829528daad0": "Zamknij terminal",
@@ -11302,6 +11303,20 @@
     "LibraOS nie potwierdził usunięcia workspace’u ",
     ["name"],
     ", a ten komputer nie może już o to zapytać. Usuń go w My computers w LibraOS."
+  ],
+  "e8a6a33b13794157": [
+    "LibraOS nie potwierdził usunięcia workspace’u ",
+    ["name"],
+    ", a ten komputer nie może już o to zapytać. Usuń go w My computers w LibraOS i unieważnij klucz „",
+    ["key"],
+    "” na stronie API keys w LibraOS Console."
+  ],
+  "e08d2dacf63fa6a4": [
+    "LibraOS nie unieważnił klucza „",
+    ["key"],
+    "”, który dostał workspace ",
+    ["name"],
+    ", więc nadal działa. Unieważnij go na stronie API keys w LibraOS Console."
   ],
   "4a05e9d44ba38a27": [
     "Serwer w obszarze roboczym ",
@@ -13767,6 +13782,22 @@
   "94c83d48eec2526e": "Płatność nieudana",
   "a945a6b908426a80": "Osiągnięto limit",
   "e1bcdbdf8a2b48ae": "Nadwyżka włączona",
+  "a2ba193e74ee5e1b": "tej maszynie",
+  "c879ae46294a7c76": "wybrany model",
+  "26957a438aefdd24": ["Modeli LibraOS nie ma jeszcze na ", ["machine"]],
+  "b7c7a16518210dbc": [["provider"], " nie ma na ", ["machine"]],
+  "b8f9d64eba18e520": [
+    "Ten wątek zostaje przy ",
+    ["model"],
+    " i nie przełączy się na innego dostawcę. Obszar roboczy w chmurze dostaje modele LibraOS przy połączeniu, więc spróbuj ponownie za chwilę. Na innej maszynie połącz LibraOS w jej Ustawieniach albo wybierz inny model."
+  ],
+  "50b8db2de8f3c663": [
+    "Ten wątek zostaje przy ",
+    ["model"],
+    " i nie przełączy się na innego dostawcę. Dodaj ",
+    ["provider"],
+    " w Ustawieniach tej maszyny i spróbuj ponownie albo wybierz inny model."
+  ],
   "5e616378a03aae32": "Ten klucz LibraOS nie może odczytać użycia. Wyloguj się i zaloguj ponownie albo połącz klucz z zakresem budget.",
   "4b2e2c429dd822d1": "Couldn’t start the thread in your cloud workspace",
   "bc26c4b5200957cf": "Couldn’t add the project to that machine",
@@ -14009,6 +14040,7 @@
   "ed9c6eb7c5321dcf": "Załącz ponownie przerwany plik albo usuń go",
   "9c1fd8d1616cfe23": "Załącz ponownie przerwane pliki albo usuń je",
   "2221248c726b52db": "Wybierz co najmniej jeden model.",
+  "0ee33e9d3f5c7974": "Ta maszyna nie ma dostawcy wybranego modelu. Spróbuj ponownie albo wybierz inny model.",
   "971b21465081ce11": "Wysyłanie, gdy gotowe",
   "80391d61ed9e0839": "Wznów wątek",
   "c15fea239e040477": "Otwórz kompozytor, aby skompaktować i wysłać",

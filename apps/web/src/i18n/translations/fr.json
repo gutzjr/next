@@ -10250,6 +10250,7 @@
   "50d55d89adc66bde": "Don't suggest again",
   "01fbd3f68be13cc1": ["Espace de travail ", ["name"]],
   "8ba8f98cd6ef40b9": ["Détails de ", ["name"]],
+  "4ee1cceb9fb99425": "Ouvrir API keys",
   "a3fdd12da050f707": "Ouvrir My computers",
   "871625f40ba78a3d": "Fermer le tableau de bord",
   "ec4f4829528daad0": "Fermer le terminal",
@@ -10407,6 +10408,20 @@
     "LibraOS n’a pas confirmé que le workspace ",
     ["name"],
     " a été retiré, et cet ordinateur ne peut plus le demander. Retirez-le dans My computers sur LibraOS."
+  ],
+  "e8a6a33b13794157": [
+    "LibraOS n’a pas confirmé que le workspace ",
+    ["name"],
+    " a été retiré, et cet ordinateur ne peut plus le demander. Retirez-le dans My computers sur LibraOS et révoquez la clé « ",
+    ["key"],
+    " » sur la page API keys de LibraOS Console."
+  ],
+  "e08d2dacf63fa6a4": [
+    "LibraOS n’a pas révoqué la clé « ",
+    ["key"],
+    " » donnée au workspace ",
+    ["name"],
+    ", elle fonctionne donc toujours. Révoquez-la sur la page API keys de LibraOS Console."
   ],
   "4a05e9d44ba38a27": [
     "Le serveur de l’espace de travail ",
@@ -12863,6 +12878,22 @@
   "94c83d48eec2526e": "Échec du paiement",
   "a945a6b908426a80": "Limite atteinte",
   "e1bcdbdf8a2b48ae": "Dépassement activé",
+  "a2ba193e74ee5e1b": "cette machine",
+  "c879ae46294a7c76": "le modèle choisi",
+  "26957a438aefdd24": ["Les modèles LibraOS ne sont pas encore sur ", ["machine"]],
+  "b7c7a16518210dbc": [["provider"], " n’est pas sur ", ["machine"]],
+  "b8f9d64eba18e520": [
+    "Ce fil garde ",
+    ["model"],
+    " et ne passera pas à un autre fournisseur. Un espace de travail cloud reçoit les modèles LibraOS en se connectant : réessayez dans un instant. Sur une autre machine, connectez LibraOS dans ses Réglages, ou choisissez un autre modèle."
+  ],
+  "50b8db2de8f3c663": [
+    "Ce fil garde ",
+    ["model"],
+    " et ne passera pas à un autre fournisseur. Ajoutez ",
+    ["provider"],
+    " dans les Réglages de cette machine et réessayez, ou choisissez un autre modèle."
+  ],
   "5e616378a03aae32": "Cette clé LibraOS ne peut pas lire l’utilisation. Déconnectez-vous puis reconnectez-vous, ou connectez une clé qui a la portée budget.",
   "4b2e2c429dd822d1": "Couldn’t start the thread in your cloud workspace",
   "bc26c4b5200957cf": "Couldn’t add the project to that machine",
@@ -13103,6 +13134,7 @@
   "ed9c6eb7c5321dcf": "Joignez à nouveau le fichier interrompu ou retirez-le",
   "9c1fd8d1616cfe23": "Joignez à nouveau les fichiers interrompus ou retirez-les",
   "2221248c726b52db": "Sélectionnez au moins un modèle.",
+  "0ee33e9d3f5c7974": "Cette machine n’a pas le fournisseur du modèle choisi. Réessayez, ou choisissez un autre modèle.",
   "971b21465081ce11": "Envoi dès que prêt",
   "80391d61ed9e0839": "Reprendre le fil",
   "c15fea239e040477": "Ouvrir la zone de saisie pour compacter et envoyer",

@@ -10113,6 +10113,7 @@
   "50d55d89adc66bde": "Don't suggest again",
   "01fbd3f68be13cc1": ["Arbetsyta ", ["name"]],
   "8ba8f98cd6ef40b9": ["Detaljer för ", ["name"]],
+  "4ee1cceb9fb99425": "Öppna API keys",
   "a3fdd12da050f707": "Öppna My computers",
   "871625f40ba78a3d": "Stäng instrumentpanelen",
   "ec4f4829528daad0": "Stäng terminalen",
@@ -10270,6 +10271,20 @@
     "LibraOS bekräftade inte att workspace ",
     ["name"],
     " togs bort, och den här datorn kan inte längre fråga. Ta bort den under My computers i LibraOS."
+  ],
+  "e8a6a33b13794157": [
+    "LibraOS bekräftade inte att workspace ",
+    ["name"],
+    " togs bort, och den här datorn kan inte längre fråga. Ta bort den under My computers i LibraOS och återkalla nyckeln ”",
+    ["key"],
+    "” på sidan API keys i LibraOS Console."
+  ],
+  "e08d2dacf63fa6a4": [
+    "LibraOS återkallade inte nyckeln ”",
+    ["key"],
+    "” som workspace ",
+    ["name"],
+    " fick, så den fungerar fortfarande. Återkalla den på sidan API keys i LibraOS Console."
   ],
   "4a05e9d44ba38a27": [
     "Servern i arbetsytan ",
@@ -12693,6 +12708,22 @@
   "94c83d48eec2526e": "Betalningen misslyckades",
   "a945a6b908426a80": "Gränsen nådd",
   "e1bcdbdf8a2b48ae": "Överförbrukning på",
+  "a2ba193e74ee5e1b": "den här datorn",
+  "c879ae46294a7c76": "den valda modellen",
+  "26957a438aefdd24": ["LibraOS-modellerna finns inte på ", ["machine"], " än"],
+  "b7c7a16518210dbc": [["provider"], " finns inte på ", ["machine"]],
+  "b8f9d64eba18e520": [
+    "Den här tråden behåller ",
+    ["model"],
+    " och byter inte till en annan leverantör. En molnarbetsyta får LibraOS-modellerna när den ansluter, så försök igen om en stund. På en annan dator ansluter du LibraOS i dess inställningar, eller väljer en annan modell."
+  ],
+  "50b8db2de8f3c663": [
+    "Den här tråden behåller ",
+    ["model"],
+    " och byter inte till en annan leverantör. Lägg till ",
+    ["provider"],
+    " i den datorns inställningar och försök igen, eller välj en annan modell."
+  ],
   "5e616378a03aae32": "Den här LibraOS-nyckeln kan inte läsa användningen. Logga ut och logga in igen, eller anslut en nyckel med behörigheten budget.",
   "4b2e2c429dd822d1": "Couldn’t start the thread in your cloud workspace",
   "bc26c4b5200957cf": "Couldn’t add the project to that machine",
@@ -12933,6 +12964,7 @@
   "ed9c6eb7c5321dcf": "Bifoga den avbrutna filen igen eller ta bort den",
   "9c1fd8d1616cfe23": "Bifoga de avbrutna filerna igen eller ta bort dem",
   "2221248c726b52db": "Välj minst en modell.",
+  "0ee33e9d3f5c7974": "Den här datorn har inte leverantören för den valda modellen. Försök igen, eller välj en annan modell.",
   "971b21465081ce11": "Skickar när det är klart",
   "80391d61ed9e0839": "Återuppta tråd",
   "c15fea239e040477": "Öppna inmatningsfältet för att komprimera och skicka",

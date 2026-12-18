@@ -18,6 +18,7 @@ import {
   ORCHESTRATION_V2_WS_METHODS,
   ProjectId,
   type ProjectMutation,
+  ProviderInstanceId,
   type ServerConfig,
   ThreadId,
   WS_METHODS,
@@ -42,6 +43,8 @@ import { appAtomRegistry } from "~/rpc/atomRegistry";
 import { readProject } from "~/state/entities";
 import { readEnvironment } from "~/state/environments";
 import {
+  CLAUDE_PROVIDER,
+  CODEX_PROVIDER,
   ENVIRONMENT_ID,
   PROJECT_ID,
   answerRpc,
@@ -70,6 +73,9 @@ const machines = vi.hoisted(() => ({
   },
 }));
 
+// Provider instances a machine leaves out of its config, by environment id.
+const hiddenProviders = vi.hoisted(() => new Map<string, ReadonlyArray<string>>());
+
 // The socket is the only fake layer. Each connection is the machine it was added as, all served
 // by the same fake socket.
 vi.mock("../../../../packages/client-runtime/src/connection/driver.ts", async (importOriginal) => {
@@ -92,6 +98,9 @@ vi.mock("../../../../packages/client-runtime/src/connection/driver.ts", async (i
               const own = (config: ServerConfig) => ({
                 ...config,
                 environment: { ...config.environment, environmentId, label },
+                providers: config.providers.filter(
+                  (provider) => !hiddenProviders.get(environmentId)?.includes(provider.instanceId),
+                ),
               });
               const subscribeServerConfig = () =>
                 Stream.map(lease.session.subscribeServerConfig(), (event) =>
@@ -177,12 +186,14 @@ function cloudWorkspace(connected: Promise<void>, machine: EnvironmentId = ENVIR
       ),
     ),
   );
+  const machineActions: string[] = [];
   stack.use(
-    answerRpc(WS_METHODS.agentdWorkspaceMachine, () =>
-      Effect.promise(() => connected).pipe(
+    answerRpc(WS_METHODS.agentdWorkspaceMachine, (input: { readonly action: string }) => {
+      machineActions.push(input.action);
+      return Effect.promise(() => connected).pipe(
         Effect.as({ kind: "status", name: workspace.name, environmentId: machine }),
-      ),
-    ),
+      );
+    }),
   );
   stack.use(
     answerRpc(WS_METHODS.agentdWorkspaceAction, (input: AgentdWorkspaceActionInput) =>
@@ -208,7 +219,7 @@ function cloudWorkspace(connected: Promise<void>, machine: EnvironmentId = ENVIR
     useRunOnStore.setState({ targets: {}, progress: {}, resend: null, confirming: null });
     localStorage.removeItem("libraos:run-on-cloud:v1");
   });
-  return { control, launches, [Symbol.dispose]: () => stack.dispose() };
+  return { control, launches, machineActions, [Symbol.dispose]: () => stack.dispose() };
 }
 
 function newDraft(name: string, projectId = PROJECT_ID, branch: string | null = null) {
@@ -635,6 +646,85 @@ it.each([
     expect(page.getByText("Choose a project first").elements()).toHaveLength(0);
   },
 );
+
+it("keeps the model sent with when the workspace lacks its provider, says so, and sends nothing else", async () => {
+  using _environment = installFakeEnvironment([], {
+    extraProjects: [{ id: HOME, title: "home" }],
+    providers: [CODEX_PROVIDER, CLAUDE_PROVIDER],
+  });
+  // As a workspace without the LibraOS Gateway agents (core#2069): Claude is on this machine only.
+  hiddenProviders.set(CLOUD, ["claudeAgent"]);
+  using _hidden = { [Symbol.dispose]: () => hiddenProviders.delete(CLOUD) };
+  using cloud = cloudWorkspace(Promise.resolve(), CLOUD);
+  const draftId = newDraft("run-on-missing-provider");
+  useComposerDraftStore
+    .getState()
+    .setModelSelection(
+      draftId,
+      { instanceId: ProviderInstanceId.make("claudeAgent"), model: "claude-opus-4-6" },
+      { explicit: true },
+    );
+  await using _app = await mount(draftId);
+  await using machine = await freshCloudMachine(true);
+
+  await pickCloud(draftId);
+  await type("First message");
+  await userEvent.keyboard("{Enter}");
+  await machine.created;
+
+  await expect.element(page.getByText("Claude isn’t on Cloud")).toBeVisible();
+  await expect
+    .element(page.getByText(/This thread keeps Claude Opus 4\.6 and won’t switch/))
+    .toBeVisible();
+  await expect.element(page.getByRole("button", { name: "Retry" })).toBeVisible();
+  // The draft is on the workspace with the model it was sent with, and nothing went out.
+  expect(useComposerDraftStore.getState().getDraftSession(draftId)?.environmentId).toBe(CLOUD);
+  expect(
+    useComposerDraftStore.getState().getComposerDraft(draftId)?.modelSelectionByProvider[
+      ProviderInstanceId.make("claudeAgent")
+    ]?.model,
+  ).toBe("claude-opus-4-6");
+  expect(cloud.launches).toHaveLength(0);
+  // The composer shows the chosen model, never the workspace's own provider in its place.
+  const picker = () =>
+    document.querySelector("[data-chat-provider-model-picker]")?.getAttribute("aria-label") ?? "";
+  await vi.waitFor(() => expect(picker()).toContain("claude-opus-4-6"));
+  expect(picker()).not.toContain("GPT");
+  await userEvent.keyboard("{Enter}");
+  expect(cloud.launches).toHaveLength(0);
+});
+
+it("connects a held workspace again when the LibraOS model sent with needs agents it lacks", async () => {
+  using _environment = installFakeEnvironment([], { extraProjects: [{ id: HOME, title: "home" }] });
+  using cloud = cloudWorkspace(Promise.resolve());
+  const draftId = newDraft("run-on-held-without-gateway");
+  await using _app = await mount(draftId);
+  await pickCloud(draftId);
+  await type("First message");
+
+  // A Codex model: the workspace, already this machine, is used as it is.
+  await act(() =>
+    startRunOn({
+      draftId,
+      engine: ENVIRONMENT_ID,
+      source: readProject(scopeProjectRef(ENVIRONMENT_ID, PROJECT_ID))!,
+      selection: { instanceId: ProviderInstanceId.make("codex"), model: "gpt-5.5" },
+    }),
+  );
+  expect(cloud.machineActions).toEqual(["status"]);
+
+  // A LibraOS model: the workspace has no Gateway agents, so Connect gives it its key.
+  await act(() => setRunOnTarget(draftId, { kind: "cloud", account: ACCOUNT }));
+  await act(() =>
+    startRunOn({
+      draftId,
+      engine: ENVIRONMENT_ID,
+      source: readProject(scopeProjectRef(ENVIRONMENT_ID, PROJECT_ID))!,
+      selection: { instanceId: ProviderInstanceId.make("libraosClaude"), model: "fable" },
+    }),
+  );
+  expect(cloud.machineActions.slice(1)).toEqual(["status", "connect"]);
+});
 
 // A thread on a Cloud workspace the gateway saved while idle: the machine inside stopped.
 const SAVED_THREAD = threadWithHistory("thread-on-cloud", 1);

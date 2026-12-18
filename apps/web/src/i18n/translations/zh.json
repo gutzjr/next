@@ -9351,6 +9351,7 @@
   "50d55d89adc66bde": "不再建议",
   "01fbd3f68be13cc1": ["工作区 ", ["name"]],
   "8ba8f98cd6ef40b9": [["name"], " 的详情"],
+  "4ee1cceb9fb99425": "打开 API keys",
   "a3fdd12da050f707": "打开 My computers",
   "871625f40ba78a3d": "关闭仪表板",
   "ec4f4829528daad0": "关闭终端",
@@ -9508,6 +9509,20 @@
     "LibraOS 未确认工作区 ",
     ["name"],
     " 已移除，且此电脑已无法再查询。请在 LibraOS 的 My computers 中移除它。"
+  ],
+  "e8a6a33b13794157": [
+    "LibraOS 未确认工作区 ",
+    ["name"],
+    " 已移除，且此电脑已无法再查询。请在 LibraOS 的 My computers 中移除它，并在 LibraOS Console 的 API keys 页面撤销密钥“",
+    ["key"],
+    "”。"
+  ],
+  "e08d2dacf63fa6a4": [
+    "LibraOS 未撤销工作区 ",
+    ["name"],
+    " 获得的密钥“",
+    ["key"],
+    "”，因此它仍然有效。请在 LibraOS Console 的 API keys 页面撤销它。"
   ],
   "4a05e9d44ba38a27": [
     "工作区 ",
@@ -11790,6 +11805,22 @@
   "94c83d48eec2526e": "付款失败",
   "a945a6b908426a80": "已达上限",
   "e1bcdbdf8a2b48ae": "超额已开启",
+  "a2ba193e74ee5e1b": "这台机器",
+  "c879ae46294a7c76": "所选模型",
+  "26957a438aefdd24": [["machine"], " 上还没有 LibraOS 模型"],
+  "b7c7a16518210dbc": [["machine"], " 上没有 ", ["provider"]],
+  "b8f9d64eba18e520": [
+    "此会话保留 ",
+    ["model"],
+    "，不会切换到其他提供方。云工作区在连接时会获得 LibraOS 模型，请稍后重试。在其他机器上，请在其设置中连接 LibraOS，或选择其他模型。"
+  ],
+  "50b8db2de8f3c663": [
+    "此会话保留 ",
+    ["model"],
+    "，不会切换到其他提供方。请在那台机器的设置中添加 ",
+    ["provider"],
+    " 后重试，或选择其他模型。"
+  ],
   "5e616378a03aae32": "此 LibraOS 密钥无法读取用量。请退出并重新登录，或连接一个具有 budget 范围的密钥。",
   "4b2e2c429dd822d1": "Couldn’t start the thread in your cloud workspace",
   "bc26c4b5200957cf": "Couldn’t add the project to that machine",
@@ -12026,6 +12057,7 @@
   "ed9c6eb7c5321dcf": "请重新添加中断的文件，或将其移除",
   "9c1fd8d1616cfe23": "请重新添加中断的文件，或将它们移除",
   "2221248c726b52db": "请至少选择一个模型。",
+  "0ee33e9d3f5c7974": "这台机器没有所选模型的提供方。请重试，或选择其他模型。",
   "971b21465081ce11": "就绪后发送",
   "80391d61ed9e0839": "继续会话",
   "c15fea239e040477": "打开输入框以压缩并发送",

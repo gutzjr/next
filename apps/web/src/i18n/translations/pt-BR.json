@@ -10203,6 +10203,7 @@
   "50d55d89adc66bde": "Don't suggest again",
   "01fbd3f68be13cc1": ["Workspace ", ["name"]],
   "8ba8f98cd6ef40b9": ["Detalhes de ", ["name"]],
+  "4ee1cceb9fb99425": "Abrir API keys",
   "a3fdd12da050f707": "Abrir My computers",
   "871625f40ba78a3d": "Fechar painel",
   "ec4f4829528daad0": "Fechar terminal",
@@ -10360,6 +10361,20 @@
     "O LibraOS não confirmou que o workspace ",
     ["name"],
     " foi removido, e este computador não pode mais perguntar. Remova-o em My computers no LibraOS."
+  ],
+  "e8a6a33b13794157": [
+    "O LibraOS não confirmou que o workspace ",
+    ["name"],
+    " foi removido, e este computador não pode mais perguntar. Remova-o em My computers no LibraOS e revogue a chave “",
+    ["key"],
+    "” na página API keys do LibraOS Console."
+  ],
+  "e08d2dacf63fa6a4": [
+    "O LibraOS não revogou a chave “",
+    ["key"],
+    "” que o workspace ",
+    ["name"],
+    " recebeu, então ela ainda funciona. Revogue-a na página API keys do LibraOS Console."
   ],
   "4a05e9d44ba38a27": [
     "O servidor do espaço de trabalho ",
@@ -12805,6 +12820,22 @@
   "94c83d48eec2526e": "Falha no pagamento",
   "a945a6b908426a80": "Limite atingido",
   "e1bcdbdf8a2b48ae": "Excedente ativado",
+  "a2ba193e74ee5e1b": "esta máquina",
+  "c879ae46294a7c76": "o modelo escolhido",
+  "26957a438aefdd24": ["Os modelos LibraOS ainda não estão em ", ["machine"]],
+  "b7c7a16518210dbc": [["provider"], " não está em ", ["machine"]],
+  "b8f9d64eba18e520": [
+    "Esta conversa mantém ",
+    ["model"],
+    " e não vai trocar de provedor. Um workspace na nuvem recebe os modelos LibraOS ao se conectar, então tente de novo em instantes. Em outra máquina, conecte o LibraOS nas Configurações dela ou escolha outro modelo."
+  ],
+  "50b8db2de8f3c663": [
+    "Esta conversa mantém ",
+    ["model"],
+    " e não vai trocar de provedor. Adicione ",
+    ["provider"],
+    " nas Configurações dessa máquina e tente de novo, ou escolha outro modelo."
+  ],
   "5e616378a03aae32": "Esta chave do LibraOS não consegue ler o uso. Saia e entre de novo, ou conecte uma chave com o escopo budget.",
   "4b2e2c429dd822d1": "Couldn’t start the thread in your cloud workspace",
   "bc26c4b5200957cf": "Couldn’t add the project to that machine",
@@ -13045,6 +13076,7 @@
   "ed9c6eb7c5321dcf": "Anexe novamente o arquivo interrompido ou remova-o",
   "9c1fd8d1616cfe23": "Anexe novamente os arquivos interrompidos ou remova-os",
   "2221248c726b52db": "Selecione pelo menos um modelo.",
+  "0ee33e9d3f5c7974": "Esta máquina não tem o provedor do modelo escolhido. Tente de novo ou escolha outro modelo.",
   "971b21465081ce11": "Enviando quando estiver pronto",
   "80391d61ed9e0839": "Retomar thread",
   "c15fea239e040477": "Abrir o editor de mensagens para compactar e enviar",
