@@ -9818,6 +9818,7 @@
   "76e1e3b9349e773e": "Spara",
   "4d82b54adad6e8b5": "Väcks …",
   "765971c9e3d64be8": "Väck",
+  "1f77d00d79f9e9b1": "Checkar ut…",
   "235f25266f14adb6": "Tas bort …",
   "9af647509bb61e63": "Ta bort",
   "165b1e80e7911320": "Öppnar …",
@@ -9906,7 +9907,32 @@
     },
     " togs bort från den här datorn, men gatewayen bekräftade det inte. Den kan fortfarande köra och debiteras: kontrollera ditt LibraOS-konto."
   ],
-  "eae3265424e3edb6": [
+  "53bebceb0f55e804": [
+    "Checkar ut ",
+    {
+      "i": 1,
+      "v": "v"
+    },
+    " i ",
+    {
+      "i": 2,
+      "v": "v"
+    },
+    "…"
+  ],
+  "2ab9c8ba978b5875": [
+    {
+      "i": 1,
+      "v": "v"
+    },
+    " är utcheckat i ",
+    {
+      "i": 2,
+      "v": "v"
+    },
+    "."
+  ],
+  "985b6148683a2e32": [
     {
       "i": 1,
       "v": "v"
@@ -9916,22 +9942,23 @@
       "i": 2,
       "v": "v"
     },
-    " än: GitHub kom in först efter att LibraOS Engine öppnade det, för sent för att klona det. En uppgift kan inte starta där förrän det är utcheckat."
+    " än: GitHub är inte inloggat där inne. Ställ in GitHub under Inloggningsuppgifter så checkas det ut direkt efteråt. Om du loggar in med gh auth login i Terminal väljer du Checka ut."
   ],
-  "ecff00acea2d078c": [
+  "221f3e47244b9200": "Checka ut",
+  "d949ed6cb56b5a0f": [
+    "Det gick inte att checka ut ",
     {
       "i": 1,
       "v": "v"
     },
-    " är inte utcheckat i ",
+    " i ",
     {
       "i": 2,
       "v": "v"
     },
-    " än: GitHub är inte inloggat där inne, så LibraOS Engine kunde inte klona det. En uppgift kan inte starta där förrän det är utcheckat."
+    "."
   ],
-  "dd6ec662d45578d0": "Kör detta i Terminalen: det klonar repot om det inte finns där än och ställer in det så att en worker kan starta i det. Det går bra att köra igen.",
-  "87824d4e3aab3b39": "Ställ in GitHub under Inloggningsuppgifter, eller kör gh auth login i Terminalen. Kör sedan detta i Terminalen: det klonar repot om det inte finns där än och ställer in det så att en worker kan starta i det. Det går bra att köra igen.",
+  "bf7f42266fcd808b": "Eller kör detta i arbetsytans Terminal:",
   "9709e617524e1931": ["Miljö: ", ["names"]],
   "48bd180a89e8984d": ["Ges inte till agenter förrän dessa är angivna: ", ["names"]],
   "e90a538c9d3133c3": "Sparad; skriv för att ersätta",
@@ -12450,7 +12477,10 @@
     [
       "count",
       "plural",
-      { "=1": "Skapa inbjudningslänk", "other": ["Skapa ", ["count"], " inbjudningslänkar"] }
+      {
+        "=1": "Skapa inbjudningslänk",
+        "other": ["Skapa ", ["count"], " inbjudningslänkar"]
+      }
     ]
   ],
   "e80e6e52e91e9ae2": [
