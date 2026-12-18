@@ -180,7 +180,11 @@ setting itself.
   saves a workspace that is left idle for 30 minutes, and one that reaches its spending limit.
   While an agent's turn runs in one of the workspace's threads, the workspace is in use, even with
   this computer closed, so it isn't saved midway. A turn waiting for your answer to an approval or
-  a question doesn't count. Your next message to a saved workspace wakes it.
+  a question doesn't count. In the LibraOS Next app, a thread whose workspace is saved says
+  **Saved while idle** instead of reconnecting. Send a message, or choose **Wake** (or **Retry
+  now**): your message waits as queued and goes out once the workspace is back. If the wake is
+  refused, for example at the spending limit, the line says why and your message stays in the box.
+  The phone app doesn't wake a workspace yet: wake it from the computer first.
 - **Wake**, on a saved workspace's row, starts it again, and a workspace connected as a machine
   becomes reachable again.
 - **Remove**, on the row, asks first. "Its machine and disk are deleted, with any work not pushed.
