@@ -622,6 +622,135 @@ it("keeps the LibraOS Gateway's models in its own tab, by maker, apart from the 
   });
 });
 
+it("runs each LibraOS Gateway model on its maker's agent, one row whichever agents list it", async () => {
+  const ownClaude = ProviderInstanceId.make("claudeAgent");
+  const named = (slug: string, name: string, subProvider?: string) => ({
+    slug,
+    name,
+    ...(subProvider ? { subProvider } : {}),
+    isCustom: true,
+    capabilities: {},
+  });
+  // The slugs gatewaySetup.ts gives each of the Gateway's agents.
+  const modelsByInstance = new Map([
+    [ownClaude, [named("claude-opus-5-5", "Claude Opus 5.5")]],
+    [
+      ProviderInstanceId.make("libraosClaude"),
+      [
+        named("claude-opus-5-5", "Claude Opus 5.5"),
+        named("anthropic/claude-opus-5-5", "Claude Opus 5.5", "anthropic"),
+        named("openai/gpt-5.5", "GPT-5.5", "openai"),
+        named("google/gemini-3-pro", "Gemini 3 Pro", "google"),
+      ],
+    ],
+    [
+      ProviderInstanceId.make("libraosCodex"),
+      [
+        named("gpt-5.5", "GPT-5.5"),
+        named("openai/gpt-5.5", "GPT-5.5", "openai"),
+        named("anthropic/claude-opus-5-5", "Claude Opus 5.5", "anthropic"),
+        named("google/gemini-3-pro", "Gemini 3 Pro", "google"),
+      ],
+    ],
+    ...(["libraosOpencode", "libraosPi"] as const).map(
+      (id) =>
+        [
+          ProviderInstanceId.make(id),
+          ["anthropic/claude-opus-5-5", "openai/gpt-5.5", "google/gemini-3-pro"].map((slug, i) =>
+            named(
+              `libraos/${slug}`,
+              ["Claude Opus 5.5", "GPT-5.5", "Gemini 3 Pro"][i]!,
+              id === "libraosPi" ? "libraos" : "LibraOS Gateway",
+            ),
+          ),
+        ] as const,
+    ),
+  ]);
+  const entries = deriveProviderInstanceEntries(
+    [
+      ["claudeAgent", "claudeAgent", "Claude Code"],
+      ["libraosClaude", "claudeAgent", "Claude Code · LibraOS"],
+      ["libraosCodex", "codex", "Codex · LibraOS"],
+      ["libraosOpencode", "opencode", "OpenCode · LibraOS"],
+      ["libraosPi", "pi", "Pi · LibraOS"],
+    ].map(([id, driver, displayName]) =>
+      provider(id!, driver!, {
+        displayName: displayName!,
+        models: modelsByInstance.get(ProviderInstanceId.make(id!))!,
+      }),
+    ),
+  );
+  const onChange = vi.fn();
+  function Picker() {
+    const [selection, setSelection] = useState({ instanceId: ownClaude, model: "claude-opus-5-5" });
+    return (
+      <ProviderModelPicker
+        environmentId={null}
+        activeInstanceId={selection.instanceId}
+        model={selection.model}
+        lockedProvider={null}
+        instanceEntries={entries}
+        modelOptionsByInstance={modelsByInstance}
+        triggerAriaLabel="Choose model"
+        onInstanceModelChange={(instanceId, model) => {
+          onChange(instanceId, model);
+          setSelection({ instanceId, model });
+        }}
+      />
+    );
+  }
+  /** The agent each row runs on, as its icon at the row's end draws it. */
+  const rowAgents = () =>
+    Object.fromEntries(
+      [...document.querySelectorAll<HTMLElement>('[role="option"]')].flatMap((row) => {
+        const agent = row.querySelector<HTMLElement>("[data-model-agent]")?.dataset.modelAgent;
+        const name = row.querySelector(".truncate")?.firstChild?.textContent;
+        return agent && name ? [[name, agent]] : [];
+      }),
+    );
+  await using screen = await render(<Picker />);
+  const trigger = screen.getByRole("button", { name: "Choose model" });
+  await trigger.click();
+  await page.getByRole("button", { name: "LibraOS Gateway", exact: true }).click();
+  // One row per model from four agents' listings, under its maker; a thread on Claude Code does
+  // not pull GPT or Gemini onto Claude Code.
+  await vi.waitFor(() => {
+    expect(makerHeadings()).toEqual(["Anthropic", "OpenAI", "Google"]);
+    expect(rowNames()).toEqual(["Claude Opus 5.5", "GPT-5.5", "Gemini 3 Pro"]);
+  });
+  expect(rowAgents()).toEqual({
+    "Claude Opus 5.5": "claudeAgent",
+    "GPT-5.5": "codex",
+    "Gemini 3 Pro": "opencode",
+  });
+  // Pointing at a row offers every agent that lists it, Pi among them.
+  const gemini = page.getByRole("option", { name: /^Gemini 3 Pro/ });
+  await gemini.hover();
+  const choices = [
+    ...gemini.element().querySelectorAll<HTMLElement>("[data-model-source-choice]"),
+  ].map((choice) => choice.dataset.modelSourceChoice);
+  expect(choices.toSorted()).toEqual(["Claude Code", "Codex", "OpenCode", "Pi"]);
+  // On the name, clear of the choices at the row's end.
+  await gemini.click({ position: { x: 24, y: 12 } });
+  // Each agent keeps its own slug for the request.
+  expect(onChange).toHaveBeenLastCalledWith("libraosOpencode", "libraos/google/gemini-3-pro");
+
+  // Picking Claude Code for GPT keeps it there; the other rows stay on their makers' agents.
+  await trigger.click();
+  const gpt = page.getByRole("option", { name: /^GPT-5\.5/ });
+  await gpt.hover();
+  await gpt.getByRole("button", { name: "Claude Code", exact: true }).click();
+  expect(onChange).toHaveBeenLastCalledWith("libraosClaude", "openai/gpt-5.5");
+  await trigger.click();
+  await vi.waitFor(() =>
+    expect(rowAgents()).toEqual({
+      "Claude Opus 5.5": "claudeAgent",
+      "GPT-5.5": "claudeAgent",
+      "Gemini 3 Pro": "opencode",
+    }),
+  );
+});
+
 it("shows which subscription a model uses, or that it bills per token", async () => {
   const entries = deriveProviderInstanceEntries([
     provider("claudeAgent", "claudeAgent", {

@@ -127,6 +127,8 @@ export const ModelListRow = memo(function ModelListRow(props: {
   showSource?: boolean;
   /** False: the source shows only while the row is pointed at or highlighted. */
   sourceAtRest?: boolean;
+  /** A gateway's tab mixes agents, so the row's end draws the one that runs it, also at rest. */
+  agentAtRest?: boolean;
   /** Every row of a gateway's tab says how it is billed, whatever its sources. */
   alwaysShowBilling?: boolean;
   /** False when a heading above the row already names its maker. */
@@ -340,6 +342,27 @@ export const ModelListRow = memo(function ModelListRow(props: {
           </span>
         )}
       </div>
+      {props.agentAtRest ? (
+        <span
+          aria-hidden="true"
+          data-model-agent={props.driverKind}
+          className={cn(
+            "flex shrink-0 opacity-70",
+            // Pointing at the row names its agents instead, as choices or as its source.
+            showSource && "group-hover:hidden group-data-highlighted:hidden pointer-coarse:hidden",
+          )}
+        >
+          <ProviderInstanceIcon
+            driverKind={props.driverKind}
+            displayName={props.providerDisplayName}
+            accentColor={props.providerAccentColor}
+            acpRegistryAgentId={props.acpRegistryAgentId}
+            acpRegistryIconUrl={props.acpRegistryIconUrl}
+            className="size-3.5"
+            iconClassName="size-3.5"
+          />
+        </span>
+      ) : null}
       <SharedTooltipTrigger
         render={
           <Button
