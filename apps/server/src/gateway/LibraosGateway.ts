@@ -86,6 +86,7 @@ import {
   readPlansAnswer,
   type UsageRefusal,
 } from "./gatewayCredits.ts";
+import { forgetDeviceSession, keepDeviceSession } from "./deviceSession.ts";
 import { askGatewayModels } from "./gatewayKeyModels.ts";
 import { gatewayAgentsPendingFile, handedGatewayKeyFile } from "./handedGatewayKey.ts";
 import {
@@ -109,7 +110,6 @@ import {
 } from "./piGatewayAgent.ts";
 import {
   ACCOUNT_SECRET_NAME,
-  type DeviceAccount,
   cloudRefusal,
   DEVICE_GRANT_TYPE,
   gatewayKeyName,
@@ -123,6 +123,7 @@ import {
   SLOW_DOWN_SECONDS,
   type DeviceCode,
   type StoredAccount,
+  type TokenAnswer,
 } from "./deviceSignIn.ts";
 
 export class LibraosGateway extends Context.Service<
@@ -334,6 +335,8 @@ export const make = Effect.fn("LibraosGateway.make")(function* () {
       Effect.provideService(FileSystem.FileSystem, fs),
       Effect.provideService(Path.Path, path),
     );
+  const withSecrets = <A, E, R>(effect: Effect.Effect<A, E, R>) =>
+    Effect.provideService(effect, ServerSecretStore.ServerSecretStore, secrets);
 
   const storageFailure = (what: string) => (cause: unknown) =>
     Effect.logWarning(`LibraOS Gateway: failed to ${what}`, { cause }).pipe(
@@ -714,6 +717,9 @@ export const make = Effect.fn("LibraosGateway.make")(function* () {
     yield* secrets
       .remove(ACCOUNT_SECRET_NAME)
       .pipe(Effect.catch(storageFailure("remove the LibraOS account")));
+    yield* withSecrets(forgetDeviceSession()).pipe(
+      Effect.catch(storageFailure("remove the LibraOS sign-in")),
+    );
     yield* Ref.set(models, null);
     yield* Ref.set(modelsUnavailable, null);
     yield* Ref.set(refusal, null);
@@ -775,7 +781,9 @@ export const make = Effect.fn("LibraosGateway.make")(function* () {
           }
           yield* (
             account === null
-              ? secrets.remove(ACCOUNT_SECRET_NAME)
+              ? secrets
+                  .remove(ACCOUNT_SECRET_NAME)
+                  .pipe(Effect.andThen(withSecrets(forgetDeviceSession())))
               : secrets.set(
                   ACCOUNT_SECRET_NAME,
                   textEncoder.encode(serializeStoredAccount(account)),
@@ -1055,12 +1063,39 @@ export const make = Effect.fn("LibraosGateway.make")(function* () {
       Effect.provideService(Signature.Signature, signature),
     );
 
+  /**
+   * Keeps this computer's sign-in, so a Cloud workspace connects with a sign-in minted from it and
+   * no browser step (libraos/cloud#896). The sign-in stands without it: workspaces then ask for one.
+   */
+  const keepSignIn = Effect.fn("LibraosGateway.keepSignIn")(function* (
+    signedIn: Extract<TokenAnswer, { readonly _tag: "Token" }>,
+  ) {
+    const { email, tenantId } = signedIn.account;
+    const now = yield* Clock.currentTimeMillis;
+    yield* withSecrets(
+      !tenantId || email === ""
+        ? forgetDeviceSession()
+        : keepDeviceSession({
+            consoleUrl: consoleOrigin,
+            email: email.toLowerCase(),
+            tenantId,
+            accessToken: signedIn.token,
+            refreshToken: signedIn.refreshToken,
+            accessExpiresAt: now + signedIn.expiresInSeconds * 1000,
+          }),
+    ).pipe(
+      Effect.catch(() =>
+        Effect.logInfo("LibraOS Gateway: sign-in kept nothing for connecting Cloud workspaces"),
+      ),
+    );
+  });
+
   // With the token: make a key and connect it, revoking it again if connecting fails, so a failed
   // sign-in leaves nothing behind here or in LibraOS.
   const connectWithToken = Effect.fn("LibraosGateway.connectWithToken")(function* (
-    token: string,
-    account: DeviceAccount,
+    signedIn: Extract<TokenAnswer, { readonly _tag: "Token" }>,
   ) {
+    const { token, account } = signedIn;
     const name = gatewayKeyName(hostname);
     const request = HttpClientRequest.post(`${consoleOrigin}/v1/gateway-keys`).pipe(
       HttpClientRequest.acceptJson,
@@ -1075,6 +1110,7 @@ export const make = Effect.fn("LibraosGateway.make")(function* () {
     const connected = yield* connectKey(created.key, { keyId: created.id, ...account }).pipe(
       Effect.tapError(() => revokeInCloud(token, created.id).pipe(Effect.ignore)),
     );
+    yield* keepSignIn(signedIn);
     // The sign-in stands whatever this answers: without the key, Cloud Workers ask for one.
     yield* turnOnCloudWorkers(token).pipe(
       Effect.catchCause((cause) =>
@@ -1193,15 +1229,15 @@ export const make = Effect.fn("LibraosGateway.make")(function* () {
         // Past the token nothing is interrupted, so a Cancel never leaves a key half-connected.
         Effect.uninterruptible,
       );
-    const afterToken = (token: string, account: DeviceAccount) =>
+    const afterToken = (signedIn: Extract<TokenAnswer, { readonly _tag: "Token" }>) =>
       settle(
         purpose === "connect"
-          ? connectWithToken(token, account)
+          ? connectWithToken(signedIn)
           : purpose === "cloud"
-            ? turnOnCloudWorkers(token).pipe(Effect.andThen(status))
+            ? turnOnCloudWorkers(signedIn.token).pipe(Effect.andThen(status))
             : purpose === "relay"
-              ? turnOnRelay(token)
-              : revokeWithToken(token),
+              ? turnOnRelay(signedIn.token)
+              : revokeWithToken(signedIn.token),
       );
     const ended = (message: string) =>
       settle(
@@ -1215,7 +1251,7 @@ export const make = Effect.fn("LibraosGateway.make")(function* () {
 
     const flow = pollForToken(code, expiresAt).pipe(
       Effect.matchEffect({
-        onSuccess: (read) => afterToken(read.token, read.account),
+        onSuccess: afterToken,
         onFailure: (error) => ended(error.message),
       }),
       Effect.onInterrupt(() => Deferred.fail(done, fail(cancelled))),

@@ -9,6 +9,12 @@ import { FetchHttpClient, HttpClient, HttpClientRequest } from "effect/http";
 
 import * as ServerSecretStore from "../auth/ServerSecretStore.ts";
 import {
+  deviceSessionLock,
+  readDeviceSession,
+  removeDeviceSession,
+  writeDeviceSession,
+} from "../gateway/deviceSession.ts";
+import {
   DEVICE_GRANT_TYPE,
   type DeviceCode,
   parseDeviceCode,
@@ -335,6 +341,149 @@ export const awaitWorkspaceSignIn = Effect.fn("WorkspaceRelay.awaitSignIn")(func
     }
   }
 });
+
+const TOKEN_EXCHANGE_GRANT = "urn:ietf:params:oauth:grant-type:token-exchange";
+const ACCESS_TOKEN_TYPE = "urn:ietf:params:oauth:token-type:access_token";
+
+const errorOf = (body: unknown) =>
+  isRecord(body) && typeof body.error === "string" ? body.error : "";
+
+export interface OwnSignIn {
+  readonly token: string;
+  /** Fresh from Console, so a refusal isn't one of an expired token. */
+  readonly traded: boolean;
+}
+
+/**
+ * This computer's own sign-in's access token, when it is kept for `account` on `consoleUrl`: the
+ * kept one while it lasts and isn't `refused`, else one traded for with its refresh token. Null when
+ * there is none to use.
+ */
+export const ownSignInToken = Effect.fn("WorkspaceRelay.ownSignInToken")(function* (
+  consoleUrl: string,
+  account: { readonly email: string; readonly tenantId: string },
+  refused: string | null,
+) {
+  return yield* deviceSessionLock.withPermit(
+    Effect.gen(function* () {
+      const session = yield* readDeviceSession();
+      if (
+        session === null ||
+        session.consoleUrl !== consoleUrl ||
+        session.tenantId !== account.tenantId ||
+        session.email !== account.email.toLowerCase()
+      )
+        return null;
+      const now = yield* Clock.currentTimeMillis;
+      if (
+        session.accessToken !== "" &&
+        session.accessToken !== refused &&
+        session.accessExpiresAt > now
+      )
+        return { token: session.accessToken, traded: false } satisfies OwnSignIn;
+      if (session.refreshToken === "") return null;
+      const traded = yield* consoleCall(
+        form(consoleUrl, "/v1/device/token", {
+          grant_type: "refresh_token",
+          refresh_token: session.refreshToken,
+          client_id: LIBRAOS_DEVICE_CLIENT_ID,
+        }),
+      );
+      if (traded === null) return null;
+      const read = readTokenAnswer(traded.status, traded.body);
+      if (read._tag !== "Token") {
+        // Signed out on Console: nothing here can use it again.
+        if (errorOf(traded.body) === "invalid_grant")
+          yield* removeDeviceSession().pipe(Effect.ignore);
+        return null;
+      }
+      // The one sent is spent: sent again, Console would sign this computer out. An answer without
+      // a new one leaves the old one in use (RFC 6749, section 6).
+      yield* writeDeviceSession({
+        ...session,
+        accessToken: read.token,
+        accessExpiresAt: expiresAtOf(traded.body, now),
+        refreshToken: refreshOf(traded.body) || session.refreshToken,
+      }).pipe(Effect.catch(() => removeDeviceSession().pipe(Effect.ignore)));
+      return { token: read.token, traded: true } satisfies OwnSignIn;
+    }),
+  );
+});
+
+export type WorkspaceExchange =
+  | { readonly kind: "signedIn"; readonly signIn: WorkspaceSignIn }
+  /** Nothing was minted, or what was is signed out again. `reason` is for the log alone. */
+  | {
+      readonly kind: "declined";
+      readonly reason:
+        | "unsupported"
+        | "not_allowed"
+        | "subject_refused"
+        | "rate_limited"
+        | "unreachable"
+        | "unreadable";
+      readonly status: number | null;
+    };
+
+/**
+ * A sign-in of the workspace's own, minted from this computer's (`subjectToken`) by Console's token
+ * exchange (RFC 8693, libraos/cloud#896): the tokens an approved device code gives, with no browser.
+ * `workspaceId` is the workspace's Console id. Never returns LibraOS's own words.
+ */
+export const exchangeWorkspaceSignIn = Effect.fn("WorkspaceRelay.exchangeSignIn")(
+  function* (input: {
+    readonly consoleUrl: string;
+    readonly subjectToken: string;
+    readonly workspaceId: string;
+    readonly name: string;
+  }) {
+    const answer = yield* consoleCall(
+      form(input.consoleUrl, "/oauth/token", {
+        grant_type: TOKEN_EXCHANGE_GRANT,
+        client_id: LIBRAOS_DEVICE_CLIENT_ID,
+        subject_token: input.subjectToken,
+        subject_token_type: ACCESS_TOKEN_TYPE,
+        audience: input.workspaceId,
+        device_name: `Workspace ${input.name}`,
+      }),
+    );
+    const declined = (reason: Extract<WorkspaceExchange, { kind: "declined" }>["reason"]) =>
+      ({ kind: "declined", reason, status: answer?.status ?? null }) satisfies WorkspaceExchange;
+    if (answer === null) return declined("unreachable");
+    const read = readTokenAnswer(answer.status, answer.body);
+    if (read._tag === "Token") {
+      const body = isRecord(answer.body) ? answer.body : {};
+      // Only the sign-in asked for: one for another workspace, or of another kind, goes again.
+      if (
+        body.issued_token_type !== ACCESS_TOKEN_TYPE ||
+        body.workspace_id !== input.workspaceId ||
+        read.token === input.subjectToken
+      ) {
+        if (read.token !== input.subjectToken)
+          yield* signOutWorkspaceSignIn(input.consoleUrl, read.token);
+        return declined("unreadable");
+      }
+      return {
+        kind: "signedIn",
+        signIn: {
+          accessToken: read.token,
+          refreshToken: read.refreshToken,
+          accessExpiresAt: expiresAtOf(answer.body, yield* Clock.currentTimeMillis),
+          email: read.account.email,
+          tenantId: read.account.tenantId ?? "",
+        },
+      } satisfies WorkspaceExchange;
+    }
+    const error = errorOf(answer.body);
+    // A Console without the exchange (before libraos/cloud#899), or a deployment that can't mint.
+    if (answer.status === 404 || answer.status === 405 || error === "unsupported_grant_type")
+      return declined("unsupported");
+    if (answer.status === 429 || error === "slow_down") return declined("rate_limited");
+    if (error === "invalid_grant") return declined("subject_refused");
+    if (answer.status >= 500) return declined("unreachable");
+    return declined("not_allowed");
+  },
+);
 
 /** A sign-out with the sign-in's access token; null when LibraOS couldn't be reached. */
 export const signOutWorkspaceSignIn = Effect.fn("WorkspaceRelay.signOut")(function* (

@@ -105,8 +105,9 @@ the project there at the branch you chose, and starts the thread in it. A line a
 box says what it is doing, and if a step fails it says why with **Retry**; your message is kept.
 If you edit the message or pick something else in **Run on** meanwhile, nothing goes to the cloud
 until you send again.
-The first connection asks you to approve the workspace's sign-in in your browser, which opens by
-itself.
+The first connection signs the workspace in to your LibraOS account with no step of yours. When
+LibraOS can't do that (for example, this app's sign-in is from an older version), it asks you to
+approve the workspace's sign-in in your browser, which opens by itself.
 
 The thread runs with the model you chose in the message box. Connecting gives the workspace its own
 LibraOS key, so LibraOS models work there with no step of yours. The key is named "LibraOS Next in
@@ -153,9 +154,10 @@ workspace: the list then shows what the workspace last reported, and says so.
 
 **Connect as machine**, on a running workspace's row in the desktop app, starts LibraOS Next inside
 the workspace and adds it as one of your machines. Sign in to LibraOS in this app first: the
-workspace joins the same account. The first time, your browser opens to approve the workspace's own
-LibraOS sign-in: check that it shows the same code as the app, and approve it with the account this
-computer is signed in to. After that, every phone and computer signed in to your LibraOS account
+workspace joins the same account, signed in by the app with no step of yours. If LibraOS can't sign
+it in that way, your browser opens to approve the workspace's own LibraOS sign-in: check that it
+shows the same code as the app, and approve it with the account this computer is signed in to.
+After that, every phone and computer signed in to your LibraOS account
 lists the workspace and opens it, even with this computer closed. A saved workspace shows as offline
 there until you wake it: **Wake** in this app starts LibraOS Next inside again. If it was woken some
 other way, or LibraOS Next inside stopped, its row offers **Reconnect**, which starts it again with no

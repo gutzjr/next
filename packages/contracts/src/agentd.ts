@@ -1091,6 +1091,8 @@ export const AgentdWorkspace = Schema.Struct({
   openedBy: Schema.optionalKey(Schema.Literals(["person", "agent"])),
   /** The machine this computer connected it as, while it keeps that connection's registration. */
   environmentId: Schema.optionalKey(Schema.String),
+  /** A LibraOS Cloud workspace's Console id (`cws_…`), which Console names it by. */
+  consoleId: Schema.optionalKey(Schema.String),
 });
 export type AgentdWorkspace = typeof AgentdWorkspace.Type;
 

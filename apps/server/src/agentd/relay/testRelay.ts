@@ -28,6 +28,16 @@ export const TEST_USER_CODE = "BCDF-GHJK";
 export const TEST_WORKSPACE_GATEWAY_KEY = "lk_test-workspace-gateway-key";
 export const TEST_ACCOUNT_EMAIL = "person@example.test";
 export const TEST_ACCOUNT_TENANT_ID = "tenant-test";
+/** This computer's own sign-in (agentd-desktop), which a token exchange mints workspace ones from. */
+export const TEST_DESKTOP_SIGN_IN_TOKEN = "desktop-sign-in-token";
+export const TEST_DESKTOP_REFRESH_TOKEN = "desktop-refresh-token";
+/** The first workspace sign-in a token exchange mints here; later ones add a suffix. */
+export const TEST_MINTED_SIGN_IN_TOKEN = "minted-sign-in-token";
+export const TEST_MINTED_REFRESH_TOKEN = "minted-refresh-token";
+/** The person's own Cloud workspace, by its Console id. */
+export const TEST_CONSOLE_WORKSPACE_ID = "cws_0123456789abcdef";
+const TOKEN_EXCHANGE_GRANT = "urn:ietf:params:oauth:grant-type:token-exchange";
+const ACCESS_TOKEN_TYPE = "urn:ietf:params:oauth:token-type:access_token";
 
 export interface DeviceConnection {
   readonly mux: Multiplexer;
@@ -130,12 +140,24 @@ export const startTestRelay = async () => {
   };
   const hosts: Array<Host> = [];
   // Device sign-ins by access token; the first is TEST_SIGN_IN_TOKEN, later ones add a suffix.
-  type SignIn = { session: string; signedOut: boolean; refreshRevoked: boolean };
+  // `minted`: made by a token exchange, which mints none itself.
+  type SignIn = { session: string; signedOut: boolean; refreshRevoked: boolean; minted?: boolean };
   // The first approval answers TEST_SIGN_IN_TOKEN, which tests may also use without approving.
   const signIns = new Map<string, SignIn>([
     [TEST_SIGN_IN_TOKEN, { session: "s1", signedOut: false, refreshRevoked: false }],
+    [TEST_DESKTOP_SIGN_IN_TOKEN, { session: "desktop", signedOut: false, refreshRevoked: false }],
   ]);
-  const refreshTokens = new Map<string, string>([[TEST_REFRESH_TOKEN, TEST_SIGN_IN_TOKEN]]);
+  const refreshTokens = new Map<string, string>([
+    [TEST_REFRESH_TOKEN, TEST_SIGN_IN_TOKEN],
+    [TEST_DESKTOP_REFRESH_TOKEN, TEST_DESKTOP_SIGN_IN_TOKEN],
+  ]);
+  // POST /oauth/token (libraos/cloud#899): off answers 404, as a Console before it does.
+  let tokenExchange = false;
+  // What the next exchanges answer instead of minting, one each.
+  const exchangeAnswers: Array<{ status: number; body: unknown }> = [];
+  // Each exchange's form, as sent.
+  const exchanges: Array<Record<string, string>> = [];
+  let mints = 0;
   let approvals = 0;
   let initialRefreshToken = TEST_REFRESH_TOKEN;
   let signOuts = 0;
@@ -290,6 +312,53 @@ export const startTestRelay = async () => {
         tenant_id: TEST_ACCOUNT_TENANT_ID,
         workspace: "Personal",
       });
+    }
+    // The token exchange: a sign-in of its own for one of the person's workspaces, from this
+    // computer's own sign-in, answered as an approved device code is.
+    if (request.method === "POST" && request.url === "/oauth/token") {
+      const form = new URLSearchParams(await body(request));
+      exchanges.push(Object.fromEntries(form));
+      const scripted = exchangeAnswers.shift();
+      if (scripted !== undefined) return json(response, scripted.status, scripted.body);
+      if (!tokenExchange) return json(response, 404, { error: "not_found" });
+      if (form.get("grant_type") !== TOKEN_EXCHANGE_GRANT)
+        return json(response, 400, { error: "unsupported_grant_type" });
+      if (
+        form.get("client_id") !== "agentd-desktop" ||
+        form.get("subject_token_type") !== ACCESS_TOKEN_TYPE ||
+        form.getAll("audience").length !== 1
+      )
+        return json(response, 400, { error: "invalid_request" });
+      const subject = signIns.get(form.get("subject_token") ?? "");
+      if (subject === undefined || subject.signedOut || subject.minted === true)
+        return json(response, 400, { error: "invalid_grant" });
+      if (form.get("audience") !== TEST_CONSOLE_WORKSPACE_ID)
+        return json(response, 400, { error: "invalid_target" });
+      mints += 1;
+      const n = mints === 1 ? "" : `-${String(mints)}`;
+      const accessToken = `${TEST_MINTED_SIGN_IN_TOKEN}${n}`;
+      const refreshToken = `${TEST_MINTED_REFRESH_TOKEN}${n}`;
+      signIns.set(accessToken, {
+        session: `m${String(mints)}`,
+        signedOut: false,
+        refreshRevoked: false,
+        minted: true,
+      });
+      refreshTokens.set(refreshToken, accessToken);
+      response.writeHead(200, { "content-type": "application/json", "cache-control": "no-store" });
+      return response.end(
+        JSON.stringify({
+          access_token: accessToken,
+          refresh_token: refreshToken,
+          token_type: "Bearer",
+          issued_token_type: ACCESS_TOKEN_TYPE,
+          expires_in: 86400,
+          tenant_id: TEST_ACCOUNT_TENANT_ID,
+          workspace: "Personal",
+          email: TEST_ACCOUNT_EMAIL,
+          workspace_id: TEST_CONSOLE_WORKSPACE_ID,
+        }),
+      );
     }
     // Signing a device out revokes the host it registered, as on the Console's Devices page.
     if (request.method === "POST" && request.url === "/v1/device/sign-out") {
@@ -519,6 +588,15 @@ export const startTestRelay = async () => {
     refuseGatewayKeyDeletes: (...statuses: ReadonlyArray<number>) =>
       void keyDeleteAnswers.push(...statuses),
     rotateRefreshTokens: (on: boolean) => void (refreshRotates = on),
+    /** Answers POST /oauth/token, minting a workspace's sign-in, as Console with cloud#899 does. */
+    exchangeTokens: (on: boolean) => void (tokenExchange = on),
+    /** The next exchanges answer these, one each, and mint nothing. */
+    answerExchanges: (...answers: ReadonlyArray<{ status: number; body: unknown }>) =>
+      void exchangeAnswers.push(...answers),
+    /** Each token exchange's form fields, as sent. */
+    exchanges,
+    /** Whether the sign-in with this access token is signed out. */
+    signedOut: (accessToken: string) => signIns.get(accessToken)?.signedOut === true,
     refreshTrades: () => refreshTrades,
     /** The account's active computers. */
     activeHosts: () =>
