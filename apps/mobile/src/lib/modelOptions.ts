@@ -16,7 +16,8 @@ import type {
 import {
   isEndpointDecidedModel,
   isLibraosGatewayInstanceId,
-  LIBRAOS_GATEWAY_INSTANCE_IDS,
+  libraosEnterpriseAgent,
+  libraosEnterpriseRefuses,
   libraosGatewayOrigin,
   isManagedDriverAllowed,
   isProviderDriverKind,
@@ -232,22 +233,15 @@ function isDroppedGatewayModel(
   );
 }
 
-// On the Enterprise plan the Gateway serves Claude only to Claude Code and GPT only to Codex.
-const ENTERPRISE_FAMILY_AGENTS: ReadonlyMap<string, string> = new Map([
-  ["anthropic", LIBRAOS_GATEWAY_INSTANCE_IDS.claude],
-  ["openai", LIBRAOS_GATEWAY_INSTANCE_IDS.codex],
-]);
-
 /** The LibraOS agent that still lists a model this one dropped, as the Enterprise split does. */
 function enterpriseMatchingAgent(
   config: T3ServerConfig | null | undefined,
   selection: ModelSelection,
 ) {
-  if (!isLibraosGatewayInstanceId(selection.instanceId)) return undefined;
+  if (!libraosEnterpriseRefuses(selection.instanceId, selection.model)) return undefined;
+  const agent = libraosEnterpriseAgent(selection.model);
   // Pi and opencode name a Gateway model under their `libraos` provider.
-  const model = selection.model.replace(/^libraos\//, "");
-  const agent = ENTERPRISE_FAMILY_AGENTS.get(model.split("/")[0] ?? "");
-  if (agent === undefined || agent === selection.instanceId) return undefined;
+  const model = selection.model.trim().replace(/^libraos\//, "");
   const matching = config?.providers.find((candidate) => candidate.instanceId === agent);
   return matching?.models.some((candidate) => candidate.slug === model) ? matching : undefined;
 }
