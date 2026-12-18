@@ -1089,6 +1089,8 @@ export const AgentdWorkspace = Schema.Struct({
   /** Whether the person's own AI sessions may drive it; absent from an Engine without the switch. */
   agentAccess: Schema.optionalKey(Schema.Boolean),
   openedBy: Schema.optionalKey(Schema.Literals(["person", "agent"])),
+  /** The machine this computer connected it as, while it keeps that connection's registration. */
+  environmentId: Schema.optionalKey(Schema.String),
 });
 export type AgentdWorkspace = typeof AgentdWorkspace.Type;
 
