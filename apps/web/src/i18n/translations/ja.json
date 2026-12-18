@@ -10876,6 +10876,8 @@
   ],
   "4e3c011efa63174f": [["suggested"], " にする"],
   "079a0da47fea549a": "このマシンで同時に実行できるワーカーの数です。",
+  "c369e673dccb5779": ["ワークスペース ", ["workspace"]],
+  "855baaae6d164bfa": ["ワークスペース ", ["workspace"], " · ", ["hostname"]],
   "ca4c9a2f87404e30": "マシン",
   "6f07262f55e55748": "接続済み",
   "c5e19e2d69c5207f": "接続中",
@@ -11045,6 +11047,8 @@
   "9bef49e4dda4870b": "クラウドで実行",
   "25d7a2ef0703a41a": "チャットで続ける",
   "5771ed9dc77641e2": "ハイライトされた値はここで元に戻して表示しています。エージェントが見たのはプレースホルダーだけです。",
+  "9d05421baf6e6d4b": "ローカル",
+  "8de09bc242a2fdb1": "その他のマシン",
   "4162feee1ec4f2fe": "Run tasks on",
   "aaa480f4e04acaa4": "Cloud Workers を優先、クレジットで支払い（できなければこのマシン）",
   "f6b0dbca5f75622f": "Cloud Workers を優先（できなければこのマシン）",
@@ -12013,6 +12017,7 @@
   "07e49d096a18edd6": "Result unavailable",
   "a43ce9b855a093c0": "Needs work",
   "c58a61e49d99399e": "Not verified: no check ran",
+  "dc2a6d999d0f1c18": "Cloud",
   "d6fdebed98611422": "Cloud Workers が設定されていません",
   "965b03380415b554": "LibraOS アカウントを確認できませんでした",
   "6044d1ef168c17da": "Run tasks on がこのマシンに設定されています",
@@ -12083,7 +12088,6 @@
       }
     ]
   ],
-  "dc2a6d999d0f1c18": "Cloud",
   "62e8625206223cb0": "This project has no Git remote to clone there",
   "305cbba21d3aac90": "Still loading",
   "be7fc7ca331b40fa": "This app can’t add projects there",

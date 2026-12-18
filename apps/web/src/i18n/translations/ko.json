@@ -10767,6 +10767,8 @@
   ],
   "4e3c011efa63174f": [["suggested"], "(으)로 설정"],
   "079a0da47fea549a": "이 컴퓨터에서 동시에 실행할 수 있는 워커 수입니다.",
+  "c369e673dccb5779": ["워크스페이스 ", ["workspace"]],
+  "855baaae6d164bfa": ["워크스페이스 ", ["workspace"], " · ", ["hostname"]],
   "ca4c9a2f87404e30": "머신",
   "6f07262f55e55748": "연결됨",
   "c5e19e2d69c5207f": "연결 중",
@@ -10931,6 +10933,8 @@
   "9bef49e4dda4870b": "클라우드에서 실행",
   "25d7a2ef0703a41a": "채팅에서 계속",
   "5771ed9dc77641e2": "강조된 값은 여기에서 원래대로 복원되어 표시됩니다. 에이전트는 자리 표시자만 보았습니다.",
+  "9d05421baf6e6d4b": "로컬",
+  "8de09bc242a2fdb1": "다른 머신",
   "4162feee1ec4f2fe": "Run tasks on",
   "aaa480f4e04acaa4": "Cloud Workers 우선, 크레딧으로 결제(안 되면 이 머신)",
   "f6b0dbca5f75622f": "Cloud Workers 우선(안 되면 이 머신)",
@@ -11887,6 +11891,7 @@
   "07e49d096a18edd6": "Result unavailable",
   "a43ce9b855a093c0": "Needs work",
   "c58a61e49d99399e": "Not verified: no check ran",
+  "dc2a6d999d0f1c18": "Cloud",
   "d6fdebed98611422": "Cloud Workers가 설정되지 않음",
   "965b03380415b554": "LibraOS 계정을 확인하지 못함",
   "6044d1ef168c17da": "Run tasks on이 이 머신으로 설정됨",
@@ -11957,7 +11962,6 @@
       }
     ]
   ],
-  "dc2a6d999d0f1c18": "Cloud",
   "62e8625206223cb0": "This project has no Git remote to clone there",
   "305cbba21d3aac90": "Still loading",
   "be7fc7ca331b40fa": "This app can’t add projects there",

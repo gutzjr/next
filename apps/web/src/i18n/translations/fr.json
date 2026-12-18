@@ -11480,6 +11480,8 @@
   ],
   "4e3c011efa63174f": ["Utiliser ", ["suggested"]],
   "079a0da47fea549a": "Nombre de workers pouvant tourner en même temps sur cette machine.",
+  "c369e673dccb5779": ["Espace de travail ", ["workspace"]],
+  "855baaae6d164bfa": ["Espace de travail ", ["workspace"], " · ", ["hostname"]],
   "ca4c9a2f87404e30": "Machines",
   "6f07262f55e55748": "Connecté",
   "c5e19e2d69c5207f": "Connexion en cours",
@@ -11648,6 +11650,8 @@
   "9bef49e4dda4870b": "Exécuter dans le cloud",
   "25d7a2ef0703a41a": "Rester dans le chat",
   "5771ed9dc77641e2": "Les valeurs surlignées sont affichées ici restaurées. L’agent n’a vu que des espaces réservés.",
+  "9d05421baf6e6d4b": "Local",
+  "8de09bc242a2fdb1": "Autres machines",
   "4162feee1ec4f2fe": "Run tasks on",
   "aaa480f4e04acaa4": "Cloud Workers d’abord, payés en crédits (sinon cette machine)",
   "f6b0dbca5f75622f": "Cloud Workers d’abord (sinon cette machine)",
@@ -12659,6 +12663,7 @@
   "07e49d096a18edd6": "Result unavailable",
   "a43ce9b855a093c0": "Needs work",
   "c58a61e49d99399e": "Not verified: no check ran",
+  "dc2a6d999d0f1c18": "Cloud",
   "d6fdebed98611422": "les Cloud Workers ne sont pas configurés",
   "965b03380415b554": "impossible de vérifier votre compte LibraOS",
   "6044d1ef168c17da": "Run tasks on est réglé sur cette machine",
@@ -12729,7 +12734,6 @@
       }
     ]
   ],
-  "dc2a6d999d0f1c18": "Cloud",
   "62e8625206223cb0": "This project has no Git remote to clone there",
   "305cbba21d3aac90": "Still loading",
   "be7fc7ca331b40fa": "This app can’t add projects there",

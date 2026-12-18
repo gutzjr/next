@@ -98,7 +98,8 @@ sessions**.
 
 ## Run a new thread in the cloud
 
-In the LibraOS Next app, a new thread's **Run on** menu starts with **Cloud**. Pick it, type, and
+In the LibraOS Next app, a new thread's **Run on** menu has **Cloud**, **Local** (this computer)
+and **Other machines**. Pick **Cloud**, type, and
 send: Next opens your cloud workspace (or wakes it if it is saved), connects it as a machine, puts
 the project there at the branch you chose, and starts the thread in it. A line above the message
 box says what it is doing, and if a step fails it says why with **Retry**; your message is kept.
@@ -125,10 +126,15 @@ GitHub sign-in there; if the checkout fails, the line says why and **Retry** tri
 checkout already there is kept, and your branch is checked out in it only when it has no
 uncommitted changes.
 
-The menu also lists your other machines, a connected workspace among them, even when the project
-isn't on them yet: pick one and the project is cloned there when you send. A machine that can't
-take the project says why, such as **Not connected**. **Cloud workspaces…** at the end opens
-**Machines**, where you manage workspaces.
+Once your workspace is connected, it shows as **Cloud** everywhere in the app, and picking **Cloud**
+runs the thread on it right away when the project is already there. **Machines** still shows the
+workspace's name and its own host name, for support. With more than one workspace, the one
+**Cloud** uses shows as **Cloud** and the others by their names.
+
+**Other machines** lists your other machines, even when the project isn't on them yet: pick one
+and the project is cloned there when you send. A machine that can't take the project says why,
+such as **Not connected**. **Cloud workspaces…** at its end opens **Machines**, where you manage
+workspaces.
 
 ## Start a task in a workspace
 

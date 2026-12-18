@@ -10535,6 +10535,8 @@
   ],
   "4e3c011efa63174f": ["使用 ", ["suggested"]],
   "079a0da47fea549a": "本机上可同时运行的 Worker 数量。",
+  "c369e673dccb5779": ["工作区 ", ["workspace"]],
+  "855baaae6d164bfa": ["工作区 ", ["workspace"], " · ", ["hostname"]],
   "ca4c9a2f87404e30": "机器",
   "6f07262f55e55748": "已连接",
   "c5e19e2d69c5207f": "正在连接",
@@ -10689,6 +10691,8 @@
   "9bef49e4dda4870b": "在云端运行",
   "25d7a2ef0703a41a": "留在对话中",
   "5771ed9dc77641e2": "高亮的值在此处已还原显示。智能体只看到了占位符。",
+  "9d05421baf6e6d4b": "本地",
+  "8de09bc242a2fdb1": "其他机器",
   "4162feee1ec4f2fe": "任务运行位置",
   "aaa480f4e04acaa4": "优先使用云端 Worker，用额度付费（否则在本机）",
   "f6b0dbca5f75622f": "优先使用云端 Worker（否则在本机）",
@@ -11611,6 +11615,7 @@
   "07e49d096a18edd6": "结果不可用",
   "a43ce9b855a093c0": "需要改进",
   "c58a61e49d99399e": "未验证：没有运行检查",
+  "dc2a6d999d0f1c18": "Cloud",
   "d6fdebed98611422": "云端 Worker 尚未设置",
   "965b03380415b554": "无法检查你的 LibraOS 账户",
   "6044d1ef168c17da": "任务运行位置设为本机",
@@ -11681,7 +11686,6 @@
       }
     ]
   ],
-  "dc2a6d999d0f1c18": "Cloud",
   "62e8625206223cb0": "This project has no Git remote to clone there",
   "305cbba21d3aac90": "Still loading",
   "be7fc7ca331b40fa": "This app can’t add projects there",

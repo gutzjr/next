@@ -11330,6 +11330,8 @@
   ],
   "4e3c011efa63174f": ["Använd ", ["suggested"]],
   "079a0da47fea549a": "Hur många workers som får köras samtidigt på den här maskinen.",
+  "c369e673dccb5779": ["Arbetsyta ", ["workspace"]],
+  "855baaae6d164bfa": ["Arbetsyta ", ["workspace"], " · ", ["hostname"]],
   "ca4c9a2f87404e30": "Maskiner",
   "6f07262f55e55748": "Ansluten",
   "c5e19e2d69c5207f": "Ansluter",
@@ -11502,6 +11504,8 @@
   "9bef49e4dda4870b": "Kör i molnet",
   "25d7a2ef0703a41a": "Fortsätt i chatten",
   "5771ed9dc77641e2": "Markerade värden visas här återställda. Agenten såg bara platshållare.",
+  "9d05421baf6e6d4b": "Lokalt",
+  "8de09bc242a2fdb1": "Andra maskiner",
   "4162feee1ec4f2fe": "Run tasks on",
   "aaa480f4e04acaa4": "Cloud Workers först, betalas med krediter (annars den här datorn)",
   "f6b0dbca5f75622f": "Cloud Workers först (annars den här datorn)",
@@ -12499,6 +12503,7 @@
   "07e49d096a18edd6": "Result unavailable",
   "a43ce9b855a093c0": "Needs work",
   "c58a61e49d99399e": "Not verified: no check ran",
+  "dc2a6d999d0f1c18": "Cloud",
   "d6fdebed98611422": "Cloud Workers är inte konfigurerat",
   "965b03380415b554": "kunde inte kontrollera ditt LibraOS-konto",
   "6044d1ef168c17da": "Run tasks on är inställt på den här datorn",
@@ -12569,7 +12574,6 @@
       }
     ]
   ],
-  "dc2a6d999d0f1c18": "Cloud",
   "62e8625206223cb0": "This project has no Git remote to clone there",
   "305cbba21d3aac90": "Still loading",
   "be7fc7ca331b40fa": "This app can’t add projects there",

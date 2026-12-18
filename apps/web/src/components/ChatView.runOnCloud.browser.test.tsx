@@ -61,6 +61,7 @@ import {
   startRunOn,
   useRunOnStore,
 } from "./agentd/cloudRun";
+import { forgetCloudMachine } from "./agentd/cloudMachines";
 import { useCloudWakeStore } from "./agentd/cloudWake";
 
 // Machines a test took offline, as a saved workspace's is: its session ends and connecting fails.
@@ -218,6 +219,8 @@ function cloudWorkspace(connected: Promise<void>, machine: EnvironmentId = ENVIR
   stack.defer(() => {
     useRunOnStore.setState({ targets: {}, progress: {}, resend: null, confirming: null });
     localStorage.removeItem("libraos:run-on-cloud:v1");
+    // A later test's machine at the same id is no Cloud workspace unless it says so.
+    forgetCloudMachine(workspace.name);
   });
   return { control, launches, machineActions, [Symbol.dispose]: () => stack.dispose() };
 }
@@ -372,11 +375,15 @@ function gitRepository() {
 }
 
 // The wide strip has its own Run on; a narrow one folds it into the run-context menu, which names
-// the machine only while it can change.
+// the machine only while it can change. Both list this computer as Local.
+const choice = (name: string) =>
+  name === "Local"
+    ? page.getByRole("menuitemradio", { name: /^Local/ })
+    : page.getByRole("menuitemradio", { name, exact: true });
 const PICKERS = {
   wide: {
-    trigger: () => page.getByRole("combobox", { name: "Run on" }),
-    option: (name: string) => page.getByRole("option", { name, exact: true }),
+    trigger: () => page.getByRole("button", { name: "Run on" }),
+    option: choice,
     here: "Render scenarios",
   },
   compact: {
@@ -384,7 +391,7 @@ const PICKERS = {
       page.elementLocator(
         document.querySelector('[data-composer-shortcut="composer.host composer.workspace"]')!,
       ),
-    option: (name: string) => page.getByRole("menuitemradio", { name, exact: true }),
+    option: choice,
     here: "Current checkout",
   },
 } as const;
@@ -436,7 +443,7 @@ it.each(["wide", "compact"] as const)(
     await expect.element(app.picker.trigger()).toHaveTextContent("Cloud");
 
     await app.picker.trigger().click();
-    await app.picker.option("Render scenarios").click();
+    await app.picker.option("Local").click();
     await expect.element(app.picker.trigger()).toHaveTextContent(app.picker.here);
     expect(useRunOnStore.getState()).toMatchObject({ targets: {}, progress: {} });
 
