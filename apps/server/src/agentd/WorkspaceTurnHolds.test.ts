@@ -11,6 +11,7 @@ import {
   RunId,
   RuntimeRequestId,
   ThreadId,
+  TurnItemId,
 } from "@t3tools/contracts";
 import * as HostProcess from "@t3tools/shared/HostProcess";
 import * as DateTime from "effect/DateTime";
@@ -88,6 +89,33 @@ const requestEvent = (
   },
 });
 
+const secretEvent = (status: "waiting" | "completed"): OrchestrationV2DomainEvent => ({
+  id: EventId.make(`event:secret:${status}`),
+  type: "turn-item.updated",
+  threadId: THREAD,
+  occurredAt: at,
+  payload: {
+    id: TurnItemId.make("item:secret"),
+    threadId: THREAD,
+    runId: RunId.make("run-1"),
+    nodeId: null,
+    providerThreadId: null,
+    providerTurnId: null,
+    nativeItemRef: null,
+    parentItemId: null,
+    ordinal: 1,
+    status,
+    title: "API key",
+    startedAt: at,
+    completedAt: status === "waiting" ? null : at,
+    updatedAt: at,
+    type: "secret_request",
+    label: "API key",
+    reason: "To call the API",
+    secretStatus: status === "waiting" ? "pending" : "saved",
+  },
+});
+
 const json = (value: unknown, code = 0): EngineOutput => ({
   stdout: `${JSON.stringify(value)}\n`,
   code,
@@ -144,15 +172,22 @@ describe("makeTurnHolds", () => {
       yield* TestClock.adjust("5 minutes");
       assert.deepStrictEqual(calls.slice(5), ["workspace hold renew hld-2 --json"]);
 
-      // A question, the same.
+      // A question, and a secret the agent waits for, the same.
       yield* send(requestEvent("user_input", "pending"));
       yield* send(requestEvent("user_input", "resolved"));
-      assert.deepStrictEqual(calls.slice(6), ["workspace hold end hld-2 --json", START]);
+      yield* send(secretEvent("waiting"));
+      yield* send(secretEvent("completed"));
+      assert.deepStrictEqual(calls.slice(6), [
+        "workspace hold end hld-2 --json",
+        START,
+        "workspace hold end hld-3 --json",
+        START,
+      ]);
 
       yield* send(runEvent("completed"));
-      assert.deepStrictEqual(calls.slice(8), ["workspace hold end hld-3 --json"]);
+      assert.deepStrictEqual(calls.slice(10), ["workspace hold end hld-4 --json"]);
       yield* TestClock.adjust("30 minutes");
-      assert.strictEqual(calls.length, 9);
+      assert.strictEqual(calls.length, 11);
     }).pipe(Effect.scoped),
   );
 

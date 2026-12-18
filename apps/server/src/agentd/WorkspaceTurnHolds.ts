@@ -234,6 +234,13 @@ export const makeTurnHolds = Effect.fn("WorkspaceTurnHolds.makeTurnHolds")(funct
         else thread.asks.delete(event.payload.id);
         break;
       }
+      // The agent waits in its run for the secret the person enters.
+      case "turn-item.updated": {
+        if (thread === undefined || event.payload.type !== "secret_request") return false;
+        if (event.payload.status === "waiting") thread.asks.add(event.payload.id);
+        else thread.asks.delete(event.payload.id);
+        break;
+      }
       default:
         return false;
     }
