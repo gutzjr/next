@@ -132,23 +132,42 @@ const hoverChoices = () =>
     (choice) => choice.dataset.modelSourceChoice,
   );
 
+/** The rail's agents, by the key each button carries. */
+const railAgents = () =>
+  [...document.querySelectorAll<HTMLElement>("[data-model-picker-agent]")].map(
+    (button) => button.getAttribute("aria-label"),
+  );
+
+/** The model rows on show, by name. */
+const rowNames = () =>
+  [...document.querySelectorAll<HTMLElement>('[role="option"]:not([aria-expanded])')].map(
+    (row) => row.querySelector(".truncate")?.firstChild?.textContent,
+  );
+
 it.each([
-  { profile: "fresh", showOtherAgents: false, expected: ["Claude", "Codex"] },
+  {
+    profile: "fresh",
+    showOtherAgents: false,
+    agents: ["Claude", "Codex"],
+    tabModels: ["codex model"],
+  },
   {
     profile: "managed",
     showOtherAgents: true,
     allowedDrivers: ["cursor"],
-    expected: ["Existing Work Agent"],
+    agents: ["Existing Work Agent"],
+    tabModels: ["cursor model"],
   },
   {
     profile: "locked to a hidden agent",
     showOtherAgents: false,
     locked: true,
-    expected: ["Existing Work Agent"],
+    agents: ["Existing Work Agent"],
+    tabModels: ["cursor model"],
   },
 ])(
-  "lists models from the right agents in a $profile profile",
-  async ({ showOtherAgents, allowedDrivers, locked, expected }) => {
+  "lists agents and models from the right profile in a $profile profile",
+  async ({ showOtherAgents, allowedDrivers, locked, agents, tabModels }) => {
     using stack = new DisposableStack();
     const registry = pickerRegistry(stack, showOtherAgents, allowedDrivers);
     const entries = deriveProviderInstanceEntries(
@@ -175,14 +194,15 @@ it.each([
     await screen
       .getByRole("button", { name: locked ? "cursor model" : "codex model", exact: true })
       .click();
-    // Every agent's model has the same id, so they share one row that offers each when pointed at.
-    await page.getByRole("option").first().hover();
+    // The rail lists one icon per offered agent; the open tab lists only its agent's models.
     await vi.waitFor(() => {
-      const sources = [...document.querySelectorAll<HTMLElement>("[data-model-source]")].map(
-        (source) => source.dataset.modelSource,
-      );
-      expect(expected.length > 1 ? hoverChoices() : sources).toEqual(expected);
+      expect(railAgents()).toEqual(agents);
+      expect(rowNames()).toEqual(tabModels);
     });
+    if (agents.length > 1) {
+      await page.getByRole("button", { name: "Claude", exact: true }).click();
+      await vi.waitFor(() => expect(rowNames()).toEqual(["claudeAgent model"]));
+    }
   },
 );
 
@@ -219,24 +239,22 @@ it("names the source of a model that an agent's own sign-in and gateways share",
   await using screen = await render(<Picker />);
   await expect.element(screen.getByText("Claude Max · chat-small", { exact: true })).toBeVisible();
   await screen.getByRole("button", { name: "Choose model" }).click();
+  // One rail item per agent; the gateway's Claude and Codex list under their agents.
+  await vi.waitFor(() => expect(railAgents()).toEqual(["Claude Code", "Codex", "OpenCode"]));
+  // The agent's own sign-in and its gateway source share the row, offered when pointed at.
   await page.getByRole("option", { name: /chat-small/ }).hover();
   await vi.waitFor(() =>
-    expect(hoverChoices().slice(0, 3)).toEqual([
-      "Claude Code · Claude Max",
-      "Work GW · Claude Code",
-      "Work GW · Codex",
-    ]),
+    expect(hoverChoices()).toEqual(["Claude Code · Claude Max", "Work GW · Claude Code"]),
   );
-  const libraosChoice = hoverChoices()[3]!;
-  // The choices run past the test viewport's edge, so they are clicked in the page.
   const choose = (name: string) =>
     (page.getByRole("button", { name, exact: true }).element() as HTMLElement).click();
   choose("Work GW · Claude Code");
   // The icon names the agent; the text names whose models these are.
   await expect.element(screen.getByText("Work GW · chat-small", { exact: true })).toBeVisible();
+  // Another agent's models list under its own rail item.
   await screen.getByRole("button", { name: "Choose model" }).click();
-  await page.getByRole("option", { name: /chat-small/ }).hover();
-  choose(libraosChoice);
+  await page.getByRole("button", { name: "OpenCode", exact: true }).click();
+  await page.getByRole("option", { name: /chat-small/ }).click();
   await expect.element(screen.getByText("LibraOS · chat-small", { exact: true })).toBeVisible();
 });
 
@@ -282,11 +300,10 @@ it("shows a gateway source whose agent is not installed as needing it, with an i
   );
   await screen.getByRole("button", { name: "Choose model" }).click();
   // A model only the missing agent offers is no row of its own.
-  await page.getByRole("option", { name: /chat-small/ }).hover();
+  await expect.element(page.getByRole("option", { name: /chat-small/ })).toBeVisible();
   expect(page.getByRole("option", { name: /claude-only/ }).query()).toBeNull();
-  await expect
-    .element(page.getByRole("button", { name: "Work GW · needs Claude Code", exact: true }))
-    .toBeDisabled();
+  // The missing agent still stands in the rail; its tab says what it needs.
+  await page.getByRole("button", { name: "Claude Code", exact: true }).click();
   await expect
     .element(page.getByText("Work GW needs Claude Code, which is not installed.", { exact: false }))
     .toBeVisible();
@@ -298,7 +315,7 @@ it("shows a gateway source whose agent is not installed as needing it, with an i
   expect(onInstanceModelChange).not.toHaveBeenCalled();
 });
 
-it("offers every source of a model shared by four of them when pointed at", async () => {
+it("offers an agent's sources of a shared model when pointed at, and other agents in the rail", async () => {
   const entries = deriveProviderInstanceEntries(
     ["claudeAgent", "codex", "opencode", "extra-codex"].map((id) =>
       provider(id, id === "extra-codex" ? "codex" : id),
@@ -319,8 +336,11 @@ it("offers every source of a model shared by four of them when pointed at", asyn
     />,
   );
   await screen.getByRole("button", { name: "Choose model" }).click();
+  // Agents stay apart in the rail; only an agent's own sources merge into its row.
+  await vi.waitFor(() => expect(railAgents()).toHaveLength(3));
+  await page.getByRole("button", { name: "Codex", exact: true }).click();
   await page.getByRole("option", { name: /shared/ }).hover();
-  await vi.waitFor(() => expect(hoverChoices()).toHaveLength(4));
+  await vi.waitFor(() => expect(hoverChoices()).toHaveLength(2));
 });
 
 it("folds every source but the thread's past two, and keeps one the user opened open", async () => {
@@ -330,9 +350,9 @@ it("folds every source but the thread's past two, and keeps one the user opened 
   const registry = pickerRegistry(stack, false);
   const entries = deriveProviderInstanceEntries(
     [
-      { id: "claudeAgent", driver: "claudeAgent", name: "Claude" },
       { id: "codex", driver: "codex", name: "Codex" },
       { id: "libraosCodex", driver: "codex", name: "Codex · LibraOS" },
+      { id: "gw-work-codex", driver: "codex", name: "Codex · Work GW" },
     ].map(({ id, driver, name }) =>
       provider(id, driver, {
         displayName: name,
@@ -370,7 +390,7 @@ it("folds every source but the thread's past two, and keeps one the user opened 
 
   await trigger.click();
   await expect.element(libraosRow).toBeVisible();
-  await expect.element(page.getByRole("option", { name: "Claude: 2 models" })).toBeVisible();
+  await expect.element(page.getByRole("option", { name: "Work GW: 2 models" })).toBeVisible();
   await page.getByRole("option", { name: "Show fewer Codex · LibraOS models" }).click();
   await userEvent.keyboard("{Escape}");
   await expect.element(page.getByRole("option", { name: /^codex-b/ })).not.toBeInTheDocument();
@@ -604,20 +624,20 @@ it("shows which subscription a model uses, or that it bills per token", async ()
     />,
   );
   await screen.getByRole("button", { name: "Choose model" }).click();
+  // The agent's one subscription pays for everything it lists, so its row says nothing.
+  const team = page.getByRole("option", { name: /^Team model/ });
+  await expect.element(team).toBeVisible();
+  expect(team.element().querySelector("[data-model-billing]")).toBeNull();
+  expect(team.element().querySelector("[data-model-source]")).toBeNull();
+  // The Codex agent has three sources, so each row says which one pays.
+  await page.getByRole("button", { name: "Codex", exact: true }).click();
   const folded = page.getByRole("option", { name: /: \d+ models?$/ });
   while ((await folded.all()).length > 0) await folded.first().click();
-  const team = page.getByRole("option", { name: /^Team model/ });
   const gateway = page.getByRole("option", { name: /^Gateway model/ });
-  const teamBadge = team.getByText("Claude Team", { exact: true });
-  await expect.element(teamBadge).toBeVisible();
-  expect(
-    team.element().querySelector("[data-model-source]")?.getAttribute("data-model-source"),
-  ).toBe("Claude Code");
-  await expect
-    .element(
-      page.getByRole("option", { name: /^ChatGPT model/ }).getByText("ChatGPT", { exact: true }),
-    )
-    .toBeVisible();
+  const chatgptBadge = page
+    .getByRole("option", { name: /^ChatGPT model/ })
+    .getByText("ChatGPT", { exact: true });
+  await expect.element(chatgptBadge).toBeVisible();
   // A sign-in that names no subscription still says what pays.
   await expect
     .element(
@@ -627,9 +647,9 @@ it("shows which subscription a model uses, or that it bills per token", async ()
     )
     .toBeVisible();
   await expect.element(gateway.getByText("Metered")).toBeVisible();
-  await teamBadge.hover();
-  await expect.element(page.getByText(/billed to your subscription .*Claude Team/i)).toBeVisible();
-  await userEvent.unhover(teamBadge);
+  await chatgptBadge.hover();
+  await expect.element(page.getByText(/billed to your subscription .*ChatGPT/i)).toBeVisible();
+  await userEvent.unhover(chatgptBadge);
   await gateway.getByText("Metered").hover();
   await expect
     .element(page.getByText(/billed per token .*charged from your LibraOS credits/i))
@@ -690,13 +710,28 @@ it("says a LibraOS plan covers the Gateway's agents, and claims none for a key o
   // Opening a folded source moves the rows under it, so each is found again.
   const folded = page.getByRole("option", { name: /: \d+ models?$/ });
   while ((await folded.all()).length > 0) await folded.first().click();
-  // The key typed into Claude Code or the custom gateway may be another LibraOS account's.
   await vi.waitFor(() =>
     expect(billingBadges()).toEqual({
       "Gateway model": "plan",
+      "Key model": "metered",
+    }),
+  );
+  await page
+    .getByRole("option", { name: /^Gateway model/ })
+    .getByText("Plan", { exact: true })
+    .hover();
+  await expect
+    .element(
+      page.getByText(/covered by your LibraOS plan .*uses your plan allowance first, then credits/i),
+    )
+    .toBeVisible();
+  // The key typed into Claude Code or the custom gateway may be another LibraOS account's.
+  await page.getByRole("button", { name: "Claude Code", exact: true }).click();
+  while ((await folded.all()).length > 0) await folded.first().click();
+  await vi.waitFor(() =>
+    expect(billingBadges()).toEqual({
       "Custom model": "gatewayKey",
       "Sent model": "gatewayKey",
-      "Key model": "metered",
     }),
   );
   const custom = page.getByRole("option", { name: /^Custom model/ });
@@ -706,18 +741,6 @@ it("says a LibraOS plan covers the Gateway's agents, and claims none for a key o
     .element(
       page.getByText(
         /billed to the LibraOS account that owns this key .*may not be the one you're signed in to/i,
-      ),
-    )
-    .toBeVisible();
-  await userEvent.unhover(custom.getByText("Gateway", { exact: true }));
-  await page
-    .getByRole("option", { name: /^Gateway model/ })
-    .getByText("Plan", { exact: true })
-    .hover();
-  await expect
-    .element(
-      page.getByText(
-        /covered by your LibraOS plan .*uses your plan allowance first, then credits/i,
       ),
     )
     .toBeVisible();
@@ -770,6 +793,11 @@ it.each([
         ...(auth ? { auth } : {}),
         models: names.map((name) => ({ slug: name, name, isCustom: false, capabilities: {} })),
       }),
+      // A second source of the agent, so each row says which one pays.
+      provider("gw-work-claude", "claudeAgent", {
+        displayName: "Claude Code · Work GW",
+        models: names.map((name) => ({ slug: name, name, isCustom: false, capabilities: {} })),
+      }),
     ]);
     await using screen = await render(
       <ProviderModelPicker
@@ -789,9 +817,11 @@ it.each([
     for (const name of names) {
       const row = page.getByRole("option", { name: new RegExp(`^${name}`) });
       await expect.element(row.getByText(badge, { exact: true })).toBeVisible();
-      // The badge says its name; the row does not repeat it.
-      expect(row.element().textContent?.split(badge).length, name).toBe(2);
-      expect(row.element().textContent, name).not.toContain("Included");
+      // The badge says its name; at rest (hover-only source choices aside) the row does not repeat it.
+      const atRest = row.element().cloneNode(true) as HTMLElement;
+      for (const choice of atRest.querySelectorAll("[data-model-source-choice]")) choice.remove();
+      expect(atRest.textContent?.split(badge).length, name).toBe(2);
+      expect(atRest.textContent, name).not.toContain("Included");
       const nameText = [...row.element().querySelectorAll<HTMLElement>(".truncate")].find(
         (element) => element.firstChild?.textContent === name,
       );

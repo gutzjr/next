@@ -257,7 +257,7 @@ export const ModelListRow = memo(function ModelListRow(props: {
       </div>
 
       {/* The source gives way, down to its dot, before the model's name does. */}
-      <div className="flex shrink-[99999] items-center gap-1.5 empty:hidden">
+      <div className="flex min-w-0 shrink-[99999] items-center gap-1.5 empty:hidden">
         {showSource && props.sources && !props.disabledReason ? (
           // Pointing at a model with several sources offers each one, in its color.
           <span className="hidden items-center gap-1 group-hover:flex">
@@ -290,7 +290,10 @@ export const ModelListRow = memo(function ModelListRow(props: {
           <Button
             size="xs"
             variant="ghost-muted"
-            className={cn(props.sources && !props.disabledReason && "group-hover:hidden")}
+            className={cn(
+              "min-w-0",
+              props.sources && !props.disabledReason && "group-hover:hidden",
+            )}
             data-model-source={props.sourceLabel}
             aria-expanded={props.variantsExpanded === true}
             aria-label={gt`${{ source: props.sourceLabel }}. Other sources of this model`}

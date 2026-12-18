@@ -1,5 +1,5 @@
 import { Toolbar } from "@base-ui/react/toolbar";
-import { isGatewayInstanceId, PROVIDER_DISPLAY_NAMES } from "@t3tools/contracts";
+import { isGatewayInstanceId } from "@t3tools/contracts";
 import { useGT } from "gt-react";
 import type { KeyboardEvent, Ref } from "react";
 
@@ -23,11 +23,10 @@ export function modelPickerAgentKey(entry: AgentEntry): string {
 }
 
 function agentName(entry: AgentEntry): string {
-  if (entry.driverKind === "acpRegistry" || entry.driverKind === "openaiCompatible") {
-    return entry.displayName;
-  }
-  // A gateway source reads "Claude Code · LibraOS": the agent comes first.
-  return PROVIDER_DISPLAY_NAMES[entry.driverKind] ?? entry.displayName.split(" · ")[0]!;
+  // A gateway source reads "Claude Code · LibraOS": the agent comes first. An agent's own
+  // sign-in keeps its display name whole, custom renames included.
+  if (isGatewayInstanceId(entry.instanceId)) return entry.displayName.split(" · ")[0]!;
+  return entry.displayName;
 }
 
 export interface ModelPickerAgent {
