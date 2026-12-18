@@ -84,16 +84,20 @@ import {
   readPlanResetsAnswer,
   readTeamUsageAnswer,
   readPlansAnswer,
+  withEnterpriseAccount,
+  withEnterpriseCredits,
+  withEnterprisePlans,
   type UsageRefusal,
 } from "./gatewayCredits.ts";
 import { forgetDeviceSession, keepDeviceSession } from "./deviceSession.ts";
-import { askGatewayModels } from "./gatewayKeyModels.ts";
+import { askGatewayModels, enterpriseMarkerFile } from "./gatewayKeyModels.ts";
 import { gatewayAgentsPendingFile, handedGatewayKeyFile } from "./handedGatewayKey.ts";
 import {
   GATEWAY_INSTANCE_IDS,
   GATEWAY_KEY_SECRET,
   gatewayProviderInstances,
   LIBRAOS_PI_TARGET,
+  libraosPiModels,
   opencodeOwnGatewayKey,
   readGatewayKey,
   withGatewayModels,
@@ -330,6 +334,13 @@ export const make = Effect.fn("LibraosGateway.make")(function* () {
   // A key connected here, or removed, is the person's choice over one a workspace was handed.
   const handedFile = handedGatewayKeyFile(path, stateDir);
   const piDir = piGatewayAgentDir(path, stateDir, GATEWAY_INSTANCE_IDS.pi);
+  // Console's plans last said Enterprise, so the agents' lists are split by family. Kept
+  // across restarts: a Console that does not answer at start leaves the lists as they were.
+  // The agents' probes split the Gateway's live answer by this file, so it changes first.
+  const enterpriseFile = enterpriseMarkerFile(path, stateDir);
+  const enterprise = yield* Ref.make(
+    yield* fs.exists(enterpriseFile).pipe(Effect.orElseSucceed(() => false)),
+  );
   const withFiles = <A, E, R>(effect: Effect.Effect<A, E, R>) =>
     effect.pipe(
       Effect.provideService(FileSystem.FileSystem, fs),
@@ -380,6 +391,39 @@ export const make = Effect.fn("LibraosGateway.make")(function* () {
           fail(`Couldn't reach LibraOS at ${new URL(consoleOrigin).host}. Check your connection.`),
         ),
       );
+
+  // Whether Console's plans say Enterprise for the key's account; null when it did not answer.
+  const askEnterprise = (key: string) =>
+    cloudCall(
+      HttpClientRequest.get(`${consoleOrigin}/v1/plans`).pipe(HttpClientRequest.acceptJson),
+      key,
+    ).pipe(
+      Effect.map((answer) => {
+        const read = readPlansAnswer(answer.status, answer.body, consoleOrigin);
+        return "enterprise" in read ? read.enterprise : null;
+      }),
+      Effect.orElseSucceed(() => null),
+    );
+
+  /** Takes Console's word on Enterprise; true when it changed what the agents list. */
+  const keepEnterprise = Effect.fn("LibraosGateway.keepEnterprise")(function* (
+    next: boolean | null,
+  ) {
+    if (next === null || next === (yield* Ref.get(enterprise))) return false;
+    yield* Ref.set(enterprise, next);
+    yield* (
+      next
+        ? fs
+            .makeDirectory(path.dirname(enterpriseFile), { recursive: true })
+            .pipe(Effect.andThen(fs.writeFileString(enterpriseFile, "")))
+        : fs.remove(enterpriseFile, { force: true })
+    ).pipe(
+      Effect.catch((cause) =>
+        Effect.logWarning("LibraOS Gateway: could not keep the account's plan", { cause }),
+      ),
+    );
+    return true;
+  });
 
   const cloudForm = (route: string, params: Record<string, string>) =>
     HttpClientRequest.post(`${consoleOrigin}${route}`).pipe(
@@ -643,6 +687,7 @@ export const make = Effect.fn("LibraosGateway.make")(function* () {
       agentd: yield* Ref.get(agentdSetup),
       refusal: yield* Ref.get(refusal),
       account: account === null ? null : { email: account.email, workspace: account.workspace },
+      enterprise: yield* Ref.get(enterprise),
       signIn,
       notice: lastNotice,
     };
@@ -657,11 +702,12 @@ export const make = Effect.fn("LibraosGateway.make")(function* () {
     yield* Ref.set(models, list);
     yield* Ref.set(modelsUnavailable, null);
     yield* Ref.set(refusal, null);
+    const split = yield* Ref.get(enterprise);
     // Before the instance, so its first probe already reads the Gateway's models.
-    yield* withFiles(writePiGatewayAgentDir(piDir, LIBRAOS_PI_TARGET, list)).pipe(
-      Effect.catch(storageFailure("write the Pi agent's model list")),
-    );
-    for (const { instanceId, instance } of gatewayProviderInstances(key, list, piDir)) {
+    yield* withFiles(
+      writePiGatewayAgentDir(piDir, LIBRAOS_PI_TARGET, libraosPiModels(list, split)),
+    ).pipe(Effect.catch(storageFailure("write the Pi agent's model list")));
+    for (const { instanceId, instance } of gatewayProviderInstances(key, list, piDir, split)) {
       yield* settings
         .updateProviderInstance({ operation: "upsert", instanceId, instance })
         .pipe(Effect.catch(storageFailure("add the LibraOS Gateway agents")));
@@ -724,6 +770,7 @@ export const make = Effect.fn("LibraosGateway.make")(function* () {
     yield* Ref.set(modelsUnavailable, null);
     yield* Ref.set(refusal, null);
     yield* Ref.set(agentdSetup, null);
+    yield* keepEnterprise(false);
     yield* Ref.set(notice, lastNotice);
     if (Option.isSome(gatewayMcp)) yield* gatewayMcp.value.forget(LIBRAOS_GATEWAY_MCP_ID);
     return yield* status;
@@ -737,7 +784,9 @@ export const make = Effect.fn("LibraosGateway.make")(function* () {
     if ("problem" in parsed) return yield* fail(parsed.problem);
     const key = parsed.key;
     const before = yield* Ref.get(keyRevision);
-    const answer = yield* askKeyModels(key);
+    const [answer, plan] = yield* Effect.all([askKeyModels(key), askEnterprise(key)], {
+      concurrency: 2,
+    });
     if (answer.kind === "refused") return yield* fail(answer.message);
     // A device sign-in can keep its Console account while a pasted key still needs validation.
     if (answer.kind === "unavailable" && account === null) return yield* fail(answer.message);
@@ -765,6 +814,8 @@ export const make = Effect.fn("LibraosGateway.make")(function* () {
         yield* Effect.gen(function* () {
           yield* FiberHandle.clear(modelRetry);
           yield* FiberHandle.clear(mcpProbe);
+          // Another key can be another account's: one Console did not answer for starts unsplit.
+          yield* keepEnterprise(plan ?? (replaced ? false : null));
           yield* writeKeyFile(key);
           if (answer.kind === "models") {
             yield* addAgents(key, answer.models);
@@ -832,7 +883,9 @@ export const make = Effect.fn("LibraosGateway.make")(function* () {
       if (current === null) return;
       const { key, revision, waiting } = current;
       // The Gateway can stall. Only snapshot and apply under the key lock.
-      const answer = yield* askKeyModels(key);
+      const [answer, plan] = yield* Effect.all([askKeyModels(key), askEnterprise(key)], {
+        concurrency: 2,
+      });
       const list = answer.kind === "models" ? answer.models : answer.kind === "refused" ? [] : null;
       const ownKey = waiting
         ? undefined
@@ -844,6 +897,8 @@ export const make = Effect.fn("LibraosGateway.make")(function* () {
       return yield* lock.withPermits(1)(
         Effect.gen(function* () {
           if ((yield* Ref.get(keyRevision)) !== revision) return;
+          const planChanged = yield* keepEnterprise(plan);
+          const split = yield* Ref.get(enterprise);
           if (waiting && answer.kind === "unavailable") {
             yield* Ref.set(modelsUnavailable, answer.message);
             return revision;
@@ -858,19 +913,24 @@ export const make = Effect.fn("LibraosGateway.make")(function* () {
               yield* Ref.set(modelsUnavailable, null);
               yield* Ref.set(refusal, answer.kind === "refused" ? answer.message : null);
             }
+            // A plan that changed while the Gateway did not answer splits the list it gave last.
+            const known = list ?? (planChanged ? yield* Ref.get(models) : null);
             const snapshot = yield* settings.getSettings;
             if (
-              list !== null &&
+              known !== null &&
               snapshot.providerInstances[GATEWAY_INSTANCE_IDS.pi] !== undefined
             ) {
-              yield* withFiles(writePiGatewayAgentDir(piDir, LIBRAOS_PI_TARGET, list));
+              yield* withFiles(
+                writePiGatewayAgentDir(piDir, LIBRAOS_PI_TARGET, libraosPiModels(known, split)),
+              );
             }
             const update = (instances: typeof snapshot.providerInstances) => {
               const activeOwnKey = opencodeOwnGatewayKey(instances, key);
               return withGatewayModels(
                 instances,
-                list,
-                activeOwnKey === undefined ? list : activeOwnKey === ownKey ? ownList : null,
+                known,
+                activeOwnKey === undefined ? known : activeOwnKey === ownKey ? ownList : null,
+                split,
               );
             };
             if (update(snapshot.providerInstances) !== snapshot.providerInstances) {
@@ -917,11 +977,13 @@ export const make = Effect.fn("LibraosGateway.make")(function* () {
             const current = yield* settings.getSettings;
             const present = current.providerInstances[GATEWAY_INSTANCE_IDS.pi] !== undefined;
             if (yield* hadPiGatewayAgent(present, piDir)) return true;
-            yield* writePiGatewayAgentDir(piDir, LIBRAOS_PI_TARGET, list);
+            const split = yield* Ref.get(enterprise);
+            yield* writePiGatewayAgentDir(piDir, LIBRAOS_PI_TARGET, libraosPiModels(list, split));
             for (const { instanceId, instance } of gatewayProviderInstances(
               key.value,
               list,
               piDir,
+              split,
             )) {
               if (instanceId !== GATEWAY_INSTANCE_IDS.pi) continue;
               yield* settings.updateProviderInstance({ operation: "upsert", instanceId, instance });
@@ -1290,7 +1352,7 @@ export const make = Effect.fn("LibraosGateway.make")(function* () {
     const read = readCreditsAnswer(answer.status, answer.body, consoleOrigin);
     yield* recheckRefusedKey(answer.status, read);
     if ("refusal" in read) return yield* usageFailure(read);
-    return read.credits;
+    return withEnterpriseCredits(read.credits, yield* Ref.get(enterprise));
   }).pipe(Effect.withSpan("LibraosGateway.credits"));
 
   const checkout: LibraosGateway["Service"]["checkout"] = Effect.fn("LibraosGateway.checkout")(
@@ -1318,7 +1380,9 @@ export const make = Effect.fn("LibraosGateway.make")(function* () {
     const read = readPlansAnswer(answer.status, answer.body, consoleOrigin);
     yield* recheckRefusedKey(answer.status, read);
     if ("refusal" in read) return yield* usageFailure(read);
-    return read.plans;
+    // A plan changed in Console reaches the agents' lists without waiting for the next start.
+    if (read.enterprise !== (yield* Ref.get(enterprise))) yield* refreshModels;
+    return withEnterprisePlans(read.plans, read.enterprise);
   }).pipe(Effect.withSpan("LibraosGateway.plans"));
 
   const planCheckout: LibraosGateway["Service"]["planCheckout"] = Effect.fn(
@@ -1502,8 +1566,20 @@ export const make = Effect.fn("LibraosGateway.make")(function* () {
     planResets,
     teamUsage,
     usePlanReset,
-    teamAccounts: teams.accounts.pipe(Effect.withSpan("LibraosGateway.teamAccounts")),
-    teamsSummary: teams.summary.pipe(Effect.withSpan("LibraosGateway.teamsSummary")),
+    teamAccounts: Effect.all([teams.accounts, Ref.get(enterprise)]).pipe(
+      Effect.map(([answer, on]) =>
+        answer === null
+          ? null
+          : { ...answer, accounts: withEnterpriseAccount(answer.accounts, on) },
+      ),
+      Effect.withSpan("LibraosGateway.teamAccounts"),
+    ),
+    teamsSummary: Effect.all([teams.summary, Ref.get(enterprise)]).pipe(
+      Effect.map(([answer, on]) =>
+        answer === null ? null : { ...answer, rows: withEnterpriseAccount(answer.rows, on) },
+      ),
+      Effect.withSpan("LibraosGateway.teamsSummary"),
+    ),
     team: teams.team.pipe(Effect.withSpan("LibraosGateway.team")),
     teamInvite,
     teamRevokeInvite,

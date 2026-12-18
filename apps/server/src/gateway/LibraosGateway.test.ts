@@ -10,6 +10,7 @@ import {
   type ManagedPolicyDocument,
 } from "@t3tools/contracts";
 import * as HostProcess from "@t3tools/shared/HostProcess";
+import { readCustomModelEntries } from "@t3tools/shared/model";
 import { CommandAvailability } from "@t3tools/shared/shell";
 import * as Cause from "effect/Cause";
 import * as Deferred from "effect/Deferred";
@@ -706,6 +707,115 @@ it.effect("a refresh gives the Gateway agents the key's models as they are now",
     );
   }).pipe(Effect.provide(layer));
 });
+
+it.effect(
+  "an Enterprise account's agents each list their own family, as Console's plans say",
+  () => {
+    const team = { id: "team", name: "Team", price_usd: 99, interval: "month", state: "current" };
+    const plans = {
+      status: 200,
+      body: { plans: [team], current: "team", enterprise: true } as object,
+    };
+    const { served, gatewayState, layer } = setup({ plans });
+    served.push({ id: "Qwen/Qwen3.5-Plus" });
+    return Effect.gen(function* () {
+      const gateway = yield* LibraosGateway.LibraosGateway;
+      const settings = yield* ServerSettingsService;
+      const fs = yield* FileSystem.FileSystem;
+      const path = yield* Path.Path;
+      // Claude Code's and Codex's probes list what the Gateway serves the key now in place of the
+      // saved lists, and opencode's narrows its own by it: the split holds there too.
+      const claudeKeyModels = yield* makeGatewayKeyModels("anthropic");
+      const codexKeyModels = yield* makeGatewayKeyModels("openai");
+      const opencodeKeyModels = yield* makeGatewayKeyModels();
+      const servedNow = (keyModels: typeof claudeKeyModels, key = GOOD_KEY) =>
+        keyModels({ endpoint: "https://api.libraos.com", key }).pipe(
+          Effect.map((models) =>
+            (models ?? []).map((model) => (typeof model === "string" ? model : model.slug)),
+          ),
+        );
+      const listed = Effect.gen(function* () {
+        const instances = (yield* settings.getSettings).providerInstances;
+        const slugs = (agent: keyof typeof GATEWAY_INSTANCE_IDS) =>
+          readCustomModelEntries(
+            (
+              instances[GATEWAY_INSTANCE_IDS[agent]]?.config as
+                | { customModels?: unknown }
+                | undefined
+            )?.customModels,
+          ).map(({ slug }) => slug);
+        const piDir = path.join(
+          (yield* ServerConfig.ServerConfig).stateDir,
+          "pi-gateway",
+          "libraosPi",
+        );
+        const piFile = JSON.parse(yield* fs.readFileString(path.join(piDir, "models.json")));
+        return {
+          claude: slugs("claude"),
+          codex: slugs("codex"),
+          pi: slugs("pi"),
+          piFile: piFile.providers.libraos.models.map((model: { id: string }) => model.id),
+        };
+      });
+
+      const connected = yield* gateway.connect(GOOD_KEY);
+      assert.isTrue(connected.enterprise);
+      assert.deepStrictEqual(
+        (yield* gateway.plans)?.plans.map((plan) => plan.name),
+        ["Enterprise"],
+      );
+      assert.deepStrictEqual(yield* listed, {
+        claude: ["claude-opus-5-5", "anthropic/claude-opus-5-5", "Qwen/Qwen3.5-Plus"],
+        codex: ["gpt-5.5", "openai/gpt-5.5", "Qwen/Qwen3.5-Plus"],
+        pi: ["libraos/Qwen/Qwen3.5-Plus"],
+        piFile: ["Qwen/Qwen3.5-Plus"],
+      });
+      const split = yield* listed;
+      assert.deepStrictEqual(yield* servedNow(claudeKeyModels), split.claude);
+      assert.deepStrictEqual(yield* servedNow(codexKeyModels), split.codex);
+      assert.deepStrictEqual(yield* servedNow(opencodeKeyModels), ["Qwen/Qwen3.5-Plus"]);
+      // Console's plans were read for the connected key's account, not for another key's.
+      assert.deepStrictEqual(yield* servedNow(claudeKeyModels, OWN_KEY), ["openai/gpt-6-sol"]);
+
+      // Console drops the plan: reading the plans gives every agent every model again.
+      plans.body = { plans: [], current: "team" };
+      yield* gateway.plans;
+      assert.isFalse((yield* gateway.status).enterprise);
+      const all = ["anthropic/claude-opus-5-5", "openai/gpt-5.5", "Qwen/Qwen3.5-Plus"];
+      assert.deepStrictEqual(yield* listed, {
+        claude: ["claude-opus-5-5", ...all],
+        codex: ["gpt-5.5", "openai/gpt-5.5", "anthropic/claude-opus-5-5", "Qwen/Qwen3.5-Plus"],
+        pi: all.map((id) => `libraos/${id}`),
+        piFile: all,
+      });
+      assert.deepStrictEqual(yield* servedNow(claudeKeyModels), (yield* listed).claude);
+      assert.deepStrictEqual(yield* servedNow(codexKeyModels), (yield* listed).codex);
+
+      // And back, by a refresh too; a Console that does not answer leaves the split as it is.
+      plans.body = { plans: [], current: "team", enterprise: true };
+      yield* gateway.refreshModels;
+      assert.deepStrictEqual((yield* listed).codex, [
+        "gpt-5.5",
+        "openai/gpt-5.5",
+        "Qwen/Qwen3.5-Plus",
+      ]);
+      // The answer kept for an outage was the unsplit one: it follows the plan as it is now.
+      gatewayState.now = "down";
+      assert.deepStrictEqual(yield* servedNow(claudeKeyModels), split.claude);
+      assert.deepStrictEqual(yield* servedNow(codexKeyModels), split.codex);
+      gatewayState.now = "served";
+      plans.status = 500;
+      yield* gateway.refreshModels;
+      assert.isTrue((yield* gateway.status).enterprise);
+      assert.deepStrictEqual((yield* listed).pi, ["libraos/Qwen/Qwen3.5-Plus"]);
+
+      yield* gateway.disconnect;
+      plans.status = 200;
+      plans.body = { plans: [], current: null };
+      assert.isFalse((yield* gateway.connect(GOOD_KEY)).enterprise);
+    }).pipe(Effect.provide(layer));
+  },
+);
 
 it.effect("a refresh after the key is revoked leaves the agents no models and says why", () => {
   const { gatewayState, layer } = setup();

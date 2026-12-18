@@ -149,6 +149,40 @@ export function libraosCreditsRefusal(
   return null;
 }
 
+// On the Enterprise plan the Gateway refuses a model from an agent its family does not run in (403
+// `agent_not_allowed`), as a thread started before the plan changed can still ask. Agents word the
+// refusal their own way, so both the code and Console's words are matched.
+const AGENT_NOT_ALLOWED = /\bagent_not_allowed\b|\bOn the Enterprise plan, .*\bmodels run in\b/i;
+const QUOTED_MESSAGE = /"message"\s*:\s*("(?:[^"\\]|\\.)*")/;
+const CONSOLE_WORDS = /\bOn the Enterprise plan, [^"]*/;
+const LIBRAOS_MATCHING_AGENT_HINT = "Start a new thread in the matching agent.";
+
+/**
+ * What a turn the Gateway refused as `agent_not_allowed` says: Console's message as it came, then
+ * what to do; null for any other error, or from an agent that is not a LibraOS Gateway agent.
+ */
+export function libraosAgentNotAllowedMessage(
+  instanceId: string | null | undefined,
+  error: string | null | undefined,
+): string | null {
+  if (error == null || instanceId == null || !isLibraosGatewayInstanceId(instanceId)) return null;
+  if (!AGENT_NOT_ALLOWED.test(error)) return null;
+  const text = error.trim();
+  if (text.endsWith(LIBRAOS_MATCHING_AGENT_HINT)) return text;
+  const quoted = QUOTED_MESSAGE.exec(text)?.[1];
+  let said: unknown;
+  try {
+    said = quoted === undefined ? undefined : JSON.parse(quoted);
+  } catch {
+    said = undefined;
+  }
+  const message =
+    typeof said === "string" && said.trim() !== ""
+      ? said.trim()
+      : (CONSOLE_WORDS.exec(text)?.[0].trim() ?? text);
+  return `${message} ${LIBRAOS_MATCHING_AGENT_HINT}`;
+}
+
 /** The model is one of a sub-provider whose list the key it sends to its endpoint decides. */
 export const isEndpointDecidedModel = (
   auth: { readonly endpointProviders?: ReadonlyArray<string> | undefined },
@@ -188,6 +222,11 @@ export const LibraosGatewayStatus = Schema.Struct({
   refusal: Schema.optional(Schema.NullOr(Schema.String)),
   /** The account a sign-in made the key for; null for a pasted key. Disconnect then revokes it. */
   account: Schema.NullOr(LibraosGatewayAccount),
+  /**
+   * Console's plans last said the account, or a member's team, is on Enterprise: each LibraOS
+   * agent lists only its own family's models, and the plan is named Enterprise.
+   */
+  enterprise: Schema.optional(Schema.Boolean),
   /** The device sign-in waiting for approval, if any. */
   signIn: Schema.NullOr(LibraosGatewaySignIn),
   /** What the last disconnect did to the key in LibraOS (revoked, or why not). */
