@@ -41,6 +41,8 @@ vi.mock(import("~/lib/libraosGatewayState"), async (original) => ({
   ...(await original()),
   useLibraosGateway: (() => ({ environmentId: null, data: undefined })) as never,
 }));
+// The routes cleanup also mounts the LibraOS key keeper; its cases are in ChatView.cloudGateway.
+vi.mock("./cloudGateway", () => ({ CloudGatewayKeeper: () => null }));
 vi.mock("~/state/use-atom-command", () => ({ useAtomCommand: () => fake.run }));
 vi.mock("~/connection/onboarding", () => ({ connectPairing: {} }));
 vi.mock("~/connection/catalog", () => ({ environmentCatalog: { removeRoute: {} } }));

@@ -13569,6 +13569,31 @@
   "07e49d096a18edd6": "Result unavailable",
   "a43ce9b855a093c0": "Needs work",
   "c58a61e49d99399e": "Not verified: no check ran",
+  "7fd9e35ccc47e108": [
+    "LibraOS nie dało ",
+    ["machine"],
+    " klucza do modeli. Ponów lub wybierz inny model."
+  ],
+  "904a4b510284c8d3": [
+    ["machine"],
+    " ma zbyt starą wersję LibraOS Next, by przyjąć klucz LibraOS. Połącz go ponownie w Maszynach, aby go zaktualizować."
+  ],
+  "a1fb2382a20d36cd": [
+    ["machine"],
+    " ma swój klucz LibraOS, ale jego modele LibraOS jeszcze się nie pojawiły. Ponów za chwilę."
+  ],
+  "c9ba260cee73a6f8": ["Przygotowywanie modeli LibraOS na ", ["machine"], "…"],
+  "3504d060eb23356d": "Twoja wiadomość czeka w kolejce i zostanie wysłana z wybranym modelem, gdy będą gotowe.",
+  "157366c2383f6609": "Twój obszar roboczy w chmurze dostaje własny klucz LibraOS, unieważniany po rozłączeniu.",
+  "f0d735689baa980b": ["Nie udało się przygotować modeli LibraOS na ", ["machine"]],
+  "f106a16003188a9d": [
+    ["provider"],
+    " nie jest zalogowany na ",
+    ["machine"],
+    ", Twoim obszarze roboczym w chmurze. Subskrypcja loguje się na każdej maszynie osobno, więc zaloguj się też tam lub wybierz model LibraOS."
+  ],
+  "d8e90bdc36644028": ["Zaloguj się na ", ["machine"]],
+  "cf90ee426e291357": "Otwórz Maszyny",
   "dc2a6d999d0f1c18": "Cloud",
   "d6fdebed98611422": "Cloud Workers aren’t set up",
   "965b03380415b554": "couldn’t check your LibraOS account",

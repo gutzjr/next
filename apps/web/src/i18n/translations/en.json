@@ -12435,6 +12435,31 @@
   "07e49d096a18edd6": "Result unavailable",
   "a43ce9b855a093c0": "Needs work",
   "c58a61e49d99399e": "Not verified: no check ran",
+  "7fd9e35ccc47e108": [
+    "LibraOS didn’t give ",
+    ["machine"],
+    " a key for its models. Retry, or choose another model."
+  ],
+  "904a4b510284c8d3": [
+    ["machine"],
+    " runs a LibraOS Next too old to take a LibraOS key. Connect it again from Machines to update it."
+  ],
+  "a1fb2382a20d36cd": [
+    ["machine"],
+    " has its LibraOS key, but its LibraOS models haven’t appeared yet. Retry in a moment."
+  ],
+  "c9ba260cee73a6f8": ["Getting LibraOS models ready on ", ["machine"], "…"],
+  "3504d060eb23356d": "Your message is queued and sends with the model you chose once they are there.",
+  "157366c2383f6609": "Your cloud workspace gets its own LibraOS key, revoked when you disconnect it.",
+  "f0d735689baa980b": ["Couldn’t get LibraOS models on ", ["machine"]],
+  "f106a16003188a9d": [
+    ["provider"],
+    " isn’t signed in on ",
+    ["machine"],
+    ", your cloud workspace. A subscription signs in on each machine, so sign in there too, or choose a LibraOS model."
+  ],
+  "d8e90bdc36644028": ["Sign in on ", ["machine"]],
+  "cf90ee426e291357": "Open Machines",
   "dc2a6d999d0f1c18": "Cloud",
   "d6fdebed98611422": "Cloud Workers aren’t set up",
   "965b03380415b554": "couldn’t check your LibraOS account",

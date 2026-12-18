@@ -12667,6 +12667,31 @@
   "07e49d096a18edd6": "Result unavailable",
   "a43ce9b855a093c0": "Needs work",
   "c58a61e49d99399e": "Not verified: no check ran",
+  "7fd9e35ccc47e108": [
+    "LibraOS hat ",
+    ["machine"],
+    " keinen Schlüssel für seine Modelle gegeben. Versuche es erneut oder wähle ein anderes Modell."
+  ],
+  "904a4b510284c8d3": [
+    ["machine"],
+    " läuft mit einem LibraOS Next, das zu alt für einen LibraOS-Schlüssel ist. Verbinde es unter Maschinen erneut, um es zu aktualisieren."
+  ],
+  "a1fb2382a20d36cd": [
+    ["machine"],
+    " hat seinen LibraOS-Schlüssel, aber seine LibraOS-Modelle sind noch nicht da. Versuche es gleich noch einmal."
+  ],
+  "c9ba260cee73a6f8": ["LibraOS-Modelle auf ", ["machine"], " werden vorbereitet…"],
+  "3504d060eb23356d": "Deine Nachricht ist in der Warteschlange und wird mit dem gewählten Modell gesendet, sobald sie da sind.",
+  "157366c2383f6609": "Dein Cloud-Workspace bekommt einen eigenen LibraOS-Schlüssel, der beim Trennen widerrufen wird.",
+  "f0d735689baa980b": ["LibraOS-Modelle auf ", ["machine"], " konnten nicht bereitgestellt werden"],
+  "f106a16003188a9d": [
+    ["provider"],
+    " ist auf ",
+    ["machine"],
+    ", deinem Cloud-Workspace, nicht angemeldet. Ein Abo meldet sich auf jeder Maschine einzeln an, melde dich also auch dort an oder wähle ein LibraOS-Modell."
+  ],
+  "d8e90bdc36644028": ["Auf ", ["machine"], " anmelden"],
+  "cf90ee426e291357": "Maschinen öffnen",
   "dc2a6d999d0f1c18": "Cloud",
   "d6fdebed98611422": "Cloud Workers sind nicht eingerichtet",
   "965b03380415b554": "dein LibraOS-Konto konnte nicht geprüft werden",

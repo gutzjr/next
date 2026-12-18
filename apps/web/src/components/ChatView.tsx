@@ -88,6 +88,11 @@ import { useRemoteControlBanner } from "./agentd/remoteControl/useRemoteControlB
 import { useMissingProviderBanner } from "./agentd/useMissingProviderBanner";
 import { useRunOnSend } from "./agentd/useRunOnSend";
 import { useCloudMachine } from "./agentd/cloudWake";
+import {
+  useCloudGatewayProviders,
+  useCloudGatewaySettings,
+  useGatewayOnSend,
+} from "./agentd/cloudGateway";
 import { useWakeOnSend } from "./agentd/useWakeOnSend";
 import { useWorktreeSetup } from "./chat/useWorktreeSetup";
 import { type ChatShortcutCommands, useChatShortcuts } from "./chat/useChatShortcuts";
@@ -768,7 +773,7 @@ export default function ChatView(props: ChatViewProps) {
     }
     return ids;
   })();
-  const settings = useEnvironmentSettings(environmentId);
+  const settings = useCloudGatewaySettings(environmentId, useEnvironmentSettings(environmentId));
   const clientSettingsHydrated = useClientSettingsHydrated();
   const timestampFormat = settings.timestampFormat;
   const navigate = useNavigate();
@@ -1555,12 +1560,18 @@ export default function ChatView(props: ChatViewProps) {
         worktreePath: activeThread?.worktreePath ?? null,
       })
     : null;
-  const providerStatuses = resolveProvidersForCwd(
-    (providerEnvironmentId === undefined
-      ? undefined
-      : providersByEnvironment.get(providerEnvironmentId)) ?? EMPTY_PROVIDERS,
-    gitCwd,
+  // agentd: a Cloud workspace without the LibraOS Gateway offers this computer's (core#2078).
+  const cloudGateway = useCloudGatewayProviders(
+    providerEnvironmentId,
+    resolveProvidersForCwd(
+      (providerEnvironmentId === undefined
+        ? undefined
+        : providersByEnvironment.get(providerEnvironmentId)) ?? EMPTY_PROVIDERS,
+      gitCwd,
+    ),
+    providersByEnvironment,
   );
+  const providerStatuses = cloudGateway.providers;
   const composerModelSelectionApplies = draftModelSelectionApplies(
     { modelSelectionExplicit: composerModelSelectionExplicit },
     threadHasStarted(activeThread),
@@ -3124,40 +3135,54 @@ export default function ChatView(props: ChatViewProps) {
         : null,
     providersByEnvironment,
   });
+  const machineSendReady =
+    !activeEnvironmentUnavailable &&
+    !isSendBusy &&
+    !isRevertingCheckpoint &&
+    !threadDetailLoading &&
+    clientSettingsHydrated &&
+    !activePendingUserInput &&
+    !feedbackUploading;
+  const sendNow = () => {
+    noteThreadSend(activeThreadRef, isWorking);
+    void onSend();
+  };
+  const draftChangedWhilePreparing = () =>
+    setThreadError(
+      activeThread?.id ?? null,
+      gt`Draft changed while preparing this message. Review it and send again.`,
+    );
+  const gatewayOnSend = useGatewayOnSend({
+    environmentId: providerEnvironmentId ?? null,
+    label:
+      providerEnvironmentId === undefined
+        ? null
+        : (environmentById.get(providerEnvironmentId)?.label ?? null),
+    borrowed: cloudGateway.borrowed,
+    selectedInstanceId: activeProviderInstanceId,
+    draftTarget: composerDraftTarget,
+    ready: machineSendReady,
+    send: sendNow,
+    changed: draftChangedWhilePreparing,
+  });
+  // A send a target got ready for still gets a Cloud workspace its LibraOS models first.
+  const sendThroughGateway = () => {
+    const sentWith = composerRef.current?.getSendContext().selectedModelSelection ?? null;
+    if (!gatewayOnSend.intercept(sentWith)) sendNow();
+  };
   const runOnSend = useRunOnSend({
     draftId,
     project: activeProject ?? null,
     ready: draftSendReady,
-    send: () => {
-      noteThreadSend(activeThreadRef, isWorking);
-      void onSend();
-    },
-    changed: () =>
-      setThreadError(
-        activeThread?.id ?? null,
-        gt`Draft changed while preparing this message. Review it and send again.`,
-      ),
+    send: sendThroughGateway,
+    changed: draftChangedWhilePreparing,
   });
   const wakeOnSend = useWakeOnSend({
     machine: cloudMachine,
     draftTarget: composerDraftTarget,
-    ready:
-      !activeEnvironmentUnavailable &&
-      !isSendBusy &&
-      !isRevertingCheckpoint &&
-      !threadDetailLoading &&
-      clientSettingsHydrated &&
-      !activePendingUserInput &&
-      !feedbackUploading,
-    send: () => {
-      noteThreadSend(activeThreadRef, isWorking);
-      void onSend();
-    },
-    changed: () =>
-      setThreadError(
-        activeThread?.id ?? null,
-        gt`Draft changed while preparing this message. Review it and send again.`,
-      ),
+    ready: machineSendReady,
+    send: sendThroughGateway,
+    changed: draftChangedWhilePreparing,
   });
   const threadHandoffBannerItem = useThreadHandoffBannerItem(activeThreadShell);
   const composerBannerItems = (() => {
@@ -3223,9 +3248,12 @@ export default function ChatView(props: ChatViewProps) {
       freshSessionPending && activePendingApproval === null
         ? [freshSessionBannerItem(() => disarmFreshSession(routeThreadKey), messages)]
         : [];
-    const runOnItems = [runOnSend.bannerItem, missingProviderBanner, wakeOnSend.bannerItem].filter(
-      (item) => item !== null,
-    );
+    const runOnItems = [
+      runOnSend.bannerItem,
+      missingProviderBanner,
+      gatewayOnSend.bannerItem,
+      wakeOnSend.bannerItem,
+    ].filter((item) => item !== null);
     const heldSendItems = composerSendHeld
       ? [
           heldComposerSendBannerItem(
@@ -3654,7 +3682,12 @@ export default function ChatView(props: ChatViewProps) {
   const onWorktreeSetupWorkLocallyStable = useStableCallback(onWorktreeSetupWorkLocally);
   const onComposerSendStable = useStableCallback((...args: Parameters<typeof onSend>) => {
     const sentWith = composerRef.current?.getSendContext().selectedModelSelection ?? null;
-    if (runOnSend.intercept(sentWith) || wakeOnSend.intercept()) return args[0]?.preventDefault();
+    if (
+      runOnSend.intercept(sentWith) ||
+      wakeOnSend.intercept() ||
+      gatewayOnSend.intercept(sentWith)
+    )
+      return args[0]?.preventDefault();
     noteThreadSend(activeThreadRef, isWorking);
     return onSend(...args);
   });

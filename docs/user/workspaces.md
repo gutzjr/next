@@ -110,13 +110,18 @@ LibraOS can't do that (for example, this app's sign-in is from an older version)
 approve the workspace's sign-in in your browser, which opens by itself.
 
 The thread runs with the model you chose in the message box. Connecting gives the workspace its own
-LibraOS key, so LibraOS models work there with no step of yours. The key is named "LibraOS Next in
+LibraOS key, so LibraOS models work there with no step of yours. A workspace that has no key (one
+connected with an older Next, or whose key was revoked) gets one when Next reaches it again: on
+**Wake**, or when it comes back after the connection dropped. On a Cloud workspace the model picker
+always lists the LibraOS models this computer has; if the workspace doesn't have them yet, sending
+gets it its key first, then sends with the model you chose. The key is named "LibraOS Next in
 workspace" and the workspace's name on the **API keys** page in LibraOS Console, where you can
 revoke it. **Disconnect** revokes it too; if LibraOS refuses, the workspace's row names the key
 for you to revoke there. If the workspace (or any machine you move a new thread to) doesn't have
 the model you chose, the message box says what is missing, with **Retry**, and sends nothing. It
 never switches to another model by itself, so choose another one there if you want to go on without
-waiting.
+waiting. A Claude or ChatGPT subscription signs in on each machine, so the model picker says when
+the cloud workspace needs that sign-in and opens it there.
 
 The first time you pick **Cloud**, Next shows what the workspace costs an hour while it runs, that
 models are billed separately, and the daily and monthly limits ($2 and $20 unless you change

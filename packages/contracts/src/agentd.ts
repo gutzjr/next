@@ -1435,8 +1435,11 @@ export type AgentdWorkspaceRelayRoute = typeof AgentdWorkspaceRelayRoute.Type;
 export const AgentdWorkspaceMachineInput = Schema.Union([
   Schema.Struct({
     name: AgentdWorkspaceName,
-    /** `await` finishes a connect that answered `signIn`, once the code is approved. */
-    action: Schema.Literals(["connect", "await", "disconnect", "status"]),
+    /**
+     * `await` finishes a connect that answered `signIn`, once the code is approved. `gateway` gives
+     * a connected workspace's server its LibraOS Gateway key when it has none (core#2078).
+     */
+    action: Schema.Literals(["connect", "await", "disconnect", "status", "gateway"]),
   }),
   /**
    * The relay routes of removed or disconnected workspaces whose removal LibraOS confirmed, kept
@@ -1505,6 +1508,15 @@ export const AgentdWorkspaceMachine = Schema.Union([
     environmentId: Schema.NullOr(Schema.String),
     relayHostId: Schema.optionalKey(Schema.String),
     gatewayKeyLeft: Schema.optionalKey(Schema.String),
+  }),
+  /**
+   * What `gateway` found: the server has a key (`present`), got one and started again with the
+   * agents (`given`), LibraOS made none (`refused`), or its server is too old to take one.
+   */
+  Schema.Struct({
+    kind: Schema.Literal("gateway"),
+    name: AgentdWorkspaceName,
+    gateway: Schema.Literals(["present", "given", "refused", "old_server"]),
   }),
   /** `pending`: a revocation is still waiting for LibraOS, so more routes may follow. */
   Schema.Struct({

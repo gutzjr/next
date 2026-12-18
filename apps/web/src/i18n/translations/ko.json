@@ -11891,6 +11891,31 @@
   "07e49d096a18edd6": "Result unavailable",
   "a43ce9b855a093c0": "Needs work",
   "c58a61e49d99399e": "Not verified: no check ran",
+  "7fd9e35ccc47e108": [
+    "LibraOS가 ",
+    ["machine"],
+    "에 모델용 키를 주지 않았습니다. 다시 시도하거나 다른 모델을 선택하세요."
+  ],
+  "904a4b510284c8d3": [
+    ["machine"],
+    "의 LibraOS Next가 너무 오래되어 LibraOS 키를 받을 수 없습니다. 머신에서 다시 연결해 업데이트하세요."
+  ],
+  "a1fb2382a20d36cd": [
+    ["machine"],
+    "에 LibraOS 키가 있지만 LibraOS 모델이 아직 나타나지 않았습니다. 잠시 후 다시 시도하세요."
+  ],
+  "c9ba260cee73a6f8": [["machine"], "에서 LibraOS 모델을 준비하는 중…"],
+  "3504d060eb23356d": "메시지가 대기열에 있으며 준비되면 선택한 모델로 전송됩니다.",
+  "157366c2383f6609": "클라우드 워크스페이스는 자체 LibraOS 키를 받으며, 연결을 끊으면 키가 취소됩니다.",
+  "f0d735689baa980b": [["machine"], "에서 LibraOS 모델을 준비하지 못했습니다"],
+  "f106a16003188a9d": [
+    ["provider"],
+    "이(가) 클라우드 워크스페이스인 ",
+    ["machine"],
+    "에 로그인되어 있지 않습니다. 구독은 머신마다 로그인하므로 그곳에서도 로그인하거나 LibraOS 모델을 선택하세요."
+  ],
+  "d8e90bdc36644028": [["machine"], "에서 로그인"],
+  "cf90ee426e291357": "머신 열기",
   "dc2a6d999d0f1c18": "Cloud",
   "d6fdebed98611422": "Cloud Workers가 설정되지 않음",
   "965b03380415b554": "LibraOS 계정을 확인하지 못함",

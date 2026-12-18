@@ -12503,6 +12503,31 @@
   "07e49d096a18edd6": "Result unavailable",
   "a43ce9b855a093c0": "Needs work",
   "c58a61e49d99399e": "Not verified: no check ran",
+  "7fd9e35ccc47e108": [
+    "LibraOS gav inte ",
+    ["machine"],
+    " någon nyckel för sina modeller. Försök igen eller välj en annan modell."
+  ],
+  "904a4b510284c8d3": [
+    ["machine"],
+    " kör en LibraOS Next som är för gammal för en LibraOS-nyckel. Anslut den igen från Maskiner för att uppdatera den."
+  ],
+  "a1fb2382a20d36cd": [
+    ["machine"],
+    " har sin LibraOS-nyckel, men LibraOS-modellerna har inte dykt upp än. Försök igen om en stund."
+  ],
+  "c9ba260cee73a6f8": ["Gör LibraOS-modellerna redo på ", ["machine"], "…"],
+  "3504d060eb23356d": "Ditt meddelande står i kö och skickas med modellen du valde när de är på plats.",
+  "157366c2383f6609": "Din molnarbetsyta får en egen LibraOS-nyckel som återkallas när du kopplar från den.",
+  "f0d735689baa980b": ["Det gick inte att göra LibraOS-modellerna redo på ", ["machine"]],
+  "f106a16003188a9d": [
+    ["provider"],
+    " är inte inloggad på ",
+    ["machine"],
+    ", din molnarbetsyta. Ett abonnemang loggar in på varje maskin, så logga in där också eller välj en LibraOS-modell."
+  ],
+  "d8e90bdc36644028": ["Logga in på ", ["machine"]],
+  "cf90ee426e291357": "Öppna Maskiner",
   "dc2a6d999d0f1c18": "Cloud",
   "d6fdebed98611422": "Cloud Workers är inte konfigurerat",
   "965b03380415b554": "kunde inte kontrollera ditt LibraOS-konto",

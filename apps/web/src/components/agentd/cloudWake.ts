@@ -109,7 +109,7 @@ export const clearWakeError = (environmentId: EnvironmentId) =>
   setKeyed("wakes", environmentId, null);
 
 /** Reconnects at once rather than at the connection's next retry; a disconnected one is turned on. */
-async function reconnect(environmentId: EnvironmentId) {
+export async function reconnect(environmentId: EnvironmentId) {
   await (readEnvironment(environmentId)?.entry.enabled === false
     ? runAtomCommand(
         appAtomRegistry,
