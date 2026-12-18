@@ -205,11 +205,14 @@ export const makeTurnHolds = Effect.fn("WorkspaceTurnHolds.makeTurnHolds")(funct
           }
           return;
         }
-        const { renewer, hold } = thread;
+        const { renewer } = thread;
         thread.renewer = null;
-        thread.hold = null;
         if (renewer !== null) yield* Fiber.interrupt(renewer);
-        if (hold !== null) yield* endHold(threadId, hold);
+        // Cleared only once ended, so a shutdown that cuts this short ends it again.
+        if (thread.hold !== null) {
+          yield* endHold(threadId, thread.hold);
+          thread.hold = null;
+        }
         if (idle(thread) && threads.get(threadId) === thread) threads.delete(threadId);
       }),
     );
@@ -310,6 +313,7 @@ export const make = Effect.fn("WorkspaceTurnHolds.make")(function* (identityFile
     );
     // Elsewhere nothing is watched and nothing runs.
     if (binary === null) return;
+    yield* Effect.logInfo("inside a LibraOS Cloud workspace: a running turn holds it", { binary });
     const holds = yield* makeTurnHolds((argv) =>
       runner.run({
         command: binary,
