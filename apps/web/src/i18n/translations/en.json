@@ -13533,10 +13533,12 @@
     ]
   ],
   "1cf2fe05dd6e520f": "Unavailable",
+  "e41316dbc039a9f5": [["agent"], " · not installed"],
   "e3ecd4056dc33c07": [["source"], " · needs ", ["agent"]],
   "a6979d1580d6e58e": "Searching project models...",
   "1c0ea80db888744e": "No models found",
   "1b4fa45dbaca4b1d": "Provider settings",
+  "91f7fe7067e0c42e": "Sign in to use Claude, GPT, Gemini and more through LibraOS Gateway, billed to your LibraOS credits.",
   "d567966a45ff32be": "Subagent work",
   "4740c38b2edd194d": "Read only. These subagents cannot take messages.",
   "292cccd1075abd6e": "The provider has no record of which subagents this call started.",

@@ -125,6 +125,12 @@ export const ModelListRow = memo(function ModelListRow(props: {
   sourceLabel: string;
   /** The agent has several sources, so the row says which one it runs on. */
   showSource?: boolean;
+  /** False: the source shows only while the row is pointed at or highlighted. */
+  sourceAtRest?: boolean;
+  /** Every row of a gateway's tab says how it is billed, whatever its sources. */
+  alwaysShowBilling?: boolean;
+  /** False when a heading above the row already names its maker. */
+  showMaker?: boolean;
   /** Another source of the model in the row above, listed under it. */
   isVariant?: boolean;
   /** The source's color: its accent, else its provider's. */
@@ -163,7 +169,10 @@ export const ModelListRow = memo(function ModelListRow(props: {
   // A lone sign-in needs no badge; per-token and foreign-key billing always say so.
   const showBilling =
     props.billingRoute != null &&
-    (showSource || props.billingRoute === "metered" || props.billingRoute === "gatewayKey");
+    (props.alwaysShowBilling === true ||
+      showSource ||
+      props.billingRoute === "metered" ||
+      props.billingRoute === "gatewayKey");
   // At rest a row is the model's name; pointing at it offers the star and the jump key.
   const onHover = "hidden group-hover:flex group-data-highlighted:flex pointer-coarse:flex";
 
@@ -212,7 +221,7 @@ export const ModelListRow = memo(function ModelListRow(props: {
           {/* The rail or the icon names the agent, so name it for screen readers. */}
           <span className="sr-only">, {props.providerDisplayName}</span>
         </div>
-        {props.subProvider ? (
+        {props.subProvider && props.showMaker !== false ? (
           <span className="min-w-0 shrink-[99999] truncate text-xs text-muted-foreground/70">
             {subProviderDisplayName(props.subProvider)}
           </span>
@@ -257,7 +266,12 @@ export const ModelListRow = memo(function ModelListRow(props: {
       </div>
 
       {/* The source gives way, down to its dot, before the model's name does. */}
-      <div className="flex min-w-0 shrink-[99999] items-center gap-1.5 empty:hidden">
+      <div
+        className={cn(
+          "flex min-w-0 shrink-[99999] items-center gap-1.5 empty:hidden",
+          props.sourceAtRest === false && onHover,
+        )}
+      >
         {showSource && props.sources && !props.disabledReason ? (
           // Pointing at a model with several sources offers each one, in its color.
           <span className="hidden items-center gap-1 group-hover:flex">

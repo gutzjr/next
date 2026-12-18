@@ -4,7 +4,7 @@ import {
   ANTIGRAVITY_DEFAULT_MODEL,
   type ProviderInstanceId,
   type EnvironmentId,
-  type ProviderDriverKind,
+  ProviderDriverKind,
   type ResolvedKeybindingsConfig,
   MODEL_PICKER_JUMP_KEYBINDING_COMMANDS,
   customGatewayIdOfInstance,
@@ -26,6 +26,7 @@ import {
   providerBillingRoute,
   providerSourceLabel,
   providerSubscriptionName,
+  subProviderDisplayName,
   subProviderSectionTitle,
 } from "@t3tools/client-runtime/providerSubProviders";
 import { useNavigate } from "@tanstack/react-router";
@@ -44,6 +45,7 @@ import { ChevronRightIcon } from "lucide-react";
 import { ModelListRow } from "./ModelListRow";
 import { claudeThirdPartyEndpointHost } from "../agentd/claudeEndpoint.logic";
 import { LibraosNoModelsNotice, useLibraosNoModels } from "../agentd/LibraosNoModels";
+import { LibraosAccountNeeded, useLibraosSignedOut } from "../agentd/LibraosSignIn";
 import { useLibraosSignInFacts } from "../agentd/useLibraosLimitAccount";
 import { barColor } from "../usage/UsageLimits";
 import { useProviderWorkspaceSnapshotRefresh } from "./useProviderWorkspaceSnapshotRefresh";
@@ -95,8 +97,10 @@ import {
   writeModelPickerSectionExpanded,
 } from "../agentd/modelPickerExpansion";
 import {
+  LIBRAOS_GATEWAY_AGENT_KEY,
   type ModelPickerAgent,
   ModelPickerAgentRail,
+  isGatewayAgentKey,
   modelPickerAgentKey,
   modelPickerAgents,
 } from "../agentd/ModelPickerAgentRail";
@@ -195,6 +199,35 @@ const SOURCE_FOLD_ABOVE = 10;
 const SOURCE_FOLDED_ROWS = 8;
 // With more sources than this, only the thread's own opens; each other is one row.
 const SOURCES_ALL_OPEN = 2;
+// A gateway's tab lists its makers in this order, then the rest as they come.
+const LEADING_MAKERS = ["anthropic", "openai", "google", "gemini"];
+const MAKER_PREFIX = /^(?:anthropic|openai)\//;
+const VENDOR_HEADER_KEY_PREFIX = "vendor:";
+const VENDOR_FOLD_KEY_PREFIX = "vendor-fold:";
+// The agents the LibraOS Gateway runs its models on.
+const LIBRAOS_GATEWAY_DRIVERS = ["claudeAgent", "codex", "opencode", "pi"].map((driver) =>
+  ProviderDriverKind.make(driver),
+);
+
+/**
+ * One model under a gateway, whichever agent lists it: Claude Code lists `claude-opus-5-5` and
+ * `anthropic/claude-opus-5-5`, Codex `gpt-5.2` and `openai/gpt-5.2`, for the same model.
+ */
+function gatewayModelId(slug: string): string {
+  return slug.toLowerCase().replace(MAKER_PREFIX, "");
+}
+
+/** Who makes a gateway's model, from any agent's listing that names it; null when none does. */
+function gatewayModelMaker(
+  variants: ReadonlyArray<{ slug: string; subProvider?: string | undefined }>,
+): string | null {
+  for (const { slug, subProvider } of variants) {
+    if (subProvider) return subProvider.toLowerCase();
+    const prefix = /^([^/]+)\//.exec(slug)?.[1];
+    if (prefix) return prefix.toLowerCase();
+  }
+  return null;
+}
 
 function ModelListSeparator() {
   return <div className="h-0.5" />;
@@ -465,6 +498,7 @@ export const ModelPickerContent = memo(function ModelPickerContent(props: {
   );
   // agentd: the account in use may have no LibraOS models (billing only, or viewed).
   const libraosNoModels = useLibraosNoModels(props.environmentId);
+  const libraosSignedOut = useLibraosSignedOut(props.environmentId);
   const noLibraosModels = (instanceId: ProviderInstanceId) =>
     libraosNoModels !== null && isLibraosGatewayInstanceId(instanceId);
   const isUnconfiguredDefault = (entry: ProviderInstanceEntry) =>
@@ -535,6 +569,16 @@ export const ModelPickerContent = memo(function ModelPickerContent(props: {
         ),
       ]),
   );
+  // A gateway's makers whose long lists the user opened in full.
+  const [expandedVendorFolds, setExpandedVendorFolds] = useState<ReadonlySet<string>>(
+    () => new Set(),
+  );
+  const toggleVendorFold = (key: string) =>
+    setExpandedVendorFolds((expanded) => {
+      const next = new Set(expanded);
+      if (!next.delete(key)) next.add(key);
+      return next;
+    });
   const serverKeybindings = useAtomValue(primaryServerKeybindingsAtom);
   const keybindings = providedKeybindings ?? serverKeybindings;
   const [searchHeight, setSearchHeight] = useState(0);
@@ -743,23 +787,37 @@ export const ModelPickerContent = memo(function ModelPickerContent(props: {
             // The row's badge names the subscription, so the source beside it does not repeat it;
             // the list of a model's sources has no badges and keeps it.
             besideBadge: subscriptionNameByInstanceId.get(entry.instanceId) ? source : undefined,
+            // In the gateway's own tab a source is the agent that runs the model.
+            agent: isGatewayInstanceId(entry.instanceId)
+              ? entry.displayName.split(" · ")[0]
+              : undefined,
           },
         ];
       }),
     );
   })();
 
-  // One row per model and agent: the same model from another of the agent's sources (its own
-  // sign-in, a gateway) is a variant of that row. Backends of one provider (fx) stay rows of their own.
+  // One row per model and agent: the same model from another of the agent's sources is a variant
+  // of that row. In a gateway's tab, one row per model and its variants are the agents that run
+  // it. Backends of one provider (fx) stay rows of their own.
   const rows = (() => {
+    const isActive = (model: ModelPickerItem) =>
+      modelPickerModelKey(model.instanceId, model.slug) === activeModelKey;
     const byKey = new Map<string, ModelPickerItem[]>();
     for (const model of flatModels) {
       if (!matchesLockedProvider(model)) continue;
-      const key = subProvidersByInstance.has(model.instanceId)
-        ? modelPickerModelKey(model.instanceId, model.slug)
-        : `${agentKeyOf(model.instanceId)}\u0000${model.slug.toLowerCase()}`;
+      const agentKey = agentKeyOf(model.instanceId);
+      const key = isGatewayAgentKey(agentKey)
+        ? `${agentKey}\u0000${gatewayModelId(model.slug)}`
+        : subProvidersByInstance.has(model.instanceId)
+          ? modelPickerModelKey(model.instanceId, model.slug)
+          : `${agentKey}\u0000${model.slug.toLowerCase()}`;
       const variants = byKey.get(key);
-      if (variants) variants.push(model);
+      // An agent lists a gateway model once: its short id, which keeps the agent's options.
+      const sameAgent = variants?.findIndex((variant) => variant.instanceId === model.instanceId);
+      if (variants && sameAgent !== undefined && sameAgent >= 0) {
+        if (isActive(model)) variants[sameAgent] = model;
+      } else if (variants) variants.push(model);
       else byKey.set(key, [model]);
     }
     // A source that cannot run joins a model's other sources, never a row of its own.
@@ -771,10 +829,10 @@ export const ModelPickerContent = memo(function ModelPickerContent(props: {
           variantsKey,
           variants,
           model:
-            runnable.find(
-              (variant) => modelPickerModelKey(variant.instanceId, variant.slug) === activeModelKey,
-            ) ??
+            runnable.find(isActive) ??
             runnable.find((variant) => variant.instanceId === props.activeInstanceId) ??
+            // A gateway's model runs on the agent of its maker, whose short id it is.
+            runnable.find((variant) => !variant.slug.includes("/")) ??
             runnable[0]!,
         },
       ];
@@ -819,6 +877,13 @@ export const ModelPickerContent = memo(function ModelPickerContent(props: {
   ]);
   const agents = modelPickerAgents(
     instanceEntries.filter((entry) => railInstanceIds.has(entry.instanceId)),
+    // A thread held to its agent cannot move to the Gateway's other agents, and a managed
+    // profile may allow none of them.
+    {
+      showLibraos:
+        lockedProvider === null &&
+        LIBRAOS_GATEWAY_DRIVERS.some((driver) => isManagedDriverAllowed(managedPolicy, driver)),
+    },
   );
   const runnableAgentKeys = new Set(rows.map((row) => agentKeyOf(row.model.instanceId)));
   const idleAgentKeys = new Set(
@@ -853,6 +918,7 @@ export const ModelPickerContent = memo(function ModelPickerContent(props: {
       { isExpanded: boolean; source: string; hidden: number; whole?: boolean }
     >();
     const subProviderSectionByKey = new Map<string, SubProviderSection>();
+    const vendorHeaderByKey = new Map<string, string>();
     const addRows = (shown: ReadonlyArray<ModelRow>) => {
       for (const row of shown) {
         const key = keyOfRow(row);
@@ -880,11 +946,48 @@ export const ModelPickerContent = memo(function ModelPickerContent(props: {
           isFavorite: favoritesSet.has(providerModelKey(model.instanceId, model.slug)),
         })),
       );
-      return { keys, mainRows, rowByKey, foldByKey, subProviderSectionByKey };
+      return { keys, mainRows, rowByKey, foldByKey, subProviderSectionByKey, vendorHeaderByKey };
     }
     const tabRows = rows.filter((row) => agentKeyOf(row.model.instanceId) === tabKey);
     addRows(tabRows.filter(isFavoriteRow));
     const unfavorited = tabRows.filter((row) => !isFavoriteRow(row));
+    if (isGatewayAgentKey(tabKey)) {
+      // A gateway's tab lists its models by maker; a long maker list shows its first few.
+      const byMaker = new Map<string | null, ModelRow[]>();
+      for (const row of unfavorited) {
+        const maker = gatewayModelMaker(row.variants);
+        byMaker.set(maker, [...(byMaker.get(maker) ?? []), row]);
+      }
+      const rank = (maker: string | null) => {
+        if (maker === null) return -1;
+        const leading = LEADING_MAKERS.indexOf(maker);
+        return leading === -1 ? LEADING_MAKERS.length : leading;
+      };
+      const makers = [...byMaker.keys()].toSorted((a, b) => rank(a) - rank(b));
+      for (const maker of makers) {
+        const items = byMaker.get(maker)!;
+        const name = maker === null ? null : subProviderDisplayName(maker);
+        if (name !== null) {
+          const headerKey = `${VENDOR_HEADER_KEY_PREFIX}${tabKey}\u0000${maker}`;
+          vendorHeaderByKey.set(headerKey, name);
+          keys.push(headerKey);
+        }
+        const current = items.filter((row) => row.model.isLegacy !== true);
+        const kept = new Set(
+          current.length > SOURCE_FOLD_ABOVE ? current.slice(0, SOURCE_FOLDED_ROWS) : current,
+        );
+        const folded = items.filter((row) => !kept.has(row) && keyOfRow(row) !== activeModelKey);
+        const foldKey = `${VENDOR_FOLD_KEY_PREFIX}${tabKey}\u0000${maker ?? ""}`;
+        const isExpanded = expandedVendorFolds.has(foldKey);
+        addRows(isExpanded ? items : items.filter((row) => !folded.includes(row)));
+        if (folded.length > 0) {
+          const source = name ?? agents.find((agent) => agent.key === tabKey)?.name ?? "";
+          foldByKey.set(foldKey, { isExpanded, source, hidden: folded.length });
+          keys.push(foldKey);
+        }
+      }
+      return { keys, mainRows, rowByKey, foldByKey, subProviderSectionByKey, vendorHeaderByKey };
+    }
     const foldOtherSources =
       new Set(unfavorited.map((row) => row.model.instanceId)).size > SOURCES_ALL_OPEN;
     for (const instanceId of instanceOrder) {
@@ -942,7 +1045,7 @@ export const ModelPickerContent = memo(function ModelPickerContent(props: {
         keys.push(sourceKey);
       }
     }
-    return { keys, mainRows, rowByKey, foldByKey, subProviderSectionByKey };
+    return { keys, mainRows, rowByKey, foldByKey, subProviderSectionByKey, vendorHeaderByKey };
   })();
   const subProviderSectionByKey = layout.subProviderSectionByKey;
 
@@ -976,6 +1079,8 @@ export const ModelPickerContent = memo(function ModelPickerContent(props: {
     .slice(0, MODEL_PICKER_JUMP_KEYBINDING_COMMANDS.length)
     .map(keyOfRow);
   const allItemKeys = ((): string[] => [
+    ...layout.vendorHeaderByKey.keys(),
+    ...[...layout.foldByKey.keys()].filter((key) => key.startsWith(VENDOR_FOLD_KEY_PREFIX)),
     ...flatModels.map((model) => modelPickerModelKey(model.instanceId, model.slug)),
     ...new Set(flatModels.map((model) => modelPickerLegacySectionKey(model.instanceId))),
     ...[...subProvidersByInstance].flatMap(([instanceId, subProviders]) =>
@@ -1068,6 +1173,11 @@ export const ModelPickerContent = memo(function ModelPickerContent(props: {
   };
   const describeAgent = (agent: ModelPickerAgent) =>
     idleAgentKeys.has(agent.key) ? gt`${{ agent: agent.name }}: not ready yet` : agent.name;
+  // A gateway's tab names the agent that runs each model only when pointed at, and only when
+  // another agent could run it.
+  const inGatewayTab = !isSearching && isGatewayAgentKey(tabKey);
+  const showLibraosSignIn =
+    libraosSignedOut && !isSearching && tabKey === LIBRAOS_GATEWAY_AGENT_KEY;
   const tabHasLibraosSource = instanceEntries.some(
     (entry) => isLibraosGatewayInstanceId(entry.instanceId) && isInTab(entry.instanceId),
   );
@@ -1124,6 +1234,10 @@ export const ModelPickerContent = memo(function ModelPickerContent(props: {
             const legacyInstanceId = parseModelPickerLegacySectionKey(modelKey);
             if (legacyInstanceId) {
               toggleLegacySection(legacyInstanceId);
+              return;
+            }
+            if (modelKey.startsWith(VENDOR_FOLD_KEY_PREFIX)) {
+              toggleVendorFold(modelKey);
               return;
             }
             if (subProviderSectionByKey.has(modelKey)) {
@@ -1193,6 +1307,10 @@ export const ModelPickerContent = memo(function ModelPickerContent(props: {
                     toggleLegacySection(legacyInstanceId);
                     return;
                   }
+                  if (highlightedModelKeyRef.current.startsWith(VENDOR_FOLD_KEY_PREFIX)) {
+                    toggleVendorFold(highlightedModelKeyRef.current);
+                    return;
+                  }
                   if (subProviderSectionByKey.has(highlightedModelKeyRef.current)) {
                     toggleSubProviderSection(highlightedModelKeyRef.current);
                     return;
@@ -1259,6 +1377,22 @@ export const ModelPickerContent = memo(function ModelPickerContent(props: {
                         </ComboboxItem>
                       );
                     }
+                    const vendorHeader = layout.vendorHeaderByKey.get(modelKey);
+                    if (vendorHeader !== undefined) {
+                      return (
+                        <ComboboxItem
+                          hideIndicator
+                          disabled
+                          index={index}
+                          value={modelKey}
+                          variant="heading"
+                          data-model-picker-maker={vendorHeader}
+                          className="w-full"
+                        >
+                          {vendorHeader}
+                        </ComboboxItem>
+                      );
+                    }
                     const subProviderSection = subProviderSectionByKey.get(modelKey);
                     if (subProviderSection) {
                       const unavailable = subProviderSection.unavailableReason !== undefined;
@@ -1321,9 +1455,14 @@ export const ModelPickerContent = memo(function ModelPickerContent(props: {
                     const labelOf = (variant: ModelPickerItem) => {
                       const missing = missingAgentByInstanceId.get(variant.instanceId);
                       if (missing)
-                        return gt`${{ source: missing.source }} · needs ${{ agent: missing.agent }}`;
+                        return inGatewayTab
+                          ? gt`${{ agent: missing.agent }} · not installed`
+                          : gt`${{ source: missing.source }} · needs ${{ agent: missing.agent }}`;
+                      const labels = sourceLabels.get(variant.instanceId);
                       return (
-                        sourceLabels.get(variant.instanceId)?.variant ?? variant.instanceDisplayName
+                        (inGatewayTab ? labels?.agent : undefined) ??
+                        labels?.variant ??
+                        variant.instanceDisplayName
                       );
                     };
                     return (
@@ -1340,10 +1479,19 @@ export const ModelPickerContent = memo(function ModelPickerContent(props: {
                         acpRegistryAgentId={model.acpRegistryAgentId}
                         acpRegistryIconUrl={model.acpRegistryIconUrl}
                         showProviderIcon={isSearching}
-                        showSource={(sourceCountByAgent.get(agentKeyOf(model.instanceId)) ?? 0) > 1}
+                        showSource={
+                          inGatewayTab
+                            ? isVariant || row.variants.length > 1
+                            : (sourceCountByAgent.get(agentKeyOf(model.instanceId)) ?? 0) > 1
+                        }
+                        sourceAtRest={!inGatewayTab || isVariant}
+                        alwaysShowBilling={inGatewayTab}
+                        showMaker={!inGatewayTab}
                         sourceLabel={
-                          sourceLabels.get(model.instanceId)?.besideBadge ??
-                          (isVariant || row.variants.length > 1
+                          (inGatewayTab
+                            ? undefined
+                            : sourceLabels.get(model.instanceId)?.besideBadge) ??
+                          (inGatewayTab || isVariant || row.variants.length > 1
                             ? labelOf(model)
                             : (sourceLabels.get(model.instanceId)?.source ??
                               model.instanceDisplayName))
@@ -1393,13 +1541,30 @@ export const ModelPickerContent = memo(function ModelPickerContent(props: {
                     );
                   }}
                 />
+                {showLibraosSignIn ? (
+                  <div className="shrink-0 p-2">
+                    <LibraosAccountNeeded
+                      environmentId={props.environmentId}
+                      reason={
+                        <T>
+                          Sign in to use Claude, GPT, Gemini and more through LibraOS Gateway,
+                          billed to your LibraOS credits.
+                        </T>
+                      }
+                    />
+                  </div>
+                ) : null}
                 <ModelPickerProviderNotices
                   environmentId={props.environmentId}
                   setupEntries={providerSetupEntries}
                   missingAgentSources={missingAgentSources}
                   updateRequiredNotices={updateRequiredNotices}
                   emptyLabel={
-                    workspaceModelsScanning ? gt`Searching project models...` : gt`No models found`
+                    showLibraosSignIn
+                      ? ""
+                      : workspaceModelsScanning
+                        ? gt`Searching project models...`
+                        : gt`No models found`
                   }
                   onRequestClose={onRequestClose}
                   onOpenProviderSetup={onOpenProviderSetup}

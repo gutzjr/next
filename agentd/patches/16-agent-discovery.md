@@ -1,4 +1,6 @@
-# 16: Offer Claude Code, Codex, and OpenCode by default
+# 16: Offer Claude Code, Codex, OpenCode, and Pi by default
+
+Pi joined the defaults with the model picker's agent rail: the LibraOS Gateway runs its models on all four, and each stands equal in the picker.
 
 Other agents stay installed and may run existing threads. On web and desktop, **Settings → Providers → Show other agents** restores discovery for the selected environment. A managed `providers.allowedDrivers` list replaces that discovery preference and still restricts execution.
 

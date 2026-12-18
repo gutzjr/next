@@ -38,7 +38,7 @@ it.layer(NodeServices.layer)("ManagedPolicy.load", (it) => {
     }),
   );
 
-  it.effect("offers three agents by default without restricting existing instances", () =>
+  it.effect("offers four agents by default without restricting existing instances", () =>
     Effect.gen(function* () {
       const policy = yield* loadFrom(undefined);
       const drivers = BUILT_IN_DRIVERS.map((driver) => driver.driverKind);
@@ -53,7 +53,7 @@ it.layer(NodeServices.layer)("ManagedPolicy.load", (it) => {
             ),
           )
           .sort(),
-        ["claudeAgent", "codex", "opencode"],
+        ["claudeAgent", "codex", "opencode", "pi"],
       );
       assert.deepEqual(
         drivers.filter((driver) => isProviderDriverOffered(policy.summary, true, driver)),

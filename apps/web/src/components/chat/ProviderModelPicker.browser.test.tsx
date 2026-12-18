@@ -50,6 +50,13 @@ vi.mock("../../lib/libraosTeamsState", () => ({
   useLibraosTeamAccounts: () => ({ current: libraosTeam.current }),
 }));
 
+// agentd: whether nobody is signed in to LibraOS on this computer.
+const libraosSignedOut = vi.hoisted(() => ({ current: false }));
+vi.mock("../agentd/LibraosSignIn", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("../agentd/LibraosSignIn")>()),
+  useLibraosSignedOut: () => libraosSignedOut.current,
+}));
+
 const environmentId = EnvironmentId.make("picker-test");
 const decodeServerConfig = Schema.decodeUnknownSync(ServerConfig);
 
@@ -138,17 +145,26 @@ const railAgents = () =>
     button.getAttribute("aria-label"),
   );
 
+/** The maker headings of a gateway's tab, in order. */
+const makerHeadings = () =>
+  [...document.querySelectorAll<HTMLElement>("[data-model-picker-maker]")].map(
+    (heading) => heading.dataset.modelPickerMaker,
+  );
+
 /** The model rows on show, by name. */
 const rowNames = () =>
-  [...document.querySelectorAll<HTMLElement>('[role="option"]:not([aria-expanded])')].map(
-    (row) => row.querySelector(".truncate")?.firstChild?.textContent,
-  );
+  [
+    ...document.querySelectorAll<HTMLElement>(
+      '[role="option"]:not([aria-expanded]):not([data-model-picker-maker])',
+    ),
+  ].map((row) => row.querySelector(".truncate")?.firstChild?.textContent);
 
 it.each([
   {
     profile: "fresh",
     showOtherAgents: false,
-    agents: ["Claude", "Codex"],
+    // The LibraOS Gateway leads the rail before anyone signs in to it.
+    agents: ["LibraOS Gateway", "Claude", "Codex"],
     tabModels: ["codex model"],
   },
   {
@@ -194,7 +210,8 @@ it.each([
     await screen
       .getByRole("button", { name: locked ? "cursor model" : "codex model", exact: true })
       .click();
-    // The rail lists one icon per offered agent; the open tab lists only its agent's models.
+    // The rail lists one icon per offered agent (a managed profile allowing none of the Gateway's
+    // agents has no Gateway); the open tab lists only its agent's models.
     await vi.waitFor(() => {
       expect(railAgents()).toEqual(agents);
       expect(rowNames()).toEqual(tabModels);
@@ -205,6 +222,39 @@ it.each([
     }
   },
 );
+
+it("offers LibraOS sign-in in the Gateway's tab before anyone signs in", async () => {
+  libraosSignedOut.current = true;
+  using _signedOut = {
+    [Symbol.dispose]() {
+      libraosSignedOut.current = false;
+    },
+  };
+  const entries = deriveProviderInstanceEntries([
+    provider("codex", "codex", {
+      models: [{ slug: "own-model", name: "Own model", isCustom: false, capabilities: {} }],
+    }),
+  ]);
+  await using screen = await render(
+    <ProviderModelPicker
+      environmentId={null}
+      activeInstanceId={ProviderInstanceId.make("codex")}
+      model="own-model"
+      lockedProvider={null}
+      instanceEntries={entries}
+      modelOptionsByInstance={new Map(entries.map((entry) => [entry.instanceId, entry.models]))}
+      triggerAriaLabel="Choose model"
+      onInstanceModelChange={vi.fn()}
+    />,
+  );
+  await screen.getByRole("button", { name: "Choose model" }).click();
+  // The thread's agent opens; the Gateway waits first in the rail.
+  await vi.waitFor(() => expect(rowNames()).toEqual(["Own model"]));
+  expect(railAgents()).toEqual(["LibraOS Gateway", "Codex"]);
+  await page.getByRole("button", { name: "LibraOS Gateway", exact: true }).click();
+  await expect.element(page.getByText("This needs a LibraOS account")).toBeVisible();
+  expect(page.getByText("No models found").query()).toBeNull();
+});
 
 it("names the source of a model that an agent's own sign-in and gateways share", async () => {
   const builtInClaude = ProviderInstanceId.make("claudeAgent");
@@ -239,21 +289,23 @@ it("names the source of a model that an agent's own sign-in and gateways share",
   await using screen = await render(<Picker />);
   await expect.element(screen.getByText("Claude Max · chat-small", { exact: true })).toBeVisible();
   await screen.getByRole("button", { name: "Choose model" }).click();
-  // One rail item per agent; the gateway's Claude and Codex list under their agents.
-  await vi.waitFor(() => expect(railAgents()).toEqual(["Claude Code", "Codex", "OpenCode"]));
-  // The agent's own sign-in and its gateway source share the row, offered when pointed at.
-  await page.getByRole("option", { name: /chat-small/ }).hover();
+  // The LibraOS Gateway first, then the agents' own sign-ins, then the gateways added by hand.
   await vi.waitFor(() =>
-    expect(hoverChoices()).toEqual(["Claude Code · Claude Max", "Work GW · Claude Code"]),
+    expect(railAgents()).toEqual(["LibraOS Gateway", "Claude Code", "Work GW"]),
   );
-  const choose = (name: string) =>
-    (page.getByRole("button", { name, exact: true }).element() as HTMLElement).click();
-  choose("Work GW · Claude Code");
+  // The agent's own tab holds only its own sign-in.
+  await vi.waitFor(() => expect(rowNames()).toEqual(["chat-small"]));
+  expect(hoverChoices()).toEqual([]);
+  // A gateway's tab has one row per model; pointing at it offers the agents that run it.
+  await page.getByRole("button", { name: "Work GW", exact: true }).click();
+  await vi.waitFor(() => expect(rowNames()).toEqual(["chat-small"]));
+  await page.getByRole("option", { name: /chat-small/ }).hover();
+  await vi.waitFor(() => expect(hoverChoices()).toEqual(["Claude Code", "Codex"]));
+  (page.getByRole("button", { name: "Codex", exact: true }).element() as HTMLElement).click();
   // The icon names the agent; the text names whose models these are.
   await expect.element(screen.getByText("Work GW · chat-small", { exact: true })).toBeVisible();
-  // Another agent's models list under its own rail item.
   await screen.getByRole("button", { name: "Choose model" }).click();
-  await page.getByRole("button", { name: "OpenCode", exact: true }).click();
+  await page.getByRole("button", { name: "LibraOS Gateway", exact: true }).click();
   await page.getByRole("option", { name: /chat-small/ }).click();
   await expect.element(screen.getByText("LibraOS · chat-small", { exact: true })).toBeVisible();
 });
@@ -302,8 +354,8 @@ it("shows a gateway source whose agent is not installed as needing it, with an i
   // A model only the missing agent offers is no row of its own.
   await expect.element(page.getByRole("option", { name: /chat-small/ })).toBeVisible();
   expect(page.getByRole("option", { name: /claude-only/ }).query()).toBeNull();
-  // The missing agent still stands in the rail; its tab says what it needs.
-  await page.getByRole("button", { name: "Claude Code", exact: true }).click();
+  // The gateway's tab says which of its agents this computer lacks.
+  expect(railAgents()).toEqual(["LibraOS Gateway", "Work GW"]);
   await expect
     .element(page.getByText("Work GW needs Claude Code, which is not installed.", { exact: false }))
     .toBeVisible();
@@ -336,8 +388,10 @@ it("offers an agent's sources of a shared model when pointed at, and other agent
     />,
   );
   await screen.getByRole("button", { name: "Choose model" }).click();
-  // Agents stay apart in the rail; only an agent's own sources merge into its row.
-  await vi.waitFor(() => expect(railAgents()).toHaveLength(3));
+  // Agents stay apart in the rail, after the LibraOS Gateway; only an agent's own sources merge
+  // into its row.
+  await vi.waitFor(() => expect(railAgents()).toHaveLength(4));
+  expect(railAgents()[0]).toBe("LibraOS Gateway");
   await page.getByRole("button", { name: "Codex", exact: true }).click();
   await page.getByRole("option", { name: /shared/ }).hover();
   await vi.waitFor(() => expect(hoverChoices()).toHaveLength(2));
@@ -351,8 +405,8 @@ it("folds every source but the thread's past two, and keeps one the user opened 
   const entries = deriveProviderInstanceEntries(
     [
       { id: "codex", driver: "codex", name: "Codex" },
-      { id: "libraosCodex", driver: "codex", name: "Codex · LibraOS" },
-      { id: "gw-work-codex", driver: "codex", name: "Codex · Work GW" },
+      { id: "codex_team", driver: "codex", name: "Codex Team" },
+      { id: "codex_work", driver: "codex", name: "Codex Work" },
     ].map(({ id, driver, name }) =>
       provider(id, driver, {
         displayName: name,
@@ -379,27 +433,25 @@ it("folds every source but the thread's past two, and keeps one the user opened 
     </RegistryContext.Provider>,
   );
   const trigger = screen.getByRole("button", { name: "codex-a", exact: true });
-  const libraosRow = page.getByRole("option", { name: /^libraosCodex-a/ });
+  const teamRow = page.getByRole("option", { name: /^codex_team-a/ });
   await trigger.click();
   await expect.element(page.getByRole("option", { name: /^codex-b/ })).toBeVisible();
-  await expect.element(libraosRow).not.toBeInTheDocument();
-  await page.getByRole("option", { name: "Codex · LibraOS: 2 models" }).click();
-  await expect.element(libraosRow).toBeVisible();
+  await expect.element(teamRow).not.toBeInTheDocument();
+  await page.getByRole("option", { name: "Codex Team: 2 models" }).click();
+  await expect.element(teamRow).toBeVisible();
   await userEvent.keyboard("{Escape}");
-  await expect.element(libraosRow).not.toBeInTheDocument();
+  await expect.element(teamRow).not.toBeInTheDocument();
 
   await trigger.click();
-  await expect.element(libraosRow).toBeVisible();
-  await expect.element(page.getByRole("option", { name: "Work GW: 2 models" })).toBeVisible();
-  await page.getByRole("option", { name: "Show fewer Codex · LibraOS models" }).click();
+  await expect.element(teamRow).toBeVisible();
+  await expect.element(page.getByRole("option", { name: "Codex Work: 2 models" })).toBeVisible();
+  await page.getByRole("option", { name: "Show fewer Codex Team models" }).click();
   await userEvent.keyboard("{Escape}");
   await expect.element(page.getByRole("option", { name: /^codex-b/ })).not.toBeInTheDocument();
 
   await trigger.click();
-  await expect
-    .element(page.getByRole("option", { name: "Codex · LibraOS: 2 models" }))
-    .toBeVisible();
-  await expect.element(libraosRow).not.toBeInTheDocument();
+  await expect.element(page.getByRole("option", { name: "Codex Team: 2 models" })).toBeVisible();
+  await expect.element(teamRow).not.toBeInTheDocument();
 });
 
 it("titles a gateway's model families by maker and picks the model by its raw id", async () => {
@@ -436,21 +488,11 @@ it("titles a gateway's model families by maker and picks the model by its raw id
   const trigger = screen.getByRole("button", { name: "Choose model" });
   await expect.element(trigger).toHaveTextContent("Qwen4-35B-A3B");
   await trigger.click();
-  await vi.waitFor(() =>
-    expect(
-      [...document.querySelectorAll<HTMLElement>('[role="option"][aria-expanded]')].map(
-        (section) => section.querySelector(".truncate")?.textContent,
-      ),
-    ).toEqual(["Anthropic · Work GW", "Google · Work GW", "Qwen · Work GW"]),
-  );
-  // The thread's family opens, and its rows name the maker the same way.
-  await expect
-    .element(page.getByRole("option", { name: /Qwen4-35B-A3B/ }).getByText("Qwen", { exact: true }))
-    .toBeVisible();
-
-  await page.getByRole("option", { name: /^Google/ }).click();
+  // The gateway's tab lists its models under their makers, which the rows then leave out.
+  await vi.waitFor(() => expect(makerHeadings()).toEqual(["Anthropic", "Google", "Qwen"]));
+  expect(rowNames()).toEqual(["Claude Sonnet 5", "Gemini 2.5 Pro", "Qwen4-35B-A3B"]);
   const gemini = page.getByRole("option", { name: /Gemini 2\.5 Pro/ });
-  await expect.element(gemini.getByText("Google", { exact: true })).toBeVisible();
+  await expect.element(gemini.getByText("Google", { exact: true })).not.toBeInTheDocument();
   await gemini.click();
   expect(onInstanceModelChange).toHaveBeenLastCalledWith(gateway, "gemini/gemini-2.5-pro");
 });
@@ -505,7 +547,7 @@ it("names a gateway's raw Claude ids so their variants read apart at 420 px (#56
   expect(onInstanceModelChange).toHaveBeenLastCalledWith(gateway, "anthropic/claude-opus-4.8-fast");
 });
 
-it("names the LibraOS Gateway on its Claude families and the built-in agent's sign-in (#463)", async () => {
+it("keeps the LibraOS Gateway's models in its own tab, by maker, apart from the built-in sign-in (#463)", async () => {
   const builtInClaude = ProviderInstanceId.make("claudeAgent");
   const gatewayClaude = ProviderInstanceId.make("libraosClaude");
   const gatewayModels = [
@@ -568,25 +610,16 @@ it("names the LibraOS Gateway on its Claude families and the built-in agent's si
     />,
   );
   await screen.getByRole("button", { name: "Choose model" }).click();
-  await vi.waitFor(() =>
-    expect(
-      [...document.querySelectorAll<HTMLElement>('[role="option"][aria-expanded]')].map(
-        (section) => section.querySelector(".truncate")?.textContent,
-      ),
-    ).toEqual(["Anthropic · LibraOS Gateway", "OpenAI · LibraOS Gateway"]),
-  );
-  // The badge names the sign-in, so the source beside it does not.
+  // Claude Code's tab is its own sign-in alone, so the row needs no source.
+  await vi.waitFor(() => expect(rowNames()).toEqual(["Claude Opus 5.5"]));
   const opus = page.getByRole("option", { name: /Claude Opus 5\.5/ });
-  await expect.element(opus.getByText("Claude Pro", { exact: true })).toBeVisible();
-  expect(
-    opus.element().querySelector("[data-model-source]")?.getAttribute("data-model-source"),
-  ).toBe("Claude Code");
-  // The narrow picker cuts the source off; pointing at it names it in full.
-  const source = opus.element().querySelector<HTMLElement>("[data-model-source] .truncate");
-  expect(source).not.toBeNull();
-  await userEvent.hover(source!);
-  await vi.waitFor(() => expect(source?.title).toBe("Claude Code"));
-  expect(source!.scrollWidth).toBeGreaterThan(source!.clientWidth);
+  expect(opus.element().querySelector("[data-model-source]")).toBeNull();
+  // The Gateway's tab lists its models by maker.
+  await page.getByRole("button", { name: "LibraOS Gateway", exact: true }).click();
+  await vi.waitFor(() => {
+    expect(makerHeadings()).toEqual(["Anthropic", "OpenAI"]);
+    expect(rowNames()).toEqual(["Claude Sonnet 5", "GPT-6"]);
+  });
 });
 
 it("shows which subscription a model uses, or that it bills per token", async () => {
@@ -629,11 +662,8 @@ it("shows which subscription a model uses, or that it bills per token", async ()
   await expect.element(team).toBeVisible();
   expect(team.element().querySelector("[data-model-billing]")).toBeNull();
   expect(team.element().querySelector("[data-model-source]")).toBeNull();
-  // The Codex agent has three sources, so each row says which one pays.
+  // The Codex agent has two sources, so each row says which one pays.
   await page.getByRole("button", { name: "Codex", exact: true }).click();
-  const folded = page.getByRole("option", { name: /: \d+ models?$/ });
-  while ((await folded.all()).length > 0) await folded.first().click();
-  const gateway = page.getByRole("option", { name: /^Gateway model/ });
   const chatgptBadge = page
     .getByRole("option", { name: /^ChatGPT model/ })
     .getByText("ChatGPT", { exact: true });
@@ -646,10 +676,13 @@ it("shows which subscription a model uses, or that it bills per token", async ()
         .getByText("Subscription", { exact: true }),
     )
     .toBeVisible();
-  await expect.element(gateway.getByText("Metered")).toBeVisible();
   await chatgptBadge.hover();
   await expect.element(page.getByText(/billed to your subscription .*ChatGPT/i)).toBeVisible();
   await userEvent.unhover(chatgptBadge);
+  // The Gateway's models are in its own tab, billed per token.
+  await page.getByRole("button", { name: "LibraOS Gateway", exact: true }).click();
+  const gateway = page.getByRole("option", { name: /^Gateway model/ });
+  await expect.element(gateway.getByText("Metered")).toBeVisible();
   await gateway.getByText("Metered").hover();
   await expect
     .element(page.getByText(/billed per token .*charged from your LibraOS credits/i))
@@ -707,15 +740,8 @@ it("says a LibraOS plan covers the Gateway's agents, and claims none for a key o
     />,
   );
   await screen.getByRole("button", { name: "Choose model" }).click();
-  // Opening a folded source moves the rows under it, so each is found again.
-  const folded = page.getByRole("option", { name: /: \d+ models?$/ });
-  while ((await folded.all()).length > 0) await folded.first().click();
-  await vi.waitFor(() =>
-    expect(billingBadges()).toEqual({
-      "Gateway model": "plan",
-      "Key model": "metered",
-    }),
-  );
+  // Every row of the Gateway's tab says how it is billed.
+  await vi.waitFor(() => expect(billingBadges()).toEqual({ "Gateway model": "plan" }));
   await page
     .getByRole("option", { name: /^Gateway model/ })
     .getByText("Plan", { exact: true })
@@ -727,15 +753,13 @@ it("says a LibraOS plan covers the Gateway's agents, and claims none for a key o
       ),
     )
     .toBeVisible();
+  await page.getByRole("button", { name: "Codex", exact: true }).click();
+  await vi.waitFor(() => expect(billingBadges()).toEqual({ "Key model": "metered" }));
   // The key typed into Claude Code or the custom gateway may be another LibraOS account's.
   await page.getByRole("button", { name: "Claude Code", exact: true }).click();
-  while ((await folded.all()).length > 0) await folded.first().click();
-  await vi.waitFor(() =>
-    expect(billingBadges()).toEqual({
-      "Custom model": "gatewayKey",
-      "Sent model": "gatewayKey",
-    }),
-  );
+  await vi.waitFor(() => expect(billingBadges()).toEqual({ "Sent model": "gatewayKey" }));
+  await page.getByRole("button", { name: "Acme", exact: true }).click();
+  await vi.waitFor(() => expect(billingBadges()).toEqual({ "Custom model": "gatewayKey" }));
   const custom = page.getByRole("option", { name: /^Custom model/ });
   await expect.element(custom.getByText("Plan", { exact: true })).not.toBeInTheDocument();
   await custom.getByText("Gateway", { exact: true }).hover();
@@ -795,9 +819,10 @@ it.each([
         ...(auth ? { auth } : {}),
         models: names.map((name) => ({ slug: name, name, isCustom: false, capabilities: {} })),
       }),
-      // A second source of the agent, so each row says which one pays.
-      provider("gw-work-claude", "claudeAgent", {
-        displayName: "Claude Code · Work GW",
+      // A second source in the tab, so each row says which one pays: the Gateway's opencode, or
+      // a second sign-in of Claude Code's own.
+      provider(auth ? "claude_work" : "libraosOpencode", auth ? "claudeAgent" : "opencode", {
+        displayName: auth ? "Claude Work" : "OpenCode · LibraOS",
         models: names.map((name) => ({ slug: name, name, isCustom: false, capabilities: {} })),
       }),
     ]);
@@ -911,12 +936,13 @@ it("shows LibraOS models as unavailable for a billing-only team, with why and Sw
   );
   await screen.getByRole("button", { name: "Choose model" }).click();
   const notice = page.getByTestId("libraos-no-models");
+  // The Gateway's tab says why its models cannot be used.
+  await expect.element(notice).not.toBeInTheDocument();
+  await page.getByRole("button", { name: "LibraOS Gateway", exact: true }).click();
   await expect.element(notice).toBeVisible();
   expect(notice.element().textContent).toContain(
     "Acme is billing only, so LibraOS models aren't available here. Use your own Claude or ChatGPT subscription, or switch to a team where you have a seat.",
   );
-  const folded = page.getByRole("option", { name: /: \d+ models?$/ });
-  while ((await folded.all()).length > 0) await folded.first().click();
   const gateway = page.getByRole("option", { name: /^Gateway model/ });
   await expect.element(gateway).toHaveAttribute("aria-disabled", "true");
   await gateway.click({ force: true });

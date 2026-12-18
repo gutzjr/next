@@ -268,7 +268,8 @@ export function isProviderDriverOffered(
     (showOtherAgents === true ||
       driver === "claudeAgent" ||
       driver === "codex" ||
-      driver === "opencode")
+      driver === "opencode" ||
+      driver === "pi")
   );
 }
 

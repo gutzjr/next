@@ -13794,10 +13794,12 @@
     ]
   ],
   "1cf2fe05dd6e520f": "Indisponible",
+  "e41316dbc039a9f5": [["agent"], " · non installé"],
   "e3ecd4056dc33c07": [["source"], " · nécessite ", ["agent"]],
   "a6979d1580d6e58e": "Recherche des modèles du projet...",
   "1c0ea80db888744e": "Aucun modèle trouvé",
   "1b4fa45dbaca4b1d": "Paramètres des fournisseurs",
+  "91f7fe7067e0c42e": "Connectez-vous pour utiliser Claude, GPT, Gemini et d'autres via LibraOS Gateway, facturés sur vos crédits LibraOS.",
   "d567966a45ff32be": "Travail des sous-agents",
   "4740c38b2edd194d": "Lecture seule. Ces sous-agents ne peuvent pas recevoir de messages.",
   "292cccd1075abd6e": "Le fournisseur n’a aucune trace des sous-agents lancés par cet appel.",
