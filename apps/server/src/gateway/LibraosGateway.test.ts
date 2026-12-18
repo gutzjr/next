@@ -71,7 +71,8 @@ const OWN_KEY = "lk_own_key_0123456789";
 const GATEWAY_INSTANCES = ["libraosClaude", "libraosCodex", "libraosOpencode", "libraosPi"];
 
 const SIGNED_IN_KEY = "lk_signed_in_key_0123456789";
-const SESSION_TOKEN = "session-token-not-to-keep";
+const SESSION_TOKEN = "session-token-kept-for-workspaces";
+const SESSION_REFRESH_TOKEN = "session-refresh-token";
 const CLOUD_KEY = "ak_cloud_key_never_to_be_seen";
 const JOB_API = "https://cloud-api.libraos.com";
 const cloudKeyMade = {
@@ -111,6 +112,8 @@ const granted = {
   status: 200,
   body: {
     access_token: SESSION_TOKEN,
+    refresh_token: SESSION_REFRESH_TOKEN,
+    expires_in: 86400,
     token_type: "Bearer",
     email: "jo@example.com",
     workspace: "Acme",
@@ -914,59 +917,78 @@ it.effect("a Pi agent the user removed or turned off is not given back at start"
 const failureText = (exit: Exit.Exit<unknown, unknown>) =>
   Exit.isFailure(exit) ? String(exit.cause) : "succeeded";
 
-it.effect("sign-in makes a key, connects it, keeps no token; disconnect revokes it", () => {
-  const slowDown = { status: 400, body: { error: "slow_down" } };
-  const { secrets, cloud, layer } = setup({ tokenScript: [pending, slowDown, granted] });
-  return Effect.gen(function* () {
-    const gateway = yield* LibraosGateway.LibraosGateway;
-    const signIn = yield* gateway.signInStart("connect");
-    assert.strictEqual(signIn.userCode, "ABCD-EFGH");
-    assert.strictEqual((yield* gateway.status).signIn?.userCode, "ABCD-EFGH");
-    // A second Connect keeps the waiting code, so the page already open in the browser still works.
-    assert.strictEqual((yield* gateway.signInStart("connect")).userCode, "ABCD-EFGH");
-    assert.strictEqual(cloud.filter((r) => r.url === "/v1/device/code").length, 1);
-    const wait = yield* Effect.forkChild(gateway.signInWait);
-    // 5 s: pending; 10 s: slow_down; then the interval is 10 s, so nothing at 15 s.
-    yield* TestClock.adjust("10 seconds");
-    yield* TestClock.adjust("5 seconds");
-    assert.strictEqual(cloud.filter((r) => r.url === "/v1/device/token").length, 2);
-    yield* TestClock.adjust("5 seconds");
-    const connected = yield* Fiber.join(wait);
+it.effect(
+  "sign-in makes a key, connects it, keeps its sign-in apart; disconnect revokes it",
+  () => {
+    const slowDown = { status: 400, body: { error: "slow_down" } };
+    const { secrets, cloud, layer } = setup({ tokenScript: [pending, slowDown, granted] });
+    return Effect.gen(function* () {
+      const gateway = yield* LibraosGateway.LibraosGateway;
+      const signIn = yield* gateway.signInStart("connect");
+      assert.strictEqual(signIn.userCode, "ABCD-EFGH");
+      assert.strictEqual((yield* gateway.status).signIn?.userCode, "ABCD-EFGH");
+      // A second Connect keeps the waiting code, so the page already open in the browser still works.
+      assert.strictEqual((yield* gateway.signInStart("connect")).userCode, "ABCD-EFGH");
+      assert.strictEqual(cloud.filter((r) => r.url === "/v1/device/code").length, 1);
+      const wait = yield* Effect.forkChild(gateway.signInWait);
+      // 5 s: pending; 10 s: slow_down; then the interval is 10 s, so nothing at 15 s.
+      yield* TestClock.adjust("10 seconds");
+      yield* TestClock.adjust("5 seconds");
+      assert.strictEqual(cloud.filter((r) => r.url === "/v1/device/token").length, 2);
+      yield* TestClock.adjust("5 seconds");
+      const connected = yield* Fiber.join(wait);
 
-    assert.isTrue(connected.connected);
-    assert.deepStrictEqual(connected.account, { email: "jo@example.com", workspace: "Acme" });
-    assert.isNull(connected.signIn);
-    const create = cloud.find((r) => r.url === "/v1/gateway-keys");
-    assert.strictEqual(create?.authorization, `Bearer ${SESSION_TOKEN}`);
-    assert.include(create?.body ?? "", "LibraOS Next on testhost");
-    assert.strictEqual(new TextDecoder().decode(secrets.get("libraos-gateway-key")), SIGNED_IN_KEY);
-    assert.deepStrictEqual(
-      JSON.parse(new TextDecoder().decode(secrets.get("libraos-gateway-account"))),
-      { keyId: "key_1", email: "jo@example.com", workspace: "Acme", tenantId: "tenant-acme" },
-    );
-    for (const value of secrets.values()) {
-      assert.notInclude(new TextDecoder().decode(value), SESSION_TOKEN);
-    }
-    // The same agents a pasted key adds, Pi included.
-    const settings = yield* ServerSettingsService;
-    const instances = (yield* settings.getSettings).providerInstances;
-    for (const id of GATEWAY_INSTANCES) assert.property(instances, id);
+      assert.isTrue(connected.connected);
+      assert.deepStrictEqual(connected.account, { email: "jo@example.com", workspace: "Acme" });
+      assert.isNull(connected.signIn);
+      const create = cloud.find((r) => r.url === "/v1/gateway-keys");
+      assert.strictEqual(create?.authorization, `Bearer ${SESSION_TOKEN}`);
+      assert.include(create?.body ?? "", "LibraOS Next on testhost");
+      assert.strictEqual(
+        new TextDecoder().decode(secrets.get("libraos-gateway-key")),
+        SIGNED_IN_KEY,
+      );
+      assert.deepStrictEqual(
+        JSON.parse(new TextDecoder().decode(secrets.get("libraos-gateway-account"))),
+        { keyId: "key_1", email: "jo@example.com", workspace: "Acme", tenantId: "tenant-acme" },
+      );
+      // This computer's sign-in, kept apart for minting Cloud workspaces' sign-ins (cloud#896).
+      assert.deepStrictEqual(
+        JSON.parse(new TextDecoder().decode(secrets.get("libraos-device-session"))),
+        {
+          consoleUrl: "https://console.libraos.com",
+          email: "jo@example.com",
+          tenantId: "tenant-acme",
+          accessToken: SESSION_TOKEN,
+          refreshToken: SESSION_REFRESH_TOKEN,
+          accessExpiresAt: 20_000 + 86_400_000,
+        },
+      );
+      for (const [name, value] of secrets) {
+        if (name === "libraos-device-session") continue;
+        assert.notInclude(new TextDecoder().decode(value), SESSION_TOKEN);
+      }
+      // The same agents a pasted key adds, Pi included.
+      const settings = yield* ServerSettingsService;
+      const instances = (yield* settings.getSettings).providerInstances;
+      for (const id of GATEWAY_INSTANCES) assert.property(instances, id);
 
-    yield* gateway.signInStart("revoke");
-    const revoking = yield* Effect.forkChild(gateway.signInWait);
-    yield* TestClock.adjust("5 seconds");
-    const disconnected = yield* Fiber.join(revoking);
-    const revoke = cloud.find((r) => r.method === "DELETE");
-    assert.strictEqual(revoke?.url, "/v1/gateway-keys/key_1");
-    assert.strictEqual(revoke?.authorization, `Bearer ${SESSION_TOKEN}`);
-    assert.isFalse(disconnected.connected);
-    assert.strictEqual(disconnected.notice, "The key was revoked in LibraOS.");
-    // Only this server's own environment key stays: it is not the account's.
-    assert.deepStrictEqual([...secrets.keys()], ["cloud-link-ed25519-key-pair"]);
-    const remaining = Object.keys((yield* settings.getSettings).providerInstances);
-    for (const id of GATEWAY_INSTANCES) assert.notInclude(remaining, id);
-  }).pipe(Effect.provide(layer));
-});
+      yield* gateway.signInStart("revoke");
+      const revoking = yield* Effect.forkChild(gateway.signInWait);
+      yield* TestClock.adjust("5 seconds");
+      const disconnected = yield* Fiber.join(revoking);
+      const revoke = cloud.find((r) => r.method === "DELETE");
+      assert.strictEqual(revoke?.url, "/v1/gateway-keys/key_1");
+      assert.strictEqual(revoke?.authorization, `Bearer ${SESSION_TOKEN}`);
+      assert.isFalse(disconnected.connected);
+      assert.strictEqual(disconnected.notice, "The key was revoked in LibraOS.");
+      // Only this server's own environment key stays: it is not the account's.
+      assert.deepStrictEqual([...secrets.keys()], ["cloud-link-ed25519-key-pair"]);
+      const remaining = Object.keys((yield* settings.getSettings).providerInstances);
+      for (const id of GATEWAY_INSTANCES) assert.notInclude(remaining, id);
+    }).pipe(Effect.provide(layer));
+  },
+);
 
 it.effect("denial, expiry and Cancel each end the wait and connect nothing", () =>
   Effect.gen(function* () {
