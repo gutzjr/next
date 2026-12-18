@@ -48,6 +48,31 @@ const NO_ENTRIES: readonly RunOnEntry[] = [];
 const entryValue = (entry: RunOnEntry) => `action:${entry.id}`;
 const environmentValue = (id: EnvironmentId) => `env:${id}`;
 
+function EntryIcon({ entry }: { readonly entry: RunOnEntry }) {
+  return entry.machine ? (
+    <EnvironmentMachineIcon kind={entry.machine} className="size-3 shrink-0" />
+  ) : (
+    <entry.icon aria-hidden="true" className="size-3 shrink-0" />
+  );
+}
+
+function EntryItem({ entry }: { readonly entry: RunOnEntry }) {
+  const blocked = entry.target?.blocked;
+  return (
+    <SelectItem value={entryValue(entry)} disabled={blocked !== undefined}>
+      <span className="flex min-w-0 items-center gap-1.5">
+        <EntryIcon entry={entry} />
+        <span className="flex min-w-0 flex-col">
+          <span className="truncate">{entry.label}</span>
+          {blocked === undefined ? null : (
+            <span className="text-muted-foreground text-xs">{blocked}</span>
+          )}
+        </span>
+      </span>
+    </SelectItem>
+  );
+}
+
 export const BranchToolbarEnvironmentSelector = memo(function BranchToolbarEnvironmentSelector({
   autoEnvironmentLabel,
   onAutoEnvironment,
@@ -72,6 +97,10 @@ export const BranchToolbarEnvironmentSelector = memo(function BranchToolbarEnvir
   );
   const activeEnvironment =
     availableEnvironments.find((env) => env.environmentId === environmentId) ?? null;
+  const chosenEntry = entries.find((entry) => entry.target?.selected);
+  const firstTargets = entries.filter((entry) => entry.target?.first);
+  const laterTargets = entries.filter((entry) => entry.target && !entry.target.first);
+  const links = entries.filter((entry) => !entry.target);
 
   const environmentItems = [
     ...(onAutoEnvironment
@@ -113,7 +142,13 @@ export const BranchToolbarEnvironmentSelector = memo(function BranchToolbarEnvir
       modal={false}
       open={open}
       onOpenChange={setOpen}
-      value={autoEnvironmentLabel ? AUTO_VALUE : environmentValue(environmentId)}
+      value={
+        chosenEntry
+          ? entryValue(chosenEntry)
+          : autoEnvironmentLabel
+            ? AUTO_VALUE
+            : environmentValue(environmentId)
+      }
       onValueChange={(value) => {
         if (value === ADD_MACHINE_VALUE) {
           onAddToMachine?.();
@@ -139,12 +174,14 @@ export const BranchToolbarEnvironmentSelector = memo(function BranchToolbarEnvir
         }
         label={
           <>
-            {autoEnvironmentLabel ?? activeEnvironment?.label ?? gt`Run on`}
+            {chosenEntry?.label ?? autoEnvironmentLabel ?? activeEnvironment?.label ?? gt`Run on`}
             {shortcutLabel ? ` · ${shortcutLabel}` : null}
           </>
         }
       >
-        {autoEnvironmentLabel ? (
+        {chosenEntry ? (
+          <EntryIcon entry={chosenEntry} />
+        ) : autoEnvironmentLabel ? (
           <ScaleIcon className="size-3 shrink-0" aria-hidden="true" />
         ) : (
           <EnvironmentMachineIcon
@@ -173,6 +210,9 @@ export const BranchToolbarEnvironmentSelector = memo(function BranchToolbarEnvir
           <SelectGroupLabel>
             <T>Run on</T>
           </SelectGroupLabel>
+          {firstTargets.map((entry) => (
+            <EntryItem key={entry.id} entry={entry} />
+          ))}
           {onAutoEnvironment && (
             <SelectItem
               value={AUTO_VALUE}
@@ -224,14 +264,12 @@ export const BranchToolbarEnvironmentSelector = memo(function BranchToolbarEnvir
               </span>
             </SelectItem>
           ) : null}
-          {entries.length > 0 ? <SelectSeparator /> : null}
-          {entries.map((entry) => (
-            <SelectItem key={entry.id} value={entryValue(entry)}>
-              <span className="flex min-w-0 items-center gap-1.5">
-                <entry.icon aria-hidden="true" className="size-3" />
-                {entry.label}
-              </span>
-            </SelectItem>
+          {laterTargets.map((entry) => (
+            <EntryItem key={entry.id} entry={entry} />
+          ))}
+          {links.length > 0 ? <SelectSeparator /> : null}
+          {links.map((entry) => (
+            <EntryItem key={entry.id} entry={entry} />
           ))}
         </SelectGroup>
       </SelectPopup>

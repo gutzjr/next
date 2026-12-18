@@ -648,7 +648,18 @@ describe("makeWorkspaces open", () => {
     Effect.gen(function* () {
       const calls: Array<ReadonlyArray<string>> = [];
       yield* opened(calls).act({ name: "dev", action: "open", limit: { per: "month", usd: 50 } });
-      expect(calls).toEqual([["workspace", "open", "dev", "--limit-per-month", "50", "--json"]]);
+      yield* opened(calls).act({
+        name: "cloud",
+        action: "open",
+        limits: [
+          { per: "day", usd: 2 },
+          { per: "month", usd: 20 },
+        ],
+      });
+      expect(calls).toEqual([
+        ["workspace", "open", "dev", "--limit-per-month", "50", "--json"],
+        ["workspace", "open", "cloud", "--limit-per-day", "2", "--limit-per-month", "20", "--json"],
+      ]);
     }),
   );
 

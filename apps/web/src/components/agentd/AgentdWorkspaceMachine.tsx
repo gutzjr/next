@@ -1,38 +1,21 @@
-import { thrownErrorMessage } from "@t3tools/client-runtime/errors";
-import { ConnectionOnboarding } from "@t3tools/client-runtime/connection";
-import {
-  isAtomCommandInterrupted,
-  squashAtomCommandFailure,
-} from "@t3tools/client-runtime/state/runtime";
-import {
-  type AgentdWorkspaceError,
-  type AgentdWorkspaceMachineInput,
-  EnvironmentId,
-} from "@t3tools/contracts";
+import { type AgentdWorkspaceError, EnvironmentId } from "@t3tools/contracts";
 import { useAtomValue } from "@effect/atom-react";
-import { readRelayRouteFromUrl, relayBaseUrl, relayHostLabel } from "@t3tools/relay-session/route";
 import { T, useGT, Var } from "gt-react";
 import { useEffect, useRef, useState } from "react";
 
 import { environmentCatalog } from "~/connection/catalog";
-import { useEnvironment } from "~/state/environments";
 import { connectPairing } from "~/connection/onboarding";
-import { m } from "~/i18n/messages";
+import { useEnvironment } from "~/state/environments";
 import { agentdEnvironment } from "../../lib/agentdState";
-import { openLibraosSignInPage } from "../../lib/libraosGatewayState";
 import { useAtomCommand } from "../../state/use-atom-command";
 import { Button } from "../ui/button";
 import { toastManager } from "../ui/toast";
-
-/** The saved relay route a workspace's confirmed removal takes away; never an SSH or other one. */
-export function workspaceRoute(environmentId: string | null, relayHostId: string | undefined) {
-  if (environmentId === null || !relayHostId || relayHostLabel(relayHostId) === null) return null;
-  const id = EnvironmentId.make(environmentId);
-  return {
-    environmentId: id,
-    routeId: ConnectionOnboarding.bearerConnectionId(id, relayBaseUrl({ hostId: relayHostId })),
-  };
-}
+import {
+  type WorkspaceConnectCommands,
+  connectWorkspaceMachine,
+  unansweredWorkspaceError,
+  workspaceRoute,
+} from "./workspaceConnect";
 
 /**
  * Connect: the server inside the workspace becomes a relay host of the account, with a sign-in of
@@ -58,6 +41,14 @@ export function AgentdWorkspaceMachine({
   const run = useAtomCommand(agentdEnvironment.workspaceMachine, { reportFailure: false });
   const pair = useAtomCommand(connectPairing, { reportFailure: false });
   const removeRoute = useAtomCommand(environmentCatalog.removeRoute, { reportFailure: false });
+  const commands: WorkspaceConnectCommands = {
+    machine: async (action) => {
+      const result = await run({ environmentId, input: { name, action } });
+      return result._tag === "Success" ? result.value : null;
+    },
+    pair: (input) => pair(input),
+    removeRoute: (route) => removeRoute(route),
+  };
   // The workspace's environment while this computer holds its registration.
   const [registered, setRegistered] = useState<EnvironmentId | null>(null);
   const connected = registered !== null;
@@ -73,16 +64,7 @@ export function AgentdWorkspaceMachine({
   const [busy, setBusy] = useState<"connect" | "disconnect" | null>(null);
   const [userCode, setUserCode] = useState<string | null>(null);
 
-  const unanswered: AgentdWorkspaceError = {
-    code: "failed",
-    message: gt`LibraOS Engine didn’t finish the command.`,
-  };
   const stuckMessage = gt`LibraOS didn’t confirm that workspace ${{ name }} was removed, and this computer can no longer ask. Remove it on My computers in LibraOS.`;
-
-  async function send(action: AgentdWorkspaceMachineInput["action"]) {
-    const result = await run({ environmentId, input: { name, action } });
-    return result._tag === "Success" ? result.value : null;
-  }
 
   // The saved environment a Disconnect still waiting for LibraOS removes once it confirms.
   const pendingRemoval = useRef<ReturnType<typeof workspaceRoute>>(null);
@@ -132,46 +114,29 @@ export function AgentdWorkspaceMachine({
   async function connect() {
     onError(null);
     setBusy("connect");
-    let answer = await send("connect");
-    if (answer?.kind === "signIn") {
-      setUserCode(answer.userCode);
-      openLibraosSignInPage(answer.verificationUriComplete);
-      answer = await send("await");
-      setUserCode(null);
-    }
-    if (answer?.kind !== "connected") {
-      setBusy(null);
-      if (answer?.kind === "error" && answer.error.code === "revoke_stuck") setStuck(true);
-      return onError(answer?.kind === "error" ? answer.error : unanswered);
-    }
-    setStuck(false);
-    setRegistered(EnvironmentId.make(answer.environmentId));
-    // A new host for the same environment (the old one is confirmed gone): its old route goes
-    // first, or pairing would refuse the new address.
-    const previous = savedRoute.current;
-    const next = workspaceRoute(
-      answer.environmentId,
-      readRelayRouteFromUrl(answer.pairingUrl)?.hostId,
-    );
-    savedRoute.current = next;
-    if (previous !== null && next !== null && previous.routeId !== next.routeId)
-      await removeRoute(previous);
-    // Only the environment the workspace's server named is added, never another the link leads to.
-    const added = await pair({
-      pairingUrl: answer.pairingUrl,
-      expectedEnvironmentId: EnvironmentId.make(answer.environmentId),
-      knownAddressOnly: true,
+    const answer = await connectWorkspaceMachine({
+      name,
+      commands,
+      previous: savedRoute.current,
+      onSignIn: setUserCode,
+      onRegistered: (registeredId, route) => {
+        setStuck(false);
+        setRegistered(registeredId);
+        savedRoute.current = route;
+      },
     });
     setBusy(null);
-    if (added._tag === "Failure") {
-      if (isAtomCommandInterrupted(added)) return;
-      const error = squashAtomCommandFailure(added);
-      const reason =
-        error instanceof Error ? (thrownErrorMessage(error, m) ?? error.message) : String(error);
+    if (answer.kind === "interrupted") return;
+    if (answer.kind === "unpaired") {
+      const { reason } = answer;
       return onError({
         code: "failed",
         message: gt`The server in workspace ${{ name }} started, but this app couldn’t add it (${{ reason }}). Connect again.`,
       });
+    }
+    if (answer.kind === "error") {
+      if (answer.error.code === "revoke_stuck") setStuck(true);
+      return onError(answer.error);
     }
     toastManager.add({
       type: "success",
@@ -183,7 +148,7 @@ export function AgentdWorkspaceMachine({
   async function disconnect() {
     onError(null);
     setBusy("disconnect");
-    const answer = await send("disconnect");
+    const answer = await commands.machine("disconnect");
     if (answer?.kind === "disconnected") {
       const route = workspaceRoute(answer.environmentId, answer.relayHostId);
       if (route !== null) await removeRoute(route);
@@ -195,7 +160,7 @@ export function AgentdWorkspaceMachine({
     }
     if (answer?.kind === "disconnected") return setRegistered(null);
     if (answer?.kind === "error" && answer.error.code === "revoke_stuck") setStuck(true);
-    onError(answer?.kind === "error" ? answer.error : unanswered);
+    onError(answer?.kind === "error" ? answer.error : unansweredWorkspaceError());
   }
 
   return (

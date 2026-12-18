@@ -7,7 +7,7 @@ import { environmentCatalog } from "~/connection/catalog";
 import { usePrimaryEnvironmentId } from "~/state/environments";
 import { agentdEnvironment } from "../../lib/agentdState";
 import { useAtomCommand } from "../../state/use-atom-command";
-import { workspaceRoute } from "./AgentdWorkspaceMachine";
+import { workspaceRoute } from "./workspaceConnect";
 
 const READ_EVERY_MS = 60_000;
 
