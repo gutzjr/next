@@ -15,7 +15,7 @@ import type { ComposerBannerStackItem } from "../chat/ComposerBannerStack";
 import { Button } from "../ui/button";
 
 /** The provider's and model's names as a machine that has the instance shows them; else their ids. */
-export function chosenProviderNames(
+function chosenProviderNames(
   instanceId: ProviderInstanceId,
   model: string | null,
   providersByEnvironment: Iterable<ReadonlyArray<ServerProvider>>,

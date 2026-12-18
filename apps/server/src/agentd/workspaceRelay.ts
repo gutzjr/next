@@ -492,7 +492,7 @@ export const registerWorkspaceHost = Effect.fn("WorkspaceRelay.register")(functi
 const GATEWAY_KEY_NAME_MAX = 64;
 
 /** How the key shows on Console's API keys page, within its 64-character limit. */
-export const workspaceGatewayKeyName = (name: string) =>
+const workspaceGatewayKeyName = (name: string) =>
   `LibraOS Next in workspace ${name}`.slice(0, GATEWAY_KEY_NAME_MAX).trim();
 
 /**
