@@ -190,15 +190,31 @@ const ENTERPRISE_FAMILY_AGENTS: ReadonlyMap<string, ListedAgent> = new Map([
   ["openai", "codex"],
 ]);
 
+const enterpriseAllows = (id: string, agent: ListedAgent) => {
+  const bound = ENTERPRISE_FAMILY_AGENTS.get(id.split("/")[0] ?? "");
+  return bound === undefined || bound === agent;
+};
+
 /** The models `agent` may call on an Enterprise account; other families stay in every agent. */
 function enterpriseAgentModels(
   models: ReadonlyArray<LibraosGatewayModel>,
   agent: ListedAgent,
 ): ReadonlyArray<LibraosGatewayModel> {
-  return models.filter((model) => {
-    const bound = ENTERPRISE_FAMILY_AGENTS.get(model.id.split("/")[0] ?? "");
-    return bound === undefined || bound === agent;
-  });
+  return models.filter((model) => enterpriseAllows(model.id, agent));
+}
+
+/**
+ * The same split of a key's models as `gatewayAgentModels(…, family)` lists them (an own model
+ * without its prefix stays); `family` undefined is an agent of neither family, as opencode.
+ */
+export function enterpriseKeyModels(
+  models: ReadonlyArray<CustomModelSetting>,
+  family: "anthropic" | "openai" | undefined,
+): ReadonlyArray<CustomModelSetting> {
+  const agent = family === "anthropic" ? "claude" : family === "openai" ? "codex" : "opencode";
+  return models.filter((model) =>
+    enterpriseAllows(typeof model === "string" ? model : model.slug, agent),
+  );
 }
 
 const tomlString = (value: string) => JSON.stringify(value);

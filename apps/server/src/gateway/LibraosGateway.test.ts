@@ -716,13 +716,24 @@ it.effect(
       status: 200,
       body: { plans: [team], current: "team", enterprise: true } as object,
     };
-    const { served, layer } = setup({ plans });
+    const { served, gatewayState, layer } = setup({ plans });
     served.push({ id: "Qwen/Qwen3.5-Plus" });
     return Effect.gen(function* () {
       const gateway = yield* LibraosGateway.LibraosGateway;
       const settings = yield* ServerSettingsService;
       const fs = yield* FileSystem.FileSystem;
       const path = yield* Path.Path;
+      // Claude Code's and Codex's probes list what the Gateway serves the key now in place of the
+      // saved lists, and opencode's narrows its own by it: the split holds there too.
+      const claudeKeyModels = yield* makeGatewayKeyModels("anthropic");
+      const codexKeyModels = yield* makeGatewayKeyModels("openai");
+      const opencodeKeyModels = yield* makeGatewayKeyModels();
+      const servedNow = (keyModels: typeof claudeKeyModels, key = GOOD_KEY) =>
+        keyModels({ endpoint: "https://api.libraos.com", key }).pipe(
+          Effect.map((models) =>
+            (models ?? []).map((model) => (typeof model === "string" ? model : model.slug)),
+          ),
+        );
       const listed = Effect.gen(function* () {
         const instances = (yield* settings.getSettings).providerInstances;
         const slugs = (agent: keyof typeof GATEWAY_INSTANCE_IDS) =>
@@ -759,6 +770,12 @@ it.effect(
         pi: ["libraos/Qwen/Qwen3.5-Plus"],
         piFile: ["Qwen/Qwen3.5-Plus"],
       });
+      const split = yield* listed;
+      assert.deepStrictEqual(yield* servedNow(claudeKeyModels), split.claude);
+      assert.deepStrictEqual(yield* servedNow(codexKeyModels), split.codex);
+      assert.deepStrictEqual(yield* servedNow(opencodeKeyModels), ["Qwen/Qwen3.5-Plus"]);
+      // Console's plans were read for the connected key's account, not for another key's.
+      assert.deepStrictEqual(yield* servedNow(claudeKeyModels, OWN_KEY), ["openai/gpt-6-sol"]);
 
       // Console drops the plan: reading the plans gives every agent every model again.
       plans.body = { plans: [], current: "team" };
@@ -771,6 +788,8 @@ it.effect(
         pi: all.map((id) => `libraos/${id}`),
         piFile: all,
       });
+      assert.deepStrictEqual(yield* servedNow(claudeKeyModels), (yield* listed).claude);
+      assert.deepStrictEqual(yield* servedNow(codexKeyModels), (yield* listed).codex);
 
       // And back, by a refresh too; a Console that does not answer leaves the split as it is.
       plans.body = { plans: [], current: "team", enterprise: true };
@@ -780,6 +799,11 @@ it.effect(
         "openai/gpt-5.5",
         "Qwen/Qwen3.5-Plus",
       ]);
+      // The answer kept for an outage was the unsplit one: it follows the plan as it is now.
+      gatewayState.now = "down";
+      assert.deepStrictEqual(yield* servedNow(claudeKeyModels), split.claude);
+      assert.deepStrictEqual(yield* servedNow(codexKeyModels), split.codex);
+      gatewayState.now = "served";
       plans.status = 500;
       yield* gateway.refreshModels;
       assert.isTrue((yield* gateway.status).enterprise);

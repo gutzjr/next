@@ -90,7 +90,7 @@ import {
   type UsageRefusal,
 } from "./gatewayCredits.ts";
 import { forgetDeviceSession, keepDeviceSession } from "./deviceSession.ts";
-import { askGatewayModels } from "./gatewayKeyModels.ts";
+import { askGatewayModels, enterpriseMarkerFile } from "./gatewayKeyModels.ts";
 import { gatewayAgentsPendingFile, handedGatewayKeyFile } from "./handedGatewayKey.ts";
 import {
   GATEWAY_INSTANCE_IDS,
@@ -336,7 +336,8 @@ export const make = Effect.fn("LibraosGateway.make")(function* () {
   const piDir = piGatewayAgentDir(path, stateDir, GATEWAY_INSTANCE_IDS.pi);
   // Console's plans last said Enterprise, so the agents' lists are split by family. Kept
   // across restarts: a Console that does not answer at start leaves the lists as they were.
-  const enterpriseFile = path.join(stateDir, "agentd", "libraos-gateway-enterprise");
+  // The agents' probes split the Gateway's live answer by this file, so it changes first.
+  const enterpriseFile = enterpriseMarkerFile(path, stateDir);
   const enterprise = yield* Ref.make(
     yield* fs.exists(enterpriseFile).pipe(Effect.orElseSucceed(() => false)),
   );
