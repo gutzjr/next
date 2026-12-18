@@ -515,8 +515,8 @@ export const ProviderModelPicker = memo(function ProviderModelPicker(props: {
         touchBackdrop
       >
         {docked ? (
-          // Short windows shrink the list and keep the footer.
-          <div className="flex max-h-(--available-height) flex-col">
+          // Short windows shrink the list and keep the footer; the footer wraps at the list's width.
+          <div className="flex max-h-(--available-height) w-screen max-w-110 flex-col">
             {picker}
             <div data-model-picker-effort className="contents">
               {props.footer}

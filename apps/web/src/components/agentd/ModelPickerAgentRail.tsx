@@ -91,7 +91,9 @@ export function modelPickerAgents(
 }
 
 function ModelPickerAgentIcon({ agent }: { agent: ModelPickerAgent }) {
-  if (agent.kind === "libraos") return <T3Wordmark className="size-5" aria-hidden />;
+  // `T3Wordmark` draws the app's square glyph alone; it fills its box, so a size smaller matches
+  // the agents' icons.
+  if (agent.kind === "libraos") return <T3Wordmark className="size-4.5" aria-hidden />;
   if (agent.kind === "gateway" || agent.entry === null) {
     return (
       <span

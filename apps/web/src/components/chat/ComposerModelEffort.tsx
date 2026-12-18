@@ -252,7 +252,8 @@ function EffortSliderControl(props: { descriptor: SelectDescriptor; traits: Trai
     descriptor.id === traits.primarySelectDescriptor?.id && traits.ultrathinkInBodyText;
   if (levels.length < 2) return null;
   return (
-    <>
+    // The label and its slider wrap as one, and the slider gives way before the chips wrap.
+    <div className="flex min-w-40 flex-[1_1_10rem] items-center gap-2">
       <span className="min-w-9 shrink-0 font-medium text-sm" aria-hidden="true">
         {valueText}
       </span>
@@ -272,7 +273,7 @@ function EffortSliderControl(props: { descriptor: SelectDescriptor; traits: Trai
           if (level) traits.changeSelect(descriptor, level.id);
         }}
       />
-    </>
+    </div>
   );
 }
 
@@ -503,7 +504,7 @@ function FooterTraits(props: {
       <>
         <div
           data-model-picker-unavailable-traits
-          className="flex min-w-0 flex-[1_1_14rem] flex-wrap items-center gap-x-3 gap-y-1 text-muted-foreground text-xs"
+          className="flex min-w-0 flex-[1_1_10rem] flex-wrap items-center gap-x-3 gap-y-1 text-muted-foreground text-xs"
         >
           {traits.descriptors.map((descriptor) => {
             const value = traits.currentLabel(descriptor);
@@ -525,7 +526,7 @@ function FooterTraits(props: {
   const chips = [...(effort && effort.kind === "boolean" ? [effort] : []), ...others];
   return (
     <>
-      <div className="flex min-w-0 flex-[1_1_14rem] flex-wrap items-center gap-2">
+      <div className="flex min-w-0 flex-[1_1_10rem] flex-wrap items-center gap-2">
         {effort?.kind === "select" ? (
           <EffortSliderControl descriptor={effort.descriptor} traits={traits} />
         ) : null}
