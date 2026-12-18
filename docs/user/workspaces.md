@@ -111,6 +111,11 @@ The first time you pick **Cloud**, Next shows what the workspace costs an hour w
 models are billed separately, and the daily and monthly limits ($2 and $20 unless you change
 them). A thread with no repository starts in the workspace's home folder.
 
+A GitHub repository is checked out in the workspace as [above](#open-a-workspace), so it needs a
+GitHub sign-in there; if the checkout fails, the line says why and **Retry** tries again. A
+checkout already there is kept, and your branch is checked out in it only when it has no
+uncommitted changes.
+
 The menu also lists your other machines, a connected workspace among them, even when the project
 isn't on them yet: pick one and the project is cloned there when you send. A machine that can't
 take the project says why, such as **Not connected**. **Cloud workspaces…** at the end opens
