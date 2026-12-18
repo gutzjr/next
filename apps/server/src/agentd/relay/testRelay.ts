@@ -174,6 +174,8 @@ export const startTestRelay = async () => {
     revoked: boolean;
   };
   let gatewayKeys: Array<GatewayKey> | null = null;
+  // The status the next key deletions answer instead of revoking, as a Console that refuses them.
+  const keyDeleteAnswers: Array<number> = [];
   let nextId = 0;
   const id = () => `id${String((nextId += 1))}`;
   // The Console answers each registration a new host id and token, as when a computer registers
@@ -415,6 +417,8 @@ export const startTestRelay = async () => {
         (each) => each.id === decodeURIComponent(match?.[1] ?? "") && !each.revoked,
       );
       if (request.method === "DELETE" && match !== null) {
+        const refused = keyDeleteAnswers.shift();
+        if (refused !== undefined) return json(response, refused, { error: "refused" });
         if (found === undefined) return json(response, 404, { error: "not_found" });
         found.revoked = true;
         return response.writeHead(204).end();
@@ -511,6 +515,9 @@ export const startTestRelay = async () => {
     makeGatewayKeys: () => void (gatewayKeys ??= []),
     /** Each Gateway key made, with the request that named it, and whether it was revoked. */
     gatewayKeys: () => [...(gatewayKeys ?? [])],
+    /** The next key deletions answer these statuses, one each, and revoke nothing. */
+    refuseGatewayKeyDeletes: (...statuses: ReadonlyArray<number>) =>
+      void keyDeleteAnswers.push(...statuses),
     rotateRefreshTokens: (on: boolean) => void (refreshRotates = on),
     refreshTrades: () => refreshTrades,
     /** The account's active computers. */

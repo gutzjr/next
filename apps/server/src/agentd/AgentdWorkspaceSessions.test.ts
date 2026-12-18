@@ -760,6 +760,62 @@ describe("AgentdWorkspaceSessions machine", () => {
       }).pipe(Effect.scoped),
   );
 
+  it.effect(
+    "says which key to revoke in Console when LibraOS refuses to revoke the workspace's, and still ends its remote access",
+    () =>
+      Effect.gen(function* () {
+        const { run, consoleRelay, secrets, home } = yield* machines({ gateway: true });
+        expect((yield* connectApproved(run)).kind).toBe("connected");
+        consoleRelay.refuseGatewayKeyDeletes(403);
+        const keyLeft = "LibraOS Next in workspace dev";
+        // Not a plain success: the answer names the key still working, by its name in Console.
+        expect(yield* run("disconnect")).toEqual({
+          kind: "disconnected",
+          name: "dev",
+          environmentId: "env-ws",
+          relayHostId: TEST_HOST_ID,
+          gatewayKeyLeft: keyLeft,
+        });
+        expect(consoleRelay.gatewayKeys().map((key) => key.revoked)).toEqual([false]);
+        expect(NodeFS.existsSync(NodePath.join(home, "gateway-key"))).toBe(true);
+        expect(consoleRelay.hostRevoked()).toBe(true);
+        expect(record(secrets)).toBeNull();
+        // The row says so whenever it reads the workspace, until it is connected again.
+        expect(yield* run("status", false)).toEqual({
+          kind: "status",
+          name: "dev",
+          environmentId: null,
+          gatewayKeyLeft: keyLeft,
+        });
+      }).pipe(Effect.scoped),
+  );
+
+  it.effect(
+    "tries a refused key again while the sign-out is retried, and stops naming it once revoked",
+    () =>
+      Effect.gen(function* () {
+        const { run, consoleRelay, secrets } = yield* machines({ gateway: true });
+        expect((yield* connectApproved(run)).kind).toBe("connected");
+        consoleRelay.refuseGatewayKeyDeletes(403);
+        consoleRelay.failSignOuts(1);
+        expect(yield* run("disconnect")).toMatchObject({
+          kind: "disconnecting",
+          gatewayKeyLeft: "LibraOS Next in workspace dev",
+        });
+        // Only Console's confirmation lets its id go.
+        expect(record(secrets)).toMatchObject({ gatewayKeyId: "gk1", revoke: "pending" });
+        // The sign-out's 503 asked for 7 seconds.
+        yield* retryAt(run, "7 seconds");
+        expect(consoleRelay.gatewayKeys().map((key) => key.revoked)).toEqual([true]);
+        expect(consoleRelay.hostRevoked()).toBe(true);
+        expect(yield* run("status", false)).toEqual({
+          kind: "status",
+          name: "dev",
+          environmentId: null,
+        });
+      }).pipe(Effect.scoped),
+  );
+
   it.effect("leaves the person's own Gateway key in the workspace, and makes none", () =>
     Effect.gen(function* () {
       const { run, calls, consoleRelay, home } = yield* machines({ gateway: true });
@@ -942,6 +998,30 @@ describe("AgentdWorkspaceSessions machine", () => {
       // Nothing claims it is gone: the record stays until the person removes it there.
       expect(record(secrets)).not.toBeNull();
     }).pipe(Effect.scoped),
+  );
+
+  it.effect(
+    "names the workspace's key too once its sign-in ran out before the key was revoked",
+    () =>
+      Effect.gen(function* () {
+        const { run, consoleRelay, secrets } = yield* machines({ gateway: true });
+        expect((yield* connectApproved(run)).kind).toBe("connected");
+        consoleRelay.refuseGatewayKeyDeletes(403);
+        consoleRelay.ignoreSignOuts(true);
+        yield* expireSavedAccessSoon(secrets);
+        expect((yield* run("disconnect")).kind).toBe("disconnecting");
+        yield* retryAt(run, "2 seconds");
+        expect(record(secrets)).toMatchObject({ revoke: "stuck", gatewayKeyId: "gk1" });
+        expect(yield* run("status", false)).toMatchObject({
+          disconnecting: "stuck",
+          gatewayKeyLeft: "LibraOS Next in workspace dev",
+        });
+        const again = yield* run("disconnect");
+        expect(again.kind === "error" && again.error.code).toBe("revoke_stuck");
+        expect(again.kind === "error" && again.error.message).toContain(
+          "revoke “LibraOS Next in workspace dev” on its API keys page",
+        );
+      }).pipe(Effect.scoped),
   );
 
   // Finding 3: once the owner removed the host on My computers, Connect again leaves the state.

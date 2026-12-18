@@ -110,10 +110,11 @@ itself.
 The thread runs with the model you chose in the message box. Connecting gives the workspace its own
 LibraOS key, so LibraOS models work there with no step of yours. The key is named "LibraOS Next in
 workspace" and the workspace's name on the **API keys** page in LibraOS Console, where you can
-revoke it. **Disconnect** revokes it too. If the workspace (or any machine you move a new thread
-to) doesn't have the model you chose, the message box says what is missing, with **Retry**, and
-sends nothing. It never switches to another model by itself, so choose another one there if you
-want to go on without waiting.
+revoke it. **Disconnect** revokes it too; if LibraOS refuses, the workspace's row names the key
+for you to revoke there. If the workspace (or any machine you move a new thread to) doesn't have
+the model you chose, the message box says what is missing, with **Retry**, and sends nothing. It
+never switches to another model by itself, so choose another one there if you want to go on without
+waiting.
 
 The first time you pick **Cloud**, Next shows what the workspace costs an hour while it runs, that
 models are billed separately, and the daily and monthly limits ($2 and $20 unless you change

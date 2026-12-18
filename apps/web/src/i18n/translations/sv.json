@@ -10113,6 +10113,7 @@
   "50d55d89adc66bde": "Don't suggest again",
   "01fbd3f68be13cc1": ["Arbetsyta ", ["name"]],
   "8ba8f98cd6ef40b9": ["Detaljer för ", ["name"]],
+  "4ee1cceb9fb99425": "Öppna API keys",
   "a3fdd12da050f707": "Öppna My computers",
   "871625f40ba78a3d": "Stäng instrumentpanelen",
   "ec4f4829528daad0": "Stäng terminalen",
@@ -10270,6 +10271,20 @@
     "LibraOS bekräftade inte att workspace ",
     ["name"],
     " togs bort, och den här datorn kan inte längre fråga. Ta bort den under My computers i LibraOS."
+  ],
+  "e8a6a33b13794157": [
+    "LibraOS bekräftade inte att workspace ",
+    ["name"],
+    " togs bort, och den här datorn kan inte längre fråga. Ta bort den under My computers i LibraOS och återkalla nyckeln ”",
+    ["key"],
+    "” på sidan API keys i LibraOS Console."
+  ],
+  "e08d2dacf63fa6a4": [
+    "LibraOS återkallade inte nyckeln ”",
+    ["key"],
+    "” som workspace ",
+    ["name"],
+    " fick, så den fungerar fortfarande. Återkalla den på sidan API keys i LibraOS Console."
   ],
   "4a05e9d44ba38a27": [
     "Servern i arbetsytan ",

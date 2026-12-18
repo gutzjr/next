@@ -11145,6 +11145,7 @@
   "50d55d89adc66bde": "Don't suggest again",
   "01fbd3f68be13cc1": ["Przestrzeń robocza ", ["name"]],
   "8ba8f98cd6ef40b9": ["Szczegóły ", ["name"]],
+  "4ee1cceb9fb99425": "Otwórz API keys",
   "a3fdd12da050f707": "Otwórz My computers",
   "871625f40ba78a3d": "Zamknij panel",
   "ec4f4829528daad0": "Zamknij terminal",
@@ -11302,6 +11303,20 @@
     "LibraOS nie potwierdził usunięcia workspace’u ",
     ["name"],
     ", a ten komputer nie może już o to zapytać. Usuń go w My computers w LibraOS."
+  ],
+  "e8a6a33b13794157": [
+    "LibraOS nie potwierdził usunięcia workspace’u ",
+    ["name"],
+    ", a ten komputer nie może już o to zapytać. Usuń go w My computers w LibraOS i unieważnij klucz „",
+    ["key"],
+    "” na stronie API keys w LibraOS Console."
+  ],
+  "e08d2dacf63fa6a4": [
+    "LibraOS nie unieważnił klucza „",
+    ["key"],
+    "”, który dostał workspace ",
+    ["name"],
+    ", więc nadal działa. Unieważnij go na stronie API keys w LibraOS Console."
   ],
   "4a05e9d44ba38a27": [
     "Serwer w obszarze roboczym ",

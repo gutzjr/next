@@ -9679,6 +9679,7 @@
   "50d55d89adc66bde": "Don't suggest again",
   "01fbd3f68be13cc1": ["ワークスペース ", ["name"]],
   "8ba8f98cd6ef40b9": [["name"], " の詳細"],
+  "4ee1cceb9fb99425": "API keys を開く",
   "a3fdd12da050f707": "My computers を開く",
   "871625f40ba78a3d": "ダッシュボードを閉じる",
   "ec4f4829528daad0": "ターミナルを閉じる",
@@ -9835,6 +9836,20 @@
     "LibraOS はワークスペース ",
     ["name"],
     " の削除を確認しておらず、このコンピューターからはもう確認できません。LibraOS の My computers で削除してください。"
+  ],
+  "e8a6a33b13794157": [
+    "LibraOS はワークスペース ",
+    ["name"],
+    " の削除を確認しておらず、このコンピューターからはもう確認できません。LibraOS の My computers で削除し、LibraOS Console の API keys ページでキー「",
+    ["key"],
+    "」を取り消してください。"
+  ],
+  "e08d2dacf63fa6a4": [
+    "LibraOS はワークスペース ",
+    ["name"],
+    " に渡したキー「",
+    ["key"],
+    "」を取り消していないため、このキーはまだ使えます。LibraOS Console の API keys ページで取り消してください。"
   ],
   "4a05e9d44ba38a27": [
     "ワークスペース ",

@@ -580,17 +580,22 @@ export const recordToken = Effect.fn("WorkspaceRelay.recordToken")(function* (
   return { token: read.token, record: next };
 });
 
+/** The name, on Console's API keys page, of the Gateway key a record still names, if any. */
+export const heldGatewayKey = (name: string, record: WorkspaceHostRecord) =>
+  record.gatewayKeyId === undefined ? undefined : workspaceGatewayKeyName(workspaceOfKey(name));
+
 export type RevokeAttempt =
-  | { readonly kind: "revoked" }
+  | { readonly kind: "revoked"; readonly keyLeft?: string }
   /** Try again, not before `afterSeconds` when LibraOS named a time. */
-  | { readonly kind: "retry"; readonly afterSeconds: number }
+  | { readonly kind: "retry"; readonly afterSeconds: number; readonly keyLeft?: string }
   /** The sign-in's token ran out with the host maybe still listed: only My computers can now. */
   | { readonly kind: "stuck"; readonly record: WorkspaceHostRecord };
 
 /**
  * One try at signing the workspace's sign-in out, which revokes its host and the devices paired
  * with it. Safe to repeat. A 204 alone isn't proof: the sign-in is out once its token is refused,
- * or its computer is gone from the account's list.
+ * or its computer is gone from the account's list. `keyLeft`: the name, on Console's API keys page,
+ * of a Gateway key LibraOS refused to revoke; once the host is gone only the person can.
  */
 export const revokeAttempt = Effect.fn("WorkspaceRelay.revokeAttempt")(function* (
   name: string,
@@ -599,9 +604,10 @@ export const revokeAttempt = Effect.fn("WorkspaceRelay.revokeAttempt")(function*
   const token = yield* recordToken(name, record);
   if (token === "unreachable") return { kind: "retry", afterSeconds: 0 } satisfies RevokeAttempt;
   if (token === "expired") return { kind: "stuck", record } satisfies RevokeAttempt;
-  // The Gateway key goes first: once the sign-in is out, nothing here can revoke it. One Console
-  // refuses stays on its API keys page, named after the workspace.
+  // The Gateway key goes first: once the sign-in is out, nothing here can revoke it. Its id goes
+  // only once Console confirms; a refusal keeps it for the next try, and the host goes all the same.
   let kept = token.record;
+  let refused = false;
   if (kept.gatewayKeyId !== undefined) {
     const revoked = yield* revokeWorkspaceGatewayKey({
       consoleUrl: record.consoleUrl,
@@ -609,34 +615,35 @@ export const revokeAttempt = Effect.fn("WorkspaceRelay.revokeAttempt")(function*
       keyId: kept.gatewayKeyId,
     });
     if (revoked === "retry") return { kind: "retry", afterSeconds: 0 } satisfies RevokeAttempt;
-    if (revoked !== "signed_out") {
+    if (revoked === "revoked") {
       const { gatewayKeyId: _revoked, ...withoutKey } = kept;
       yield* writeWorkspaceHost(name, withoutKey);
       kept = withoutKey;
     }
+    refused = revoked === "refused";
   }
+  const keyLeft = heldGatewayKey(name, kept);
+  const retry = (afterSeconds: number): RevokeAttempt =>
+    refused && keyLeft !== undefined
+      ? { kind: "retry", afterSeconds, keyLeft }
+      : { kind: "retry", afterSeconds };
+  const gone = (): RevokeAttempt =>
+    keyLeft === undefined ? { kind: "revoked" } : { kind: "revoked", keyLeft };
   const out = yield* signOutWorkspaceSignIn(record.consoleUrl, token.token);
   if (out?.status === 401) {
     // Console can reject a saved bearer before our expiry estimate. Try its refresh token next.
     if (token.record === record && record.refreshToken !== "") {
       yield* writeWorkspaceHost(name, { ...kept, accessExpiresAt: 0 });
-      return { kind: "retry", afterSeconds: 0 } satisfies RevokeAttempt;
+      return retry(0);
     }
     return { kind: "stuck", record: kept } satisfies RevokeAttempt;
   }
-  if (out?.status !== 204)
-    return {
-      kind: "retry",
-      afterSeconds: out?.status === 503 ? out.retryAfter : 0,
-    } satisfies RevokeAttempt;
+  if (out?.status !== 204) return retry(out?.status === 503 ? out.retryAfter : 0);
   const after = yield* accountComputers(record.consoleUrl, token.token);
   if (after === "signed-out") {
     const now = yield* Clock.currentTimeMillis;
-    return now < token.record.accessExpiresAt
-      ? ({ kind: "revoked" } satisfies RevokeAttempt)
-      : ({ kind: "retry", afterSeconds: 0 } satisfies RevokeAttempt);
+    return now < token.record.accessExpiresAt ? gone() : retry(0);
   }
-  if (after !== null && !after.has(record.environmentId))
-    return { kind: "revoked" } satisfies RevokeAttempt;
-  return { kind: "retry", afterSeconds: 0 } satisfies RevokeAttempt;
+  if (after !== null && !after.has(record.environmentId)) return gone();
+  return retry(0);
 });

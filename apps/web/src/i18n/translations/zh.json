@@ -9351,6 +9351,7 @@
   "50d55d89adc66bde": "不再建议",
   "01fbd3f68be13cc1": ["工作区 ", ["name"]],
   "8ba8f98cd6ef40b9": [["name"], " 的详情"],
+  "4ee1cceb9fb99425": "打开 API keys",
   "a3fdd12da050f707": "打开 My computers",
   "871625f40ba78a3d": "关闭仪表板",
   "ec4f4829528daad0": "关闭终端",
@@ -9508,6 +9509,20 @@
     "LibraOS 未确认工作区 ",
     ["name"],
     " 已移除，且此电脑已无法再查询。请在 LibraOS 的 My computers 中移除它。"
+  ],
+  "e8a6a33b13794157": [
+    "LibraOS 未确认工作区 ",
+    ["name"],
+    " 已移除，且此电脑已无法再查询。请在 LibraOS 的 My computers 中移除它，并在 LibraOS Console 的 API keys 页面撤销密钥“",
+    ["key"],
+    "”。"
+  ],
+  "e08d2dacf63fa6a4": [
+    "LibraOS 未撤销工作区 ",
+    ["name"],
+    " 获得的密钥“",
+    ["key"],
+    "”，因此它仍然有效。请在 LibraOS Console 的 API keys 页面撤销它。"
   ],
   "4a05e9d44ba38a27": [
     "工作区 ",

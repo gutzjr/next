@@ -10256,6 +10256,7 @@
   "50d55d89adc66bde": "Don't suggest again",
   "01fbd3f68be13cc1": ["Workspace ", ["name"]],
   "8ba8f98cd6ef40b9": ["Details zu ", ["name"]],
+  "4ee1cceb9fb99425": "API keys öffnen",
   "a3fdd12da050f707": "My computers öffnen",
   "871625f40ba78a3d": "Dashboard schließen",
   "ec4f4829528daad0": "Terminal schließen",
@@ -10413,6 +10414,20 @@
     "LibraOS hat nicht bestätigt, dass Workspace ",
     ["name"],
     " entfernt wurde, und dieser Computer kann nicht mehr nachfragen. Entferne ihn unter My computers in LibraOS."
+  ],
+  "e8a6a33b13794157": [
+    "LibraOS hat nicht bestätigt, dass Workspace ",
+    ["name"],
+    " entfernt wurde, und dieser Computer kann nicht mehr nachfragen. Entferne ihn unter My computers in LibraOS und widerrufe den Schlüssel „",
+    ["key"],
+    "“ auf der Seite API keys in LibraOS Console."
+  ],
+  "e08d2dacf63fa6a4": [
+    "LibraOS hat den Schlüssel „",
+    ["key"],
+    "“, den Workspace ",
+    ["name"],
+    " bekommen hat, nicht widerrufen, er funktioniert also weiter. Widerrufe ihn auf der Seite API keys in LibraOS Console."
   ],
   "4a05e9d44ba38a27": [
     "Der Server im Workspace ",

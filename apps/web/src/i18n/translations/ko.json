@@ -9574,6 +9574,7 @@
   "50d55d89adc66bde": "Don't suggest again",
   "01fbd3f68be13cc1": ["워크스페이스 ", ["name"]],
   "8ba8f98cd6ef40b9": [["name"], " 세부 정보"],
+  "4ee1cceb9fb99425": "API keys 열기",
   "a3fdd12da050f707": "My computers 열기",
   "871625f40ba78a3d": "대시보드 닫기",
   "ec4f4829528daad0": "터미널 닫기",
@@ -9730,6 +9731,20 @@
     "LibraOS가 워크스페이스 ",
     ["name"],
     "의 제거를 확인하지 않았고, 이 컴퓨터는 더 이상 확인할 수 없습니다. LibraOS의 My computers에서 제거하세요."
+  ],
+  "e8a6a33b13794157": [
+    "LibraOS가 워크스페이스 ",
+    ["name"],
+    "의 제거를 확인하지 않았고, 이 컴퓨터는 더 이상 확인할 수 없습니다. LibraOS의 My computers에서 제거하고, LibraOS Console의 API keys 페이지에서 키 “",
+    ["key"],
+    "”를 취소하세요."
+  ],
+  "e08d2dacf63fa6a4": [
+    "LibraOS가 워크스페이스 ",
+    ["name"],
+    "에 준 키 “",
+    ["key"],
+    "”를 취소하지 않아 키가 아직 작동합니다. LibraOS Console의 API keys 페이지에서 취소하세요."
   ],
   "4a05e9d44ba38a27": [
     "워크스페이스 ",
