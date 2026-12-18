@@ -11,6 +11,7 @@ import {
 import { DEFAULT_CLIENT_SETTINGS } from "@t3tools/contracts/settings";
 import type * as Context from "effect/Context";
 import * as Effect from "effect/Effect";
+import * as Stream from "effect/Stream";
 import { expect, it, vi } from "vite-plus/test";
 import { cdp, page, userEvent } from "vite-plus/test/browser";
 
@@ -21,6 +22,8 @@ import "~/components/ChatView";
 import { DraftId, useComposerDraftStore } from "~/composerDraftStore";
 import { __setClientSettingsForTests } from "~/hooks/useSettings";
 import { getRouter } from "~/router";
+import { agentdEnvironment } from "~/lib/agentdState";
+import { appAtomRegistry } from "~/rpc/atomRegistry";
 import { readProject } from "~/state/entities";
 import {
   ENVIRONMENT_ID,
@@ -29,7 +32,7 @@ import {
   installFakeEnvironment,
   type FakeDriver,
 } from "../../test/fakeEnvironment";
-import { act, render } from "../../test/render";
+import { act, render, stubGlobal } from "../../test/render";
 import {
   chooseCloud,
   confirmCloud,
@@ -77,10 +80,27 @@ function cloudWorkspace(connected: Promise<void>) {
     spentMonth: 0,
   };
   const launches: unknown[] = [];
+  const control = { listFails: false };
   const stack = new DisposableStack();
   stack.use(
+    answerRpc(WS_METHODS.libraosGatewayStatus, () =>
+      Effect.succeed({
+        connected: true,
+        models: [],
+        agentd: null,
+        account: { email: ACCOUNT, workspace: "Me" },
+        signIn: null,
+        notice: null,
+      }),
+    ),
+  );
+  stack.use(
     answerRpc(WS_METHODS.agentdWorkspaces, () =>
-      Effect.succeed({ state: "listed", workspaces: [workspace] }),
+      Effect.sync(() =>
+        control.listFails
+          ? { state: "failed", error: { code: "failed", message: "Temporary outage" } }
+          : { state: "listed", workspaces: [workspace] },
+      ),
     ),
   );
   stack.use(
@@ -105,7 +125,7 @@ function cloudWorkspace(connected: Promise<void>) {
     useRunOnStore.setState({ targets: {}, progress: {}, resend: null, confirming: null });
     localStorage.removeItem("libraos:run-on-cloud:v1");
   });
-  return { launches, [Symbol.dispose]: () => stack.dispose() };
+  return { control, launches, [Symbol.dispose]: () => stack.dispose() };
 }
 
 function newDraft(name: string) {
@@ -220,4 +240,137 @@ it("keeps edits made while the workspace gets ready for another Send", async () 
   await vi.waitFor(() => expect(cloud.launches).toHaveLength(1));
   expect(JSON.stringify(cloud.launches[0])).toContain("Original request UNFINISHED");
   expect(JSON.stringify(cloud.launches[0])).toContain(HOME);
+});
+
+/** The desktop app, where Run on offers Cloud; set once the app is up, as its shell reads it. */
+function desktopApp() {
+  return stubGlobal(
+    "desktopBridge",
+    new Proxy(
+      {},
+      {
+        get(_target, name) {
+          if (name === "getLocalEnvironmentBootstraps") return () => [];
+          if (name === "getLocalEnvironmentEnabled") return () => true;
+          if (name === "getWindowZoomFactor") return () => 1;
+          if (typeof name === "string" && name.startsWith("on")) return () => () => {};
+          return undefined;
+        },
+      },
+    ),
+  );
+}
+
+/** A Git repository, so the narrow composer folds Run on into its run-context menu. */
+function gitRepository() {
+  const local = {
+    isRepo: true,
+    hasPrimaryRemote: false,
+    isDefaultRef: true,
+    refName: "main",
+    hasWorkingTreeChanges: false,
+    workingTree: { files: [], insertions: 0, deletions: 0 },
+  };
+  return answerRpc(WS_METHODS.subscribeVcsStatus, () =>
+    Stream.concat(Stream.make({ _tag: "snapshot", local, remote: null }), Stream.never),
+  );
+}
+
+// The wide strip has its own Run on; a narrow one folds it into the run-context menu, which names
+// the machine only while it can change.
+const PICKERS = {
+  wide: {
+    trigger: () => page.getByRole("combobox", { name: "Run on" }),
+    option: (name: string) => page.getByRole("option", { name, exact: true }),
+    here: "Render scenarios",
+  },
+  compact: {
+    trigger: () =>
+      page.elementLocator(
+        document.querySelector('[data-composer-shortcut="composer.host composer.workspace"]')!,
+      ),
+    option: (name: string) => page.getByRole("menuitemradio", { name, exact: true }),
+    here: "Current checkout",
+  },
+} as const;
+
+async function mountWithPicker(draftId: DraftId, layout: keyof typeof PICKERS) {
+  await page.viewport(layout === "wide" ? 1400 : 420, 900);
+  await using stack = new AsyncDisposableStack();
+  if (layout === "compact") stack.use(gitRepository());
+  stack.use(await mount(draftId));
+  stack.use(desktopApp());
+  // Render again now that the desktop bridge is there, with Engine's workspaces read.
+  await act(() =>
+    useComposerDraftStore.getState().setDraftThreadContext(draftId, { envMode: "worktree" }),
+  );
+  await act(() =>
+    useComposerDraftStore.getState().setDraftThreadContext(draftId, { envMode: "local" }),
+  );
+  await act(() =>
+    appAtomRegistry.refresh(
+      agentdEnvironment.workspaces({ environmentId: ENVIRONMENT_ID, input: {} }),
+    ),
+  );
+  const picker = PICKERS[layout];
+  await picker.trigger().click();
+  await picker.option("Cloud").click();
+  await page.getByRole("button", { name: "Use Cloud" }).click();
+  await expect.element(picker.trigger()).toHaveTextContent("Cloud");
+  const app = stack.move();
+  return { picker, [Symbol.asyncDispose]: () => app.disposeAsync() };
+}
+
+const launchText = (launch: unknown) => JSON.stringify(launch);
+
+it.each(["wide", "compact"] as const)(
+  "after a failed workspace list, Run on still reads Cloud, and picking this machine sends here (%s)",
+  async (layout) => {
+    using _environment = installFakeEnvironment([], {
+      extraProjects: [{ id: HOME, title: "home" }],
+    });
+    using cloud = cloudWorkspace(Promise.resolve());
+    const draftId = newDraft(`run-on-outage-${layout}`);
+    await using app = await mountWithPicker(draftId, layout);
+
+    await type("First message");
+    cloud.control.listFails = true;
+    await userEvent.keyboard("{Enter}");
+    await expect.element(page.getByText("Temporary outage")).toBeVisible();
+    // Send would retry Cloud, so Run on says Cloud, not this machine.
+    await expect.element(app.picker.trigger()).toHaveTextContent("Cloud");
+
+    await app.picker.trigger().click();
+    await app.picker.option("Render scenarios").click();
+    await expect.element(app.picker.trigger()).toHaveTextContent(app.picker.here);
+    expect(useRunOnStore.getState()).toMatchObject({ targets: {}, progress: {} });
+
+    cloud.control.listFails = false;
+    await type(" for this computer");
+    await page.getByRole("button", { name: "Submit message", exact: true }).click();
+    await vi.waitFor(() => expect(cloud.launches).toHaveLength(1));
+    expect(launchText(cloud.launches[0])).toContain("First message for this computer");
+    expect(launchText(cloud.launches[0])).toContain(PROJECT_ID);
+    expect(launchText(cloud.launches[0])).not.toContain(HOME);
+    expect(projectOf(draftId)).toBe(PROJECT_ID);
+  },
+);
+
+it("Retry after a failed workspace list starts the thread in Cloud", async () => {
+  using _environment = installFakeEnvironment([], { extraProjects: [{ id: HOME, title: "home" }] });
+  using cloud = cloudWorkspace(Promise.resolve());
+  const draftId = newDraft("run-on-outage-retry");
+  await using _app = await mountWithPicker(draftId, "wide");
+
+  await type("Cloud request");
+  cloud.control.listFails = true;
+  await userEvent.keyboard("{Enter}");
+  await expect.element(page.getByText("Temporary outage")).toBeVisible();
+
+  cloud.control.listFails = false;
+  await page.getByRole("button", { name: "Retry", exact: true }).click();
+  await vi.waitFor(() => expect(cloud.launches).toHaveLength(1));
+  expect(launchText(cloud.launches[0])).toContain("Cloud request");
+  expect(launchText(cloud.launches[0])).toContain(HOME);
+  expect(projectOf(draftId)).toBe(HOME);
 });

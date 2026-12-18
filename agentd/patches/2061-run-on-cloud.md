@@ -1,6 +1,6 @@
 # Run on → Cloud (libraos/core#2061, P1)
 
-A new thread's **Run on** starts with **Cloud** in the desktop app beside LibraOS Engine, when Engine lists workspaces for the signed-in LibraOS account and either one is this computer's or it can open one. Choosing it marks the draft's target; nothing navigates. The first choice per account shows a confirmation: the price an hour from Engine's `workspace defaults` (said plainly when unknown), models billed separately, the daily and monthly limits ($2 and $20, editable), and that an idle workspace is saved and costs nothing while saved. The acceptance, the limits and the workspace last used are kept per account in this app's local storage.
+A new thread's **Run on** starts with **Cloud** in the desktop app beside LibraOS Engine, when Engine lists workspaces for the signed-in LibraOS account and either one is this computer's or it can open one. Choosing it marks the draft's target; nothing navigates. The first choice per account shows a confirmation: the price an hour from Engine's `workspace defaults` (said plainly when unknown), models billed separately, the daily and monthly limits ($2 and $20, editable), and that an idle workspace is saved and costs nothing while saved. The acceptance, the limits and the workspace last used are kept per account in this app's local storage. A chosen target stays listed and shown even when its row would go (the workspace list failed, the project reached that machine), since Send goes there; picking anything else in Run on leaves it.
 
 Every other machine saved here is listed after the machines with the project, even when the project isn't on it: choosing one clones the project there on send. One that can't take it is disabled with the reason: the project has no Git remote, it isn't connected, its config hasn't loaded, or its host refused the source-control write scope. A session not read yet is no refusal; that was why a connected workspace could be missing from the add-to targets.
 
@@ -12,7 +12,7 @@ Follow-ups: connecting without a device code needs a Console change; idle save i
 
 ## Upstream files changed
 
-- `apps/web/src/components/BranchToolbar.tsx`: pass the project to the entries, list target entries as choices in the merged menu, and leave a chosen target when a machine or Auto is picked.
+- `apps/web/src/components/BranchToolbar.tsx`: pass the project to the entries, list target entries as choices in the merged menu, and leave a chosen target (read from the store, so even one whose row is gone) when a machine or Auto is picked.
 - `apps/web/src/components/BranchToolbarEnvironmentSelector.tsx`: Cloud first, the machines to add the project to after the machines, a chosen target as the value, and a blocked one disabled with its reason.
 - `apps/web/src/components/ChatView.tsx`: a send with a target runs the steps first and shows their line in the banner stack, and reports a draft edited or moved meanwhile instead of sending it; the resend readiness is shared with Work locally.
 - `apps/web/src/components/AddProjectToMachineDialog.tsx`: export `projectSubdirectory`.

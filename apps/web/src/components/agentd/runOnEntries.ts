@@ -80,16 +80,20 @@ export function useRunOnEntries(
     workspaces?.state === "listed" &&
     (workspaces.workspaces.some((workspace) => workspace.localKey) ||
       (defaults?.state === "read" && defaults.canOpen));
-  if (canOpen && account !== null)
+  // A chosen target stays listed and shown while its row would otherwise go (a failed workspace
+  // list, the project now there): Send goes to it, so the menu must say so.
+  const cloudAccount = account ?? (chosen?.kind === "cloud" ? chosen.account : null);
+  if ((canOpen || chosen?.kind === "cloud") && cloudAccount !== null)
     entries.push({
       id: "cloud",
       label: gt`Cloud`,
       icon: CloudIcon,
-      open: () => chooseCloud(draftId, account),
+      open: () => chooseCloud(draftId, cloudAccount),
       target: { selected: chosen?.kind === "cloud", first: true },
     });
   for (const machine of environments) {
-    if (hasProject.has(machine.environmentId)) continue;
+    const chosenHere = chosen?.kind === "machine" && chosen.environmentId === machine.environmentId;
+    if (hasProject.has(machine.environmentId) && !chosenHere) continue;
     const blocked = !hasRemote
       ? gt`This project has no Git remote to clone there`
       : machine.connection.phase !== "connected"
@@ -107,7 +111,7 @@ export function useRunOnEntries(
       open: () =>
         setRunOnTarget(draftId, { kind: "machine", environmentId: machine.environmentId }),
       target: {
-        selected: chosen?.kind === "machine" && chosen.environmentId === machine.environmentId,
+        selected: chosenHere,
         first: false,
         ...(blocked === undefined ? {} : { blocked }),
       },
