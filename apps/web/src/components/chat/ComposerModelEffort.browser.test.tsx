@@ -1,6 +1,7 @@
 import {
   ProviderDriverKind,
   ProviderInstanceId,
+  type ProviderOptionDescriptor,
   type ProviderOptionSelection,
   type ServerProvider,
   type ServerProviderModel,
@@ -13,7 +14,10 @@ import { page, userEvent } from "vite-plus/test/browser";
 import "~/index.css";
 
 import { render } from "../../../test/render";
+import { deriveProviderInstanceEntries } from "../../providerInstances";
 import { ComposerPickerFooter, describeComposerEffort } from "./ComposerModelEffort";
+import { ProviderModelPicker } from "./ProviderModelPicker";
+import { resolveRuntimeModeOption, runtimeModeOptions } from "./runtimeModeConfig";
 import type { TraitsSelectionInput } from "./TraitsPicker";
 
 const libraosSignIn = vi.hoisted(() => ({
@@ -256,3 +260,216 @@ it.each([
   await screen.getByRole("button", { name: "Fast" }).hover();
   await expect.element(page.getByText(billing.fast)).toBeVisible();
 });
+
+function EffortFooter(props: {
+  descriptor: Partial<Extract<ProviderOptionDescriptor, { type: "select" }>>;
+  model: string;
+  /** The effort the agent reports it runs at. */
+  reported?: string | undefined;
+}) {
+  const [options, setOptions] = useState<ReadonlyArray<ProviderOptionSelection>>(
+    // A model that is gone keeps the options it ran with.
+    props.model === "deep-model" ? [] : [{ id: "effort", value: "high" }],
+  );
+  return (
+    <ComposerPickerFooter
+      traits={{
+        provider: ProviderDriverKind.make("acpRegistry"),
+        instanceId: ProviderInstanceId.make("devin"),
+        models: [
+          {
+            slug: "deep-model",
+            name: "Deep model",
+            isCustom: false,
+            capabilities: createModelCapabilities({
+              optionDescriptors: [
+                {
+                  id: "effort",
+                  label: "Effort",
+                  type: "select",
+                  role: "reasoning",
+                  options: [],
+                  ...props.descriptor,
+                },
+              ],
+            }),
+          },
+        ],
+        model: props.model,
+        modelOptions: options,
+        onModelOptionsChange: (next) => setOptions(next ?? []),
+        reportedModelSelection: props.reported
+          ? {
+              instanceId: ProviderInstanceId.make("devin"),
+              model: props.model,
+              options: [{ id: "effort", value: props.reported }],
+            }
+          : null,
+      }}
+      environmentId={null}
+      runtimeMode="full-access"
+      runtimeModeOptions={[]}
+      onRuntimeModeChange={() => {}}
+    />
+  );
+}
+
+function renderEffortFooter(
+  descriptor: Partial<Extract<ProviderOptionDescriptor, { type: "select" }>>,
+  model = "deep-model",
+  reported?: string,
+) {
+  // No routes involved.
+  return render(<EffortFooter descriptor={descriptor} model={model} reported={reported} />, {
+    router: false,
+  });
+}
+
+it("orders reasoning levels weakest first however the agent lists them", async () => {
+  await using screen = await renderEffortFooter({
+    currentValue: "medium",
+    // High to low, with no off level to mark the order, and a level of the agent's own kept in place.
+    options: ["max", "high", "turbo", "medium", "low"].map((id) => ({ id, label: id })),
+  });
+  const slider = screen.getByRole("slider", { name: "Effort" });
+  // low, medium, turbo, high, max
+  await expect.element(slider).toHaveAttribute("aria-valuenow", "1");
+  await userEvent.click(slider);
+  await userEvent.keyboard("{Home}");
+  await expect.element(slider).toHaveAttribute("aria-valuetext", "low");
+  await userEvent.keyboard("{ArrowRight}{ArrowRight}");
+  await expect.element(slider).toHaveAttribute("aria-valuetext", "turbo");
+  await userEvent.keyboard("{End}");
+  await expect.element(slider).toHaveAttribute("aria-valuetext", "max");
+});
+
+it("selects no level for a value the slider does not offer", async () => {
+  await using screen = await renderEffortFooter(
+    {
+      currentValue: "high",
+      options: [
+        { id: "low", label: "Low" },
+        { id: "high", label: "High" },
+      ],
+    },
+    "deep-model",
+    // The agent runs at a level it does not offer to pick.
+    "auto",
+  );
+  const slider = screen.getByRole("slider", { name: "Effort" });
+  await expect.element(slider).toHaveAttribute("aria-valuetext", "auto");
+  expect(slider.element().hasAttribute("aria-valuenow")).toBe(false);
+  expect(slider.element().querySelector("[data-effort-thumb]")).toBeNull();
+});
+
+it("shows an unavailable model's options read-only", async () => {
+  await using screen = await renderEffortFooter(
+    { options: [{ id: "high", label: "High" }] },
+    "gone-model",
+  );
+  await expect.element(screen.getByText("Effort: high", { exact: true })).toBeInTheDocument();
+  expect(document.querySelector('[role="slider"]')).toBeNull();
+});
+
+// Last in the file: the viewport stays set for the tests after it.
+it.each(["en", "de"])(
+  "keeps every footer control inside the popup at 360 px (%s)",
+  async (locale) => {
+    await page.viewport(360, 800);
+    const instanceId = ProviderInstanceId.make("claudeAgent");
+    const model: ServerProviderModel = {
+      slug: "claude-opus-5-5",
+      name: "Claude Opus 5.5",
+      isCustom: false,
+      capabilities: createModelCapabilities({
+        optionDescriptors: [
+          {
+            id: "effort",
+            label: "Effort",
+            type: "select",
+            role: "reasoning",
+            currentValue: "xhigh",
+            options: ["low", "medium", "high", "xhigh", "max"].map((id) => ({ id, label: id })),
+          },
+          {
+            id: "mode",
+            label: "Session Mode",
+            type: "select",
+            currentValue: "bypass",
+            options: [
+              { id: "code", label: "Code" },
+              { id: "bypass", label: "Bypass Permissions" },
+            ],
+          },
+          { id: "auto_approve", label: "Auto-approve tools", type: "boolean", currentValue: false },
+          { id: "fastMode", label: "Fast Mode", type: "boolean" },
+          { id: "ultracode", label: "Ultracode", type: "boolean" },
+        ],
+      }),
+    };
+    const entries = deriveProviderInstanceEntries([
+      {
+        instanceId,
+        driver: ProviderDriverKind.make("claudeAgent"),
+        enabled: true,
+        installed: true,
+        version: null,
+        status: "ready",
+        auth: { status: "authenticated" },
+        checkedAt: "2026-01-01T00:00:00.000Z",
+        models: [model],
+        slashCommands: [],
+        skills: [],
+      },
+    ]);
+    await using screen = await render(
+      <ProviderModelPicker
+        environmentId={null}
+        activeInstanceId={instanceId}
+        model={model.slug}
+        lockedProvider={null}
+        instanceEntries={entries}
+        modelOptionsByInstance={new Map([[instanceId, [model]]])}
+        triggerAriaLabel="Choose model"
+        onInstanceModelChange={vi.fn()}
+        footer={
+          <ComposerPickerFooter
+            traits={{
+              provider: ProviderDriverKind.make("claudeAgent"),
+              instanceId,
+              models: [model],
+              model: model.slug,
+              modelOptions: [],
+              onModelOptionsChange: () => {},
+            }}
+            environmentId={null}
+            runtimeMode="full-access"
+            runtimeModeOptions={runtimeModeOptions.map((mode) => resolveRuntimeModeOption(mode))}
+            onRuntimeModeChange={() => {}}
+          />
+        }
+      />,
+      { router: false, locale }, // no routes involved
+    );
+    await screen.getByRole("button", { name: "Choose model" }).click();
+    await expect.element(page.getByRole("slider")).toBeVisible();
+    const popup = document
+      .querySelector("[data-model-picker-effort]")!
+      .parentElement!.getBoundingClientRect();
+    expect(popup.right).toBeLessThanOrEqual(360);
+    const controls = [
+      ...document.querySelectorAll<HTMLElement>(
+        "[data-model-picker-effort] :is([data-effort-row], [data-composer-permissions-trigger])",
+      ),
+    ];
+    // The slider, its label's neighbours, Ultracode, Fast and permissions.
+    expect(controls.length).toBeGreaterThanOrEqual(5);
+    for (const control of controls) {
+      const box = control.getBoundingClientRect();
+      const name = control.getAttribute("aria-label") ?? control.textContent;
+      expect(box.left, name ?? "").toBeGreaterThanOrEqual(popup.left);
+      expect(box.right, name ?? "").toBeLessThanOrEqual(popup.right);
+      expect(box.bottom, name ?? "").toBeLessThanOrEqual(popup.bottom);
+    }
+  },
+);

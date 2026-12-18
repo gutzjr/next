@@ -93,7 +93,24 @@ function shortEffortLabel(
   return short ? resolve(short) : level.label;
 }
 
-const OFF_LEVELS = new Set(["off", "none"]);
+// Reasoning levels by strength; agents list them in either order.
+const EFFORT_RANK: ReadonlyMap<string, number> = new Map(
+  [["none", "off"], ["minimal"], ["low"], ["medium"], ["high"], ["xhigh"], ["max"]].flatMap(
+    (ids, rank) => ids.map((id) => [id, rank] as const),
+  ),
+);
+
+/** Levels weakest first: the known ones by rank, each other one where the agent listed it. */
+function effortLevelsInOrder<T extends { readonly id: string }>(
+  choices: ReadonlyArray<T>,
+): ReadonlyArray<T> {
+  const rank = (choice: T) => EFFORT_RANK.get(choice.id.toLowerCase());
+  const known = choices
+    .filter((choice) => rank(choice) !== undefined)
+    .toSorted((a, b) => rank(a)! - rank(b)!);
+  let next = 0;
+  return choices.map((choice) => (rank(choice) === undefined ? choice : known[next++]!));
+}
 
 /**
  * What the model trigger shows after the model name: the effort word (or bars, per the
@@ -221,18 +238,16 @@ type TraitsSelection = ReturnType<typeof useTraitsSelection>;
 function EffortSliderControl(props: { descriptor: SelectDescriptor; traits: TraitsSelection }) {
   const messages = useMessages();
   const { descriptor, traits } = props;
-  const choices = selectableProviderOptionChoices(descriptor);
-  // ACP agents may list levels high to low; an off level last marks that order.
-  const levels = OFF_LEVELS.has(choices.at(-1)?.id ?? "") ? choices.toReversed() : choices;
+  const levels = effortLevelsInOrder(selectableProviderOptionChoices(descriptor));
   const value = traits.selectValue(descriptor);
-  // An Ultrathink prompt selects a level the slider does not offer; it shows at the top.
   const index = levels.findIndex((level) => level.id === value);
   const current = levels[index];
+  const ultrathink = value === "ultrathink";
   const valueText = current
     ? shortEffortLabel(current, messages)
-    : value === "ultrathink"
+    : ultrathink
       ? "Ultrathink"
-      : (descriptor.options.find((option) => option.id === value)?.label ?? "");
+      : (descriptor.options.find((option) => option.id === value)?.label ?? value);
   const locked =
     descriptor.id === traits.primarySelectDescriptor?.id && traits.ultrathinkInBodyText;
   if (levels.length < 2) return null;
@@ -246,7 +261,9 @@ function EffortSliderControl(props: { descriptor: SelectDescriptor; traits: Trai
           id: level.id,
           description: providerOptionDescription(level.description, messages),
         }))}
-        index={index}
+        // An Ultrathink prompt goes past the levels, so it shows at the top; another value the
+        // slider does not offer selects no level.
+        index={current ? index : ultrathink ? levels.length - 1 : -1}
         valueText={valueText}
         label={descriptor.label}
         disabledReason={locked ? messages(ULTRATHINK_IN_BODY_NOTE) : null}
@@ -469,20 +486,46 @@ function SpeedControl(props: {
   );
 }
 
-/** The selected model's controls: effort first, its other options, then Ultracode and Fast. */
+/**
+ * The selected model's controls: effort first and its other options, then Ultracode, Fast and
+ * `trailing` (permissions), which wrap to a row of their own when the footer is narrow.
+ */
 function FooterTraits(props: {
   traits: TraitsSelectionInput;
   billingRoute: ProviderBillingRoute | null;
+  trailing: ReactNode;
 }) {
   const gt = useGT();
   const traits = useTraitsSelection(props.traits);
-  if (traits.modelIsUnavailable) return <div className="min-w-0 flex-1" />;
+  if (traits.modelIsUnavailable) {
+    // Nothing can change on a model that is gone; its last values still say what ran.
+    return (
+      <>
+        <div
+          data-model-picker-unavailable-traits
+          className="flex min-w-0 flex-[1_1_14rem] flex-wrap items-center gap-x-3 gap-y-1 text-muted-foreground text-xs"
+        >
+          {traits.descriptors.map((descriptor) => {
+            const value = traits.currentLabel(descriptor);
+            return value ? (
+              <span key={descriptor.id} className="min-w-0 truncate">
+                {gt({ context: "a model option and its value, read-only" })`${{
+                  option: descriptor.label,
+                }}: ${{ value }}`}
+              </span>
+            ) : null;
+          })}
+        </div>
+        <div className="ms-auto flex shrink-0 items-center">{props.trailing}</div>
+      </>
+    );
+  }
   const { effort, others } = footerControls(traits.selectDescriptors, traits.booleanDescriptors);
   const { ultracodeToggle } = splitSpeed(traits.selectDescriptors, traits.booleanDescriptors);
   const chips = [...(effort && effort.kind === "boolean" ? [effort] : []), ...others];
   return (
     <>
-      <div className="flex min-w-0 flex-1 flex-wrap items-center gap-2">
+      <div className="flex min-w-0 flex-[1_1_14rem] flex-wrap items-center gap-2">
         {effort?.kind === "select" ? (
           <EffortSliderControl descriptor={effort.descriptor} traits={traits} />
         ) : null}
@@ -503,16 +546,19 @@ function FooterTraits(props: {
           ),
         )}
       </div>
-      {ultracodeToggle ? (
-        <OptionToggle
-          pressed={ultracodeToggle.currentValue === true}
-          label={ultracodeToggle.label}
-          icon={<WorkflowIcon aria-hidden="true" className="size-3" />}
-          description={gt`Lets the agent split the task, run subagents in parallel and verify their results. Uses many times the tokens.`}
-          onPressedChange={(pressed) => traits.changeBoolean(ultracodeToggle.id, pressed)}
-        />
-      ) : null}
-      <SpeedControl traits={traits} billingRoute={props.billingRoute} />
+      <div className="ms-auto flex shrink-0 items-center gap-2">
+        {ultracodeToggle ? (
+          <OptionToggle
+            pressed={ultracodeToggle.currentValue === true}
+            label={ultracodeToggle.label}
+            icon={<WorkflowIcon aria-hidden="true" className="size-3" />}
+            description={gt`Lets the agent split the task, run subagents in parallel and verify their results. Uses many times the tokens.`}
+            onPressedChange={(pressed) => traits.changeBoolean(ultracodeToggle.id, pressed)}
+          />
+        ) : null}
+        <SpeedControl traits={traits} billingRoute={props.billingRoute} />
+        {props.trailing}
+      </div>
     </>
   );
 }
@@ -606,18 +652,23 @@ export function ComposerPickerFooter(props: {
   onRuntimeModeChange: (mode: RuntimeMode) => void;
 }) {
   const billing = useModelBilling(props.environmentId, props.provider);
+  const permissions = (
+    <PermissionsMenu
+      runtimeMode={props.runtimeMode}
+      options={props.runtimeModeOptions}
+      onChange={props.onRuntimeModeChange}
+    />
+  );
   return (
-    <div className="flex min-h-10 shrink-0 items-center gap-2 border-t border-border/70 bg-popover px-3 py-1.5">
+    <div className="flex min-h-10 shrink-0 flex-wrap items-center gap-x-2 gap-y-1.5 border-t border-border/70 bg-popover px-3 py-1.5">
       {props.traits ? (
-        <FooterTraits traits={props.traits} billingRoute={billing.route} />
+        <FooterTraits traits={props.traits} billingRoute={billing.route} trailing={permissions} />
       ) : (
-        <div className="min-w-0 flex-1" />
+        <>
+          <div className="min-w-0 flex-1" />
+          {permissions}
+        </>
       )}
-      <PermissionsMenu
-        runtimeMode={props.runtimeMode}
-        options={props.runtimeModeOptions}
-        onChange={props.onRuntimeModeChange}
-      />
     </div>
   );
 }

@@ -16,7 +16,7 @@ const stopLeft = (fraction: number) =>
 export function ModelPickerEffortSlider(props: {
   /** The levels, lowest first. */
   levels: ReadonlyArray<{ readonly id: string; readonly description?: string | undefined }>;
-  /** The level in use; -1 when none of them is (an Ultrathink prompt), which shows the top. */
+  /** The level in use; -1 when none of them is, which shows no thumb. */
   index: number;
   /** What the level in use is called, for screen readers. */
   valueText: string;
@@ -27,7 +27,8 @@ export function ModelPickerEffortSlider(props: {
 }) {
   const count = props.levels.length;
   const last = Math.max(count - 1, 1);
-  const position = props.index < 0 ? count - 1 : props.index;
+  const selected = props.index >= 0 && props.index < count;
+  const position = selected ? props.index : -1;
   const disabled = props.disabledReason != null;
   const pick = (index: number) => {
     const next = Math.min(count - 1, Math.max(0, index));
@@ -49,7 +50,9 @@ export function ModelPickerEffortSlider(props: {
           : null;
     const target =
       step !== null
-        ? position + step
+        ? selected
+          ? position + step
+          : 0
         : event.key === "Home"
           ? 0
           : event.key === "End"
@@ -70,7 +73,7 @@ export function ModelPickerEffortSlider(props: {
       aria-orientation="horizontal"
       aria-valuemin={0}
       aria-valuemax={count - 1}
-      aria-valuenow={position}
+      aria-valuenow={selected ? position : undefined}
       aria-valuetext={props.valueText}
       aria-disabled={disabled || undefined}
       // Picking a model, or the composer's effort shortcut, moves focus here.
@@ -91,11 +94,13 @@ export function ModelPickerEffortSlider(props: {
         disabled && "cursor-not-allowed opacity-64",
       )}
     >
-      <span
-        aria-hidden="true"
-        className="pointer-events-none absolute inset-y-0 start-0 rounded-full bg-foreground transition-[width] duration-150 ease-out"
-        style={{ width: stopLeft(position / last) }}
-      />
+      {selected ? (
+        <span
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-y-0 start-0 rounded-full bg-foreground transition-[width] duration-150 ease-out"
+          style={{ width: stopLeft(position / last) }}
+        />
+      ) : null}
       {props.levels.map((level, index) =>
         index === position ? null : (
           <span
@@ -109,11 +114,14 @@ export function ModelPickerEffortSlider(props: {
           />
         ),
       )}
-      <span
-        aria-hidden="true"
-        className="pointer-events-none absolute top-1/2 size-6 -translate-x-1/2 -translate-y-1/2 rounded-full border border-foreground/15 bg-background shadow-sm transition-[left] duration-150 ease-out"
-        style={{ left: stopLeft(position / last) }}
-      />
+      {selected ? (
+        <span
+          aria-hidden="true"
+          data-effort-thumb
+          className="pointer-events-none absolute top-1/2 size-6 -translate-x-1/2 -translate-y-1/2 rounded-full border border-foreground/15 bg-background shadow-sm transition-[left] duration-150 ease-out"
+          style={{ left: stopLeft(position / last) }}
+        />
+      ) : null}
     </div>
   );
   if (!description) return track;
