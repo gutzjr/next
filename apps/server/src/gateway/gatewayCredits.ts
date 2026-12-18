@@ -361,7 +361,7 @@ export function readPlansAnswer(
 }
 
 /** What the app names the plan of an account Console's plans say is on Enterprise. */
-export const ENTERPRISE_PLAN_NAME = "Enterprise";
+const ENTERPRISE_PLAN_NAME = "Enterprise";
 
 /** The plans with the account's own named Enterprise, when it is on it; the others as sold. */
 export function withEnterprisePlans(

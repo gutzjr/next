@@ -155,7 +155,7 @@ export function libraosCreditsRefusal(
 const AGENT_NOT_ALLOWED = /\bagent_not_allowed\b|\bOn the Enterprise plan, .*\bmodels run in\b/i;
 const QUOTED_MESSAGE = /"message"\s*:\s*("(?:[^"\\]|\\.)*")/;
 const CONSOLE_WORDS = /\bOn the Enterprise plan, [^"]*/;
-export const LIBRAOS_MATCHING_AGENT_HINT = "Start a new thread in the matching agent.";
+const LIBRAOS_MATCHING_AGENT_HINT = "Start a new thread in the matching agent.";
 
 /**
  * What a turn the Gateway refused as `agent_not_allowed` says: Console's message as it came, then

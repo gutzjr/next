@@ -191,7 +191,7 @@ const ENTERPRISE_FAMILY_AGENTS: ReadonlyMap<string, ListedAgent> = new Map([
 ]);
 
 /** The models `agent` may call on an Enterprise account; other families stay in every agent. */
-export function enterpriseAgentModels(
+function enterpriseAgentModels(
   models: ReadonlyArray<LibraosGatewayModel>,
   agent: ListedAgent,
 ): ReadonlyArray<LibraosGatewayModel> {
