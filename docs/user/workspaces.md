@@ -160,7 +160,10 @@ setting itself.
 ## Save, wake and remove
 
 - **Save**, on a running workspace's row, stops the machine and keeps its disk. The gateway also
-  saves a workspace that is left idle, and one that reaches its spending limit.
+  saves a workspace that is left idle for 30 minutes, and one that reaches its spending limit.
+  While an agent's turn runs in one of the workspace's threads, the workspace is in use, even with
+  this computer closed, so it isn't saved midway. A turn waiting for your answer to an approval or
+  a question doesn't count. Your next message to a saved workspace wakes it.
 - **Wake**, on a saved workspace's row, starts it again, and a workspace connected as a machine
   becomes reachable again.
 - **Remove**, on the row, asks first. "Its machine and disk are deleted, with any work not pushed.
