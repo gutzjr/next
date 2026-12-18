@@ -134,8 +134,8 @@ const hoverChoices = () =>
 
 /** The rail's agents, by the key each button carries. */
 const railAgents = () =>
-  [...document.querySelectorAll<HTMLElement>("[data-model-picker-agent]")].map(
-    (button) => button.getAttribute("aria-label"),
+  [...document.querySelectorAll<HTMLElement>("[data-model-picker-agent]")].map((button) =>
+    button.getAttribute("aria-label"),
   );
 
 /** The model rows on show, by name. */
@@ -722,7 +722,9 @@ it("says a LibraOS plan covers the Gateway's agents, and claims none for a key o
     .hover();
   await expect
     .element(
-      page.getByText(/covered by your LibraOS plan .*uses your plan allowance first, then credits/i),
+      page.getByText(
+        /covered by your LibraOS plan .*uses your plan allowance first, then credits/i,
+      ),
     )
     .toBeVisible();
   // The key typed into Claude Code or the custom gateway may be another LibraOS account's.
