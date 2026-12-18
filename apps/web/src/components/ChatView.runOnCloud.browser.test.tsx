@@ -1,10 +1,23 @@
 import "~/index.css";
 import { createMemoryHistory } from "@tanstack/react-router";
+import {
+  BearerConnectionCredential,
+  BearerConnectionProfile,
+  BearerConnectionRegistration,
+  BearerConnectionTarget,
+} from "@t3tools/client-runtime/connection";
 import { scopeProjectRef } from "@t3tools/client-runtime/environment";
+import { runAtomCommand } from "@t3tools/client-runtime/state/runtime";
 import {
   type AgentdWorkspace,
+  type AgentdWorkspaceActionInput,
+  EnvironmentId,
+  type OrchestrationProjectShell,
+  type OrchestrationV2ShellStreamItem,
   ORCHESTRATION_V2_WS_METHODS,
   ProjectId,
+  type ProjectMutation,
+  type ServerConfig,
   ThreadId,
   WS_METHODS,
 } from "@t3tools/contracts";
@@ -21,10 +34,12 @@ import { AppRoot } from "~/AppRoot";
 import "~/components/ChatView";
 import { DraftId, useComposerDraftStore } from "~/composerDraftStore";
 import { __setClientSettingsForTests } from "~/hooks/useSettings";
+import { environmentCatalog } from "~/connection/catalog";
 import { getRouter } from "~/router";
 import { agentdEnvironment } from "~/lib/agentdState";
 import { appAtomRegistry } from "~/rpc/atomRegistry";
 import { readProject } from "~/state/entities";
+import { readEnvironment } from "~/state/environments";
 import {
   ENVIRONMENT_ID,
   PROJECT_ID,
@@ -41,14 +56,48 @@ import {
   useRunOnStore,
 } from "./agentd/cloudRun";
 
-// The socket is the only fake layer.
+// The socket is the only fake layer. Each connection is the machine it was added as, all served
+// by the same fake socket.
 vi.mock("../../../../packages/client-runtime/src/connection/driver.ts", async (importOriginal) => {
   const [actual, { fakeDriver }, Layer] = await Promise.all([
     importOriginal<{ readonly ConnectionDriver: Context.Key<unknown, FakeDriver> }>(),
     import("../../test/fakeEnvironment"),
     import("effect/Layer"),
   ]);
-  return { ...actual, layer: Layer.succeed(actual.ConnectionDriver, fakeDriver) };
+  const driver: FakeDriver = {
+    ...fakeDriver,
+    connect: (entry) =>
+      fakeDriver.connect(entry).pipe(
+        Effect.map((lease) => {
+          const { environmentId, label } = entry.target;
+          const own = (config: ServerConfig) => ({
+            ...config,
+            environment: { ...config.environment, environmentId, label },
+          });
+          const subscribeServerConfig = () =>
+            Stream.map(lease.session.subscribeServerConfig(), (event) =>
+              event.type === "snapshot" ? { ...event, config: own(event.config) } : event,
+            );
+          const client = new Proxy(lease.session.client, {
+            get: (original, key) =>
+              key === WS_METHODS.subscribeServerConfig
+                ? subscribeServerConfig
+                : Reflect.get(original, key),
+          });
+          return {
+            ...lease,
+            prepared: { ...lease.prepared, environmentId, label },
+            session: {
+              ...lease.session,
+              client,
+              initialConfig: Effect.map(lease.session.initialConfig, own),
+              subscribeServerConfig,
+            },
+          };
+        }),
+      ),
+  };
+  return { ...actual, layer: Layer.succeed(actual.ConnectionDriver, driver) };
 });
 
 vi.mock(import("~/rpc/requestLatencyState"), async (original) => ({
@@ -61,10 +110,10 @@ const HOME = ProjectId.make("project-home");
 const ACCOUNT = "me@example.com";
 
 /**
- * LibraOS Engine with one running workspace, held here as this same machine. `connected` holds
- * Engine's answer about that connection, so the Send waits on it.
+ * LibraOS Engine with one running workspace, held here as `machine` (by default this same
+ * machine). `connected` holds Engine's answer about that connection, so the Send waits on it.
  */
-function cloudWorkspace(connected: Promise<void>) {
+function cloudWorkspace(connected: Promise<void>, machine: EnvironmentId = ENVIRONMENT_ID) {
   const workspace: AgentdWorkspace = {
     name: "cloud",
     state: "running",
@@ -106,7 +155,16 @@ function cloudWorkspace(connected: Promise<void>) {
   stack.use(
     answerRpc(WS_METHODS.agentdWorkspaceMachine, () =>
       Effect.promise(() => connected).pipe(
-        Effect.as({ kind: "status", name: workspace.name, environmentId: ENVIRONMENT_ID }),
+        Effect.as({ kind: "status", name: workspace.name, environmentId: machine }),
+      ),
+    ),
+  );
+  stack.use(
+    answerRpc(WS_METHODS.agentdWorkspaceAction, (input: AgentdWorkspaceActionInput) =>
+      Effect.succeed(
+        input.action === "checkout"
+          ? { kind: "checked_out", name: input.name, repo: input.repo }
+          : { kind: "workspace", workspace },
       ),
     ),
   );
@@ -128,7 +186,7 @@ function cloudWorkspace(connected: Promise<void>) {
   return { control, launches, [Symbol.dispose]: () => stack.dispose() };
 }
 
-function newDraft(name: string) {
+function newDraft(name: string, projectId = PROJECT_ID, branch: string | null = null) {
   __setClientSettingsForTests({
     ...DEFAULT_CLIENT_SETTINGS,
     onboardingCompletedAt: "2026-01-01T00:00:00.000Z",
@@ -136,9 +194,10 @@ function newDraft(name: string) {
   const draftId = DraftId.make(name);
   useComposerDraftStore
     .getState()
-    .setProjectDraftThreadId(scopeProjectRef(ENVIRONMENT_ID, PROJECT_ID), draftId, {
+    .setProjectDraftThreadId(scopeProjectRef(ENVIRONMENT_ID, projectId), draftId, {
       threadId: ThreadId.make(`thread-${name}`),
       envMode: "local",
+      ...(branch === null ? {} : { branch }),
     });
   return draftId;
 }
@@ -374,3 +433,170 @@ it("Retry after a failed workspace list starts the thread in Cloud", async () =>
   expect(launchText(cloud.launches[0])).toContain(HOME);
   expect(projectOf(draftId)).toBe(HOME);
 });
+
+// The workspace as its own machine, with no project yet: a GitHub draft is checked out there, and
+// one with no repository starts in its home folder.
+const CLOUD = EnvironmentId.make("environment-cloud");
+const WIDGET = ProjectId.make("project-widget");
+const widgetIdentity = {
+  canonicalKey: "github.com/alice/widget",
+  locator: {
+    source: "git-remote",
+    remoteName: "origin",
+    remoteUrl: "https://github.com/alice/widget.git",
+  },
+} as const;
+const widget = { id: WIDGET, title: "widget", repositoryIdentity: widgetIdentity };
+
+/**
+ * Adds the workspace as a machine. It answers a project's creation at once, while the project
+ * reaches this app through the live updates, which the server batches: unless it is to come
+ * first, it comes only when the test calls `publish`.
+ */
+async function freshCloudMachine(projectFirst: boolean) {
+  const AT = "2026-12-15T19:12:28.000Z";
+  const update = Promise.withResolvers<OrchestrationV2ShellStreamItem>();
+  const created = Promise.withResolvers<OrchestrationProjectShell>();
+  await using stack = new AsyncDisposableStack();
+  stack.use(
+    answerRpc(ORCHESTRATION_V2_WS_METHODS.subscribeShell, () =>
+      Stream.concat(
+        Stream.fromIterable<OrchestrationV2ShellStreamItem>([
+          {
+            kind: "snapshot",
+            snapshot: {
+              schemaVersion: 1,
+              snapshotSequence: 1,
+              projects: [],
+              threads: [],
+              archivedThreads: [],
+            },
+          },
+          { kind: "synchronized" },
+        ]),
+        Stream.concat(Stream.fromEffect(Effect.promise(() => update.promise)), Stream.never),
+      ),
+    ),
+  );
+  const publish = async (project: OrchestrationProjectShell) => {
+    update.resolve({ kind: "project.updated", sequence: 2, project });
+    await vi.waitFor(() => expect(readProject(scopeProjectRef(CLOUD, project.id))).toBeTruthy());
+  };
+  stack.use(
+    answerRpc(WS_METHODS.projectsMutate, (input: ProjectMutation) => {
+      if (input.type !== "project.create") return Effect.never;
+      // As the server first sends it: the repository identity follows once resolved.
+      const project: OrchestrationProjectShell = {
+        id: input.projectId,
+        title: input.title,
+        workspaceRoot: input.workspaceRoot,
+        repositoryIdentity: null,
+        defaultModelSelection: null,
+        scripts: [],
+        createdAt: AT,
+        updatedAt: AT,
+      };
+      created.resolve(project);
+      const answer = { ...project, deletedAt: null };
+      return projectFirst
+        ? Effect.promise(() => publish(project).then(() => answer))
+        : Effect.succeed(answer);
+    }),
+  );
+  const branches: unknown[] = [];
+  stack.use(
+    answerRpc(WS_METHODS.vcsRefreshStatus, () =>
+      Effect.succeed({ isRepo: true, refName: "main", hasWorkingTreeChanges: false }),
+    ),
+  );
+  stack.use(
+    answerRpc(WS_METHODS.vcsSwitchRef, (input: { readonly refName: string }) => {
+      branches.push(input.refName);
+      return Effect.succeed({ refName: input.refName.replace(/^origin\//, "") });
+    }),
+  );
+  const base = { environmentId: CLOUD, label: "Cloud", connectionId: "in-memory-test" };
+  const registered = await runAtomCommand(
+    appAtomRegistry,
+    environmentCatalog.register,
+    new BearerConnectionRegistration({
+      target: new BearerConnectionTarget(base),
+      profile: new BearerConnectionProfile({
+        ...base,
+        httpBaseUrl: window.location.origin,
+        wsBaseUrl: window.location.origin.replace(/^http/, "ws"),
+      }),
+      credential: new BearerConnectionCredential({ token: "fake-test-only" }),
+    }),
+    { reportFailure: false },
+  );
+  expect(registered._tag).toBe("Success");
+  stack.defer(async () => {
+    await runAtomCommand(appAtomRegistry, environmentCatalog.remove, CLOUD, {
+      reportFailure: false,
+    });
+  });
+  await vi.waitFor(() => expect(readEnvironment(CLOUD)?.connection.phase).toBe("connected"));
+  const machine = stack.move();
+  return {
+    created: created.promise,
+    publish,
+    branches,
+    [Symbol.asyncDispose]: () => machine.disposeAsync(),
+  };
+}
+
+it.each([
+  { draft: "GitHub", branch: null, order: "project first" },
+  { draft: "GitHub", branch: null, order: "answer first" },
+  { draft: "GitHub", branch: "topic", order: "project first" },
+  { draft: "GitHub", branch: "topic", order: "answer first" },
+  { draft: "home", branch: null, order: "project first" },
+  { draft: "home", branch: null, order: "answer first" },
+] as const)(
+  "the first Send starts one thread in a new $draft project on Cloud, branch $branch ($order)",
+  async ({ draft, branch, order }) => {
+    using _environment = installFakeEnvironment([], {
+      extraProjects: [{ id: HOME, title: "home" }, widget],
+    });
+    using cloud = cloudWorkspace(Promise.resolve(), CLOUD);
+    const draftId = newDraft(
+      `run-on-new-${draft}-${branch}-${order.replace(" ", "-")}`,
+      draft === "GitHub" ? WIDGET : PROJECT_ID,
+      branch,
+    );
+    await using _app = await mount(draftId);
+    await using machine = await freshCloudMachine(order === "project first");
+
+    await pickCloud(draftId);
+    await type("First message");
+    await userEvent.keyboard("{Enter}");
+    const created = await machine.created;
+    expect(created.workspaceRoot).toBe(
+      draft === "GitHub" ? "/workspace/home/src/widget" : "/workspace/home",
+    );
+    if (order === "answer first") {
+      await act(async () => {
+        await machine.created;
+      });
+      // Not on the project yet, so not sent.
+      expect(projectOf(draftId)).not.toBe(created.id);
+      expect(cloud.launches).toHaveLength(0);
+      await act(() => machine.publish(created));
+    }
+
+    await vi.waitFor(() => expect(cloud.launches).toHaveLength(1));
+    expect(cloud.launches[0]).toMatchObject({
+      projectId: created.id,
+      initialMessage: { text: "First message" },
+      workspaceStrategy: branch === null ? { type: "root" } : { type: "root", branch },
+    });
+    expect(machine.branches).toEqual(branch === null ? [] : [`origin/${branch}`]);
+    expect(useComposerDraftStore.getState().getDraftSession(draftId)).toMatchObject({
+      environmentId: CLOUD,
+      projectId: created.id,
+      branch,
+    });
+    expect(page.getByText("Choose a project first").elements()).toHaveLength(0);
+  },
+);

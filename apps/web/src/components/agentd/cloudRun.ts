@@ -31,7 +31,7 @@ import { addProjectToMachine } from "../../lib/addProjectToMachine";
 import { agentdEnvironment } from "../../lib/agentdState";
 import { seedDraftModelSelection } from "../../lib/seedDraftModelSelection";
 import { newProjectId } from "../../lib/utils";
-import { readProject, readProjects } from "../../state/entities";
+import { readProjects, waitForProject } from "../../state/entities";
 import { readEnvironment } from "../../state/environments";
 import { filesystemEnvironment } from "../../state/filesystem";
 import { environmentPresentations } from "../../state/presentation";
@@ -176,6 +176,7 @@ function failure(result: Parameters<typeof squashAtomCommandFailure>[0]) {
 
 const ENVIRONMENT_WAIT_MS = 90_000;
 const HELD_WAIT_MS = 30_000;
+const PROJECT_WAIT_MS = 30_000;
 
 /** Resolves once the machine is connected and its projects are loaded, false when it never is. */
 function waitForEnvironment(
@@ -229,7 +230,14 @@ async function homeOf(environmentId: EnvironmentId): Promise<string> {
   return home.value.parentPath;
 }
 
-/** The project at a folder already on the machine, registered there unless it is already. */
+/** Registered here but not seen yet, by machine and folder: Retry waits again, not registers twice. */
+const registering = new Map<string, ScopedProjectRef>();
+
+/**
+ * The project at a folder already on the machine, registered there unless it is already. The
+ * create's answer can come before the project reaches this app, and the draft moves to it only
+ * once the composer can read it.
+ */
 async function projectAt(
   environmentId: EnvironmentId,
   root: string,
@@ -239,24 +247,32 @@ async function projectAt(
     (project) => project.environmentId === environmentId && project.workspaceRoot === root,
   );
   if (there) return scopeProjectRef(environmentId, there.id);
-  const projectId = newProjectId();
-  const created = await runAtomCommand(
-    appAtomRegistry,
-    projectEnvironment.create,
-    {
-      environmentId,
-      input: {
-        projectId,
-        title,
-        workspaceRoot: root,
-        createWorkspaceRootIfMissing: false,
-        defaultModelSelection: null,
+  const key = `${environmentId}\n${root}`;
+  let ref = registering.get(key);
+  if (ref === undefined) {
+    const projectId = newProjectId();
+    const created = await runAtomCommand(
+      appAtomRegistry,
+      projectEnvironment.create,
+      {
+        environmentId,
+        input: {
+          projectId,
+          title,
+          workspaceRoot: root,
+          createWorkspaceRootIfMissing: false,
+          defaultModelSelection: null,
+        },
       },
-    },
-    { reportFailure: false },
-  );
-  if (created._tag === "Failure") throw failure(created);
-  return scopeProjectRef(environmentId, projectId);
+      { reportFailure: false },
+    );
+    if (created._tag === "Failure") throw failure(created);
+    ref = scopeProjectRef(environmentId, projectId);
+    registering.set(key, ref);
+  }
+  await waitForProject(ref, PROJECT_WAIT_MS);
+  registering.delete(key);
+  return ref;
 }
 
 /** Cloud with no repository: the thread starts in the workspace's home folder. */
@@ -325,7 +341,11 @@ async function cloneProjectOn(
     { waitUntilReady: true },
   );
   const ref = scopeProjectRef(environmentId, projectId);
-  return { ref, cwd: readProject(ref)?.workspaceRoot ?? null };
+  // A finished clone can still be on its way to this app's projects.
+  const project = await waitForProject(ref, PROJECT_WAIT_MS).catch(() => {
+    throw new Error(m(msg("The clone started, but its project did not appear.")));
+  });
+  return { ref, cwd: project.workspaceRoot };
 }
 
 /** The project on the machine: the one of the same repository there, else brought there. */
@@ -510,8 +530,9 @@ export async function startRunOn(input: {
           if (!current()) return;
           const edited = pending.finishWatching() !== "ready";
           const drafts = useComposerDraftStore.getState();
-          // A home folder with no repository has no branch to start from.
-          const repository = readProject(projectRef)?.repositoryIdentity != null;
+          // A home folder with no repository has no branch to start from. Read from the source:
+          // a new project's repository identity can reach this app after the project does.
+          const repository = remoteUrlOf(source) !== "";
           drafts.setDraftThreadContext(draftId, {
             projectRef,
             branch: repository ? (drafts.getDraftSession(draftId)?.branch ?? null) : null,
