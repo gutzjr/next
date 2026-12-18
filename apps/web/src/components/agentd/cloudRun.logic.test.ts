@@ -5,8 +5,12 @@ import {
   type CloudRunDeps,
   type CloudRunStep,
   type CloudWorkspace,
+  type OpenedWorkspace,
+  type PlaceProjectDeps,
   ensureRunOnTarget,
+  githubRepositoryOf,
   pickCloudWorkspace,
+  placeProject,
 } from "./cloudRun.logic";
 
 const workspace = (name: string, state: CloudWorkspace["state"] = "running", localKey = true) => ({
@@ -18,7 +22,11 @@ const MACHINE = EnvironmentId.make("env-cloud");
 const THERE: ScopedProjectRef = { environmentId: MACHINE, projectId: ProjectId.make("there") };
 
 /** A fake Engine and app, and the draft the steps must leave alone until `start`. */
-function setup(listed: readonly CloudWorkspace[], fail?: keyof CloudRunDeps) {
+function setup(
+  listed: readonly CloudWorkspace[],
+  fail?: keyof CloudRunDeps,
+  opened: OpenedWorkspace["checkout"] = null,
+) {
   const calls: string[] = [];
   const steps: CloudRunStep[] = [];
   const draft = { prompt: "fix the login bug", projectRef: null as ScopedProjectRef | null };
@@ -31,13 +39,22 @@ function setup(listed: readonly CloudWorkspace[], fail?: keyof CloudRunDeps) {
     };
   const deps: CloudRunDeps = {
     listWorkspaces: () => run("listWorkspaces", listed)(),
-    openWorkspace: (name) => run("openWorkspace", workspace(name))(name),
+    openWorkspace: (name) =>
+      run("openWorkspace", { workspace: workspace(name), checkout: opened })(name),
     wakeWorkspace: (name) => run("wakeWorkspace", workspace(name))(name),
     connectMachine: async (name, onApprove) => {
       onApprove("BCDF-GHJK");
       return run("connectMachine", MACHINE)(name);
     },
-    ensureProject: (environmentId) => run("ensureProject", THERE)(environmentId),
+    ensureProject: (environmentId, cloud) =>
+      run(
+        "ensureProject",
+        THERE,
+      )(
+        cloud === null
+          ? environmentId
+          : `${environmentId} ${cloud.workspace}${cloud.checkedOut ? " checked-out" : ""}`,
+      ),
     start: (projectRef, used) => {
       calls.push(`start ${used ?? "-"}`);
       if (fail === "start") throw new Error("start failed");
@@ -74,7 +91,7 @@ describe("ensureRunOnTarget", () => {
     expect(run.calls).toEqual([
       "listWorkspaces",
       `connectMachine dev`,
-      `ensureProject ${MACHINE}`,
+      `ensureProject ${MACHINE} dev`,
       "start dev",
     ]);
     expect(run.steps).toEqual(["workspace", "connect", "approve", "project"]);
@@ -100,6 +117,20 @@ describe("ensureRunOnTarget", () => {
     expect(saved.steps).toContain("wake");
   });
 
+  it("tells the project step when the open already checked the repository out", async () => {
+    const run = setup([], undefined, { error: null });
+    await run.go(CLOUD);
+    expect(run.calls).toContain(`ensureProject ${MACHINE} cloud checked-out`);
+  });
+
+  it("stops at the project step on the open's failed checkout", async () => {
+    const run = setup([], undefined, { error: "gh: Not Found (HTTP 404)" });
+    await expect(run.go(CLOUD)).rejects.toThrow("gh: Not Found (HTTP 404)");
+    expect(run.steps.at(-1)).toBe("project");
+    expect(run.calls.some((call) => call.startsWith("ensureProject"))).toBe(false);
+    expect(run.draft.projectRef).toBeNull();
+  });
+
   it("adds the project to a connected machine without touching workspaces", async () => {
     const run = setup([]);
     await run.go({ kind: "machine", environmentId: MACHINE });
@@ -118,5 +149,80 @@ describe("ensureRunOnTarget", () => {
     await expect(run.go(CLOUD)).rejects.toThrow(`${fail} failed`);
     expect(run.steps.at(-1)).toBe(lastStep);
     expect(run.draft).toEqual({ prompt: "fix the login bug", projectRef: null });
+  });
+});
+
+describe("githubRepositoryOf", () => {
+  it("names a github.com remote as OWNER/REPO, and nothing else", () => {
+    expect(githubRepositoryOf("git@github.com:Acme/Widgets.git")).toBe("acme/widgets");
+    expect(githubRepositoryOf("https://github.com/acme/widgets")).toBe("acme/widgets");
+    expect(githubRepositoryOf("https://gitlab.com/acme/widgets.git")).toBeNull();
+    expect(githubRepositoryOf("https://github.com/acme/widgets/extra")).toBeNull();
+  });
+});
+
+describe("placeProject", () => {
+  const CHECKOUT = "/home/me/src/widgets";
+
+  function project(fail?: "checkOut") {
+    const calls: string[] = [];
+    const deps: PlaceProjectDeps = {
+      checkOut: async (name, repo) => {
+        calls.push(`checkOut ${name} ${repo}`);
+        if (fail === "checkOut") throw new Error("gh: authentication required");
+      },
+      register: async (repo) => {
+        calls.push(`register ${repo}`);
+        return { ref: THERE, cwd: CHECKOUT };
+      },
+      clone: async () => {
+        calls.push("clone");
+        return { ref: THERE, cwd: "/home/me/widgets" };
+      },
+      switchBranch: async (cwd, branch) => {
+        calls.push(`switchBranch ${cwd} ${branch}`);
+      },
+    };
+    return { calls, deps };
+  }
+
+  it("checks a GitHub repository out in the Cloud workspace, then switches branch", async () => {
+    const run = project();
+    const ref = await placeProject(
+      { workspace: "cloud", checkedOut: false },
+      "acme/widgets",
+      "fix/login",
+      run.deps,
+    );
+    expect(ref).toEqual(THERE);
+    expect(run.calls).toEqual([
+      "checkOut cloud acme/widgets",
+      "register acme/widgets",
+      `switchBranch ${CHECKOUT} fix/login`,
+    ]);
+  });
+
+  it("stops on a failed checkout and never clones instead", async () => {
+    const run = project("checkOut");
+    await expect(
+      placeProject({ workspace: "cloud", checkedOut: false }, "acme/widgets", "main", run.deps),
+    ).rejects.toThrow("gh: authentication required");
+    expect(run.calls).toEqual(["checkOut cloud acme/widgets"]);
+  });
+
+  it("skips the checkout the open already did", async () => {
+    const run = project();
+    await placeProject({ workspace: "cloud", checkedOut: true }, "acme/widgets", null, run.deps);
+    expect(run.calls).toEqual(["register acme/widgets"]);
+  });
+
+  it("clones on any other machine, or a remote that isn't GitHub", async () => {
+    const machine = project();
+    await placeProject(null, "acme/widgets", "fix/login", machine.deps);
+    expect(machine.calls).toEqual(["clone", "switchBranch /home/me/widgets fix/login"]);
+
+    const elsewhere = project();
+    await placeProject({ workspace: "cloud", checkedOut: false }, null, null, elsewhere.deps);
+    expect(elsewhere.calls).toEqual(["clone"]);
   });
 });
