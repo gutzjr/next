@@ -77,8 +77,6 @@ const machines = vi.hoisted(() => ({
 
 // Provider instances a machine leaves out of its config, by environment id.
 const hiddenProviders = vi.hoisted(() => new Map<string, ReadonlyArray<string>>());
-// Provider instances a machine has but isn't signed in to, by environment id.
-const signedOutProviders = vi.hoisted(() => new Map<string, ReadonlyArray<string>>());
 
 // The socket is the only fake layer. Each connection is the machine it was added as, all served
 // by the same fake socket.
@@ -112,21 +110,9 @@ vi.mock("../../../../packages/client-runtime/src/connection/driver.ts", async (i
                     ),
                   ),
                 },
-                providers: config.providers
-                  .filter(
-                    (provider) =>
-                      !hiddenProviders.get(environmentId)?.includes(provider.instanceId),
-                  )
-                  .map((provider) =>
-                    signedOutProviders.get(environmentId)?.includes(provider.instanceId)
-                      ? {
-                          ...provider,
-                          status: "error",
-                          auth: { status: "unauthenticated" },
-                          setup: { canAuthenticate: true },
-                        }
-                      : provider,
-                  ),
+                providers: config.providers.filter(
+                  (provider) => !hiddenProviders.get(environmentId)?.includes(provider.instanceId),
+                ),
               });
               const subscribeServerConfig = () =>
                 Stream.map(lease.session.subscribeServerConfig(), (event) =>

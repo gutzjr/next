@@ -112,9 +112,9 @@ vi.mock("../../../../packages/client-runtime/src/connection/driver.ts", async (i
                     signedOutProviders.get(environmentId)?.includes(provider.instanceId)
                       ? {
                           ...provider,
-                          status: "error",
-                          auth: { status: "unauthenticated" },
-                          setup: { canAuthenticate: true },
+                          status: "error" as const,
+                          auth: { status: "unauthenticated" as const },
+                          setup: { canAuthenticate: true, canInstall: false },
                         }
                       : provider,
                   ),
