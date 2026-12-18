@@ -38,6 +38,7 @@ import {
   useEffectEvent,
   useLayoutEffect,
   useRef,
+  type CSSProperties,
   type ReactNode,
   type RefObject,
 } from "react";
@@ -190,7 +191,8 @@ function shouldOfferModelPickerSetup(
 
 const EMPTY_MODEL_JUMP_LABELS = new Map<string, string>();
 const MODEL_LIST_ESTIMATED_ITEM_SIZE = 36;
-// Rendered heights in `--spacing` units. Chrome is the search bar and list padding, plus 1px borders.
+// Rendered heights in `--spacing` units from the `sm` breakpoint up, where rows and headings are a
+// unit shorter. Chrome is the search bar and list padding, plus 1px borders.
 const ROW_UNITS = 9;
 const ROW_SEPARATOR_UNITS = 0.5;
 const HEADING_UNITS = 7;
@@ -1160,24 +1162,16 @@ export const ModelPickerContent = memo(function ModelPickerContent(props: {
     announce(gt`Model: ${{ name: name ?? selectedSlug }}`, "model-picker");
   };
 
-  // What a tab's list and notices take up, from the layout it renders with.
-  const tabUnits = (tab: string): number => {
+  // What a tab's list and notices take up, from the layout it renders with: rows and headings,
+  // whose heights change at the `sm` breakpoint, and the rest in units.
+  const tabSize = (tab: string) => {
     const { keys, vendorHeaderByKey, subProviderSectionByKey: sections } = layoutOf(tab);
     const inTab = (instanceId: ProviderInstanceId) => agentKeyOf(instanceId) === tab;
     const setups = setupCandidates.filter((entry) => inTab(entry.instanceId)).length;
     const signIn = libraosSignedOut && tab === LIBRAOS_GATEWAY_AGENT_KEY;
-    let units =
-      keys.reduce(
-        (sum, key) =>
-          sum +
-          (vendorHeaderByKey.has(key)
-            ? HEADING_UNITS
-            : sections.has(key)
-              ? SECTION_UNITS
-              : ROW_UNITS),
-        0,
-      ) +
-      Math.max(keys.length - 1, 0) * ROW_SEPARATOR_UNITS;
+    const headings = keys.filter((key) => vendorHeaderByKey.has(key)).length;
+    const sectionCount = keys.filter((key) => sections.has(key)).length;
+    let units = sectionCount * SECTION_UNITS + Math.max(keys.length - 1, 0) * ROW_SEPARATOR_UNITS;
     for (const entry of updateRequiredEntries) {
       if (!inTab(entry.instanceId)) continue;
       units += UPDATE_NOTICE_UNITS + (entry.snapshot.updateRequiredModels?.length ?? 0) * ROW_UNITS;
@@ -1195,12 +1189,17 @@ export const ModelPickerContent = memo(function ModelPickerContent(props: {
     ) {
       units += NOTICE_UNITS * 2;
     }
-    return units;
+    return { rows: keys.length - headings - sectionCount, headings, units };
   };
   // One height for every tab, so pressing another in the rail never moves the popup's edge.
-  const tallestUnits = props.docked
-    ? 0
-    : Math.max(ROW_UNITS, ...agents.map((agent) => tabUnits(agent.key)));
+  const tabSizes = props.docked ? [] : agents.map((agent) => tabSize(agent.key));
+  const pickerHeight = (row: number, heading: number) =>
+    `min(calc(var(--spacing) * ${
+      Math.max(
+        ROW_UNITS,
+        ...tabSizes.map((size) => size.rows * row + size.headings * heading + size.units),
+      ) + LIST_CHROME_UNITS
+    } + 2px), calc(var(--spacing) * ${LIST_MAX_UNITS}))`;
   const selectAgent = (key: string, via: "pointer" | "keyboard") => {
     if (key !== tabKey) {
       setChosenAgentKey(key);
@@ -1228,7 +1227,9 @@ export const ModelPickerContent = memo(function ModelPickerContent(props: {
         ref={pickerContentRef}
         className={cn(
           "relative flex w-screen max-w-110 flex-col overflow-hidden",
-          props.docked ? "h-80 min-h-0 shrink" : "max-h-86.5",
+          props.docked
+            ? "h-80 min-h-0 shrink"
+            : "h-(--model-picker-height) max-h-86.5 sm:h-(--model-picker-height-sm)",
         )}
         // Docked, the popup sets the height; a minimum here would overflow short windows.
         style={
@@ -1236,9 +1237,10 @@ export const ModelPickerContent = memo(function ModelPickerContent(props: {
             ? undefined
             : isSearching
               ? { height: searchHeight }
-              : {
-                  height: `min(calc(var(--spacing) * ${tallestUnits + LIST_CHROME_UNITS} + 2px), calc(var(--spacing) * ${LIST_MAX_UNITS}))`,
-                }
+              : ({
+                  "--model-picker-height": pickerHeight(ROW_UNITS + 1, HEADING_UNITS + 1),
+                  "--model-picker-height-sm": pickerHeight(ROW_UNITS, HEADING_UNITS),
+                } as CSSProperties)
         }
         data-model-picker-content="true"
       >

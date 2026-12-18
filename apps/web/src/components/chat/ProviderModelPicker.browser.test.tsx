@@ -751,6 +751,58 @@ it("runs each LibraOS Gateway model on its maker's agent, one row whichever agen
   );
 });
 
+it("keeps the popup's edge in place between a short tab and a long one with maker headings", async () => {
+  const gatewayModels = [
+    ["anthropic/claude-opus-5-5", "Claude Opus 5.5"],
+    ["anthropic/claude-sonnet-5-5", "Claude Sonnet 5.5"],
+    ["google/gemini-3-pro", "Gemini 3 Pro"],
+    ["google/gemini-3-flash", "Gemini 3 Flash"],
+  ].map(([slug, name]) => ({
+    slug: slug!,
+    name: name!,
+    subProvider: slug!.split("/")[0]!,
+    isCustom: true,
+    capabilities: {},
+  }));
+  const entries = deriveProviderInstanceEntries([
+    provider("codex", "codex", {
+      models: [{ slug: "own-model", name: "Own model", isCustom: false, capabilities: {} }],
+    }),
+    provider("libraosClaude", "claudeAgent", {
+      displayName: "Claude Code · LibraOS",
+      models: gatewayModels,
+    }),
+  ]);
+  await using screen = await render(
+    <ProviderModelPicker
+      environmentId={null}
+      activeInstanceId={ProviderInstanceId.make("codex")}
+      model="own-model"
+      lockedProvider={null}
+      instanceEntries={entries}
+      modelOptionsByInstance={new Map(entries.map((entry) => [entry.instanceId, entry.models]))}
+      triggerAriaLabel="Choose model"
+      onInstanceModelChange={vi.fn()}
+    />,
+  );
+  await screen.getByRole("button", { name: "Choose model" }).click();
+  await vi.waitFor(() => expect(rowNames()).toEqual(["Own model"]));
+  const content = () => document.querySelector<HTMLElement>("[data-model-picker-content]")!;
+  // Layout heights: the opening animation scales the popup's box.
+  const short = content().offsetHeight;
+  await page.getByRole("button", { name: "LibraOS Gateway", exact: true }).click();
+  await vi.waitFor(() => expect(makerHeadings()).toEqual(["Anthropic", "Google"]));
+  expect(content().offsetHeight).toBe(short);
+  // The long tab fits whole, headings counted.
+  const last = page.getByRole("option", { name: /^Gemini 3 Flash/ }).element();
+  expect(last.getBoundingClientRect().bottom).toBeLessThanOrEqual(
+    content().getBoundingClientRect().bottom,
+  );
+  await page.getByRole("button", { name: "Codex", exact: true }).click();
+  await vi.waitFor(() => expect(rowNames()).toEqual(["Own model"]));
+  expect(content().offsetHeight).toBe(short);
+});
+
 it("shows which subscription a model uses, or that it bills per token", async () => {
   const entries = deriveProviderInstanceEntries([
     provider("claudeAgent", "claudeAgent", {
