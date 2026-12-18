@@ -358,7 +358,7 @@ function ModelPickerList({
           estimatedItemSize={MODEL_LIST_ESTIMATED_ITEM_SIZE}
           drawDistance={480}
           recycleItems
-          contentContainerClassName="pl-2 pr-px"
+          contentContainerClassName="pr-px"
           ItemSeparatorComponent={ModelListSeparator}
           onLayout={updateScrollFades}
           onScroll={updateScrollFades}
@@ -1052,7 +1052,10 @@ export const ModelPickerContent = memo(function ModelPickerContent(props: {
         rows.filter((row) => agentKeyOf(row.model.instanceId) === agent.key).length +
         updateRequiredEntries
           .filter((entry) => agentKeyOf(entry.instanceId) === agent.key)
-          .reduce((count, entry) => count + 1 + (entry.snapshot.updateRequiredModels?.length ?? 0), 0),
+          .reduce(
+            (count, entry) => count + 1 + (entry.snapshot.updateRequiredModels?.length ?? 0),
+            0,
+          ),
     ),
   );
   const selectAgent = (key: string, via: "pointer" | "keyboard") => {
@@ -1207,202 +1210,209 @@ export const ModelPickerContent = memo(function ModelPickerContent(props: {
             />
 
             <div className="flex min-h-0 flex-1">
-            {agents.length > 0 ? (
-              <ModelPickerAgentRail
-                railRef={railRef}
-                agents={agents}
-                selectedKey={isSearching ? null : tabKey}
-                idleKeys={idleAgentKeys}
-                describe={describeAgent}
-                onSelect={(key, via) => {
-                  if (isSearching) setSearchQuery("");
-                  selectAgent(key, via);
-                }}
-                onLeave={() => searchInputRef.current?.focus({ preventScroll: true })}
-              />
-            ) : null}
-            <div className="flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden">
-            {tabUpdateRequiredEntries.map((entry) => (
-              <ModelPickerUpdateNotice
-                key={entry.instanceId}
-                environmentId={props.environmentId}
-                source={entry.snapshot}
-                onRequestClose={onRequestClose}
-              />
-            ))}
-            <ModelPickerList
-              listRef={modelListRef}
-              itemKeys={filteredItemKeys}
-              extraData={modelListExtraData}
-              renderItem={({ item: modelKey, index }) => {
-                const fold = layout.foldByKey.get(modelKey);
-                if (fold) {
-                  return (
-                    <ComboboxItem
-                      hideIndicator
-                      index={index}
-                      value={modelKey}
-                      aria-expanded={fold.isExpanded}
-                      className="group w-full cursor-pointer"
-                    >
-                      <span className="text-sm leading-snug text-muted-foreground group-hover:text-foreground group-data-highlighted:text-foreground">
-                        {fold.isExpanded
-                          ? gt`Show fewer ${{ source: fold.source }} models`
-                          : fold.whole
-                            ? gt`${{ source: fold.source }}: ${{ count: fold.hidden }} models`
-                            : gt`Show ${{ count: fold.hidden }} more ${{ source: fold.source }} models`}
-                      </span>
-                    </ComboboxItem>
-                  );
-                }
-                const subProviderSection = subProviderSectionByKey.get(modelKey);
-                if (subProviderSection) {
-                  const unavailable = subProviderSection.unavailableReason !== undefined;
-                  return (
-                    <ComboboxItem
-                      hideIndicator
-                      index={index}
-                      value={modelKey}
-                      disabled={unavailable}
-                      aria-expanded={unavailable ? undefined : subProviderSection.isExpanded}
-                      className="group w-full cursor-pointer"
-                    >
-                      <div className="min-w-0 flex-1 text-left">
-                        <div className="flex min-w-0 items-center gap-2">
-                          <div className="min-w-0 truncate text-sm font-normal leading-snug">
-                            {subProviderSection.title}
-                          </div>
-                          {unavailable ? (
-                            <Badge variant="outline" size="sm">
-                              {gt({ context: "backend cannot be used right now" })`Unavailable`}
-                            </Badge>
-                          ) : null}
-                        </div>
-                        <div className="mt-1 text-xs font-normal leading-snug text-muted-foreground">
-                          {subProviderSection.unavailableReason ??
-                            gt`${plural(
-                              { count: subProviderSection.models.length },
-                              {
-                                one: part`${{ count: subProviderSection.models.length }} model`,
-                                other: part`${{ count: subProviderSection.models.length }} models`,
-                              },
-                            )}`}
-                        </div>
-                      </div>
-                      {unavailable ? null : (
-                        <ChevronRightIcon
-                          className={cn(
-                            "size-4 shrink-0 transition-transform",
-                            subProviderSection.isExpanded && "rotate-90",
-                          )}
-                        />
-                      )}
-                    </ComboboxItem>
-                  );
-                }
-                const listed = layout.rowByKey.get(modelKey);
-                if (!listed) {
-                  return null;
-                }
-                const { row, model, isVariant } = listed;
-                const sourceColorOf = (variant: ModelPickerItem) =>
-                  variant.instanceAccentColor ?? barColor(variant.driverKind);
-                const disabledReason =
-                  getModelDisabledReason?.(model.instanceId, model.slug) ??
-                  needsAgentReason(model) ??
-                  (noLibraosModels(model.instanceId)
-                    ? gt({ context: "a model the account in use can't use" })`Unavailable`
-                    : null);
-                const labelOf = (variant: ModelPickerItem) => {
-                  const missing = missingAgentByInstanceId.get(variant.instanceId);
-                  if (missing)
-                    return gt`${{ source: missing.source }} · needs ${{ agent: missing.agent }}`;
-                  return (
-                    sourceLabels.get(variant.instanceId)?.variant ?? variant.instanceDisplayName
-                  );
-                };
-                return (
-                  <ModelListRow
-                    key={modelKey}
-                    index={index}
-                    slug={model.slug}
-                    name={model.name}
-                    subProvider={model.subProvider}
-                    instanceId={model.instanceId}
-                    driverKind={model.driverKind}
-                    providerDisplayName={model.instanceDisplayName}
-                    providerAccentColor={model.instanceAccentColor}
-                    acpRegistryAgentId={model.acpRegistryAgentId}
-                    acpRegistryIconUrl={model.acpRegistryIconUrl}
-                    sourceLabel={
-                      sourceLabels.get(model.instanceId)?.besideBadge ??
-                      (isVariant || row.variants.length > 1
-                        ? labelOf(model)
-                        : (sourceLabels.get(model.instanceId)?.source ?? model.instanceDisplayName))
-                    }
-                    sourceColor={sourceColorOf(model)}
-                    relayHost={relayHostByInstanceId.get(model.instanceId)}
-                    billingRoute={billingRouteByInstanceId.get(model.instanceId)}
-                    subscriptionName={subscriptionNameByInstanceId.get(model.instanceId)}
-                    billedThroughLibraos={gatewaySourceIds.has(model.instanceId)}
-                    sources={
-                      !isVariant && row.variants.length > 1
-                        ? row.variants.map((variant) => ({
-                            instanceId: variant.instanceId,
-                            slug: variant.slug,
-                            label: labelOf(variant),
-                            color: sourceColorOf(variant),
-                            disabledReason: needsAgentReason(variant),
-                          }))
-                        : undefined
-                    }
-                    onPickSource={pickSource}
-                    isVariant={isVariant}
-                    {...(!isVariant && row.variants.length > 1
-                      ? {
-                          variantsExpanded: expandedVariantsKey === row.variantsKey,
-                          onToggleVariants: () =>
-                            setExpandedVariantsKey((current) =>
-                              current === row.variantsKey ? null : row.variantsKey,
-                            ),
-                        }
-                      : {})}
-                    isFavorite={favoritesSet.has(providerModelKey(model.instanceId, model.slug))}
-                    isSelected={
-                      selectedModelKeys !== undefined
-                        ? selectedModelKeySet.has(modelKey)
-                        : modelKey === activeModelKey
-                    }
-                    showInstanceBadge={badgedInstanceIds.has(model.instanceId)}
-                    showNewBadge={model.badge === "new"}
-                    unavailable={model.isUnavailable === true}
-                    jumpLabel={isVariant ? null : (modelJumpLabelByKey.get(modelKey) ?? null)}
-                    disabledReason={disabledReason}
-                    onToggleFavorite={toggleFavorite}
+              {agents.length > 0 ? (
+                <ModelPickerAgentRail
+                  railRef={railRef}
+                  agents={agents}
+                  selectedKey={isSearching ? null : tabKey}
+                  idleKeys={idleAgentKeys}
+                  describe={describeAgent}
+                  onSelect={(key, via) => {
+                    if (isSearching) setSearchQuery("");
+                    selectAgent(key, via);
+                  }}
+                  onLeave={() => searchInputRef.current?.focus({ preventScroll: true })}
+                />
+              ) : null}
+              <div className="flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden">
+                {tabUpdateRequiredEntries.map((entry) => (
+                  <ModelPickerUpdateNotice
+                    key={entry.instanceId}
+                    environmentId={props.environmentId}
+                    source={entry.snapshot}
+                    onRequestClose={onRequestClose}
                   />
-                );
-              }}
-            />
-            <ModelPickerProviderNotices
-              environmentId={props.environmentId}
-              setupEntries={providerSetupEntries}
-              missingAgentSources={missingAgentSources}
-              updateRequiredNotices={updateRequiredNotices}
-              emptyLabel={
-                workspaceModelsScanning ? gt`Searching project models...` : gt`No models found`
-              }
-              onRequestClose={onRequestClose}
-              onOpenProviderSetup={onOpenProviderSetup}
-            />
-            {libraosNoModels !== null && tabHasLibraosSource ? (
-              <LibraosNoModelsNotice
-                kind={libraosNoModels.kind}
-                team={libraosNoModels.team}
-                onRequestClose={onRequestClose}
-              />
-            ) : null}
-            {props.listFooter}
-            </div>
+                ))}
+                <ModelPickerList
+                  listRef={modelListRef}
+                  itemKeys={filteredItemKeys}
+                  extraData={modelListExtraData}
+                  renderItem={({ item: modelKey, index }) => {
+                    const fold = layout.foldByKey.get(modelKey);
+                    if (fold) {
+                      return (
+                        <ComboboxItem
+                          hideIndicator
+                          index={index}
+                          value={modelKey}
+                          aria-expanded={fold.isExpanded}
+                          variant="flush"
+                          className="group w-full cursor-pointer"
+                        >
+                          <span className="text-sm leading-snug text-muted-foreground group-hover:text-foreground group-data-highlighted:text-foreground">
+                            {fold.isExpanded
+                              ? gt`Show fewer ${{ source: fold.source }} models`
+                              : fold.whole
+                                ? gt`${{ source: fold.source }}: ${{ count: fold.hidden }} models`
+                                : gt`Show ${{ count: fold.hidden }} more ${{ source: fold.source }} models`}
+                          </span>
+                        </ComboboxItem>
+                      );
+                    }
+                    const subProviderSection = subProviderSectionByKey.get(modelKey);
+                    if (subProviderSection) {
+                      const unavailable = subProviderSection.unavailableReason !== undefined;
+                      return (
+                        <ComboboxItem
+                          hideIndicator
+                          index={index}
+                          value={modelKey}
+                          disabled={unavailable}
+                          aria-expanded={unavailable ? undefined : subProviderSection.isExpanded}
+                          variant="flush"
+                          className="group w-full cursor-pointer"
+                        >
+                          <div className="min-w-0 flex-1 text-left">
+                            <div className="flex min-w-0 items-center gap-2">
+                              <div className="min-w-0 truncate text-sm font-normal leading-snug">
+                                {subProviderSection.title}
+                              </div>
+                              {unavailable ? (
+                                <Badge variant="outline" size="sm">
+                                  {gt({ context: "backend cannot be used right now" })`Unavailable`}
+                                </Badge>
+                              ) : null}
+                            </div>
+                            <div className="mt-1 text-xs font-normal leading-snug text-muted-foreground">
+                              {subProviderSection.unavailableReason ??
+                                gt`${plural(
+                                  { count: subProviderSection.models.length },
+                                  {
+                                    one: part`${{ count: subProviderSection.models.length }} model`,
+                                    other: part`${{ count: subProviderSection.models.length }} models`,
+                                  },
+                                )}`}
+                            </div>
+                          </div>
+                          {unavailable ? null : (
+                            <ChevronRightIcon
+                              className={cn(
+                                "size-4 shrink-0 transition-transform",
+                                subProviderSection.isExpanded && "rotate-90",
+                              )}
+                            />
+                          )}
+                        </ComboboxItem>
+                      );
+                    }
+                    const listed = layout.rowByKey.get(modelKey);
+                    if (!listed) {
+                      return null;
+                    }
+                    const { row, model, isVariant } = listed;
+                    const sourceColorOf = (variant: ModelPickerItem) =>
+                      variant.instanceAccentColor ?? barColor(variant.driverKind);
+                    const disabledReason =
+                      getModelDisabledReason?.(model.instanceId, model.slug) ??
+                      needsAgentReason(model) ??
+                      (noLibraosModels(model.instanceId)
+                        ? gt({ context: "a model the account in use can't use" })`Unavailable`
+                        : null);
+                    const labelOf = (variant: ModelPickerItem) => {
+                      const missing = missingAgentByInstanceId.get(variant.instanceId);
+                      if (missing)
+                        return gt`${{ source: missing.source }} · needs ${{ agent: missing.agent }}`;
+                      return (
+                        sourceLabels.get(variant.instanceId)?.variant ?? variant.instanceDisplayName
+                      );
+                    };
+                    return (
+                      <ModelListRow
+                        key={modelKey}
+                        index={index}
+                        slug={model.slug}
+                        name={model.name}
+                        subProvider={model.subProvider}
+                        instanceId={model.instanceId}
+                        driverKind={model.driverKind}
+                        providerDisplayName={model.instanceDisplayName}
+                        providerAccentColor={model.instanceAccentColor}
+                        acpRegistryAgentId={model.acpRegistryAgentId}
+                        acpRegistryIconUrl={model.acpRegistryIconUrl}
+                        showProviderIcon={isSearching}
+                        showSource={(sourceCountByAgent.get(agentKeyOf(model.instanceId)) ?? 0) > 1}
+                        sourceLabel={
+                          sourceLabels.get(model.instanceId)?.besideBadge ??
+                          (isVariant || row.variants.length > 1
+                            ? labelOf(model)
+                            : (sourceLabels.get(model.instanceId)?.source ??
+                              model.instanceDisplayName))
+                        }
+                        sourceColor={sourceColorOf(model)}
+                        relayHost={relayHostByInstanceId.get(model.instanceId)}
+                        billingRoute={billingRouteByInstanceId.get(model.instanceId)}
+                        subscriptionName={subscriptionNameByInstanceId.get(model.instanceId)}
+                        billedThroughLibraos={gatewaySourceIds.has(model.instanceId)}
+                        sources={
+                          !isVariant && row.variants.length > 1
+                            ? row.variants.map((variant) => ({
+                                instanceId: variant.instanceId,
+                                slug: variant.slug,
+                                label: labelOf(variant),
+                                color: sourceColorOf(variant),
+                                disabledReason: needsAgentReason(variant),
+                              }))
+                            : undefined
+                        }
+                        onPickSource={pickSource}
+                        isVariant={isVariant}
+                        {...(!isVariant && row.variants.length > 1
+                          ? {
+                              variantsExpanded: expandedVariantsKey === row.variantsKey,
+                              onToggleVariants: () =>
+                                setExpandedVariantsKey((current) =>
+                                  current === row.variantsKey ? null : row.variantsKey,
+                                ),
+                            }
+                          : {})}
+                        isFavorite={favoritesSet.has(
+                          providerModelKey(model.instanceId, model.slug),
+                        )}
+                        isSelected={
+                          selectedModelKeys !== undefined
+                            ? selectedModelKeySet.has(modelKey)
+                            : modelKey === activeModelKey
+                        }
+                        showInstanceBadge={badgedInstanceIds.has(model.instanceId)}
+                        showNewBadge={model.badge === "new"}
+                        unavailable={model.isUnavailable === true}
+                        jumpLabel={isVariant ? null : (modelJumpLabelByKey.get(modelKey) ?? null)}
+                        disabledReason={disabledReason}
+                        onToggleFavorite={toggleFavorite}
+                      />
+                    );
+                  }}
+                />
+                <ModelPickerProviderNotices
+                  environmentId={props.environmentId}
+                  setupEntries={providerSetupEntries}
+                  missingAgentSources={missingAgentSources}
+                  updateRequiredNotices={updateRequiredNotices}
+                  emptyLabel={
+                    workspaceModelsScanning ? gt`Searching project models...` : gt`No models found`
+                  }
+                  onRequestClose={onRequestClose}
+                  onOpenProviderSetup={onOpenProviderSetup}
+                />
+                {libraosNoModels !== null && tabHasLibraosSource ? (
+                  <LibraosNoModelsNotice
+                    kind={libraosNoModels.kind}
+                    team={libraosNoModels.team}
+                    onRequestClose={onRequestClose}
+                  />
+                ) : null}
+                {props.listFooter}
+              </div>
             </div>
           </div>
         </Combobox>

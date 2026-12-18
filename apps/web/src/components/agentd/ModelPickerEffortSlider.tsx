@@ -87,7 +87,7 @@ export function ModelPickerEffortSlider(props: {
         if (event.currentTarget.hasPointerCapture(event.pointerId)) pick(levelAt(event));
       }}
       className={cn(
-        "relative h-5 w-50 min-w-28 shrink cursor-pointer touch-none select-none rounded-full bg-foreground/[0.12] outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-1 focus-visible:ring-offset-popover",
+        "relative h-5 w-50 min-w-28 shrink cursor-pointer touch-none select-none rounded-full bg-foreground/[0.12] outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset",
         disabled && "cursor-not-allowed opacity-64",
       )}
     >

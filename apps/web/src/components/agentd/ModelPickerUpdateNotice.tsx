@@ -31,6 +31,7 @@ type UpdateRequiredSource = Pick<
 >;
 
 function agentProductName(driver: ServerProvider["driver"]): string {
+  // oxlint-disable-next-line t3code/no-untranslated-copy -- product name
   if (driver === "codex") return "Codex CLI";
   if (driver === "claudeAgent") return "Claude Code";
   return PROVIDER_DISPLAY_NAMES[driver] ?? driver;
@@ -56,7 +57,9 @@ export function ModelPickerUpdateNotice(props: {
   if (models.length === 0) return null;
   const minVersion = models
     .map((model) => model.minVersion)
-    .reduce((highest, version) => (compareSemverVersions(version, highest) > 0 ? version : highest));
+    .reduce((highest, version) =>
+      compareSemverVersions(version, highest) > 0 ? version : highest,
+    );
   const version = minVersion.replace(/^v/, "");
   const explanation =
     formatProviderUpdateRequiredNotice(props.source, "", messages, locale) ?? undefined;
@@ -66,9 +69,7 @@ export function ModelPickerUpdateNotice(props: {
     props.source.updateState?.status === "queued";
   const channelLags = providerUpdateChannelLags(props.source);
   const canUpdateHere =
-    !channelLags &&
-    props.source.versionAdvisory?.canUpdate === true &&
-    canManageProviders;
+    !channelLags && props.source.versionAdvisory?.canUpdate === true && canManageProviders;
   const runUpdate = async () => {
     if (props.environmentId === null) return;
     setStarting(true);
@@ -82,8 +83,7 @@ export function ModelPickerUpdateNotice(props: {
       toastManager.add({
         type: "error",
         title: gt`Could not update ${{ provider: agentProductName(props.source.driver) }}`,
-        description:
-          error instanceof Error ? error.message : gt`The update could not be started.`,
+        description: error instanceof Error ? error.message : gt`The update could not be started.`,
       });
     }
   };
@@ -94,7 +94,9 @@ export function ModelPickerUpdateNotice(props: {
     >
       <div className="flex min-h-8 items-center gap-2 ps-2">
         <SharedTooltipTrigger
-          render={<p className="min-w-0 flex-1 truncate font-medium text-muted-foreground text-xs" />}
+          render={
+            <p className="min-w-0 flex-1 truncate font-medium text-muted-foreground text-xs" />
+          }
           label={explanation}
           className="max-w-72"
         >

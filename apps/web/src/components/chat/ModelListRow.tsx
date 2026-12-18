@@ -119,8 +119,12 @@ export const ModelListRow = memo(function ModelListRow(props: {
   providerAccentColor?: string | undefined;
   acpRegistryAgentId?: string | undefined;
   acpRegistryIconUrl?: string | undefined;
+  /** Search lists every agent's models together, so only then does a row draw its agent's icon. */
+  showProviderIcon?: boolean;
   /** Where the model runs: a sign-in, or a gateway and the agent that runs it. */
   sourceLabel: string;
+  /** The agent has several sources, so the row says which one it runs on. */
+  showSource?: boolean;
   /** Another source of the model in the row above, listed under it. */
   isVariant?: boolean;
   /** The source's color: its accent, else its provider's. */
@@ -140,7 +144,6 @@ export const ModelListRow = memo(function ModelListRow(props: {
   onToggleVariants?: () => void;
   variantsExpanded?: boolean;
   isFavorite: boolean;
-  favoriteStarOnHover?: boolean;
   isSelected: boolean;
   /** Marks this instance apart from another of the same provider. */
   showInstanceBadge: boolean;
@@ -156,11 +159,19 @@ export const ModelListRow = memo(function ModelListRow(props: {
     name: props.name,
     subProvider: props.subProvider,
   });
+  const showSource = props.showSource === true;
+  // A lone sign-in needs no badge; per-token and foreign-key billing always say so.
+  const showBilling =
+    props.billingRoute != null &&
+    (showSource || props.billingRoute === "metered" || props.billingRoute === "gatewayKey");
+  // At rest a row is the model's name; pointing at it offers the star and the jump key.
+  const onHover = "hidden group-hover:flex group-data-highlighted:flex pointer-coarse:flex";
 
   const row = (
     <ComboboxItem
       hideIndicator
       selectedFill={false}
+      variant="flush"
       index={props.index}
       value={modelPickerModelKey(props.instanceId, props.slug)}
       disabled={Boolean(props.disabledReason)}
@@ -170,20 +181,21 @@ export const ModelListRow = memo(function ModelListRow(props: {
           "data-disabled:pointer-events-auto data-disabled:cursor-not-allowed",
       )}
     >
-      {/* One row shape in every tab: the logo names the provider, so Favorites needs no second line. */}
       {props.isVariant ? <span className="w-3 shrink-0" aria-hidden="true" /> : null}
-      <ProviderInstanceIcon
-        driverKind={props.driverKind}
-        displayName={props.providerDisplayName}
-        accentColor={props.providerAccentColor}
-        acpRegistryAgentId={props.acpRegistryAgentId}
-        acpRegistryIconUrl={props.acpRegistryIconUrl}
-        showBadge={props.showInstanceBadge}
-        className="size-4"
-        iconClassName="size-4"
-        indicatorBackground="var(--popover)"
-        badgeClassName="right-[-0.125rem] bottom-[-0.125rem] h-3 min-w-3 px-0.5 text-5xs"
-      />
+      {props.showProviderIcon ? (
+        <ProviderInstanceIcon
+          driverKind={props.driverKind}
+          displayName={props.providerDisplayName}
+          accentColor={props.providerAccentColor}
+          acpRegistryAgentId={props.acpRegistryAgentId}
+          acpRegistryIconUrl={props.acpRegistryIconUrl}
+          showBadge={props.showInstanceBadge}
+          className="size-4"
+          iconClassName="size-4"
+          indicatorBackground="var(--popover)"
+          badgeClassName="right-[-0.125rem] bottom-[-0.125rem] h-3 min-w-3 px-0.5 text-5xs"
+        />
+      ) : null}
       <div className="flex min-w-0 flex-auto items-center gap-2 text-left">
         <div
           className="min-w-0 truncate text-sm font-normal leading-snug"
@@ -197,10 +209,9 @@ export const ModelListRow = memo(function ModelListRow(props: {
           }
         >
           {displayName}
-          {/* The logo is decorative, so name the provider for screen readers. */}
+          {/* The rail or the icon names the agent, so name it for screen readers. */}
           <span className="sr-only">, {props.providerDisplayName}</span>
         </div>
-        {props.isSelected ? <CheckIcon className="size-3.5 shrink-0" aria-hidden="true" /> : null}
         {props.subProvider ? (
           <span className="min-w-0 shrink-[99999] truncate text-xs text-muted-foreground/70">
             {subProviderDisplayName(props.subProvider)}
@@ -235,7 +246,7 @@ export const ModelListRow = memo(function ModelListRow(props: {
             align="center"
           />
         ) : null}
-        {props.billingRoute ? (
+        {showBilling && props.billingRoute ? (
           <BillingRouteBadge
             route={props.billingRoute}
             source={props.sourceLabel}
@@ -246,9 +257,9 @@ export const ModelListRow = memo(function ModelListRow(props: {
       </div>
 
       {/* The source gives way, down to its dot, before the model's name does. */}
-      <div className="flex min-w-12 shrink-[99999] items-center gap-1.5">
-        {/* Pointing at a model with several sources offers each one, in its color. */}
-        {props.sources && !props.disabledReason ? (
+      <div className="flex shrink-[99999] items-center gap-1.5 empty:hidden">
+        {showSource && props.sources && !props.disabledReason ? (
+          // Pointing at a model with several sources offers each one, in its color.
           <span className="hidden items-center gap-1 group-hover:flex">
             {props.sources.map((source) => (
               <Button
@@ -275,7 +286,7 @@ export const ModelListRow = memo(function ModelListRow(props: {
             ))}
           </span>
         ) : null}
-        {props.onToggleVariants ? (
+        {!showSource ? null : props.onToggleVariants ? (
           <Button
             size="xs"
             variant="ghost-muted"
@@ -311,36 +322,35 @@ export const ModelListRow = memo(function ModelListRow(props: {
             </span>
           </span>
         )}
-        <SharedTooltipTrigger
-          render={
-            <Button
-              size="icon-xs"
-              variant="ghost-muted"
-              onClick={(event) => {
-                event.stopPropagation();
-                props.onToggleFavorite(props.instanceId, props.slug);
-              }}
-              onKeyDown={(event) => {
-                event.stopPropagation();
-              }}
-              disabled={Boolean(props.disabledReason)}
-              aria-label={props.isFavorite ? gt`Remove from favorites` : gt`Add to favorites`}
-            >
-              <StarIcon
-                className={cn(
-                  "size-3.5 sm:size-3",
-                  props.isFavorite && "fill-current text-warning",
-                  (!props.isFavorite || props.favoriteStarOnHover) &&
-                    "opacity-0 group-hover:opacity-100 group-data-highlighted:opacity-100 in-focus-visible:opacity-100 pointer-coarse:opacity-100",
-                )}
-              />
-            </Button>
-          }
-          label={props.isFavorite ? gt`Remove from favorites` : gt`Add to favorites`}
-          align="center"
-        />
-        {props.jumpLabel ? <Kbd>{props.jumpLabel}</Kbd> : null}
       </div>
+      <SharedTooltipTrigger
+        render={
+          <Button
+            size="icon-xs"
+            variant="ghost-muted"
+            className={onHover}
+            onClick={(event) => {
+              event.stopPropagation();
+              props.onToggleFavorite(props.instanceId, props.slug);
+            }}
+            onKeyDown={(event) => {
+              event.stopPropagation();
+            }}
+            disabled={Boolean(props.disabledReason)}
+            aria-label={props.isFavorite ? gt`Remove from favorites` : gt`Add to favorites`}
+          >
+            <StarIcon
+              className={cn("size-3.5 sm:size-3", props.isFavorite && "fill-current text-warning")}
+            />
+          </Button>
+        }
+        label={props.isFavorite ? gt`Remove from favorites` : gt`Add to favorites`}
+        align="center"
+      />
+      {props.jumpLabel ? <Kbd className={onHover}>{props.jumpLabel}</Kbd> : null}
+      {props.isSelected ? (
+        <CheckIcon className="ms-auto size-4 shrink-0" aria-hidden="true" />
+      ) : null}
     </ComboboxItem>
   );
 

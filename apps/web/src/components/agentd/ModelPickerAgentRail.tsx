@@ -45,7 +45,10 @@ export function modelPickerAgents(
   for (const entry of entries) {
     const key = modelPickerAgentKey(entry);
     const listed = agents.get(key);
-    if (listed && (isGatewayInstanceId(entry.instanceId) || !isGatewayInstanceId(listed.entry.instanceId))) {
+    if (
+      listed &&
+      (isGatewayInstanceId(entry.instanceId) || !isGatewayInstanceId(listed.entry.instanceId))
+    ) {
       continue;
     }
     agents.set(key, { key, name: agentName(entry), entry });
@@ -57,7 +60,10 @@ export function modelPickerAgents(
  * The model picker's agents, one icon each. Pressing one lists that agent's models; search
  * looks through every agent at once.
  */
-export function ModelPickerAgentRail(props: {
+export function ModelPickerAgentRail({
+  railRef,
+  ...props
+}: {
   agents: ReadonlyArray<ModelPickerAgent>;
   selectedKey: string | null;
   /** Agents none of whose sources can run a model yet; they stay pressable for their setup. */
@@ -78,7 +84,7 @@ export function ModelPickerAgentRail(props: {
   };
   return (
     <Toolbar.Root
-      ref={props.railRef}
+      ref={railRef}
       orientation="vertical"
       aria-label={gt`Agents`}
       data-model-picker-agents="true"
@@ -99,9 +105,11 @@ export function ModelPickerAgentRail(props: {
                 aria-label={agent.name}
                 aria-pressed={selected}
                 data-model-picker-agent={agent.key}
-                onClick={(event) => props.onSelect(agent.key, event.detail === 0 ? "keyboard" : "pointer")}
+                onClick={(event) =>
+                  props.onSelect(agent.key, event.detail === 0 ? "keyboard" : "pointer")
+                }
                 className={cn(
-                  "flex size-8 shrink-0 cursor-pointer items-center justify-center rounded-lg outline-none transition-colors hover:bg-foreground/[0.06] focus-visible:ring-2 focus-visible:ring-ring",
+                  "flex size-8 shrink-0 cursor-pointer items-center justify-center rounded-lg outline-none transition-colors hover:bg-foreground/[0.06] focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset",
                   selected && "bg-foreground/[0.1] hover:bg-foreground/[0.1]",
                   props.idleKeys.has(agent.key) && !selected && "opacity-60",
                 )}
