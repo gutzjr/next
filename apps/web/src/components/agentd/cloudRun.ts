@@ -19,7 +19,6 @@ import {
 } from "@t3tools/contracts";
 import { withoutRemoteUrlCredentials } from "@t3tools/shared/cloneUrl";
 import * as Option from "effect/Option";
-import * as Schema from "effect/Schema";
 import { msg } from "gt-react";
 import { create } from "zustand";
 
@@ -54,21 +53,23 @@ import {
   placeProject,
 } from "./cloudRun.logic";
 import {
+  CLOUD_ACCOUNTS_KEY,
+  CloudAccounts,
+  cloudMachinesAtom,
+  markCloudMachine,
+} from "./cloudMachines";
+import {
   connectWorkspaceMachine,
   workspaceConnectCommands,
   workspaceRoute,
 } from "./workspaceConnect";
 
-/** What each LibraOS account confirmed for Cloud, and the workspace it last ran on. */
-const CloudAccounts = Schema.Record(
-  Schema.String,
-  Schema.Struct({
-    perDay: Schema.Number,
-    perMonth: Schema.Number,
-    workspace: Schema.optionalKey(Schema.String),
-  }),
-);
-const CLOUD_ACCOUNTS_KEY = "libraos:run-on-cloud:v1";
+/** The workspace whose machine reads Cloud here, if one does. */
+function cloudWorkspace(): string | null {
+  for (const machine of appAtomRegistry.get(cloudMachinesAtom).values())
+    if (machine.cloud) return machine.workspace;
+  return null;
+}
 
 export function readCloudAccount(account: string) {
   return getLocalStorageItem(CLOUD_ACCOUNTS_KEY, CloudAccounts)?.[account] ?? null;
@@ -458,6 +459,7 @@ function cloudRunDeps(
         status?.kind === "status" && status.disconnecting === undefined
           ? status.environmentId
           : null;
+      if (held !== null) markCloudMachine(held, name);
       // Already a machine here: use it once it answers, else connect again (no new sign-in).
       if (held !== null && readEnvironment(EnvironmentId.make(held)) !== null) {
         if (await waitForEnvironment(EnvironmentId.make(held), HELD_WAIT_MS))
@@ -516,7 +518,8 @@ export async function startRunOn(input: {
       throw new Error(m(msg("Sign in to LibraOS on this computer to run threads in the cloud.")));
     await ensureRunOnTarget(
       target,
-      account?.workspace ?? null,
+      // Never used yet: the workspace already shown as Cloud, so Cloud is the machine it names.
+      account?.workspace ?? cloudWorkspace(),
       {
         ...cloudRunDeps(
           engine ?? source.environmentId,

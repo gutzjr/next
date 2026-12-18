@@ -10,6 +10,7 @@ import { agentdEnvironment } from "../../lib/agentdState";
 import { useAtomCommand } from "../../state/use-atom-command";
 import { Button } from "../ui/button";
 import { toastManager } from "../ui/toast";
+import { noteCloudMachine, forgetCloudMachine } from "./cloudMachines";
 import {
   type WorkspaceConnectCommands,
   connectWorkspaceMachine,
@@ -76,6 +77,7 @@ export function AgentdWorkspaceMachine({
     if (result._tag !== "Success" || result.value.kind !== "status") return;
     const status = result.value;
     setRegistered(status.environmentId === null ? null : EnvironmentId.make(status.environmentId));
+    noteCloudMachine(status);
     setStuck(status.disconnecting === "stuck");
     savedRoute.current = workspaceRoute(status.environmentId, status.relayHostId);
     if (status.disconnecting === "retrying") {
@@ -158,7 +160,10 @@ export function AgentdWorkspaceMachine({
       pendingRemoval.current = workspaceRoute(answer.environmentId, answer.relayHostId);
       return setDisconnecting(true);
     }
-    if (answer?.kind === "disconnected") return setRegistered(null);
+    if (answer?.kind === "disconnected") {
+      forgetCloudMachine(name);
+      return setRegistered(null);
+    }
     if (answer?.kind === "error" && answer.error.code === "revoke_stuck") setStuck(true);
     onError(answer?.kind === "error" ? answer.error : unansweredWorkspaceError());
   }

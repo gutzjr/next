@@ -19,7 +19,7 @@ export interface CloudLimits {
 }
 
 export const DEFAULT_CLOUD_LIMITS: CloudLimits = { perDay: 2, perMonth: 20 };
-const CLOUD_WORKSPACE_NAME = "cloud";
+export const CLOUD_WORKSPACE_NAME = "cloud";
 
 export type CloudRunStep = "workspace" | "open" | "wake" | "connect" | "approve" | "project";
 
