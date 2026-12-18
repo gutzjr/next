@@ -1,6 +1,7 @@
 import "~/index.css";
 import { createMemoryHistory } from "@tanstack/react-router";
 import {
+  ConnectionTransientError,
   BearerConnectionCredential,
   BearerConnectionProfile,
   BearerConnectionRegistration,
@@ -63,19 +64,21 @@ import { useCloudWakeStore } from "./agentd/cloudWake";
 const machines = vi.hoisted(() => ({
   offline: new Set<string>(),
   drop: new Map<string, () => void>(),
+  // Set once this file's imports are in: the mock below runs while they load.
+  unavailable: (): ConnectionTransientError => {
+    throw new Error("not set yet");
+  },
 }));
 
 // The socket is the only fake layer. Each connection is the machine it was added as, all served
 // by the same fake socket.
 vi.mock("../../../../packages/client-runtime/src/connection/driver.ts", async (importOriginal) => {
-  const [actual, { fakeDriver }, Layer, { ConnectionTransientError }] = await Promise.all([
+  const [actual, { fakeDriver }, Layer] = await Promise.all([
     importOriginal<{ readonly ConnectionDriver: Context.Key<unknown, FakeDriver> }>(),
     import("../../test/fakeEnvironment"),
     import("effect/Layer"),
-    import("../../../../packages/client-runtime/src/connection/model.ts"),
   ]);
-  const unavailable = () =>
-    new ConnectionTransientError({ reason: "remote-unavailable", detail: "Workspace saved" });
+  const unavailable = () => machines.unavailable();
   const driver: FakeDriver = {
     ...fakeDriver,
     connect: (entry) =>
@@ -123,6 +126,9 @@ vi.mock(import("~/rpc/requestLatencyState"), async (original) => ({
   ...(await original()),
   trackRpcRequestSent: () => {},
 }));
+
+machines.unavailable = () =>
+  new ConnectionTransientError({ reason: "remote-unavailable", detail: "Workspace saved" });
 
 // The one fake machine is also the cloud workspace: Cloud's thread starts in its home folder.
 const HOME = ProjectId.make("project-home");
