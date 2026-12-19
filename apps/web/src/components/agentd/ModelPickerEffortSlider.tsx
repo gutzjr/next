@@ -124,6 +124,13 @@ export function ModelPickerEffortSlider(props: {
       ) : null}
     </div>
   );
-  if (!description) return track;
-  return <SharedTooltipTrigger render={track} label={description} className="max-w-64" />;
+  // Always the same wrapper, so the focused track stays mounted when a level brings a description.
+  return (
+    <SharedTooltipTrigger
+      render={track}
+      label={description}
+      disabled={!description}
+      className="max-w-64"
+    />
+  );
 }

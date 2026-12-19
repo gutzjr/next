@@ -362,6 +362,27 @@ it("selects no level for a value the slider does not offer", async () => {
   expect(slider.element().querySelector("[data-effort-thumb]")).toBeNull();
 });
 
+it("keeps the keyboard on the slider when a level brings a cost note", async () => {
+  await using screen = await renderEffortFooter({
+    currentValue: "max",
+    // Codex's Ultra explains its cost on hover.
+    options: [
+      { id: "high", label: "High" },
+      { id: "max", label: "Max" },
+      { id: "ultra", label: "Ultra", description: "Delegates to sub-agents, so it costs more" },
+    ],
+  });
+  const slider = screen.getByRole("slider", { name: "Effort" });
+  await expect.element(slider).toHaveAttribute("aria-valuetext", "Max");
+  slider.element().focus();
+  await userEvent.keyboard("{ArrowRight}");
+  await expect.element(slider).toHaveAttribute("aria-valuetext", "Ultra");
+  await expect.element(slider).toHaveFocus();
+  await userEvent.keyboard("{ArrowLeft}");
+  await expect.element(slider).toHaveAttribute("aria-valuetext", "Max");
+  await expect.element(slider).toHaveFocus();
+});
+
 it("shows an unavailable model's options read-only", async () => {
   await using screen = await renderEffortFooter(
     { options: [{ id: "high", label: "High" }] },
