@@ -1,6 +1,6 @@
 import { type ProviderDriverKind, type ProviderInstanceId } from "@t3tools/contracts";
 import { T, useGT } from "gt-react";
-import { memo, type PointerEvent } from "react";
+import { memo, type KeyboardEvent, type MouseEvent, type PointerEvent } from "react";
 import { CheckIcon, ChevronDownIcon, StarIcon } from "lucide-react";
 import {
   type ProviderBillingRoute,
@@ -23,6 +23,10 @@ export interface ModelRowSource {
   readonly color: string;
   /** Why this source cannot be picked, such as its agent not being installed. */
   readonly disabledReason?: string | null | undefined;
+  /** The agent that runs the source, when a gateway's model offers its agents: drawn as its icon. */
+  readonly agent?:
+    | { readonly driverKind: ProviderDriverKind; readonly displayName: string }
+    | undefined;
 }
 
 // Names a cut-off text in full on hover, and only then; a source such as "Claude Code · Claude
@@ -168,6 +172,8 @@ export const ModelListRow = memo(function ModelListRow(props: {
     subProvider: props.subProvider,
   });
   const showSource = props.showSource === true;
+  // A gateway's agents read as their icons alone, so all four fit beside the name at phone width.
+  const agentChoices = props.sources?.every((source) => source.agent !== undefined) === true;
   // A lone sign-in needs no badge; per-token and foreign-key billing always say so.
   const showBilling =
     props.billingRoute != null &&
@@ -272,34 +278,59 @@ export const ModelListRow = memo(function ModelListRow(props: {
         className={cn(
           "flex min-w-0 shrink-[99999] items-center gap-1.5 empty:hidden",
           props.sourceAtRest === false && onHover,
+          // The name gives way to the agents while they are offered, never the other way round.
+          agentChoices && "group-hover:shrink-0",
         )}
       >
         {showSource && props.sources && !props.disabledReason ? (
           // Pointing at a model with several sources offers each one, in its color.
           <span className="hidden items-center gap-1 group-hover:flex">
-            {props.sources.map((source) => (
-              <Button
-                key={source.instanceId}
-                size="xs"
-                variant={source.instanceId === props.instanceId ? "outline" : "ghost-muted"}
-                data-model-source-choice={source.label}
-                aria-pressed={source.instanceId === props.instanceId}
-                disabled={Boolean(source.disabledReason)}
-                title={source.disabledReason ?? undefined}
-                onClick={(event) => {
+            {props.sources.map((source) => {
+              const choice = {
+                variant:
+                  source.instanceId === props.instanceId
+                    ? ("outline" as const)
+                    : ("ghost-muted" as const),
+                "data-model-source-choice": source.label,
+                "aria-pressed": source.instanceId === props.instanceId,
+                disabled: Boolean(source.disabledReason),
+                title: source.disabledReason ?? undefined,
+                onClick: (event: MouseEvent) => {
                   event.stopPropagation();
                   props.onPickSource?.(source.instanceId, source.slug);
-                }}
-                onKeyDown={(event) => {
+                },
+                onKeyDown: (event: KeyboardEvent) => {
                   event.stopPropagation();
-                }}
-              >
-                <SourceDot color={source.color} />
-                <span className="max-w-24 truncate" onPointerEnter={titleWhenCutOff(source.label)}>
-                  {source.label}
-                </span>
-              </Button>
-            ))}
+                },
+              };
+              return source.agent ? (
+                <SharedTooltipTrigger
+                  key={source.instanceId}
+                  render={
+                    <Button size="icon-xs" aria-label={source.label} {...choice}>
+                      <ProviderInstanceIcon
+                        driverKind={source.agent.driverKind}
+                        displayName={source.agent.displayName}
+                        className="size-3.5"
+                        iconClassName="size-3.5"
+                      />
+                    </Button>
+                  }
+                  label={source.label}
+                  align="center"
+                />
+              ) : (
+                <Button key={source.instanceId} size="xs" {...choice}>
+                  <SourceDot color={source.color} />
+                  <span
+                    className="max-w-24 truncate"
+                    onPointerEnter={titleWhenCutOff(source.label)}
+                  >
+                    {source.label}
+                  </span>
+                </Button>
+              );
+            })}
           </span>
         ) : null}
         {!showSource ? null : props.onToggleVariants ? (

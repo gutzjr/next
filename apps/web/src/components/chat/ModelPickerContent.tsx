@@ -82,6 +82,7 @@ import {
   useToggleEnvironmentModelFavorite,
 } from "~/hooks/useSettings";
 import { announce } from "~/lib/announce";
+import { observeResize } from "~/lib/observeResize";
 import { cn } from "~/lib/utils";
 import { getVirtualizedScrollFadeClassName } from "../ui/scroll-area";
 import { TooltipProvider } from "../ui/tooltip";
@@ -578,6 +579,9 @@ export const ModelPickerContent = memo(function ModelPickerContent(props: {
   const serverKeybindings = useAtomValue(primaryServerKeybindingsAtom);
   const keybindings = providedKeybindings ?? serverKeybindings;
   const [searchHeight, setSearchHeight] = useState(0);
+  // The LibraOS sign-in's rendered height: its copy wraps by language and by the popup's width.
+  const signInRef = useRef<HTMLDivElement>(null);
+  const [signInHeight, setSignInHeight] = useState<number | null>(null);
   const toggleFavorite = useToggleEnvironmentModelFavorite(props.environmentId);
 
   const toggleLegacySection = (instanceId: ProviderInstanceId) => {
@@ -799,7 +803,15 @@ export const ModelPickerContent = memo(function ModelPickerContent(props: {
   const rows = (() => {
     const isActive = (model: ModelPickerItem) =>
       modelPickerModelKey(model.instanceId, model.slug) === activeModelKey;
-    const byKey = new Map<string, { variants: ModelPickerItem[]; maker: string | null }>();
+    const listedByInstance = new Map<ProviderInstanceId, Set<string>>();
+    for (const model of flatModels) {
+      const listed = listedByInstance.get(model.instanceId) ?? new Set<string>();
+      listedByInstance.set(model.instanceId, listed.add(model.slug));
+    }
+    const byKey = new Map<
+      string,
+      { variants: ModelPickerItem[]; listed: ModelPickerItem[]; maker: string | null }
+    >();
     for (const model of flatModels) {
       if (!matchesLockedProvider(model)) continue;
       const agentKey = agentKeyOf(model.instanceId);
@@ -807,6 +819,7 @@ export const ModelPickerContent = memo(function ModelPickerContent(props: {
         ? gatewayModelName(
             model,
             gatewayNameOfInstance(model.instanceId, model.instanceDisplayName),
+            listedByInstance.get(model.instanceId) ?? new Set(),
           )
         : null;
       let key = gatewayModel
@@ -816,10 +829,11 @@ export const ModelPickerContent = memo(function ModelPickerContent(props: {
           : `${agentKey}\u0000${model.slug.toLowerCase()}`;
       const maker = gatewayModel?.maker ?? null;
       const named = byKey.get(key);
-      // Two makers' models of one id (`azure/gpt-4o`, `openai/gpt-4o`) stay apart.
+      // Two makers' models of one bare id stay apart.
       if (named?.maker && maker && named.maker !== maker) key = `${key}\u0000${maker}`;
       const group = byKey.get(key);
       if (group && group.maker === null) group.maker = maker;
+      group?.listed.push(model);
       // An agent lists a gateway model once: its short id, which keeps the agent's options.
       const sameAgent = group?.variants.findIndex(
         (variant) => variant.instanceId === model.instanceId,
@@ -827,10 +841,10 @@ export const ModelPickerContent = memo(function ModelPickerContent(props: {
       if (group && sameAgent !== undefined && sameAgent >= 0) {
         if (isActive(model)) group.variants[sameAgent] = model;
       } else if (group) group.variants.push(model);
-      else byKey.set(key, { variants: [model], maker });
+      else byKey.set(key, { variants: [model], listed: [model], maker });
     }
     // A source that cannot run joins a model's other sources, never a row of its own.
-    return [...byKey].flatMap(([variantsKey, { variants, maker }]) => {
+    return [...byKey].flatMap(([variantsKey, { variants, listed, maker }]) => {
       const runnable = variants.filter((variant) => variant.needsAgent === undefined);
       if (runnable.length === 0) return [];
       const inGateway = isGatewayAgentKey(agentKeyOf(variants[0]!.instanceId));
@@ -838,6 +852,9 @@ export const ModelPickerContent = memo(function ModelPickerContent(props: {
         {
           variantsKey,
           variants,
+          // Every id merged into the row, an agent's aliases included: favorites and search match any.
+          listed,
+          inGateway,
           maker,
           model:
             runnable.find(isActive) ??
@@ -862,8 +879,18 @@ export const ModelPickerContent = memo(function ModelPickerContent(props: {
     isExpanded: boolean;
   };
   const keyOfRow = (row: ModelRow) => modelPickerModelKey(row.model.instanceId, row.model.slug);
-  const isFavoriteRow = (row: ModelRow) =>
-    favoritesSet.has(providerModelKey(row.model.instanceId, row.model.slug));
+  const isFavoriteModel = (model: ModelPickerItem) =>
+    favoritesSet.has(providerModelKey(model.instanceId, model.slug));
+  // A gateway's model is one model whichever agent runs it, so a star on any of them is its star.
+  const favoritesOfRow = (row: ModelRow) =>
+    (row.inGateway ? row.listed : [row.model]).filter(isFavoriteModel);
+  const isFavoriteRow = (row: ModelRow) => favoritesOfRow(row).length > 0;
+  // The row's star clears its model's star wherever it was set, or sets it on the agent shown.
+  const toggleRowFavorite = (row: ModelRow) => (instanceId: ProviderInstanceId, slug: string) => {
+    const starred = favoritesOfRow(row);
+    if (starred.length === 0) void toggleFavorite(instanceId, slug);
+    for (const model of starred) void toggleFavorite(model.instanceId, model.slug);
+  };
 
   const setupCandidates = canOpenProviderSetup
     ? instanceEntries.filter(
@@ -951,16 +978,33 @@ export const ModelPickerContent = memo(function ModelPickerContent(props: {
       }
     };
     if (isSearching && tab === null) {
-      addRows(
-        rankModelPickerSearch(rows, searchQuery, ({ model }) => ({
-          name: model.name,
-          slug: model.slug,
-          ...(model.shortName ? { shortName: model.shortName } : {}),
-          ...(model.subProvider ? { subProvider: model.subProvider } : {}),
-          driverKind: model.driverKind,
-          providerDisplayName: model.instanceDisplayName,
-          isFavorite: favoritesSet.has(providerModelKey(model.instanceId, model.slug)),
+      // Every id a row merged is searched, so "Pi Gemini" finds Gemini on Pi; a hit shows the row
+      // on the agent it named. The row's own model comes first and wins a tie.
+      const candidates = rows.flatMap((row) =>
+        [row.model, ...row.listed.filter((model) => model !== row.model)].map((model) => ({
+          row,
+          model,
         })),
+      );
+      const seen = new Set<string>();
+      addRows(
+        rankModelPickerSearch(candidates, searchQuery, ({ row, model }) => {
+          const subProvider = row.inGateway ? (row.maker ?? undefined) : model.subProvider;
+          return {
+            name: model.name,
+            slug: model.slug,
+            ...(model.shortName ? { shortName: model.shortName } : {}),
+            ...(subProvider ? { subProvider } : {}),
+            driverKind: model.driverKind,
+            providerDisplayName: model.instanceDisplayName,
+            isFavorite: row.inGateway ? isFavoriteRow(row) : isFavoriteModel(model),
+          };
+        }).flatMap(({ row, model }) => {
+          if (seen.has(row.variantsKey)) return [];
+          seen.add(row.variantsKey);
+          const variant = row.variants.find((v) => v.instanceId === model.instanceId) ?? row.model;
+          return [{ ...row, model: variant }];
+        }),
       );
       return { keys, mainRows, rowByKey, foldByKey, subProviderSectionByKey, vendorHeaderByKey };
     }
@@ -1186,7 +1230,8 @@ export const ModelPickerContent = memo(function ModelPickerContent(props: {
       missingAgentCandidates.filter((missing) => inTab(missing.instanceId)).length * NOTICE_UNITS;
     if (setups > 0) units += Math.min(SETUP_LIST_MAX_UNITS, 4 + setups * SETUP_ENTRY_UNITS);
     else if (keys.length === 0 && !signIn) units += ROW_UNITS;
-    if (signIn) units += SIGN_IN_UNITS;
+    if (signIn && signInHeight === null) units += SIGN_IN_UNITS;
+    const px = signIn ? (signInHeight ?? 0) : 0;
     if (
       libraosNoModels !== null &&
       instanceEntries.some(
@@ -1195,17 +1240,17 @@ export const ModelPickerContent = memo(function ModelPickerContent(props: {
     ) {
       units += NOTICE_UNITS * 2;
     }
-    return { rows: keys.length - headings - sectionCount, headings, units };
+    return { rows: keys.length - headings - sectionCount, headings, units, px };
   };
   // One height for every tab, so pressing another in the rail never moves the popup's edge.
   const tabSizes = props.docked ? [] : agents.map((agent) => tabSize(agent.key));
-  const pickerHeight = (row: number, heading: number) =>
-    `min(calc(var(--spacing) * ${
-      Math.max(
-        ROW_UNITS,
-        ...tabSizes.map((size) => size.rows * row + size.headings * heading + size.units),
-      ) + LIST_CHROME_UNITS
-    } + 2px), calc(var(--spacing) * ${LIST_MAX_UNITS}))`;
+  const pickerHeight = (row: number, heading: number) => {
+    const tabs = tabSizes.map(
+      (size) =>
+        `calc(var(--spacing) * ${size.rows * row + size.headings * heading + size.units} + ${size.px}px)`,
+    );
+    return `min(calc(max(calc(var(--spacing) * ${ROW_UNITS}), ${tabs.join(", ")}) + var(--spacing) * ${LIST_CHROME_UNITS} + 2px), calc(var(--spacing) * ${LIST_MAX_UNITS}))`;
+  };
   const selectAgent = (key: string, via: "pointer" | "keyboard") => {
     if (key !== tabKey) {
       setChosenAgentKey(key);
@@ -1221,6 +1266,16 @@ export const ModelPickerContent = memo(function ModelPickerContent(props: {
   const inGatewayTab = !isSearching && isGatewayAgentKey(tabKey);
   const showLibraosSignIn =
     libraosSignedOut && !isSearching && tabKey === LIBRAOS_GATEWAY_AGENT_KEY;
+  const hasLibraosSignIn =
+    libraosSignedOut && agents.some((agent) => agent.key === LIBRAOS_GATEWAY_AGENT_KEY);
+  // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- measures the sign-in's wrapped height in the DOM, which every tab's height counts
+  useLayoutEffect(() => {
+    const element = signInRef.current;
+    if (!hasLibraosSignIn || !element) return;
+    const measure = () => setSignInHeight(element.offsetHeight);
+    measure();
+    return observeResize(element, measure);
+  }, [hasLibraosSignIn]);
   const tabHasLibraosSource = instanceEntries.some(
     (entry) => isLibraosGatewayInstanceId(entry.instanceId) && isInTab(entry.instanceId),
   );
@@ -1388,7 +1443,7 @@ export const ModelPickerContent = memo(function ModelPickerContent(props: {
                   onLeave={() => searchInputRef.current?.focus({ preventScroll: true })}
                 />
               ) : null}
-              <div className="flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden">
+              <div className="relative flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden">
                 {tabUpdateRequiredEntries.map((entry) => (
                   <ModelPickerUpdateNotice
                     key={entry.instanceId}
@@ -1517,7 +1572,12 @@ export const ModelPickerContent = memo(function ModelPickerContent(props: {
                         index={index}
                         slug={model.slug}
                         name={model.name}
-                        subProvider={model.subProvider}
+                        // opencode and Pi name the gateway there; search names the model's maker.
+                        subProvider={
+                          row.inGateway && model.subProvider
+                            ? (row.maker ?? undefined)
+                            : model.subProvider
+                        }
                         instanceId={model.instanceId}
                         driverKind={model.driverKind}
                         providerDisplayName={model.instanceDisplayName}
@@ -1556,6 +1616,14 @@ export const ModelPickerContent = memo(function ModelPickerContent(props: {
                                 label: labelOf(variant),
                                 color: sourceColorOf(variant),
                                 disabledReason: needsAgentReason(variant),
+                                ...(row.inGateway
+                                  ? {
+                                      agent: {
+                                        driverKind: variant.driverKind,
+                                        displayName: variant.instanceDisplayName,
+                                      },
+                                    }
+                                  : {}),
                               }))
                             : undefined
                         }
@@ -1570,9 +1638,7 @@ export const ModelPickerContent = memo(function ModelPickerContent(props: {
                                 ),
                             }
                           : {})}
-                        isFavorite={favoritesSet.has(
-                          providerModelKey(model.instanceId, model.slug),
-                        )}
+                        isFavorite={isVariant ? isFavoriteModel(model) : isFavoriteRow(row)}
                         isSelected={
                           selectedModelKeys !== undefined
                             ? selectedModelKeySet.has(modelKey)
@@ -1583,22 +1649,35 @@ export const ModelPickerContent = memo(function ModelPickerContent(props: {
                         unavailable={model.isUnavailable === true}
                         jumpLabel={isVariant ? null : (modelJumpLabelByKey.get(modelKey) ?? null)}
                         disabledReason={disabledReason}
-                        onToggleFavorite={toggleFavorite}
+                        onToggleFavorite={
+                          !isVariant && row.inGateway && row.listed.length > 1
+                            ? toggleRowFavorite(row)
+                            : toggleFavorite
+                        }
                       />
                     );
                   }}
                 />
-                {showLibraosSignIn ? (
-                  <div className="shrink-0 p-2">
-                    <LibraosAccountNeeded
-                      environmentId={props.environmentId}
-                      reason={
-                        <T>
-                          Sign in to use Claude, GPT, Gemini and more through LibraOS Gateway,
-                          billed to your LibraOS plan or credits.
-                        </T>
-                      }
-                    />
+                {hasLibraosSignIn ? (
+                  // Laid out, unseen, on the other tabs too: its height in this language and width
+                  // sizes the popup, so the Gateway's tab opens to the same edge, the action whole.
+                  <div
+                    className={cn(
+                      "min-h-0 overflow-y-auto",
+                      !showLibraosSignIn && "invisible absolute inset-x-0 top-0",
+                    )}
+                  >
+                    <div ref={signInRef} className="p-2">
+                      <LibraosAccountNeeded
+                        environmentId={props.environmentId}
+                        reason={
+                          <T>
+                            Sign in to use Claude, GPT, Gemini and more through LibraOS Gateway,
+                            billed to your LibraOS plan or credits.
+                          </T>
+                        }
+                      />
+                    </div>
                   </div>
                 ) : null}
                 <ModelPickerProviderNotices

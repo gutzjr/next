@@ -9,14 +9,18 @@ once and only then do rows draw their agent's icon. Gateways get tabs of their o
 Gateway leads the rail, there even before sign-in (its tab then offers sign-in), then the agents —
 Claude Code, Codex, OpenCode, Pi and the rest, each tab holding only the person's own sign-ins —
 then, under a line, each gateway the person added, drawn by its initial. A gateway's tab has one row
-per model whichever agents list it (opencode and Pi prefix the gateway's provider id, Claude Code and
-Codex also list their own maker's models bare; all normalise to one model id and maker), under its
-maker's heading. The row runs on the exact model and agent in use, else on its maker's agent
+per model whichever agents list it (opencode and Pi prefix the gateway's provider id, which is
+dropped; the LibraOS Gateway's Claude Code and Codex list their own maker's models both bare and by
+full id, the only place a bare name is an alias), under its maker's heading. Two ids one agent lists
+stay two rows, so a custom gateway's `gpt-4o` and `openai/gpt-4o` are both offered, and a bare id the
+catalog gives no maker gets one row above the headings, never a maker guessed from its agent. The row runs on the exact model and agent in use, else on its maker's agent
 (Claude Code for Anthropic, Codex for OpenAI, else OpenCode, Pi, then Codex, Claude Code last), never
 on whichever agent the thread happens to use; its agent's icon sits at the row's end at rest, and
-pointing at it offers the gateway's other agents. Each agent keeps its own slug for the request.
+pointing at it offers the gateway's agents as icon buttons, which fit beside the name at phone width. Each agent keeps its own slug for the request.
 Favorites lead their own tab, not the whole list: a tab is who pays, so a model starred on one
-sign-in or gateway is not starred on another. A source label and chooser appear only when
+sign-in or gateway is not starred on another; a gateway's model starred on any of its agents stays
+starred whichever agent runs it. Search matches every agent and id a row merged, and a hit shows
+the row on the agent the query named ("Pi Gemini"). A source label and chooser appear only when
 the agent has more than one source, and a billing badge only then, when the route is metered or a
 gateway key, or on every row of a gateway's tab. An agent whose models need a newer CLI heads its list with
 "Requires {Codex CLI} {version}+" and an **Update** button (or **Settings** when it cannot update
@@ -27,7 +31,8 @@ outlined **Ultracode** and **Fast** toggles; other options become compact chips 
 menu an icon. The footer keeps the list's width and wraps Ultracode, Fast and permissions to a second
 row on a narrow screen; an unavailable model's footer lists its last options read-only. The
 undocked popup takes one height for every tab, measured from each tab's own layout (rows, maker
-headings, folds, sections and notices), so switching tabs never moves its edge. Keyboard paths stay: ArrowLeft from the start of the search enters the rail, ArrowRight
+headings, folds, sections and notices) and the LibraOS sign-in as it wraps in the language and width
+in use (laid out unseen on the other tabs), so switching tabs never moves its edge. Keyboard paths stay: ArrowLeft from the start of the search enters the rail, ArrowRight
 leaves it, and list navigation, Cmd+1..9 jumps and the composer.effort / composer.mode shortcuts
 keep working.
 
@@ -39,14 +44,14 @@ Ours: `apps/web/src/components/agentd/ModelPickerAgentRail.tsx`,
 ## Upstream files changed
 
 - `apps/web/src/components/ui/combobox.tsx` — `ComboboxSearchInput` gains a `bar` variant (full-width, taller) and `ComboboxItem` a `flush` variant for the picker's plain rows and a `heading` variant for a gateway tab's maker headings.
-- `apps/web/src/components/chat/ModelPickerContent.tsx` — The rail and per-agent tabs: rows group by agent, gateways by model and maker in tabs of their own (each row on its maker's agent), favorites per tab, search spans all agents, notices scope to the open tab, the update header leads its list, and one height measured from every tab's layout.
-- `apps/web/src/components/chat/ModelListRow.tsx` — Rows rest as the name plus a trailing check; the agent icon only while searching, or at the row's end in a gateway's tab; source, chooser, star and jump key on hover or with several sources; a gateway's tab leaves out the maker its heading names.
+- `apps/web/src/components/chat/ModelPickerContent.tsx` — The rail and per-agent tabs: rows group by agent, gateways by model id and maker in tabs of their own (each row on its maker's agent), favorites per tab, search spans all agents and every agent of a gateway row, notices scope to the open tab, the update header leads its list, and one height measured from every tab's layout and the sign-in's rendered height.
+- `apps/web/src/components/chat/ModelListRow.tsx` — Rows rest as the name plus a trailing check; the agent icon only while searching, or at the row's end in a gateway's tab; source, chooser, star and jump key on hover or with several sources, a gateway's agents as icon buttons; a gateway's tab leaves out the maker its heading names.
 - `apps/web/src/components/chat/ProviderModelPicker.tsx` — Docked means a footer is given, at the list's width; the effort column and `DockedPickerContext` are gone, and `focusEffort` points at the footer's slider.
 - `apps/web/src/components/chat/ComposerModelEffort.tsx` — The footer row: short effort label, the dotted slider over ranked levels, outlined Ultracode and Fast toggles, chips for other options, permissions as an icon menu; it wraps when narrow, and shows an unavailable model's options read-only.
 - `apps/web/src/components/chat/ComposerControlsBar.tsx` — Drops the effort column prop.
-- `apps/web/src/components/chat/ProviderModelPicker.browser.test.tsx` — Rows no longer merge across agents; the rail and its order, gateway tabs by maker, a gateway model on its maker's agent across all four LibraOS agents' slugs, one height across tabs, sign-in before LibraOS, per-tab badges and the thinner rows.
+- `apps/web/src/components/chat/ProviderModelPicker.browser.test.tsx` — Rows no longer merge across agents; the rail and its order, gateway tabs by maker, a gateway model on its maker's agent across all four LibraOS agents' slugs, every agent pressable on hover at 1024 and 360 px, distinct custom-gateway ids, no invented maker, gateway favorites and agent search, one height across tabs, sign-in before LibraOS and whole in German at 360 px, per-tab badges and the thinner rows.
 - `apps/web/src/components/chat/ProviderModelPicker.composition.browser.test.tsx` — The search bar's new placeholder.
-- `apps/web/src/components/chat/ComposerModelEffort.browser.test.tsx` — The footer slider and toggles in place of the column, level order, no level for a value not offered, read-only options of an unavailable model, and every control inside the popup at 360 px.
+- `apps/web/src/components/chat/ComposerModelEffort.browser.test.tsx` — The footer slider and toggles in place of the column, level order, no level for a value not offered, focus kept on a level with a cost note, read-only options of an unavailable model, and every control inside the popup at 360 px.
 - `apps/web/src/components/ChatView.handoffCompaction.browser.test.tsx` — The search bar's new placeholder.
 - `apps/web/src/i18n/translations/en.json` — The new picker, footer and Gateway sign-in copy.
 - `apps/web/src/i18n/translations/de.json` — The same in German.

@@ -8,7 +8,7 @@ import {
 } from "@t3tools/contracts";
 import { AtomRegistry } from "effect/reactivity";
 import * as Schema from "effect/Schema";
-import { useState } from "react";
+import { type ComponentProps, useState } from "react";
 import { expect, it, vi } from "vite-plus/test";
 import { page, userEvent } from "vite-plus/test/browser";
 
@@ -17,7 +17,9 @@ import "~/index.css";
 import { render } from "../../../test/render";
 import { deriveProviderInstanceEntries } from "../../providerInstances";
 import { serverEnvironment } from "../../state/server";
+import { ComposerPickerFooter } from "./ComposerModelEffort";
 import { ProviderModelPicker } from "./ProviderModelPicker";
+import { resolveRuntimeModeOption, runtimeModeOptions } from "./runtimeModeConfig";
 
 const libraosSignIn = vi.hoisted(() => ({
   current: { plan: false as boolean | null, keyFromSignIn: true as boolean | null },
@@ -1188,3 +1190,264 @@ it("shows LibraOS models as unavailable for a billing-only team, with why and Sw
   expect(screen.router?.state.location.pathname).toBe("/settings/team");
   expect(screen.router?.state.location.search).toEqual({ view: "all" });
 });
+
+const gatewayModel = (slug: string, name: string, subProvider?: string) => ({
+  slug,
+  name,
+  ...(subProvider ? { subProvider } : {}),
+  isCustom: true,
+  capabilities: {},
+});
+
+/** The LibraOS Gateway's four agents, each listing Opus, GPT and Gemini as gatewaySetup.ts names them. */
+const libraosGatewayAgents = () =>
+  deriveProviderInstanceEntries([
+    provider("libraosClaude", "claudeAgent", {
+      displayName: "Claude Code · LibraOS",
+      models: [
+        gatewayModel("claude-opus-5-5", "Claude Opus 5.5"),
+        gatewayModel("anthropic/claude-opus-5-5", "Claude Opus 5.5", "anthropic"),
+        gatewayModel("openai/gpt-5.5", "GPT-5.5", "openai"),
+        gatewayModel("google/gemini-3-pro", "Gemini 3 Pro", "google"),
+      ],
+    }),
+    provider("libraosCodex", "codex", {
+      displayName: "Codex · LibraOS",
+      models: [
+        gatewayModel("gpt-5.5", "GPT-5.5"),
+        gatewayModel("openai/gpt-5.5", "GPT-5.5", "openai"),
+        gatewayModel("anthropic/claude-opus-5-5", "Claude Opus 5.5", "anthropic"),
+        gatewayModel("google/gemini-3-pro", "Gemini 3 Pro", "google"),
+      ],
+    }),
+    ...(["opencode", "pi"] as const).map((driver) =>
+      provider(driver === "pi" ? "libraosPi" : "libraosOpencode", driver, {
+        displayName: `${driver === "pi" ? "Pi" : "OpenCode"} · LibraOS`,
+        models: [
+          ["anthropic/claude-opus-5-5", "Claude Opus 5.5"],
+          ["openai/gpt-5.5", "GPT-5.5"],
+          ["google/gemini-3-pro", "Gemini 3 Pro"],
+        ].map(([slug, name]) =>
+          gatewayModel(`libraos/${slug}`, name!, driver === "pi" ? "libraos" : "LibraOS Gateway"),
+        ),
+      }),
+    ),
+  ]);
+
+/** A picker over `entries`, on the first entry's first model unless `props` say otherwise. */
+function gatewayPicker(
+  entries: ReturnType<typeof deriveProviderInstanceEntries>,
+  props: Partial<ComponentProps<typeof ProviderModelPicker>> = {},
+) {
+  return (
+    <ProviderModelPicker
+      environmentId={null}
+      activeInstanceId={entries[0]!.instanceId}
+      model={entries[0]!.models[0]!.slug}
+      lockedProvider={null}
+      instanceEntries={entries}
+      modelOptionsByInstance={new Map(entries.map((entry) => [entry.instanceId, entry.models]))}
+      triggerAriaLabel="Choose model"
+      onInstanceModelChange={vi.fn()}
+      {...props}
+    />
+  );
+}
+
+/** The viewport `width` px wide until the test ends. */
+async function viewportWidth(width: number) {
+  const viewport = { width: window.innerWidth, height: window.innerHeight };
+  await page.viewport(width, 800);
+  return { [Symbol.asyncDispose]: () => page.viewport(viewport.width, viewport.height) };
+}
+
+/** Lets the popup's opening animation finish, which scales what the page draws. */
+const animationsSettled = () =>
+  Promise.all(
+    document
+      .getAnimations()
+      .filter((animation) => animation.effect?.getTiming().iterations !== Infinity)
+      .map((animation) => animation.finished.catch(() => undefined)),
+  );
+
+const pickerContent = () => document.querySelector<HTMLElement>("[data-model-picker-content]")!;
+
+it.each([1024, 360])(
+  "offers each of a gateway model's four agents where the pointer can press it, at %i px",
+  async (width) => {
+    await using _viewport = await viewportWidth(width);
+    const onChange = vi.fn();
+    await using _screen = await render(
+      gatewayPicker(libraosGatewayAgents(), {
+        onInstanceModelChange: onChange,
+        footer: (
+          <ComposerPickerFooter
+            traits={null}
+            environmentId={null}
+            runtimeMode="full-access"
+            runtimeModeOptions={runtimeModeOptions.map((mode) => resolveRuntimeModeOption(mode))}
+            onRuntimeModeChange={() => {}}
+          />
+        ),
+      }),
+    );
+    await page.getByRole("button", { name: "Choose model" }).click();
+    const gemini = page.getByRole("option", { name: /^Gemini 3 Pro/ });
+    await gemini.hover();
+    await animationsSettled();
+    const choices = [
+      ...gemini.element().querySelectorAll<HTMLElement>("[data-model-source-choice]"),
+    ];
+    expect(choices.map((choice) => choice.dataset.modelSourceChoice).toSorted()).toEqual([
+      "Claude Code",
+      "Codex",
+      "OpenCode",
+      "Pi",
+    ]);
+    const popup = pickerContent().getBoundingClientRect();
+    for (const choice of choices) {
+      const box = choice.getBoundingClientRect();
+      const [x, y] = [box.x + box.width / 2, box.y + box.height / 2];
+      const agent = choice.dataset.modelSourceChoice;
+      // Pressed where it is drawn: not under the star, past the row's end or off the screen.
+      expect(choice.contains(document.elementFromPoint(x, y)), agent).toBe(true);
+      expect(box.left, agent).toBeGreaterThanOrEqual(popup.left);
+      expect(box.right, agent).toBeLessThanOrEqual(Math.min(popup.right, window.innerWidth));
+    }
+    await gemini.getByRole("button", { name: "Pi", exact: true }).click();
+    expect(onChange).toHaveBeenLastCalledWith("libraosPi", "libraos/google/gemini-3-pro");
+  },
+);
+
+it("keeps a custom gateway's bare and maker-qualified ids apart, each sending its own", async () => {
+  const entries = deriveProviderInstanceEntries([
+    provider("gw-acme-codex", "codex", {
+      displayName: "Codex · Acme",
+      models: [
+        gatewayModel("gpt-4o", "Internal Route"),
+        gatewayModel("openai/gpt-4o", "OpenAI Route"),
+      ],
+    }),
+    // opencode's transport prefix names the same two routes.
+    provider("gw-acme-opencode", "opencode", {
+      displayName: "OpenCode · Acme",
+      models: [
+        gatewayModel("gw_acme/gpt-4o", "Internal Route", "Acme"),
+        gatewayModel("gw_acme/openai/gpt-4o", "OpenAI Route", "Acme"),
+      ],
+    }),
+  ]);
+  const onChange = vi.fn();
+  await using _screen = await render(
+    gatewayPicker(entries, {
+      activeInstanceId: ProviderInstanceId.make("gw-acme-codex"),
+      model: "gpt-4o",
+      onInstanceModelChange: onChange,
+    }),
+  );
+  const trigger = page.getByRole("button", { name: "Choose model" });
+  await trigger.click();
+  await vi.waitFor(() => expect(rowNames()).toEqual(["Internal Route", "OpenAI Route"]));
+  expect(makerHeadings()).toEqual(["OpenAI"]);
+  await page.getByRole("option", { name: /^OpenAI Route/ }).click();
+  expect(onChange).toHaveBeenLastCalledWith("gw-acme-codex", "openai/gpt-4o");
+  await trigger.click();
+  await page.getByRole("option", { name: /^Internal Route/ }).click();
+  expect(onChange).toHaveBeenLastCalledWith("gw-acme-codex", "gpt-4o");
+});
+
+it("lists a bare LibraOS id two agents offer once, under no maker the catalog does not name", async () => {
+  const entries = deriveProviderInstanceEntries([
+    provider("libraosClaude", "claudeAgent", {
+      displayName: "Claude Code · LibraOS",
+      models: [gatewayModel("chat-small", "Chat Small")],
+    }),
+    provider("libraosCodex", "codex", {
+      displayName: "Codex · LibraOS",
+      models: [gatewayModel("chat-small", "Chat Small")],
+    }),
+  ]);
+  await using _screen = await render(gatewayPicker(entries));
+  await page.getByRole("button", { name: "Choose model" }).click();
+  await vi.waitFor(() => expect(rowNames()).toEqual(["Chat Small"]));
+  expect(makerHeadings()).toEqual([]);
+});
+
+it("keeps a gateway model starred on one agent a favorite whichever agent runs it", async () => {
+  using stack = new DisposableStack();
+  const registry = pickerRegistry(stack, false, undefined, {
+    favorites: [{ provider: "libraosClaude", model: "openai/gpt-5.5" }],
+  });
+  // The thread is on Opus, so GPT-5.5 runs on Codex, its maker's agent.
+  await using _screen = await render(
+    <RegistryContext.Provider value={registry}>
+      {gatewayPicker(libraosGatewayAgents(), { environmentId })}
+    </RegistryContext.Provider>,
+  );
+  await page.getByRole("button", { name: "Choose model" }).click();
+  await vi.waitFor(() =>
+    expect(rowNames()).toEqual(["GPT-5.5", "Claude Opus 5.5", "Gemini 3 Pro"]),
+  );
+  const gpt = page.getByRole("option", { name: /^GPT-5\.5/ });
+  expect(gpt.element().querySelector("[data-model-agent]")?.getAttribute("data-model-agent")).toBe(
+    "codex",
+  );
+  await gpt.hover();
+  await expect.element(gpt.getByRole("button", { name: "Remove from favorites" })).toBeVisible();
+});
+
+it("finds a gateway model by the agent a search names, and runs it there", async () => {
+  const onChange = vi.fn();
+  await using _screen = await render(
+    gatewayPicker(libraosGatewayAgents(), { onInstanceModelChange: onChange }),
+  );
+  const trigger = page.getByRole("button", { name: "Choose model" });
+  await trigger.click();
+  await vi.waitFor(() => expect(rowNames()).toContain("Gemini 3 Pro"));
+  for (const [query, instanceId, slug] of [
+    ["OpenCode Gemini", "libraosOpencode", "libraos/google/gemini-3-pro"],
+    ["Pi Gemini", "libraosPi", "libraos/google/gemini-3-pro"],
+    ["Claude Code Gemini", "libraosClaude", "google/gemini-3-pro"],
+  ] as const) {
+    await page.getByRole("combobox").fill(query);
+    await vi.waitFor(() => expect(rowNames()).toEqual(["Gemini 3 Pro"]));
+    const gemini = page.getByRole("option", { name: /^Gemini 3 Pro/ });
+    // Its maker, not the gateway opencode and Pi name as theirs.
+    await expect.element(gemini.getByText("Google", { exact: true })).toBeVisible();
+    await gemini.click();
+    expect(onChange).toHaveBeenLastCalledWith(instanceId, slug);
+    await trigger.click();
+  }
+});
+
+it.each([
+  ["en", 1024],
+  ["de", 360],
+  ["en", 360],
+] as const)(
+  "opens the Gateway's tab with the sign-in whole, at the same edge (%s, %i px)",
+  async (locale, width) => {
+    await using _viewport = await viewportWidth(width);
+    libraosSignedOut.current = true;
+    using _signedOut = {
+      [Symbol.dispose]() {
+        libraosSignedOut.current = false;
+      },
+    };
+    const entries = deriveProviderInstanceEntries([
+      provider("codex", "codex", { models: [gatewayModel("own", "Own")] }),
+    ]);
+    await using _screen = await render(gatewayPicker(entries), { locale });
+    await page.getByRole("button", { name: "Choose model" }).click();
+    await vi.waitFor(() => expect(rowNames()).toEqual(["Own"]));
+    const height = pickerContent().offsetHeight;
+    await page.getByRole("button", { name: "LibraOS Gateway", exact: true }).click();
+    const signIn = document.querySelector<HTMLElement>("[data-libraos-account-needed] button")!;
+    await expect.element(signIn).toBeVisible();
+    await animationsSettled();
+    expect(pickerContent().offsetHeight).toBe(height);
+    expect(signIn.getBoundingClientRect().bottom).toBeLessThanOrEqual(
+      pickerContent().getBoundingClientRect().bottom,
+    );
+  },
+);
