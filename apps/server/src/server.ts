@@ -238,6 +238,7 @@ import * as ServiceLauncherClient from "./cloud/serviceLauncherClient.ts";
 import * as AgentdBridge from "./agentd/AgentdBridge.ts";
 import * as ThreadTasks from "./agentd/ThreadTasks.ts";
 import * as ThreadTaskWakes from "./agentd/threadTaskWakes.ts";
+import * as WorkspaceTurnHolds from "./agentd/WorkspaceTurnHolds.ts";
 import * as CloudHandoffRule from "./agentd/cloudHandoffRule.ts";
 import * as AgentdTeamNode from "./agentd/AgentdTeamNode.ts";
 import * as AgentdWorkspaceSessions from "./agentd/AgentdWorkspaceSessions.ts";
@@ -899,6 +900,12 @@ const layerRuntimeCoreDependenciesBase = Layer.mergeAll(
       yield* (yield* OrchestrationMilestones.OrchestrationMilestones).start();
     }),
   ).pipe(Layer.provide(OrchestrationMilestones.layer), Layer.provide(ProjectionStoreV2.layer)),
+  // agentd: inside a LibraOS Cloud workspace, a running turn keeps the workspace in use.
+  Layer.effectDiscard(
+    Effect.gen(function* () {
+      yield* (yield* WorkspaceTurnHolds.WorkspaceTurnHolds).start();
+    }),
+  ).pipe(Layer.provide(WorkspaceTurnHolds.layer), Layer.provide(ProcessRunner.layer)),
   ProviderUsageLimitsIngestion.layer,
   layerProviderInstallationRefresh,
   GatewayKeyRestart.layer,

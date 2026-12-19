@@ -9,9 +9,16 @@ import { FetchHttpClient, HttpClient, HttpClientRequest } from "effect/http";
 
 import * as ServerSecretStore from "../auth/ServerSecretStore.ts";
 import {
+  deviceSessionLock,
+  readDeviceSession,
+  removeDeviceSession,
+  writeDeviceSession,
+} from "../gateway/deviceSession.ts";
+import {
   DEVICE_GRANT_TYPE,
   type DeviceCode,
   parseDeviceCode,
+  parseGatewayKey,
   readTokenAnswer,
   SLOW_DOWN_SECONDS,
 } from "../gateway/deviceSignIn.ts";
@@ -46,6 +53,8 @@ export const WorkspaceHostRecord = Schema.Struct({
   accessToken: Schema.String,
   accessExpiresAt: Schema.Number,
   revoke: Schema.Literals(["none", "pending", "stuck"]),
+  /** The Gateway key this sign-in made for the server inside, revoked before the sign-in ends. */
+  gatewayKeyId: Schema.optionalKey(Schema.String),
 });
 export type WorkspaceHostRecord = typeof WorkspaceHostRecord.Type;
 
@@ -333,6 +342,149 @@ export const awaitWorkspaceSignIn = Effect.fn("WorkspaceRelay.awaitSignIn")(func
   }
 });
 
+const TOKEN_EXCHANGE_GRANT = "urn:ietf:params:oauth:grant-type:token-exchange";
+const ACCESS_TOKEN_TYPE = "urn:ietf:params:oauth:token-type:access_token";
+
+const errorOf = (body: unknown) =>
+  isRecord(body) && typeof body.error === "string" ? body.error : "";
+
+export interface OwnSignIn {
+  readonly token: string;
+  /** Fresh from Console, so a refusal isn't one of an expired token. */
+  readonly traded: boolean;
+}
+
+/**
+ * This computer's own sign-in's access token, when it is kept for `account` on `consoleUrl`: the
+ * kept one while it lasts and isn't `refused`, else one traded for with its refresh token. Null when
+ * there is none to use.
+ */
+export const ownSignInToken = Effect.fn("WorkspaceRelay.ownSignInToken")(function* (
+  consoleUrl: string,
+  account: { readonly email: string; readonly tenantId: string },
+  refused: string | null,
+) {
+  return yield* deviceSessionLock.withPermit(
+    Effect.gen(function* () {
+      const session = yield* readDeviceSession();
+      if (
+        session === null ||
+        session.consoleUrl !== consoleUrl ||
+        session.tenantId !== account.tenantId ||
+        session.email !== account.email.toLowerCase()
+      )
+        return null;
+      const now = yield* Clock.currentTimeMillis;
+      if (
+        session.accessToken !== "" &&
+        session.accessToken !== refused &&
+        session.accessExpiresAt > now
+      )
+        return { token: session.accessToken, traded: false } satisfies OwnSignIn;
+      if (session.refreshToken === "") return null;
+      const traded = yield* consoleCall(
+        form(consoleUrl, "/v1/device/token", {
+          grant_type: "refresh_token",
+          refresh_token: session.refreshToken,
+          client_id: LIBRAOS_DEVICE_CLIENT_ID,
+        }),
+      );
+      if (traded === null) return null;
+      const read = readTokenAnswer(traded.status, traded.body);
+      if (read._tag !== "Token") {
+        // Signed out on Console: nothing here can use it again.
+        if (errorOf(traded.body) === "invalid_grant")
+          yield* removeDeviceSession().pipe(Effect.ignore);
+        return null;
+      }
+      // The one sent is spent: sent again, Console would sign this computer out. An answer without
+      // a new one leaves the old one in use (RFC 6749, section 6).
+      yield* writeDeviceSession({
+        ...session,
+        accessToken: read.token,
+        accessExpiresAt: expiresAtOf(traded.body, now),
+        refreshToken: refreshOf(traded.body) || session.refreshToken,
+      }).pipe(Effect.catch(() => removeDeviceSession().pipe(Effect.ignore)));
+      return { token: read.token, traded: true } satisfies OwnSignIn;
+    }),
+  );
+});
+
+export type WorkspaceExchange =
+  | { readonly kind: "signedIn"; readonly signIn: WorkspaceSignIn }
+  /** Nothing was minted, or what was is signed out again. `reason` is for the log alone. */
+  | {
+      readonly kind: "declined";
+      readonly reason:
+        | "unsupported"
+        | "not_allowed"
+        | "subject_refused"
+        | "rate_limited"
+        | "unreachable"
+        | "unreadable";
+      readonly status: number | null;
+    };
+
+/**
+ * A sign-in of the workspace's own, minted from this computer's (`subjectToken`) by Console's token
+ * exchange (RFC 8693, libraos/cloud#896): the tokens an approved device code gives, with no browser.
+ * `workspaceId` is the workspace's Console id. Never returns LibraOS's own words.
+ */
+export const exchangeWorkspaceSignIn = Effect.fn("WorkspaceRelay.exchangeSignIn")(
+  function* (input: {
+    readonly consoleUrl: string;
+    readonly subjectToken: string;
+    readonly workspaceId: string;
+    readonly name: string;
+  }) {
+    const answer = yield* consoleCall(
+      form(input.consoleUrl, "/oauth/token", {
+        grant_type: TOKEN_EXCHANGE_GRANT,
+        client_id: LIBRAOS_DEVICE_CLIENT_ID,
+        subject_token: input.subjectToken,
+        subject_token_type: ACCESS_TOKEN_TYPE,
+        audience: input.workspaceId,
+        device_name: `Workspace ${input.name}`,
+      }),
+    );
+    const declined = (reason: Extract<WorkspaceExchange, { kind: "declined" }>["reason"]) =>
+      ({ kind: "declined", reason, status: answer?.status ?? null }) satisfies WorkspaceExchange;
+    if (answer === null) return declined("unreachable");
+    const read = readTokenAnswer(answer.status, answer.body);
+    if (read._tag === "Token") {
+      const body = isRecord(answer.body) ? answer.body : {};
+      // Only the sign-in asked for: one for another workspace, or of another kind, goes again.
+      if (
+        body.issued_token_type !== ACCESS_TOKEN_TYPE ||
+        body.workspace_id !== input.workspaceId ||
+        read.token === input.subjectToken
+      ) {
+        if (read.token !== input.subjectToken)
+          yield* signOutWorkspaceSignIn(input.consoleUrl, read.token);
+        return declined("unreadable");
+      }
+      return {
+        kind: "signedIn",
+        signIn: {
+          accessToken: read.token,
+          refreshToken: read.refreshToken,
+          accessExpiresAt: expiresAtOf(answer.body, yield* Clock.currentTimeMillis),
+          email: read.account.email,
+          tenantId: read.account.tenantId ?? "",
+        },
+      } satisfies WorkspaceExchange;
+    }
+    const error = errorOf(answer.body);
+    // A Console without the exchange (before libraos/cloud#899), or a deployment that can't mint.
+    if (answer.status === 404 || answer.status === 405 || error === "unsupported_grant_type")
+      return declined("unsupported");
+    if (answer.status === 429 || error === "slow_down") return declined("rate_limited");
+    if (error === "invalid_grant") return declined("subject_refused");
+    if (answer.status >= 500) return declined("unreachable");
+    return declined("not_allowed");
+  },
+);
+
 /** A sign-out with the sign-in's access token; null when LibraOS couldn't be reached. */
 export const signOutWorkspaceSignIn = Effect.fn("WorkspaceRelay.signOut")(function* (
   consoleUrl: string,
@@ -486,8 +638,66 @@ export const registerWorkspaceHost = Effect.fn("WorkspaceRelay.register")(functi
   return { kind: "registered", hostId, hostToken } satisfies Registration;
 });
 
+const GATEWAY_KEY_NAME_MAX = 64;
+
+/** How the key shows on Console's API keys page, within its 64-character limit. */
+const workspaceGatewayKeyName = (name: string) =>
+  `LibraOS Next in workspace ${name}`.slice(0, GATEWAY_KEY_NAME_MAX).trim();
+
+/**
+ * A LibraOS Gateway key for the server inside, made with the workspace's own sign-in, as this
+ * computer's sign-in makes its own (core#2069). The key is never in an answer's failure.
+ */
+export const createWorkspaceGatewayKey = Effect.fn("WorkspaceRelay.createGatewayKey")(
+  function* (input: {
+    readonly consoleUrl: string;
+    readonly accessToken: string;
+    readonly name: string;
+  }) {
+    const answer = yield* consoleCall(
+      HttpClientRequest.post(`${input.consoleUrl}/v1/gateway-keys`).pipe(
+        HttpClientRequest.acceptJson,
+        HttpClientRequest.bearerToken(input.accessToken),
+        HttpClientRequest.bodyJsonUnsafe({
+          name: workspaceGatewayKeyName(input.name),
+          device_name: `Workspace ${input.name}`,
+        }),
+      ),
+    );
+    const made =
+      answer !== null && answer.status >= 200 && answer.status < 300
+        ? parseGatewayKey(answer.body)
+        : null;
+    return made === null
+      ? ({ kind: "failed", status: answer?.status ?? null } as const)
+      : ({ kind: "made", id: made.id, key: made.key } as const);
+  },
+);
+
+/**
+ * Revokes a workspace's Gateway key: `revoked` once Console has it no more, `retry` without an
+ * answer, `signed_out` once the sign-in's token is refused, `refused` for any other refusal.
+ */
+export const revokeWorkspaceGatewayKey = Effect.fn("WorkspaceRelay.revokeGatewayKey")(
+  function* (input: {
+    readonly consoleUrl: string;
+    readonly accessToken: string;
+    readonly keyId: string;
+  }) {
+    const answer = yield* consoleCall(
+      HttpClientRequest.make("DELETE")(
+        `${input.consoleUrl}/v1/gateway-keys/${encodeURIComponent(input.keyId)}`,
+      ).pipe(HttpClientRequest.acceptJson, HttpClientRequest.bearerToken(input.accessToken)),
+    );
+    if (answer === null || answer.status === 429 || answer.status >= 500) return "retry" as const;
+    if ((answer.status >= 200 && answer.status < 300) || answer.status === 404)
+      return "revoked" as const;
+    return answer.status === 401 ? ("signed_out" as const) : ("refused" as const);
+  },
+);
+
 /** A token for the record's sign-in: the kept one while it lasts, else a refresh trade. */
-const recordToken = Effect.fn("WorkspaceRelay.recordToken")(function* (
+export const recordToken = Effect.fn("WorkspaceRelay.recordToken")(function* (
   name: string,
   record: WorkspaceHostRecord,
 ) {
@@ -519,17 +729,22 @@ const recordToken = Effect.fn("WorkspaceRelay.recordToken")(function* (
   return { token: read.token, record: next };
 });
 
+/** The name, on Console's API keys page, of the Gateway key a record still names, if any. */
+export const heldGatewayKey = (name: string, record: WorkspaceHostRecord) =>
+  record.gatewayKeyId === undefined ? undefined : workspaceGatewayKeyName(workspaceOfKey(name));
+
 export type RevokeAttempt =
-  | { readonly kind: "revoked" }
+  | { readonly kind: "revoked"; readonly keyLeft?: string }
   /** Try again, not before `afterSeconds` when LibraOS named a time. */
-  | { readonly kind: "retry"; readonly afterSeconds: number }
+  | { readonly kind: "retry"; readonly afterSeconds: number; readonly keyLeft?: string }
   /** The sign-in's token ran out with the host maybe still listed: only My computers can now. */
   | { readonly kind: "stuck"; readonly record: WorkspaceHostRecord };
 
 /**
  * One try at signing the workspace's sign-in out, which revokes its host and the devices paired
  * with it. Safe to repeat. A 204 alone isn't proof: the sign-in is out once its token is refused,
- * or its computer is gone from the account's list.
+ * or its computer is gone from the account's list. `keyLeft`: the name, on Console's API keys page,
+ * of a Gateway key LibraOS refused to revoke; once the host is gone only the person can.
  */
 export const revokeAttempt = Effect.fn("WorkspaceRelay.revokeAttempt")(function* (
   name: string,
@@ -538,28 +753,46 @@ export const revokeAttempt = Effect.fn("WorkspaceRelay.revokeAttempt")(function*
   const token = yield* recordToken(name, record);
   if (token === "unreachable") return { kind: "retry", afterSeconds: 0 } satisfies RevokeAttempt;
   if (token === "expired") return { kind: "stuck", record } satisfies RevokeAttempt;
+  // The Gateway key goes first: once the sign-in is out, nothing here can revoke it. Its id goes
+  // only once Console confirms; a refusal keeps it for the next try, and the host goes all the same.
+  let kept = token.record;
+  let refused = false;
+  if (kept.gatewayKeyId !== undefined) {
+    const revoked = yield* revokeWorkspaceGatewayKey({
+      consoleUrl: record.consoleUrl,
+      accessToken: token.token,
+      keyId: kept.gatewayKeyId,
+    });
+    if (revoked === "retry") return { kind: "retry", afterSeconds: 0 } satisfies RevokeAttempt;
+    if (revoked === "revoked") {
+      const { gatewayKeyId: _revoked, ...withoutKey } = kept;
+      yield* writeWorkspaceHost(name, withoutKey);
+      kept = withoutKey;
+    }
+    refused = revoked === "refused";
+  }
+  const keyLeft = heldGatewayKey(name, kept);
+  const retry = (afterSeconds: number): RevokeAttempt =>
+    refused && keyLeft !== undefined
+      ? { kind: "retry", afterSeconds, keyLeft }
+      : { kind: "retry", afterSeconds };
+  const gone = (): RevokeAttempt =>
+    keyLeft === undefined ? { kind: "revoked" } : { kind: "revoked", keyLeft };
   const out = yield* signOutWorkspaceSignIn(record.consoleUrl, token.token);
   if (out?.status === 401) {
     // Console can reject a saved bearer before our expiry estimate. Try its refresh token next.
     if (token.record === record && record.refreshToken !== "") {
-      yield* writeWorkspaceHost(name, { ...record, accessExpiresAt: 0 });
-      return { kind: "retry", afterSeconds: 0 } satisfies RevokeAttempt;
+      yield* writeWorkspaceHost(name, { ...kept, accessExpiresAt: 0 });
+      return retry(0);
     }
-    return { kind: "stuck", record: token.record } satisfies RevokeAttempt;
+    return { kind: "stuck", record: kept } satisfies RevokeAttempt;
   }
-  if (out?.status !== 204)
-    return {
-      kind: "retry",
-      afterSeconds: out?.status === 503 ? out.retryAfter : 0,
-    } satisfies RevokeAttempt;
+  if (out?.status !== 204) return retry(out?.status === 503 ? out.retryAfter : 0);
   const after = yield* accountComputers(record.consoleUrl, token.token);
   if (after === "signed-out") {
     const now = yield* Clock.currentTimeMillis;
-    return now < token.record.accessExpiresAt
-      ? ({ kind: "revoked" } satisfies RevokeAttempt)
-      : ({ kind: "retry", afterSeconds: 0 } satisfies RevokeAttempt);
+    return now < token.record.accessExpiresAt ? gone() : retry(0);
   }
-  if (after !== null && !after.has(record.environmentId))
-    return { kind: "revoked" } satisfies RevokeAttempt;
-  return { kind: "retry", afterSeconds: 0 } satisfies RevokeAttempt;
+  if (after !== null && !after.has(record.environmentId)) return gone();
+  return retry(0);
 });

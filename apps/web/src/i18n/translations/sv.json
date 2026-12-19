@@ -6744,6 +6744,7 @@
   "730483f0d07d3c11": "Inmatningsfältet är upptaget; försök igen när det är redo.",
   "271a3606de81e9f3": "Meddelanden från appar kräver en startad tråd.",
   "94dd8557c6472b2a": "Kunde inte skicka appens meddelande.",
+  "6526628c1a28d2a6": "Utkastet ändrades medan meddelandet förbereddes. Granska det och skicka igen.",
   "a3bf0c85c10be78d": "Sidochattar kan inte starta sidochattar.",
   "809d0e3585ae77f9": "Subagenttrådar kan inte starta sidochattar.",
   "2bf8fbd744403f7e": "Sidochattar är inte redo än. Försök igen om en stund.",
@@ -9818,6 +9819,7 @@
   "76e1e3b9349e773e": "Spara",
   "4d82b54adad6e8b5": "Väcks …",
   "765971c9e3d64be8": "Väck",
+  "1f77d00d79f9e9b1": "Checkar ut…",
   "235f25266f14adb6": "Tas bort …",
   "9af647509bb61e63": "Ta bort",
   "165b1e80e7911320": "Öppnar …",
@@ -9906,7 +9908,32 @@
     },
     " togs bort från den här datorn, men gatewayen bekräftade det inte. Den kan fortfarande köra och debiteras: kontrollera ditt LibraOS-konto."
   ],
-  "eae3265424e3edb6": [
+  "53bebceb0f55e804": [
+    "Checkar ut ",
+    {
+      "i": 1,
+      "v": "v"
+    },
+    " i ",
+    {
+      "i": 2,
+      "v": "v"
+    },
+    "…"
+  ],
+  "2ab9c8ba978b5875": [
+    {
+      "i": 1,
+      "v": "v"
+    },
+    " är utcheckat i ",
+    {
+      "i": 2,
+      "v": "v"
+    },
+    "."
+  ],
+  "985b6148683a2e32": [
     {
       "i": 1,
       "v": "v"
@@ -9916,22 +9943,23 @@
       "i": 2,
       "v": "v"
     },
-    " än: GitHub kom in först efter att LibraOS Engine öppnade det, för sent för att klona det. En uppgift kan inte starta där förrän det är utcheckat."
+    " än: GitHub är inte inloggat där inne. Ställ in GitHub under Inloggningsuppgifter så checkas det ut direkt efteråt. Om du loggar in med gh auth login i Terminal väljer du Checka ut."
   ],
-  "ecff00acea2d078c": [
+  "221f3e47244b9200": "Checka ut",
+  "d949ed6cb56b5a0f": [
+    "Det gick inte att checka ut ",
     {
       "i": 1,
       "v": "v"
     },
-    " är inte utcheckat i ",
+    " i ",
     {
       "i": 2,
       "v": "v"
     },
-    " än: GitHub är inte inloggat där inne, så LibraOS Engine kunde inte klona det. En uppgift kan inte starta där förrän det är utcheckat."
+    "."
   ],
-  "dd6ec662d45578d0": "Kör detta i Terminalen: det klonar repot om det inte finns där än och ställer in det så att en worker kan starta i det. Det går bra att köra igen.",
-  "87824d4e3aab3b39": "Ställ in GitHub under Inloggningsuppgifter, eller kör gh auth login i Terminalen. Kör sedan detta i Terminalen: det klonar repot om det inte finns där än och ställer in det så att en worker kan starta i det. Det går bra att köra igen.",
+  "bf7f42266fcd808b": "Eller kör detta i arbetsytans Terminal:",
   "9709e617524e1931": ["Miljö: ", ["names"]],
   "48bd180a89e8984d": ["Ges inte till agenter förrän dessa är angivna: ", ["names"]],
   "e90a538c9d3133c3": "Sparad; skriv för att ersätta",
@@ -10085,6 +10113,7 @@
   "50d55d89adc66bde": "Don't suggest again",
   "01fbd3f68be13cc1": ["Arbetsyta ", ["name"]],
   "8ba8f98cd6ef40b9": ["Detaljer för ", ["name"]],
+  "4ee1cceb9fb99425": "Öppna API keys",
   "a3fdd12da050f707": "Öppna My computers",
   "871625f40ba78a3d": "Stäng instrumentpanelen",
   "ec4f4829528daad0": "Stäng terminalen",
@@ -10242,6 +10271,20 @@
     "LibraOS bekräftade inte att workspace ",
     ["name"],
     " togs bort, och den här datorn kan inte längre fråga. Ta bort den under My computers i LibraOS."
+  ],
+  "e8a6a33b13794157": [
+    "LibraOS bekräftade inte att workspace ",
+    ["name"],
+    " togs bort, och den här datorn kan inte längre fråga. Ta bort den under My computers i LibraOS och återkalla nyckeln ”",
+    ["key"],
+    "” på sidan API keys i LibraOS Console."
+  ],
+  "e08d2dacf63fa6a4": [
+    "LibraOS återkallade inte nyckeln ”",
+    ["key"],
+    "” som workspace ",
+    ["name"],
+    " fick, så den fungerar fortfarande. Återkalla den på sidan API keys i LibraOS Console."
   ],
   "4a05e9d44ba38a27": [
     "Servern i arbetsytan ",
@@ -10563,6 +10606,37 @@
   "d7f5f1d85b52e771": "Inga repon matchar. Ange OWNER/REPO för att använda ett som inte visas.",
   "0710072fc281dfe0": "denna utcheckning",
   "41a6050b8761132d": "Inget av de repon som ditt GitHub-konto kan pusha till har LibraOS GitHub App.",
+  "5d95e2d4702b082e": "Run threads in the cloud",
+  "b72b4855e6011ed8": "Threads you start on Cloud run in your own cloud workspace, which your phone and other computers can open too.",
+  "636578810532047c": "LibraOS hasn’t said what the workspace costs while it runs yet.",
+  "78fd7e3c50ae5e42": [
+    "The workspace costs ",
+    {
+      "i": 1,
+      "v": "v"
+    },
+    " an hour while it runs."
+  ],
+  "c6948a2922c16cde": "Models are billed separately.",
+  "fb3f6d469ba5a982": "When it sits idle, the workspace is saved. A saved workspace costs nothing.",
+  "479800462c852707": [
+    "Limit a day (",
+    {
+      "i": 1,
+      "v": "v"
+    },
+    ")"
+  ],
+  "026248e1c71a0197": [
+    "Limit a month (",
+    {
+      "i": 1,
+      "v": "v"
+    },
+    ")"
+  ],
+  "03bec96ab63af96c": "At a limit the workspace is saved and its disk is kept.",
+  "72dcb4f559c637c5": "Use Cloud",
   "58b8e6c620d793de": ["Stoppar vid ", ["cap"], " US$"],
   "0e7882a6f6020000": [
     "Oftast ",
@@ -11256,6 +11330,8 @@
   ],
   "4e3c011efa63174f": ["Använd ", ["suggested"]],
   "079a0da47fea549a": "Hur många workers som får köras samtidigt på den här maskinen.",
+  "c369e673dccb5779": ["Arbetsyta ", ["workspace"]],
+  "855baaae6d164bfa": ["Arbetsyta ", ["workspace"], " · ", ["hostname"]],
   "ca4c9a2f87404e30": "Maskiner",
   "6f07262f55e55748": "Ansluten",
   "c5e19e2d69c5207f": "Ansluter",
@@ -11434,6 +11510,8 @@
   "9bef49e4dda4870b": "Kör i molnet",
   "25d7a2ef0703a41a": "Fortsätt i chatten",
   "5771ed9dc77641e2": "Markerade värden visas här återställda. Agenten såg bara platshållare.",
+  "9d05421baf6e6d4b": "Lokalt",
+  "8de09bc242a2fdb1": "Andra maskiner",
   "4162feee1ec4f2fe": "Run tasks on",
   "aaa480f4e04acaa4": "Cloud Workers först, betalas med krediter (annars den här datorn)",
   "f6b0dbca5f75622f": "Cloud Workers först (annars den här datorn)",
@@ -12431,6 +12509,32 @@
   "07e49d096a18edd6": "Result unavailable",
   "a43ce9b855a093c0": "Needs work",
   "c58a61e49d99399e": "Not verified: no check ran",
+  "7fd9e35ccc47e108": [
+    "LibraOS gav inte ",
+    ["machine"],
+    " någon nyckel för sina modeller. Försök igen eller välj en annan modell."
+  ],
+  "904a4b510284c8d3": [
+    ["machine"],
+    " kör en LibraOS Next som är för gammal för en LibraOS-nyckel. Anslut den igen från Maskiner för att uppdatera den."
+  ],
+  "a1fb2382a20d36cd": [
+    ["machine"],
+    " har sin LibraOS-nyckel, men LibraOS-modellerna har inte dykt upp än. Försök igen om en stund."
+  ],
+  "c9ba260cee73a6f8": ["Gör LibraOS-modellerna redo på ", ["machine"], "…"],
+  "3504d060eb23356d": "Ditt meddelande står i kö och skickas med modellen du valde när de är på plats.",
+  "157366c2383f6609": "Din molnarbetsyta får en egen LibraOS-nyckel som återkallas när du kopplar från den.",
+  "f0d735689baa980b": ["Det gick inte att göra LibraOS-modellerna redo på ", ["machine"]],
+  "f106a16003188a9d": [
+    ["provider"],
+    " är inte inloggad på ",
+    ["machine"],
+    ", din molnarbetsyta. Ett abonnemang loggar in på varje maskin, så logga in där också eller välj en LibraOS-modell."
+  ],
+  "d8e90bdc36644028": ["Logga in på ", ["machine"]],
+  "cf90ee426e291357": "Öppna Maskiner",
+  "dc2a6d999d0f1c18": "Cloud",
   "d6fdebed98611422": "Cloud Workers är inte konfigurerat",
   "965b03380415b554": "kunde inte kontrollera ditt LibraOS-konto",
   "6044d1ef168c17da": "Run tasks on är inställt på den här datorn",
@@ -12452,6 +12556,25 @@
   "6a384b5e5f26662d": "Cloud Worker",
   "ec952eab19260d6e": "krediter",
   "2813f630e041e436": "planens kvot",
+  "48777e8009838922": [
+    ["folder"],
+    " has uncommitted changes there, so branch ",
+    ["branch"],
+    " wasn’t checked out. Commit or stash them, then retry."
+  ],
+  "4307a08e2c63d5fc": ["Branch ", ["branch"], " couldn’t be checked out there: ", ["reason"]],
+  "d15324f768b3e25e": "Kloningen startade, men projektet dök inte upp.",
+  "19f3237163c7a9a8": [["machine"], " didn’t answer. Check that it is on, then retry."],
+  "404258751e82a623": "This project has no Git remote to clone on another machine.",
+  "fb531fce30b1f8ad": "LibraOS Engine on this computer can’t open cloud workspaces.",
+  "e3cba7d8e559796d": ["Your workspace started, but this app couldn’t add it (", ["reason"], ")."],
+  "3654deb98c8922f1": "Connecting was interrupted.",
+  "cdd44f5c335a4d86": "Sign in to LibraOS on this computer to run threads in the cloud.",
+  "3f7b6120d6dcbc76": [
+    "Din molnarbetsyta vaknade, men ",
+    ["machine"],
+    " svarade inte. Väck den igen eller anslut den på nytt under Maskiner."
+  ],
   "cbec718baa50ee24": [
     [
       "count",
@@ -12482,6 +12605,9 @@
       }
     ]
   ],
+  "62e8625206223cb0": "This project has no Git remote to clone there",
+  "305cbba21d3aac90": "Still loading",
+  "be7fc7ca331b40fa": "This app can’t add projects there",
   "6b1d568c4146fa7c": "Molnarbetsytor…",
   "25e35141eeef1108": "Lägg till SSH-anslutning…",
   "05eab1e31706fa5e": "Din gräns på teamets plan är nådd. Be teamets ägare att höja den.",
@@ -12597,6 +12723,7 @@
   "4184b4a52ce4d67a": "Åtgärdar kontrollfel",
   "12c4d12bbe17daba": "Pushar",
   "dc75e09d4c1baa84": "Avslutar",
+  "ec6399b7a884696a": "På Enterprise-planen körs den här modellen bara i sin matchande agent. Välj den där, eller välj en annan modell.",
   "c4ff9f68eb2cf5e7": ["Din gräns: ", ["limit"], " av månadens tilldelning, ", ["used"], " använt"],
   "1a49576e884d661d": [
     "Din gräns: ",
@@ -12617,7 +12744,40 @@
   "94c83d48eec2526e": "Betalningen misslyckades",
   "a945a6b908426a80": "Gränsen nådd",
   "e1bcdbdf8a2b48ae": "Överförbrukning på",
+  "a2ba193e74ee5e1b": "den här datorn",
+  "c879ae46294a7c76": "den valda modellen",
+  "26957a438aefdd24": ["LibraOS-modellerna finns inte på ", ["machine"], " än"],
+  "b7c7a16518210dbc": [["provider"], " finns inte på ", ["machine"]],
+  "b8f9d64eba18e520": [
+    "Den här tråden behåller ",
+    ["model"],
+    " och byter inte till en annan leverantör. En molnarbetsyta får LibraOS-modellerna när den ansluter, så försök igen om en stund. På en annan dator ansluter du LibraOS i dess inställningar, eller väljer en annan modell."
+  ],
+  "50b8db2de8f3c663": [
+    "Den här tråden behåller ",
+    ["model"],
+    " och byter inte till en annan leverantör. Lägg till ",
+    ["provider"],
+    " i den datorns inställningar och försök igen, eller välj en annan modell."
+  ],
   "5e616378a03aae32": "Den här LibraOS-nyckeln kan inte läsa användningen. Logga ut och logga in igen, eller anslut en nyckel med behörigheten budget.",
+  "4b2e2c429dd822d1": "Couldn’t start the thread in your cloud workspace",
+  "bc26c4b5200957cf": "Couldn’t add the project to that machine",
+  "fbe485d1377b7658": "Starting your cloud workspace…",
+  "3af34625500d885e": "Opening a cloud workspace for you…",
+  "c22a47a304e78099": "Waking your cloud workspace…",
+  "001d7b345dcb71fb": "Connecting your cloud workspace…",
+  "70ff05093fcbb0aa": "Waiting for you to approve the workspace’s sign-in…",
+  "d51ccf7b343ea52b": "Getting the project ready there…",
+  "d709f5b9ca38b7d9": "Skickar…",
+  "0a839ec20c1432b9": "Väcker…",
+  "99f5ea777019f38e": "Ditt meddelande står i kö och skickas när din arbetsyta är tillbaka.",
+  "cfe2de7c7895b250": "Dina filer finns kvar.",
+  "4eaba0efde358cf3": "Det gick inte att väcka din molnarbetsyta",
+  "3e2ada040b4a2890": "Sparad vid sin utgiftsgräns",
+  "d146dd35471a9cf6": "Sparad vid inaktivitet",
+  "7aa41efecac55c1a": "Dina filer finns kvar. Skicka ett meddelande eller tryck på Väck för att fortsätta.",
+  "5c3e33c17a1c7cf2": "Väck",
   "6299380f954608f7": "Kunde inte nå den här miljön. Försök igen.",
   "697606d455431465": "Den här inloggningslänken är ofullständig",
   "f3232d0fa98c4014": "Stäng den här sidan och starta inloggningen igen från din agent.",
@@ -12840,6 +13000,7 @@
   "ed9c6eb7c5321dcf": "Bifoga den avbrutna filen igen eller ta bort den",
   "9c1fd8d1616cfe23": "Bifoga de avbrutna filerna igen eller ta bort dem",
   "2221248c726b52db": "Välj minst en modell.",
+  "0ee33e9d3f5c7974": "Den här datorn har inte leverantören för den valda modellen. Försök igen, eller välj en annan modell.",
   "971b21465081ce11": "Skickar när det är klart",
   "80391d61ed9e0839": "Återuppta tråd",
   "c15fea239e040477": "Öppna inmatningsfältet för att komprimera och skicka",
@@ -14624,7 +14785,6 @@
   "f10b3c4292c41962": "Väck nu",
   "ed41217140d59b44": "Snooza till återställning",
   "114274f13a0c0d40": "Kontexten är inte längre tillgänglig.",
-  "d709f5b9ca38b7d9": "Skickar…",
   "2209c5cc5fccb393": ["Videobilaga, ", ["label"], ", ", ["size"]],
   "a9a8ae7460482f89": ["Filbilaga, ", ["label"], ", ", ["size"]],
   "1856db128592c098": ["Webbläsarelement, ", ["label"]],
@@ -14990,7 +15150,6 @@
   "bae08e8a0a01c39a": "Skicka ett meddelande innan du skickar feedback.",
   "7d90f8c7db46c3e9": "Välj ett projekt först",
   "b9d6cc05ed639b3c": "Det här utkastet pekar inte längre på ett tillgängligt projekt.",
-  "6526628c1a28d2a6": "Utkastet ändrades medan meddelandet förbereddes. Granska det och skicka igen.",
   "513b28420718a6d7": "Välj en basgren innan du skickar i läget Ny worktree.",
   "6a9c2e98a1163321": "Försök igen eller ta bort misslyckade uppladdningar innan du skickar.",
   "95954cda3130bded": "Skicka feedback om godkännandet utan bilagor eller tillagd kontext.",
@@ -17152,7 +17311,6 @@
   ],
   "4b20f4873b1cf837": "Ingen av dina datorer kan starta en tråd utan projekt just nu.",
   "62ce785929d09ef4": "Den här datorn kan inte klona från en länk. Uppdatera LibraOS Next på den eller klona repot från kommandopaletten.",
-  "d15324f768b3e25e": "Kloningen startade, men projektet dök inte upp.",
   "59be9c259fa76f57": ["Klonar ", ["repository"]],
   "1fe57bd1a1dcff23": "Öppna länken igen när kloningen är klar.",
   "83ab911c96bdbe78": "Öppnar länken...",
@@ -25196,7 +25354,6 @@
   "fcd14f3717170dae": "Lossa",
   "8e800a9dfe7f9487": "Markera som klar",
   "dd46b84dfd8849bd": "Markera som ej klar",
-  "5c3e33c17a1c7cf2": "Väck",
   "f8fec76a8dea38d4": "Ej skickat utkast",
   "b0b811c800c8af57": "Lossa tråd",
   "4851fe12e61ec84b": "Stäng aviseringen Väckt",

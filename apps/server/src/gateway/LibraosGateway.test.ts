@@ -10,6 +10,7 @@ import {
   type ManagedPolicyDocument,
 } from "@t3tools/contracts";
 import * as HostProcess from "@t3tools/shared/HostProcess";
+import { readCustomModelEntries } from "@t3tools/shared/model";
 import { CommandAvailability } from "@t3tools/shared/shell";
 import * as Cause from "effect/Cause";
 import * as Deferred from "effect/Deferred";
@@ -21,6 +22,7 @@ import * as Layer from "effect/Layer";
 import * as Logger from "effect/Logger";
 import * as Option from "effect/Option";
 import * as Path from "effect/Path";
+import * as PlatformError from "effect/PlatformError";
 import * as PubSub from "effect/PubSub";
 import * as Queue from "effect/Queue";
 import * as Schema from "effect/Schema";
@@ -43,13 +45,18 @@ import {
   readClaudeKeySettings,
   withClaudeLaunchKey,
 } from "./claudeGatewayKey.ts";
-import { makeConnectedGatewayKey, makeGatewayKeyModels } from "./gatewayKeyModels.ts";
+import {
+  enterpriseMarkerFile,
+  makeConnectedGatewayKey,
+  makeGatewayKeyModels,
+} from "./gatewayKeyModels.ts";
 import {
   codexGatewayLaunchArgs,
   GATEWAY_INSTANCE_IDS,
   gatewayProviderInstances,
 } from "./gatewaySetup.ts";
 import * as GatewayKeyRestart from "./gatewayKeyRestart.ts";
+import { insideGateway, keepHandedGatewayKey } from "./handedGatewayKey.ts";
 import * as LibraosGateway from "./LibraosGateway.ts";
 
 // Another family's model keeps its Gateway id, sits under its family and has no agent options.
@@ -70,7 +77,8 @@ const OWN_KEY = "lk_own_key_0123456789";
 const GATEWAY_INSTANCES = ["libraosClaude", "libraosCodex", "libraosOpencode", "libraosPi"];
 
 const SIGNED_IN_KEY = "lk_signed_in_key_0123456789";
-const SESSION_TOKEN = "session-token-not-to-keep";
+const SESSION_TOKEN = "session-token-kept-for-workspaces";
+const SESSION_REFRESH_TOKEN = "session-refresh-token";
 const CLOUD_KEY = "ak_cloud_key_never_to_be_seen";
 const JOB_API = "https://cloud-api.libraos.com";
 const cloudKeyMade = {
@@ -110,6 +118,8 @@ const granted = {
   status: 200,
   body: {
     access_token: SESSION_TOKEN,
+    refresh_token: SESSION_REFRESH_TOKEN,
+    expires_in: 86400,
     token_type: "Bearer",
     email: "jo@example.com",
     workspace: "Acme",
@@ -703,6 +713,315 @@ it.effect("a refresh gives the Gateway agents the key's models as they are now",
   }).pipe(Effect.provide(layer));
 });
 
+it.effect(
+  "an Enterprise account's agents each list their own family, as Console's plans say",
+  () => {
+    const team = { id: "team", name: "Team", price_usd: 99, interval: "month", state: "current" };
+    const plans = {
+      status: 200,
+      body: { plans: [team], current: "team", enterprise: true } as object,
+    };
+    const { served, gatewayState, layer } = setup({ plans });
+    served.push({ id: "Qwen/Qwen3.5-Plus" });
+    return Effect.gen(function* () {
+      const gateway = yield* LibraosGateway.LibraosGateway;
+      const settings = yield* ServerSettingsService;
+      const fs = yield* FileSystem.FileSystem;
+      const path = yield* Path.Path;
+      // Claude Code's and Codex's probes list what the Gateway serves the key now in place of the
+      // saved lists, and opencode's narrows its own by it: the split holds there too.
+      const claudeKeyModels = yield* makeGatewayKeyModels("anthropic");
+      const codexKeyModels = yield* makeGatewayKeyModels("openai");
+      const opencodeKeyModels = yield* makeGatewayKeyModels();
+      const servedNow = (keyModels: typeof claudeKeyModels, key = GOOD_KEY) =>
+        keyModels({ endpoint: "https://api.libraos.com", key }).pipe(
+          Effect.map((models) =>
+            (models ?? []).map((model) => (typeof model === "string" ? model : model.slug)),
+          ),
+        );
+      const listed = Effect.gen(function* () {
+        const instances = (yield* settings.getSettings).providerInstances;
+        const slugs = (agent: keyof typeof GATEWAY_INSTANCE_IDS) =>
+          readCustomModelEntries(
+            (
+              instances[GATEWAY_INSTANCE_IDS[agent]]?.config as
+                | { customModels?: unknown }
+                | undefined
+            )?.customModels,
+          ).map(({ slug }) => slug);
+        const piDir = path.join(
+          (yield* ServerConfig.ServerConfig).stateDir,
+          "pi-gateway",
+          "libraosPi",
+        );
+        const piFile = JSON.parse(yield* fs.readFileString(path.join(piDir, "models.json")));
+        return {
+          claude: slugs("claude"),
+          codex: slugs("codex"),
+          pi: slugs("pi"),
+          piFile: piFile.providers.libraos.models.map((model: { id: string }) => model.id),
+        };
+      });
+
+      const connected = yield* gateway.connect(GOOD_KEY);
+      assert.isTrue(connected.enterprise);
+      assert.deepStrictEqual(
+        (yield* gateway.plans)?.plans.map((plan) => plan.name),
+        ["Enterprise"],
+      );
+      assert.deepStrictEqual(yield* listed, {
+        claude: ["claude-opus-5-5", "anthropic/claude-opus-5-5", "Qwen/Qwen3.5-Plus"],
+        codex: ["gpt-5.5", "openai/gpt-5.5", "Qwen/Qwen3.5-Plus"],
+        pi: ["libraos/Qwen/Qwen3.5-Plus"],
+        piFile: ["Qwen/Qwen3.5-Plus"],
+      });
+      const split = yield* listed;
+      assert.deepStrictEqual(yield* servedNow(claudeKeyModels), split.claude);
+      assert.deepStrictEqual(yield* servedNow(codexKeyModels), split.codex);
+      assert.deepStrictEqual(yield* servedNow(opencodeKeyModels), ["Qwen/Qwen3.5-Plus"]);
+      // Console's plans were read for the connected key's account, not for another key's.
+      assert.deepStrictEqual(yield* servedNow(claudeKeyModels, OWN_KEY), ["openai/gpt-6-sol"]);
+
+      // Console drops the plan: reading the plans gives every agent every model again.
+      plans.body = { plans: [], current: "team" };
+      yield* gateway.plans;
+      assert.isFalse((yield* gateway.status).enterprise);
+      const all = ["anthropic/claude-opus-5-5", "openai/gpt-5.5", "Qwen/Qwen3.5-Plus"];
+      assert.deepStrictEqual(yield* listed, {
+        claude: ["claude-opus-5-5", ...all],
+        codex: ["gpt-5.5", "openai/gpt-5.5", "anthropic/claude-opus-5-5", "Qwen/Qwen3.5-Plus"],
+        pi: all.map((id) => `libraos/${id}`),
+        piFile: all,
+      });
+      assert.deepStrictEqual(yield* servedNow(claudeKeyModels), (yield* listed).claude);
+      assert.deepStrictEqual(yield* servedNow(codexKeyModels), (yield* listed).codex);
+
+      // And back, by a refresh too; a Console that does not answer leaves the split as it is.
+      plans.body = { plans: [], current: "team", enterprise: true };
+      yield* gateway.refreshModels;
+      assert.deepStrictEqual((yield* listed).codex, [
+        "gpt-5.5",
+        "openai/gpt-5.5",
+        "Qwen/Qwen3.5-Plus",
+      ]);
+      // The answer kept for an outage was the unsplit one: it follows the plan as it is now.
+      gatewayState.now = "down";
+      assert.deepStrictEqual(yield* servedNow(claudeKeyModels), split.claude);
+      assert.deepStrictEqual(yield* servedNow(codexKeyModels), split.codex);
+      gatewayState.now = "served";
+      plans.status = 500;
+      yield* gateway.refreshModels;
+      assert.isTrue((yield* gateway.status).enterprise);
+      assert.deepStrictEqual((yield* listed).pi, ["libraos/Qwen/Qwen3.5-Plus"]);
+
+      yield* gateway.disconnect;
+      plans.status = 200;
+      plans.body = { plans: [], current: null };
+      assert.isFalse((yield* gateway.connect(GOOD_KEY)).enterprise);
+    }).pipe(Effect.provide(layer));
+  },
+);
+
+const enterpriseTeam = {
+  id: "team",
+  name: "Team",
+  price_usd: 99,
+  interval: "month",
+  state: "current",
+};
+const onTeam = { plans: [enterpriseTeam], current: "team" };
+const onEnterprise = { ...onTeam, enterprise: true };
+const slugsOf = (models: unknown) => readCustomModelEntries(models).map(({ slug }) => slug);
+const savedSlugs = (instance: { readonly config?: unknown } | undefined) =>
+  slugsOf((instance?.config as { customModels?: unknown } | undefined)?.customModels);
+const inlineModelsOf = (environment: ReadonlyArray<{ name: string; value: unknown }> = []) =>
+  Object.keys(
+    JSON.parse(String(environment.find((v) => v.name === "OPENCODE_CONFIG_CONTENT")?.value))
+      .provider.libraos.models,
+  );
+
+it.effect("a plan change Console said once holds when its second answer fails", () => {
+  const script: ConsoleScript = [
+    { status: 200, body: onTeam },
+    { status: 200, body: onEnterprise },
+    { status: 503, body: {} },
+  ];
+  const { cloud, layer } = setup({
+    holdStartup: true,
+    credits: { status: 200, body: { available_usd: 12, plan: { name: "Team" } } },
+    teams: (path) => (path === "/v1/plans" ? nextResponse(script) : undefined),
+  });
+  return Effect.gen(function* () {
+    const gateway = yield* LibraosGateway.LibraosGateway;
+    const settings = yield* ServerSettingsService;
+    yield* gateway.connect(GOOD_KEY);
+    assert.equal((yield* gateway.plans)?.plans[0]?.name, "Enterprise");
+    assert.equal(cloud.filter((request) => request.url === "/v1/plans").length, 2);
+    assert.isTrue((yield* gateway.status).enterprise);
+    assert.equal((yield* gateway.credits)?.plan?.name, "Enterprise");
+    const pi = (yield* settings.getSettings).providerInstances[GATEWAY_INSTANCE_IDS.pi];
+    assert.deepStrictEqual(savedSlugs(pi), []);
+  }).pipe(Effect.provide(layer));
+});
+
+it.effect("a balance read while a plan change applies names the new plan", () => {
+  const plans = { status: 200, body: { member: true } as object };
+  const waiting = Deferred.makeUnsafe<void>();
+  const resume = Deferred.makeUnsafe<void>();
+  let hold = false;
+  const { layer } = setup({
+    plans,
+    holdStartup: true,
+    credits: { status: 200, body: { member: true, plan: { name: "Team" } } },
+    beforeModels: () =>
+      hold
+        ? Deferred.succeed(waiting, undefined).pipe(Effect.andThen(Deferred.await(resume)))
+        : Effect.void,
+  });
+  return Effect.gen(function* () {
+    const gateway = yield* LibraosGateway.LibraosGateway;
+    yield* gateway.connect(GOOD_KEY);
+    hold = true;
+    plans.body = { member: true, enterprise: true };
+    const read = yield* gateway.plans.pipe(Effect.forkChild);
+    // The Gateway's models are still being asked for the new lists.
+    yield* Deferred.await(waiting);
+    assert.equal((yield* gateway.credits)?.plan?.name, "Enterprise");
+    yield* Deferred.succeed(resume, undefined);
+    assert.isNull(yield* Fiber.join(read));
+  }).pipe(Effect.provide(layer));
+});
+
+it.effect("an upgrade seen at a start the Gateway does not answer splits the saved lists", () => {
+  const plans = { status: 200, body: onTeam as object };
+  const { gatewayState, served, layer } = setup({ holdStartup: true, plans });
+  served.push({ id: "Qwen/Qwen3.5-Plus" });
+  return Effect.gen(function* () {
+    const settings = yield* ServerSettingsService;
+    const fs = yield* FileSystem.FileSystem;
+    const path = yield* Path.Path;
+    const piDir = path.join((yield* ServerConfig.ServerConfig).stateDir, "pi-gateway", "libraosPi");
+    yield* (yield* LibraosGateway.LibraosGateway).connect(GOOD_KEY);
+    plans.body = onEnterprise;
+    gatewayState.now = "down";
+    const restarted = yield* LibraosGateway.make();
+    yield* restarted.refreshModels;
+    assert.isTrue((yield* restarted.status).enterprise);
+    const instances = (yield* settings.getSettings).providerInstances;
+    const piFile = JSON.parse(yield* fs.readFileString(path.join(piDir, "models.json")));
+    assert.deepStrictEqual(
+      {
+        claude: savedSlugs(instances[GATEWAY_INSTANCE_IDS.claude]),
+        codex: savedSlugs(instances[GATEWAY_INSTANCE_IDS.codex]),
+        opencode: inlineModelsOf(instances[GATEWAY_INSTANCE_IDS.opencode]?.environment),
+        pi: savedSlugs(instances[GATEWAY_INSTANCE_IDS.pi]),
+        piFile: piFile.providers.libraos.models.map((model: { id: string }) => model.id),
+      },
+      {
+        claude: ["claude-opus-5-5", "anthropic/claude-opus-5-5", "Qwen/Qwen3.5-Plus"],
+        codex: ["gpt-5.5", "openai/gpt-5.5", "Qwen/Qwen3.5-Plus"],
+        opencode: ["Qwen/Qwen3.5-Plus"],
+        pi: ["libraos/Qwen/Qwen3.5-Plus"],
+        piFile: ["Qwen/Qwen3.5-Plus"],
+      },
+    );
+  }).pipe(Effect.provide(layer));
+});
+
+it.effect("opencode's own key keeps its models when the connected account is on Enterprise", () => {
+  const { layer } = setup({ holdStartup: true, plans: { status: 200, body: onEnterprise } });
+  return Effect.gen(function* () {
+    const gateway = yield* LibraosGateway.LibraosGateway;
+    const settings = yield* ServerSettingsService;
+    yield* gateway.connect(GOOD_KEY);
+    const opencode = (yield* settings.getSettings).providerInstances[
+      GATEWAY_INSTANCE_IDS.opencode
+    ]!;
+    yield* settings.updateProviderInstance({
+      operation: "upsert",
+      instanceId: GATEWAY_INSTANCE_IDS.opencode,
+      instance: {
+        ...opencode,
+        environment: (opencode.environment ?? []).map((variable) =>
+          variable.name === "LIBRAOS_API_KEY" ? { ...variable, value: OWN_KEY } : variable,
+        ),
+      },
+    });
+    yield* gateway.refreshModels;
+    const after = (yield* settings.getSettings).providerInstances[GATEWAY_INSTANCE_IDS.opencode];
+    assert.deepStrictEqual(inlineModelsOf(after?.environment), ["openai/gpt-6-sol"]);
+  }).pipe(Effect.provide(layer));
+});
+
+it.effect("a workspace handed another key forgets the last key's plan", () => {
+  const plans = { status: 200, body: onEnterprise as object };
+  const { layer } = setup({ holdStartup: true, plans });
+  return Effect.gen(function* () {
+    const { stateDir } = yield* ServerConfig.ServerConfig;
+    const hand = (key: string) => keepHandedGatewayKey({ stateDir, raw: JSON.stringify({ key }) });
+    const settings = yield* ServerSettingsService;
+    assert.equal(yield* hand(GOOD_KEY), "stored");
+    const first = yield* LibraosGateway.make();
+    yield* first.refreshModels;
+    assert.isTrue((yield* first.status).enterprise);
+    // The same key handed again, as at each connection, keeps the plan through an outage.
+    plans.status = 503;
+    assert.equal(yield* hand(GOOD_KEY), "stored");
+    assert.isTrue((yield* (yield* LibraosGateway.make()).status).enterprise);
+    assert.equal(yield* hand(SIGNED_IN_KEY), "stored");
+    const second = yield* LibraosGateway.make();
+    yield* second.refreshModels;
+    assert.isFalse((yield* second.status).enterprise);
+    const pi = (yield* settings.getSettings).providerInstances[GATEWAY_INSTANCE_IDS.pi];
+    assert.deepStrictEqual(savedSlugs(pi), [
+      "libraos/anthropic/claude-opus-5-5",
+      "libraos/openai/gpt-5.5",
+    ]);
+  }).pipe(Effect.provide(layer));
+});
+
+it.effect("a plan marker that could not be written is written at the next answer", () => {
+  const plans = { status: 200, body: onTeam as object };
+  const { layer } = setup({ holdStartup: true, plans });
+  return Effect.gen(function* () {
+    const fs = yield* FileSystem.FileSystem;
+    const marker = enterpriseMarkerFile(
+      yield* Path.Path,
+      (yield* ServerConfig.ServerConfig).stateDir,
+    );
+    let failures = 0;
+    const failsOnce = FileSystem.FileSystem.of({
+      ...fs,
+      writeFileString: (file, content, options) => {
+        if (file !== marker || failures > 0) return fs.writeFileString(file, content, options);
+        failures++;
+        return Effect.fail(
+          PlatformError.systemError({
+            _tag: "Busy",
+            module: "FileSystem",
+            method: "writeFileString",
+            pathOrDescriptor: file,
+          }),
+        );
+      },
+    });
+    const gateway = yield* LibraosGateway.make().pipe(
+      Effect.provideService(FileSystem.FileSystem, failsOnce),
+    );
+    yield* gateway.connect(GOOD_KEY);
+    plans.body = onEnterprise;
+    yield* gateway.refreshModels;
+    assert.equal(failures, 1);
+    assert.isFalse(yield* fs.exists(marker));
+    yield* gateway.refreshModels;
+    assert.isTrue(yield* fs.exists(marker));
+    // Claude Code's probe lists the key's models by the marker, as its saved list is split.
+    const claudeKeyModels = yield* makeGatewayKeyModels("anthropic");
+    const live = yield* claudeKeyModels({ endpoint: "https://api.libraos.com", key: GOOD_KEY });
+    assert.notInclude(slugsOf(live), "openai/gpt-5.5");
+  }).pipe(Effect.provide(layer));
+});
+
 it.effect("a refresh after the key is revoked leaves the agents no models and says why", () => {
   const { gatewayState, layer } = setup();
   return Effect.gen(function* () {
@@ -913,59 +1232,78 @@ it.effect("a Pi agent the user removed or turned off is not given back at start"
 const failureText = (exit: Exit.Exit<unknown, unknown>) =>
   Exit.isFailure(exit) ? String(exit.cause) : "succeeded";
 
-it.effect("sign-in makes a key, connects it, keeps no token; disconnect revokes it", () => {
-  const slowDown = { status: 400, body: { error: "slow_down" } };
-  const { secrets, cloud, layer } = setup({ tokenScript: [pending, slowDown, granted] });
-  return Effect.gen(function* () {
-    const gateway = yield* LibraosGateway.LibraosGateway;
-    const signIn = yield* gateway.signInStart("connect");
-    assert.strictEqual(signIn.userCode, "ABCD-EFGH");
-    assert.strictEqual((yield* gateway.status).signIn?.userCode, "ABCD-EFGH");
-    // A second Connect keeps the waiting code, so the page already open in the browser still works.
-    assert.strictEqual((yield* gateway.signInStart("connect")).userCode, "ABCD-EFGH");
-    assert.strictEqual(cloud.filter((r) => r.url === "/v1/device/code").length, 1);
-    const wait = yield* Effect.forkChild(gateway.signInWait);
-    // 5 s: pending; 10 s: slow_down; then the interval is 10 s, so nothing at 15 s.
-    yield* TestClock.adjust("10 seconds");
-    yield* TestClock.adjust("5 seconds");
-    assert.strictEqual(cloud.filter((r) => r.url === "/v1/device/token").length, 2);
-    yield* TestClock.adjust("5 seconds");
-    const connected = yield* Fiber.join(wait);
+it.effect(
+  "sign-in makes a key, connects it, keeps its sign-in apart; disconnect revokes it",
+  () => {
+    const slowDown = { status: 400, body: { error: "slow_down" } };
+    const { secrets, cloud, layer } = setup({ tokenScript: [pending, slowDown, granted] });
+    return Effect.gen(function* () {
+      const gateway = yield* LibraosGateway.LibraosGateway;
+      const signIn = yield* gateway.signInStart("connect");
+      assert.strictEqual(signIn.userCode, "ABCD-EFGH");
+      assert.strictEqual((yield* gateway.status).signIn?.userCode, "ABCD-EFGH");
+      // A second Connect keeps the waiting code, so the page already open in the browser still works.
+      assert.strictEqual((yield* gateway.signInStart("connect")).userCode, "ABCD-EFGH");
+      assert.strictEqual(cloud.filter((r) => r.url === "/v1/device/code").length, 1);
+      const wait = yield* Effect.forkChild(gateway.signInWait);
+      // 5 s: pending; 10 s: slow_down; then the interval is 10 s, so nothing at 15 s.
+      yield* TestClock.adjust("10 seconds");
+      yield* TestClock.adjust("5 seconds");
+      assert.strictEqual(cloud.filter((r) => r.url === "/v1/device/token").length, 2);
+      yield* TestClock.adjust("5 seconds");
+      const connected = yield* Fiber.join(wait);
 
-    assert.isTrue(connected.connected);
-    assert.deepStrictEqual(connected.account, { email: "jo@example.com", workspace: "Acme" });
-    assert.isNull(connected.signIn);
-    const create = cloud.find((r) => r.url === "/v1/gateway-keys");
-    assert.strictEqual(create?.authorization, `Bearer ${SESSION_TOKEN}`);
-    assert.include(create?.body ?? "", "LibraOS Next on testhost");
-    assert.strictEqual(new TextDecoder().decode(secrets.get("libraos-gateway-key")), SIGNED_IN_KEY);
-    assert.deepStrictEqual(
-      JSON.parse(new TextDecoder().decode(secrets.get("libraos-gateway-account"))),
-      { keyId: "key_1", email: "jo@example.com", workspace: "Acme", tenantId: "tenant-acme" },
-    );
-    for (const value of secrets.values()) {
-      assert.notInclude(new TextDecoder().decode(value), SESSION_TOKEN);
-    }
-    // The same agents a pasted key adds, Pi included.
-    const settings = yield* ServerSettingsService;
-    const instances = (yield* settings.getSettings).providerInstances;
-    for (const id of GATEWAY_INSTANCES) assert.property(instances, id);
+      assert.isTrue(connected.connected);
+      assert.deepStrictEqual(connected.account, { email: "jo@example.com", workspace: "Acme" });
+      assert.isNull(connected.signIn);
+      const create = cloud.find((r) => r.url === "/v1/gateway-keys");
+      assert.strictEqual(create?.authorization, `Bearer ${SESSION_TOKEN}`);
+      assert.include(create?.body ?? "", "LibraOS Next on testhost");
+      assert.strictEqual(
+        new TextDecoder().decode(secrets.get("libraos-gateway-key")),
+        SIGNED_IN_KEY,
+      );
+      assert.deepStrictEqual(
+        JSON.parse(new TextDecoder().decode(secrets.get("libraos-gateway-account"))),
+        { keyId: "key_1", email: "jo@example.com", workspace: "Acme", tenantId: "tenant-acme" },
+      );
+      // This computer's sign-in, kept apart for minting Cloud workspaces' sign-ins (cloud#896).
+      assert.deepStrictEqual(
+        JSON.parse(new TextDecoder().decode(secrets.get("libraos-device-session"))),
+        {
+          consoleUrl: "https://console.libraos.com",
+          email: "jo@example.com",
+          tenantId: "tenant-acme",
+          accessToken: SESSION_TOKEN,
+          refreshToken: SESSION_REFRESH_TOKEN,
+          accessExpiresAt: 20_000 + 86_400_000,
+        },
+      );
+      for (const [name, value] of secrets) {
+        if (name === "libraos-device-session") continue;
+        assert.notInclude(new TextDecoder().decode(value), SESSION_TOKEN);
+      }
+      // The same agents a pasted key adds, Pi included.
+      const settings = yield* ServerSettingsService;
+      const instances = (yield* settings.getSettings).providerInstances;
+      for (const id of GATEWAY_INSTANCES) assert.property(instances, id);
 
-    yield* gateway.signInStart("revoke");
-    const revoking = yield* Effect.forkChild(gateway.signInWait);
-    yield* TestClock.adjust("5 seconds");
-    const disconnected = yield* Fiber.join(revoking);
-    const revoke = cloud.find((r) => r.method === "DELETE");
-    assert.strictEqual(revoke?.url, "/v1/gateway-keys/key_1");
-    assert.strictEqual(revoke?.authorization, `Bearer ${SESSION_TOKEN}`);
-    assert.isFalse(disconnected.connected);
-    assert.strictEqual(disconnected.notice, "The key was revoked in LibraOS.");
-    // Only this server's own environment key stays: it is not the account's.
-    assert.deepStrictEqual([...secrets.keys()], ["cloud-link-ed25519-key-pair"]);
-    const remaining = Object.keys((yield* settings.getSettings).providerInstances);
-    for (const id of GATEWAY_INSTANCES) assert.notInclude(remaining, id);
-  }).pipe(Effect.provide(layer));
-});
+      yield* gateway.signInStart("revoke");
+      const revoking = yield* Effect.forkChild(gateway.signInWait);
+      yield* TestClock.adjust("5 seconds");
+      const disconnected = yield* Fiber.join(revoking);
+      const revoke = cloud.find((r) => r.method === "DELETE");
+      assert.strictEqual(revoke?.url, "/v1/gateway-keys/key_1");
+      assert.strictEqual(revoke?.authorization, `Bearer ${SESSION_TOKEN}`);
+      assert.isFalse(disconnected.connected);
+      assert.strictEqual(disconnected.notice, "The key was revoked in LibraOS.");
+      // Only this server's own environment key stays: it is not the account's.
+      assert.deepStrictEqual([...secrets.keys()], ["cloud-link-ed25519-key-pair"]);
+      const remaining = Object.keys((yield* settings.getSettings).providerInstances);
+      for (const id of GATEWAY_INSTANCES) assert.notInclude(remaining, id);
+    }).pipe(Effect.provide(layer));
+  },
+);
 
 it.effect("denial, expiry and Cancel each end the wait and connect nothing", () =>
   Effect.gen(function* () {
@@ -1231,6 +1569,48 @@ it.effect("the pending models marker survives closing and reopening the Gateway 
     }
   }).pipe(Effect.provide(layer));
 });
+
+it.effect(
+  "a key a workspace's server is handed gets its agents as the server starts; the person's own key is never replaced",
+  () => {
+    const { layer, secrets } = setup({ holdStartup: true });
+    const keyNow = () => new TextDecoder().decode(secrets.get("libraos-gateway-key"));
+    return Effect.gen(function* () {
+      const { stateDir } = yield* ServerConfig.ServerConfig;
+      const hand = (key: string) =>
+        keepHandedGatewayKey({ stateDir, raw: `${JSON.stringify({ key })}\n` });
+      assert.strictEqual(yield* insideGateway(stateDir), "none");
+      assert.strictEqual(yield* hand(GOOD_KEY), "stored");
+      assert.strictEqual(yield* insideGateway(stateDir), "handed");
+
+      // The server's start: its first refresh adds the Gateway agents with the handed key.
+      const gateway = yield* LibraosGateway.make();
+      const settings = yield* ServerSettingsService;
+      yield* gateway.refreshModels;
+      const instances = (yield* settings.getSettings).providerInstances;
+      for (const id of GATEWAY_INSTANCES) assert.property(instances, id);
+      assert.isTrue((yield* gateway.status).connected);
+
+      // The next connect's key replaces a handed one.
+      assert.strictEqual(yield* hand(SIGNED_IN_KEY), "stored");
+      assert.strictEqual(keyNow(), SIGNED_IN_KEY);
+
+      // A key the person connects in the workspace is theirs, and stays.
+      yield* gateway.connect(OWN_KEY);
+      assert.strictEqual(yield* insideGateway(stateDir), "own");
+      assert.strictEqual(yield* hand(GOOD_KEY), "kept");
+      assert.strictEqual(keyNow(), OWN_KEY);
+
+      // Disconnecting it here leaves no key, so the next connect hands one in again.
+      yield* gateway.disconnect;
+      assert.strictEqual(yield* insideGateway(stateDir), "none");
+
+      // Something that isn't a key is refused without being quoted.
+      const refused = yield* Effect.flip(hand("not-a-key-but-a-secret"));
+      assert.notInclude(refused.message, "not-a-key-but-a-secret");
+    }).pipe(Effect.provide(layer));
+  },
+);
 
 it.effect("a pasted key the Gateway does not answer is not kept", () => {
   const { gatewayState, secrets, layer } = setup();

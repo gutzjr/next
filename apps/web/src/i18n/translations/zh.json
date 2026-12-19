@@ -6181,6 +6181,7 @@
   "730483f0d07d3c11": "输入框正忙，请在就绪后重试。",
   "271a3606de81e9f3": "来自应用的消息需要已开始的会话。",
   "94dd8557c6472b2a": "无法发送应用的消息。",
+  "6526628c1a28d2a6": "准备消息期间草稿已更改，请检查后重新发送。",
   "a3bf0c85c10be78d": "侧聊中不能再开始侧聊。",
   "809d0e3585ae77f9": "子智能体会话不能开始侧聊。",
   "2bf8fbd744403f7e": "侧聊尚未就绪，请稍后重试。",
@@ -9066,6 +9067,7 @@
   "76e1e3b9349e773e": "保存",
   "4d82b54adad6e8b5": "正在唤醒…",
   "765971c9e3d64be8": "唤醒",
+  "1f77d00d79f9e9b1": "正在检出…",
   "235f25266f14adb6": "正在删除…",
   "9af647509bb61e63": "删除",
   "165b1e80e7911320": "正在打开…",
@@ -9156,7 +9158,32 @@
     },
     "，但网关未确认。它可能仍在运行并计费：请检查你的 LibraOS 账户。"
   ],
-  "eae3265424e3edb6": [
+  "53bebceb0f55e804": [
+    "正在将 ",
+    {
+      "i": 1,
+      "v": "v"
+    },
+    " 检出到 ",
+    {
+      "i": 2,
+      "v": "v"
+    },
+    "…"
+  ],
+  "2ab9c8ba978b5875": [
+    {
+      "i": 1,
+      "v": "v"
+    },
+    " 已检出到 ",
+    {
+      "i": 2,
+      "v": "v"
+    },
+    "。"
+  ],
+  "985b6148683a2e32": [
     {
       "i": 1,
       "v": "v"
@@ -9166,22 +9193,23 @@
       "i": 2,
       "v": "v"
     },
-    "：GitHub 是在 LibraOS Engine 打开它之后才带入的，来不及克隆。检出之前，那里无法启动任务。"
+    "：工作区内未登录 GitHub。在“凭据”中设置 GitHub 后会立即自动检出。如果你在终端中用 gh auth login 登录，请选择“检出”。"
   ],
-  "ecff00acea2d078c": [
+  "221f3e47244b9200": "检出",
+  "d949ed6cb56b5a0f": [
+    "无法将 ",
     {
       "i": 1,
       "v": "v"
     },
-    " 尚未检出到 ",
+    " 检出到 ",
     {
       "i": 2,
       "v": "v"
     },
-    "：工作区内未登录 GitHub，因此 LibraOS Engine 无法克隆它。检出之前，那里无法启动任务。"
+    "。"
   ],
-  "dd6ec662d45578d0": "在终端中运行以下命令：如果仓库还不在，它会克隆仓库，并完成设置，让 worker 可以在其中启动。可以放心重复运行。",
-  "87824d4e3aab3b39": "在“凭据”中设置 GitHub，或在终端中运行 gh auth login。然后在终端中运行以下命令：如果仓库还不在，它会克隆仓库，并完成设置，让 worker 可以在其中启动。可以放心重复运行。",
+  "bf7f42266fcd808b": "或者在工作区的终端中运行以下命令：",
   "9709e617524e1931": ["环境变量：", ["names"]],
   "48bd180a89e8984d": ["在设置以下项之前不会提供给智能体：", ["names"]],
   "e90a538c9d3133c3": "已保存；输入以替换",
@@ -9323,6 +9351,7 @@
   "50d55d89adc66bde": "不再建议",
   "01fbd3f68be13cc1": ["工作区 ", ["name"]],
   "8ba8f98cd6ef40b9": [["name"], " 的详情"],
+  "4ee1cceb9fb99425": "打开 API keys",
   "a3fdd12da050f707": "打开 My computers",
   "871625f40ba78a3d": "关闭仪表板",
   "ec4f4829528daad0": "关闭终端",
@@ -9480,6 +9509,20 @@
     "LibraOS 未确认工作区 ",
     ["name"],
     " 已移除，且此电脑已无法再查询。请在 LibraOS 的 My computers 中移除它。"
+  ],
+  "e8a6a33b13794157": [
+    "LibraOS 未确认工作区 ",
+    ["name"],
+    " 已移除，且此电脑已无法再查询。请在 LibraOS 的 My computers 中移除它，并在 LibraOS Console 的 API keys 页面撤销密钥“",
+    ["key"],
+    "”。"
+  ],
+  "e08d2dacf63fa6a4": [
+    "LibraOS 未撤销工作区 ",
+    ["name"],
+    " 获得的密钥“",
+    ["key"],
+    "”，因此它仍然有效。请在 LibraOS Console 的 API keys 页面撤销它。"
   ],
   "4a05e9d44ba38a27": [
     "工作区 ",
@@ -9795,6 +9838,37 @@
   "d7f5f1d85b52e771": "没有匹配的仓库。输入 OWNER/REPO 以使用未列出的仓库。",
   "0710072fc281dfe0": "此检出",
   "41a6050b8761132d": "你的 GitHub 账号可推送的仓库中，没有一个安装了 LibraOS GitHub App。",
+  "5d95e2d4702b082e": "Run threads in the cloud",
+  "b72b4855e6011ed8": "Threads you start on Cloud run in your own cloud workspace, which your phone and other computers can open too.",
+  "636578810532047c": "LibraOS hasn’t said what the workspace costs while it runs yet.",
+  "78fd7e3c50ae5e42": [
+    "The workspace costs ",
+    {
+      "i": 1,
+      "v": "v"
+    },
+    " an hour while it runs."
+  ],
+  "c6948a2922c16cde": "Models are billed separately.",
+  "fb3f6d469ba5a982": "When it sits idle, the workspace is saved. A saved workspace costs nothing.",
+  "479800462c852707": [
+    "Limit a day (",
+    {
+      "i": 1,
+      "v": "v"
+    },
+    ")"
+  ],
+  "026248e1c71a0197": [
+    "Limit a month (",
+    {
+      "i": 1,
+      "v": "v"
+    },
+    ")"
+  ],
+  "03bec96ab63af96c": "At a limit the workspace is saved and its disk is kept.",
+  "72dcb4f559c637c5": "Use Cloud",
   "58b8e6c620d793de": ["达到 US$", ["cap"], " 时停止"],
   "0e7882a6f6020000": [
     "通常 US$",
@@ -10461,6 +10535,8 @@
   ],
   "4e3c011efa63174f": ["使用 ", ["suggested"]],
   "079a0da47fea549a": "本机上可同时运行的 Worker 数量。",
+  "c369e673dccb5779": ["工作区 ", ["workspace"]],
+  "855baaae6d164bfa": ["工作区 ", ["workspace"], " · ", ["hostname"]],
   "ca4c9a2f87404e30": "机器",
   "6f07262f55e55748": "已连接",
   "c5e19e2d69c5207f": "正在连接",
@@ -10621,6 +10697,8 @@
   "9bef49e4dda4870b": "在云端运行",
   "25d7a2ef0703a41a": "留在对话中",
   "5771ed9dc77641e2": "高亮的值在此处已还原显示。智能体只看到了占位符。",
+  "9d05421baf6e6d4b": "本地",
+  "8de09bc242a2fdb1": "其他机器",
   "4162feee1ec4f2fe": "任务运行位置",
   "aaa480f4e04acaa4": "优先使用云端 Worker，用额度付费（否则在本机）",
   "f6b0dbca5f75622f": "优先使用云端 Worker（否则在本机）",
@@ -11543,6 +11621,25 @@
   "07e49d096a18edd6": "结果不可用",
   "a43ce9b855a093c0": "需要改进",
   "c58a61e49d99399e": "未验证：没有运行检查",
+  "7fd9e35ccc47e108": ["LibraOS 没有给 ", ["machine"], " 发放模型密钥。请重试，或选择其他模型。"],
+  "904a4b510284c8d3": [
+    ["machine"],
+    " 上的 LibraOS Next 太旧，无法接收 LibraOS 密钥。请在“机器”中重新连接以更新它。"
+  ],
+  "a1fb2382a20d36cd": [["machine"], " 已有 LibraOS 密钥，但其 LibraOS 模型尚未出现。请稍后重试。"],
+  "c9ba260cee73a6f8": ["正在 ", ["machine"], " 上准备 LibraOS 模型…"],
+  "3504d060eb23356d": "你的消息已排队，准备就绪后会以你选择的模型发送。",
+  "157366c2383f6609": "你的云端工作区会获得自己的 LibraOS 密钥，断开连接时会被撤销。",
+  "f0d735689baa980b": ["无法在 ", ["machine"], " 上准备 LibraOS 模型"],
+  "f106a16003188a9d": [
+    ["provider"],
+    " 尚未在你的云端工作区 ",
+    ["machine"],
+    " 上登录。订阅需要在每台机器上分别登录，请在那里也登录，或选择一个 LibraOS 模型。"
+  ],
+  "d8e90bdc36644028": ["在 ", ["machine"], " 上登录"],
+  "cf90ee426e291357": "打开机器",
+  "dc2a6d999d0f1c18": "Cloud",
   "d6fdebed98611422": "云端 Worker 尚未设置",
   "965b03380415b554": "无法检查你的 LibraOS 账户",
   "6044d1ef168c17da": "任务运行位置设为本机",
@@ -11564,6 +11661,25 @@
   "6a384b5e5f26662d": "云端 Worker",
   "ec952eab19260d6e": "额度",
   "2813f630e041e436": "套餐额度",
+  "48777e8009838922": [
+    ["folder"],
+    " has uncommitted changes there, so branch ",
+    ["branch"],
+    " wasn’t checked out. Commit or stash them, then retry."
+  ],
+  "4307a08e2c63d5fc": ["Branch ", ["branch"], " couldn’t be checked out there: ", ["reason"]],
+  "d15324f768b3e25e": "克隆已开始，但对应的项目没有出现。",
+  "19f3237163c7a9a8": [["machine"], " didn’t answer. Check that it is on, then retry."],
+  "404258751e82a623": "This project has no Git remote to clone on another machine.",
+  "fb531fce30b1f8ad": "LibraOS Engine on this computer can’t open cloud workspaces.",
+  "e3cba7d8e559796d": ["Your workspace started, but this app couldn’t add it (", ["reason"], ")."],
+  "3654deb98c8922f1": "Connecting was interrupted.",
+  "cdd44f5c335a4d86": "Sign in to LibraOS on this computer to run threads in the cloud.",
+  "3f7b6120d6dcbc76": [
+    "你的云端工作区已唤醒，但 ",
+    ["machine"],
+    " 没有响应。请再次唤醒，或在机器中重新连接。"
+  ],
   "cbec718baa50ee24": [
     [
       "count",
@@ -11594,6 +11710,9 @@
       }
     ]
   ],
+  "62e8625206223cb0": "This project has no Git remote to clone there",
+  "305cbba21d3aac90": "Still loading",
+  "be7fc7ca331b40fa": "This app can’t add projects there",
   "6b1d568c4146fa7c": "云端工作区…",
   "25e35141eeef1108": "添加 SSH 连接…",
   "05eab1e31706fa5e": "你在团队方案中的限额已用完。请团队所有者提高限额。",
@@ -11693,6 +11812,7 @@
   "4184b4a52ce4d67a": "正在修复检查失败",
   "12c4d12bbe17daba": "正在推送",
   "dc75e09d4c1baa84": "正在收尾",
+  "ec6399b7a884696a": "在 Enterprise 套餐中，此模型只能在其对应的智能体中运行。请在那里选择它，或选择其他模型。",
   "c4ff9f68eb2cf5e7": ["你的限额：每月额度的 ", ["limit"], "，已用 ", ["used"]],
   "1a49576e884d661d": [
     "你的限额：每月额度的 ",
@@ -11714,7 +11834,40 @@
   "94c83d48eec2526e": "付款失败",
   "a945a6b908426a80": "已达上限",
   "e1bcdbdf8a2b48ae": "超额已开启",
+  "a2ba193e74ee5e1b": "这台机器",
+  "c879ae46294a7c76": "所选模型",
+  "26957a438aefdd24": [["machine"], " 上还没有 LibraOS 模型"],
+  "b7c7a16518210dbc": [["machine"], " 上没有 ", ["provider"]],
+  "b8f9d64eba18e520": [
+    "此会话保留 ",
+    ["model"],
+    "，不会切换到其他提供方。云工作区在连接时会获得 LibraOS 模型，请稍后重试。在其他机器上，请在其设置中连接 LibraOS，或选择其他模型。"
+  ],
+  "50b8db2de8f3c663": [
+    "此会话保留 ",
+    ["model"],
+    "，不会切换到其他提供方。请在那台机器的设置中添加 ",
+    ["provider"],
+    " 后重试，或选择其他模型。"
+  ],
   "5e616378a03aae32": "此 LibraOS 密钥无法读取用量。请退出并重新登录，或连接一个具有 budget 范围的密钥。",
+  "4b2e2c429dd822d1": "Couldn’t start the thread in your cloud workspace",
+  "bc26c4b5200957cf": "Couldn’t add the project to that machine",
+  "fbe485d1377b7658": "Starting your cloud workspace…",
+  "3af34625500d885e": "Opening a cloud workspace for you…",
+  "c22a47a304e78099": "Waking your cloud workspace…",
+  "001d7b345dcb71fb": "Connecting your cloud workspace…",
+  "70ff05093fcbb0aa": "Waiting for you to approve the workspace’s sign-in…",
+  "d51ccf7b343ea52b": "Getting the project ready there…",
+  "d709f5b9ca38b7d9": "正在发送…",
+  "0a839ec20c1432b9": "正在唤醒…",
+  "99f5ea777019f38e": "你的消息已排队，工作区恢复后即会发送。",
+  "cfe2de7c7895b250": "你的文件已保留。",
+  "4eaba0efde358cf3": "无法唤醒你的云端工作区",
+  "3e2ada040b4a2890": "因达到支出上限而保存",
+  "d146dd35471a9cf6": "因空闲而保存",
+  "7aa41efecac55c1a": "你的文件已保留。发送消息或点击唤醒即可继续。",
+  "5c3e33c17a1c7cf2": "唤醒",
   "6299380f954608f7": "无法访问此环境。请重试。",
   "697606d455431465": "此登录链接不完整",
   "f3232d0fa98c4014": "请关闭此页面，然后从你的智能体重新发起登录。",
@@ -11933,6 +12086,7 @@
   "ed9c6eb7c5321dcf": "请重新添加中断的文件，或将其移除",
   "9c1fd8d1616cfe23": "请重新添加中断的文件，或将它们移除",
   "2221248c726b52db": "请至少选择一个模型。",
+  "0ee33e9d3f5c7974": "这台机器没有所选模型的提供方。请重试，或选择其他模型。",
   "971b21465081ce11": "就绪后发送",
   "80391d61ed9e0839": "继续会话",
   "c15fea239e040477": "打开输入框以压缩并发送",
@@ -13628,7 +13782,6 @@
   "f10b3c4292c41962": "立即唤醒",
   "ed41217140d59b44": "重置后再处理",
   "114274f13a0c0d40": "此上下文已不可用。",
-  "d709f5b9ca38b7d9": "正在发送…",
   "2209c5cc5fccb393": ["视频附件，", ["label"], "，", ["size"]],
   "a9a8ae7460482f89": ["文件附件，", ["label"], "，", ["size"]],
   "1856db128592c098": ["浏览器元素，", ["label"]],
@@ -13964,7 +14117,6 @@
   "bae08e8a0a01c39a": "提交反馈前请先发送一条消息。",
   "7d90f8c7db46c3e9": "请先选择项目",
   "b9d6cc05ed639b3c": "这个草稿关联的项目已不可用。",
-  "6526628c1a28d2a6": "准备消息期间草稿已更改，请检查后重新发送。",
   "513b28420718a6d7": "在“新工作树”模式下发送前，请先选择基准分支。",
   "6a9c2e98a1163321": "发送前请重试或移除上传失败的附件。",
   "95954cda3130bded": "发送审批反馈时请不要带附件或额外上下文。",
@@ -16027,7 +16179,6 @@
   ],
   "4b20f4873b1cf837": "你的机器目前都无法在没有项目的情况下启动会话。",
   "62ce785929d09ef4": "这台机器无法从链接克隆。请更新其上的 LibraOS Next，或从命令面板克隆仓库。",
-  "d15324f768b3e25e": "克隆已开始，但对应的项目没有出现。",
   "59be9c259fa76f57": ["正在克隆 ", ["repository"]],
   "1fe57bd1a1dcff23": "克隆完成后，请再次打开此链接。",
   "83ab911c96bdbe78": "正在打开链接…",
@@ -23694,7 +23845,6 @@
   "fcd14f3717170dae": "取消置顶",
   "8e800a9dfe7f9487": "搞定",
   "dd46b84dfd8849bd": "恢复会话",
-  "5c3e33c17a1c7cf2": "唤醒",
   "f8fec76a8dea38d4": "未发送的草稿",
   "b0b811c800c8af57": "取消置顶会话",
   "4851fe12e61ec84b": "忽略已唤醒通知",
